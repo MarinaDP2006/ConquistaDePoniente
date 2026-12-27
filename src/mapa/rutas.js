@@ -50,7 +50,7 @@ export function calculaRuta(a,b,modo) {
   const conecta=p=>{
     const i=nodos.push([p.x,p.y])-1; aristas.push([]);
     const cercanos=nodos.slice(0,i).map((q,j)=>[j,distancia(q,[p.x,p.y])]).sort((x,y)=>x[1]-y[1]).slice(0,2);
-    for(const [j,d] of cercanos) if(d<=180) une(i,j,1.4);
+    for(const [j,d] of cercanos) if(d<=120) une(i,j,1.4);
     return i;
   };
   const inicio=conecta(a), fin=conecta(b);
