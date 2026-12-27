@@ -28,13 +28,13 @@ assert.ok(NODOS.filter(n=>!n.zona).every(n=>!LUGARES[n.id]),'los cinco nodos no 
 assert.equal(new Set(personajes.map(id=>JSON.stringify(FICHAS[id].cuerpo))).size,27,'cada personaje tiene una configuración corporal y facial propia');
 assert.equal(new Set(personajes.map(id=>FICHAS[id].viste)).size,27,'cada personaje tiene una definición de vestimenta canónica propia');
 const blasones={
-  targaryen:['wyvernWithWingsDisplayed'],
+  targaryen:['data-charge="dragon-tricefalo"'],
   stark:['data-charge="huargo-corriendo"'],
-  lannister:['lionRampant'],
+  lannister:['data-charge="leon-rampante"'],
   baratheon:['data-charge="venado-rampante"'],
-  tyrell:['rose'],
-  martell:['sun','M0-104'],
-  greyjoy:['kraken'],
+  tyrell:['data-charge="rosa-dorada"'],
+  martell:['data-charge="sol-atravesado-por-lanza"'],
+  greyjoy:['data-charge="kraken"'],
   arryn:['data-charge="halcon-y-luna-creciente"'],
   tully:['data-charge="trucha-sobre-ondas"'],
 };
