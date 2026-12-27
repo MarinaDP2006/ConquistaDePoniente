@@ -44,10 +44,10 @@ jobs:
         run: npm run build
       - name: Medición Three.js en Chromium (SwiftShader)
         run: npm run prueba:rendimiento
-      - name: Galería individual de rostros de los 27 personajes
-        run: npm run prueba:personajes
       - name: Prueba de humo de navegador
         run: npm run prueba
+      - name: Galería individual de rostros de los 27 personajes
+        run: npm run prueba:personajes
       - name: Subir capturas de la galería y el mapa
         if: always()
         uses: actions/upload-artifact@v4
