@@ -20,6 +20,7 @@ const servidor = await createServer({
   logLevel: 'error',
 });
 let navegador;
+const fallos = [];
 try {
   await servidor.listen();
   const base = servidor.resolvedUrls.local[0];
@@ -30,7 +31,7 @@ try {
     const pagina = await navegador.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
     const errores = [];
     pagina.on('pageerror', e => errores.push(e.message));
-    pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text().slice(0, 240)); });
+    pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text().slice(0, 400)); });
     try {
       const url = new URL('/taller/personas.html', base);
       url.searchParams.set('ids', ids.join(','));
@@ -41,20 +42,30 @@ try {
       await pagina.waitForTimeout(350);
       const estado = await pagina.evaluate(() => ({
         ids: window.personasIds ?? [],
+        errores: window.personasErrores ?? [],
         canvas: document.querySelectorAll('canvas').length,
         ancho: document.querySelector('canvas')?.width ?? 0,
         alto: document.querySelector('canvas')?.height ?? 0,
       }));
-      assert.deepEqual(estado.ids, ids, casa + ': los tres rostros se cargaron en el orden esperado');
-      assert.equal(estado.canvas, 1, casa + ': se generó el lienzo 3D');
-      assert.ok(estado.ancho > 0 && estado.alto > 0, casa + ': el lienzo tiene resolución');
-      assert.deepEqual(errores, [], casa + ': consola limpia');
-      await pagina.screenshot({ path: new URL(casa + '.png', salida).pathname, fullPage: true });
-      console.log(casa + ': ' + ids.join(', ') + ' renderizados; captura guardada.');
+      if (estado.canvas === 1 && estado.ancho > 0 && estado.alto > 0) {
+        await pagina.screenshot({ path: new URL(casa + '.png', salida).pathname, fullPage: true });
+      }
+      const fallo = {
+        casa, esperados: ids, cargados: estado.ids,
+        erroresModelo: estado.errores, erroresNavegador: errores,
+        canvas: estado.canvas, resolucion: [estado.ancho, estado.alto],
+      };
+      if (estado.ids.join('|') !== ids.join('|') || estado.errores.length || errores.length || estado.canvas !== 1 || !estado.ancho || !estado.alto) {
+        fallos.push(fallo);
+        console.error('FALLO ' + casa + ': ' + JSON.stringify(fallo));
+      } else {
+        console.log(casa + ': ' + ids.join(', ') + ' renderizados; captura guardada.');
+      }
     } finally {
       await pagina.close();
     }
   }
+  if (fallos.length) throw new Error('Fallos de galería: ' + JSON.stringify(fallos));
   console.log('Galería de rostros: 27/27 personajes cargados en nueve grupos de casa.');
 } finally {
   await navegador?.close();
