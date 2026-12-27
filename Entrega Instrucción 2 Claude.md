@@ -39,9 +39,14 @@ En Render: New, Blueprint, elegir el repositorio y la rama.
 
 ## Para que decida la directora
 - El PDF y el README todavía hablan de «traje variable». Se ha seguido lo más reciente: sin trajes.
-- Varias instrucciones citan `diseno/diseno-juego-poniente.md`, que se borró del repositorio. Se leyó del historial y no se ha restaurado.
+- La única fuente de diseño es el PDF oficial de 26 páginas. Varias instrucciones aún citan una copia en Markdown que ya no existe: hay que leer el PDF en su lugar.
 - Agacharse es C y no Ctrl, porque Ctrl+W cierra la pestaña.
 - Parte de los blasones usa cargas de licencia no comercial. Ver `CREDITOS.md`.
+
+## Revisión visual
+- Los 9 blasones se han revisado uno a uno frente a la descripción de cada casa: símbolo, colores y fondo.
+- En el mapa, el río del Ojo de Dioses baja ahora hacia el Aguasnegras y se retira un nombre de río que no estaba confirmado.
+- En los 27 personajes, cada uno con su vestimenta fija, se han rehecho barbas y ojos, y el parche de Euron cubre el ojo.
 
 ## Qué lee Codex
 Esta entrega, `CREDITOS.md`, `pruebas/humo.mjs` y la Instrucción 3. `src/cliente/taller/` son mesas de prueba de desarrollo y no entran en la compilación.

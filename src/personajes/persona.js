@@ -34,7 +34,7 @@ export class Persona {
     av.textureSize = calidad === 'baja' ? '1k' : '2k'; av.anisotropy = 8;
     const { detalle = {}, ...cu } = f.cuerpo;
     await av.setConfig({ cupSize: .45, firmness: .6, proportions: .75, african: 0, asian: 0, caucasian: 1, clothes: [], eyelashes: f.sexo === 'm' ? 'eyelashes01' : 'eyelashes02', gender: f.sexo === 'm' ? 1 : 0, ...cu, detail: Object.fromEntries(Object.entries(detalle).map(([k, v]) => [k, THREE.MathUtils.clamp(v * 1.55, -1, 1)])) });
-    const oj = av.proxies.get('eyes')?.mesh.material; if (oj && f.ojos) oj.color.set(f.ojos);
+    const oj = av.proxies.get('eyes')?.mesh.material; if (oj) oj.color.set(f.ojos ?? ({ grey: '#a9a49f', ice: '#aaa7a4', blue: '#b3aeaa', bluegreen: '#aaa8a2', lightblue: '#aeaaa6' }[cu.eyes] ?? '#d6d0ca')); // el blanco del ojo nunca es blanco
     this.raiz.add(av.group); const t = this.taller = new Taller(pkg, ropa, av, f.casa);
     await f.viste(t, this); t.ocultaPiel(); av.group.add(t.grupo);
     this.piel(); if (f.barba) await this.barba(f.barba);
@@ -52,7 +52,7 @@ export class Persona {
   /** Piel real: brillo, sombra de barba, rubor. */
   piel() {
     const av = this.av, mat = av.skinMat, geo = av.body.geometry, p = av.pkg.base, mh = av.mh, n = mh.length, c = new Float32Array(n * 3).fill(1), s = this.f.sombra ?? (this.f.barba ? .82 : 0), col = new THREE.Color(this.f.barba?.color ?? this.f.cuerpo.hairColor);
-    for (let i = 0; i < n; i++) { const v = mh[i] * 3, k = barbaEn(p[v], p[v + 1], p[v + 2], 'cerrada') * s; const lab = this.f.labios && Math.abs(p[v]) < .027 && p[v + 1] > 1.468 && p[v + 1] < 1.4975 && p[v + 2] > .134; if (lab) { const L = new THREE.Color(this.f.labios); c[i * 3] = L.r * 2.1; c[i * 3 + 1] = L.g * 2.6; c[i * 3 + 2] = L.b * 2.4; } else if (k) { c[i * 3] = 1 - k * (1 - col.r * 1.4 - .16); c[i * 3 + 1] = 1 - k * (1 - col.g * 1.4 - .16); c[i * 3 + 2] = 1 - k * (1 - col.b * 1.4 - .16); } }
+    for (let i = 0; i < n; i++) { const v = mh[i] * 3, k = barbaEn(p[v], p[v + 1], p[v + 2], 'cerrada') * s; const lab = this.f.labios && Math.abs(p[v]) < .027 && p[v + 1] > 1.471 && p[v + 1] < 1.4935 && p[v + 2] > .134; if (lab) { const L = new THREE.Color(this.f.labios); c[i * 3] = L.r * 2.1; c[i * 3 + 1] = L.g * 2.6; c[i * 3 + 2] = L.b * 2.4; } else if (k) { c[i * 3] = 1 - k * (1 - col.r * 1.4 - .16); c[i * 3 + 1] = 1 - k * (1 - col.g * 1.4 - .16); c[i * 3 + 2] = 1 - k * (1 - col.b * 1.4 - .16); } }
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .58; mat.needsUpdate = true;
     // Dispersión bajo la piel aproximada: la sombra propia vira a rojo cálido en vez de a gris.
     mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); }'); };
@@ -61,7 +61,7 @@ export class Persona {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
     for (let i = 0; i < ix.length; i += 3) { const v = [mh[ix[i]], mh[ix[i + 1]], mh[ix[i + 2]]]; if (v.some(a => barbaEn(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], estilo) > .1)) tri.push(v); }
     const y0 = this.taller.h.Head.pos.y;
-    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? .62 : 1) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.15 : .62), ancho: .0065 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(1.7), cae: .93, tipo: 'barba', base: -.0012 });
+    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? .42 : 1) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
     if (!r) return; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
   }
   dedos() {
@@ -137,5 +137,5 @@ export function barbaEn(x, y, z, estilo) {
   const bigote = S(.036 - a, 0, .008) * S(y, 1.4945, 1.4975) * S(1.5095 - y, 0, .003) * +(z > .115);
   const techo = 1.4745 + S(a, .02, .06) * .046, menton = S(techo - y, -.004, .011) * +(z > .035 || y > 1.47), perilla = S(.028 - a, 0, .007) * +(y < 1.4695 && y > 1.43 && z > .1);
   if (estilo === 'bigote') return bigote; if (estilo === 'perilla') return Math.max(perilla, bigote); if (estilo === 'candado') return Math.max(bigote, S(.038 - a, 0, .008) * +(menton > 0 && z > .09));
-  return Math.max(bigote, menton * .62 * (1 - .45 * S(a, .045, .07)));
+  return Math.max(bigote, menton * .96 * (1 - .3 * S(a, .045, .07)));
 }
