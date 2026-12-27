@@ -26,12 +26,12 @@ Leer antes de modificar:
 - `casas/casas.md`
 - `dragones/dragones-valyrio.md`
 - `misiones/misiones.md`
-- `diseno/diseno-juego-poniente.md`, si está disponible
+- `diseno/Diseño completo del juego de Poniente.pdf`
 - `Entrega Instrucción 2 Claude.md`
 - `CREDITOS.md`
 - `pruebas/humo.mjs`
 
-**Documento de diseño restaurado:** la directora confirmó que `diseno/diseno-juego-poniente.md` está restaurado en `main`. Ya se ha copiado a esta rama de auditoría y el README se ha actualizado para apuntar al Markdown. La corrección inicial del documento («sin trajes») prevalece sobre todas las menciones históricas posteriores a trajes, armaduras variables o personalización.
+**Documento de diseño maestro:** `diseno/Diseño completo del juego de Poniente.pdf` es la única fuente de verdad. No crear ni mantener duplicados Markdown del diseño. La corrección aprobada por la directora («sin trajes») prevalece sobre cualquier referencia histórica a trajes intercambiables o personalización del vestuario.
 
 ## 3. Reglas que no se negocian
 
@@ -198,7 +198,7 @@ No marcar una tarea como completada si solo está documentada, configurada o pen
 
 ## 12. Hallazgos confirmados en la auditoría de Codex
 
-- El diseño Markdown está restaurado y disponible en esta rama.
+- El PDF oficial de diseño está disponible en `diseno/Diseño completo del juego de Poniente.pdf`; no existe copia Markdown.
 - `src/mapa/geografia.js` declara 31 nodos; 26 tienen `zona=true`.
 - `src/mundo/lugares.js` contiene 26 geometrías de zona, nueve declaradas directamente y 17 mediante el generador `lugar(...)`. Los 26 IDs corresponden a nodos jugables del mapa. Los cinco nodos sin zona son Fuerte Terror, Los Gemelos, Desembarco del Rey, Fortaleza Roja y Pozo Dragón.
 - `src/personajes/fichas.js` define 27 fichas y `src/cliente/datos/voces.js` define 27 perfiles de diálogo.
