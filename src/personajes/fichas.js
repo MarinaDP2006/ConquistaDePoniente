@@ -30,7 +30,7 @@ const pon = (id, casa, nombre, d) => F[id] = { id, casa, nombre, ...d };
 
 // ============ TARGARYEN ============
 pon('daenerys', 'targaryen', 'Daenerys Targaryen', { titulo: 'Madre de Dragones', transporte: 'dragon', estilo: 'Mando', sexo: 'f', humor: 'altivez', porte: { pose: 'juntas', pecho: .5, contoneo: 1.2, zancada: .92 },
-  cuerpo: { age: .07, muscle: .45, weight: .4, height: .36, cupSize: .4, skin: 'young_caucasian_female', skinTint: '#fff3ec', eyes: 'violeta', eyebrows: 'eyebrow009', eyebrowColor: '#8d7a63', hair: 'long01', hairColor: '#f1e8d6', detalle: { headOval: .5, cheekBones: .4, eyeSize: .3, noseWidth: -.3, noseLength: -.2, noseTip: .2, upperLip: .35, lowerLip: .45, jaw: -.35, chinHeight: -.15, browAngle: .25 } },
+  cuerpo: { age: .07, muscle: .45, weight: .4, height: .36, cupSize: .4, skin: 'young_caucasian_female', skinTint: '#fff3ec', eyes: 'violeta', eyebrows: 'eyebrow009', eyebrowColor: '#8d7a63', hair: 'long01', hairColor: '#f1e8d6', detalle: { headOval: .68, cheekBones: .48, eyeSize: .4, noseWidth: -.42, noseLength: -.28, noseTip: .2, upperLip: .36, lowerLip: .42, jaw: -.46, chinHeight: -.22, browAngle: .32 } },
   async viste(t) {
     await calzas(t, '#1c1a1d', 'cuero'); await botas(t, '#151216', 1.02);
     await t.prenda({ torso: [-.1, 1.06], cuello: 1.14, brazo: [0, 1.93], grosor: .013, tela: 'escamas', color: '#4a454c', escala: .2, metal: .55, ribete: { tela: 'cuero', color: '#17141a', r: .004 } });
@@ -42,7 +42,7 @@ pon('daenerys', 'targaryen', 'Daenerys Targaryen', { titulo: 'Madre de Dragones'
     for (const s of [-1, 1]) enPecho(t, A.broche('#d5d8dc', .026, '#8a0d18'), .96, s * .85, .042); enPecho(t, A.broche('#d5d8dc', .022, '#8a0d18'), .74, 0, .036);
   } });
 pon('rhaenyra', 'targaryen', 'Rhaenyra Targaryen', { titulo: 'La Reina Negra', transporte: 'dragon', estilo: 'Mando', sexo: 'f', humor: 'serio', porte: { pose: 'juntas', abre: .1, pecho: .6, zancada: .9, contoneo: 1.1 },
-  cuerpo: { age: .2, muscle: .5, weight: .56, height: .47, cupSize: .55, skin: 'young_caucasian_female2', skinTint: '#fff1ea', eyes: 'violeta', eyebrows: 'eyebrow008', eyebrowColor: '#9b8767', hair: 'long01', hairColor: '#eadab4', detalle: { headSquare: .25, jaw: .15, cheekBones: .5, noseHump: .15, eyeTilt: .15, upperLip: .1, lowerLip: .25, browDepth: .2, chinProminence: .25, faceFat: .1 } },
+  cuerpo: { age: .2, muscle: .5, weight: .56, height: .47, cupSize: .55, skin: 'young_caucasian_female2', skinTint: '#fff1ea', eyes: 'violeta', eyebrows: 'eyebrow008', eyebrowColor: '#9b8767', hair: 'braid01', hairColor: '#e2c99e', detalle: { headSquare: .48, jaw: .36, cheekBones: .34, noseHump: .32, eyeTilt: .27, upperLip: .08, lowerLip: .2, browDepth: .38, chinProminence: .4, faceFat: .24 } },
   async viste(t) {
     await t.prenda({ torso: [-.2, 1.02], brazo: [0, 1.9], uve: [.42, .82], grosor: .011, color: '#17131a', hilo: '#8c1a22', motivos: 4, escala: .34, ribete: { tela: 'martillado', color: '#b88a3a', r: .0035 } });
     await falda(t, { color: '#17131a', hilo: '#7d161e', motivos: 3, escala: .5, vuelo: .33, ang: [.28, 6.0], cola: .16, ribete: { tela: 'martillado', color: '#b88a3a', r: .004 } });
