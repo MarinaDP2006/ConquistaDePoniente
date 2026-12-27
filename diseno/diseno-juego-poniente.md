@@ -1,3 +1,5 @@
+> CORRECCIÓN VIGENTE: sin trajes. No hay selección ni cambio de traje; cada personaje lleva su vestimenta canónica única. Todo fiel al canon, símbolos iguales al canon, personajes como individuos interactivos y mapa como Poniente de los libros. Esta corrección manda sobre cualquier mención anterior a trajes en este documento.
+
 DOCUMENTO DE DISEÑO DE VIDEOJUEGO · PC WEB
 
 
