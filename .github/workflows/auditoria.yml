@@ -1,0 +1,44 @@
+name: Auditoría de Conquista de Poniente
+
+on:
+  push:
+    branches:
+      - codex/instruccion-3-auditoria
+  pull_request:
+    branches:
+      - codex/instruccion-3-auditoria
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditoria-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+      - name: Instalar dependencias bloqueadas
+        run: npm ci
+      - name: Instalar Playwright para la prueba de navegador
+        run: npm install --no-save --package-lock=false playwright
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de guardado
+        run: npm run prueba:guardado
+      - name: Pruebas de rutas
+        run: npm run prueba:mapa
+      - name: Compilar producción
+        run: npm run build
+      - name: Prueba de humo de navegador
+        run: npm run prueba
