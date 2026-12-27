@@ -7,8 +7,8 @@ Juego web solo para PC, con render siempre activo, multijugador online y modo pr
 
 ## Reglas cerradas
 - 30 horas: misión principal de conquista + 4 secundarias de ayuda por casa.
-- Personaje principal GOT/HOTD fijo: determina casa, jugabilidad y misiones. Se cambia el traje, no el personaje.
-- Personajes realistas artesanales, no aspecto de ordenador ni generado por IA. Vestimentas exactas de referencia.
+- Personaje principal GOT/HOTD fijo: determina casa, jugabilidad y misiones. Apariencia y vestimenta canónicas fijas por personaje; no hay selector ni cambio de trajes.
+- Personajes realistas artesanales, no aspecto de ordenador ni generado por IA. Vestimenta canónica fija según referencias; no se permiten trajes intercambiables ni personalización de vestuario.
 - Todo 3D salvo el mapa 2D con viaje rápido. Respawn siempre en la facción.
 - Solo Targaryen monta dragón. Máximo 20 Targaryen online.
 - Privado: un Targaryen maneja a los 3 dragones montando 1. Online: 3 jinetes, 1 dragón cada uno.
