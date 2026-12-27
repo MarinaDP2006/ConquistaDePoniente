@@ -1,0 +1,33 @@
+// Motor de dibujo: un solo renderizador, calidad ajustable en vivo y pausa sensata.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ajustes, alCambiar } from './ajustes.js';
+import { viento } from '../../personajes/taller.js';
+const DALT = { protanopia: [0, 0, 0, .7, 0, 0, .7, 0, 0], deuteranopia: [0, .7, 0, 0, 0, 0, 0, .7, 0], tritanopia: [0, 0, .7, 0, 0, .7, 0, 0, 0] }, SIM = { protanopia: [.567, .433, 0, .558, .442, 0, 0, .242, .758], deuteranopia: [.625, .375, 0, .7, .3, 0, 0, .3, .7], tritanopia: [.95, .05, 0, 0, .433, .567, 0, .475, .525] };
+const FINAL = { uniforms: { tDiffuse: { value: null }, sim: { value: new THREE.Matrix3() }, cor: { value: new THREE.Matrix3() }, on: { value: 0 }, vin: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D tDiffuse;uniform mat3 sim,cor;uniform float on,vin;varying vec2 u;void main(){vec4 c=texture2D(tDiffuse,u);vec3 e=c.rgb-sim*c.rgb;c.rgb+=on*(cor*e);vec2 q=u-.5;c.rgb*=1.-vin*.42*smoothstep(.12,.62,dot(q,q)*1.4);gl_FragColor=c;}' };
+export class Motor {
+  constructor(lienzo) {
+    this.r = new THREE.WebGLRenderer({ canvas: lienzo, powerPreference: 'high-performance', antialias: false, preserveDrawingBuffer: false }); this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = false;
+    this.cam = new THREE.PerspectiveCamera(60, 1, .1, 4000); this.vista = null; this.adapta = 1; this.media = 16; this.fps = 0; this.congela = false; this.ult = 0; this.vibra = 0;
+    addEventListener('resize', () => this.mide()); alCambiar(k => this.aplica(k)); this.aplica('todo'); this.bucle = this.bucle.bind(this); requestAnimationFrame(this.bucle);
+  }
+  compon() { this.comp?.dispose(); this.bloom?.dispose(); const m = { no: 0, msaa2: 2, msaa4: 4, msaa8: 8 }[ajustes.aa] ?? 0, t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Math.min(m, this.r.capabilities.maxSamples) }); this.comp = new EffectComposer(this.r, t); this.paso = new RenderPass(new THREE.Scene(), this.cam); this.comp.addPass(this.paso); if (ajustes.pos) { this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .24, .5, 1.25); this.comp.addPass(this.bloom); } else this.bloom = null; this.comp.addPass(new OutputPass()); const f = this.final = new ShaderPass(FINAL); this.comp.addPass(f); const d = ajustes.daltonismo; f.uniforms.on.value = d === 'no' ? 0 : 1; if (d !== 'no') { f.uniforms.sim.value.set(...SIM[d]); f.uniforms.cor.value.set(...DALT[d]); } f.uniforms.vin.value = ajustes.pos ? 1 : 0; f.enabled = ajustes.pos || d !== 'no'; this.mide(); }
+  aplica(k) { if (['todo', 'aa', 'pos', 'daltonismo', 'calidad'].includes(k)) this.compon(); if (['todo', 'escala', 'calidad'].includes(k)) this.mide(); this.r.toneMappingExposure = .9 * ajustes.brillo / 100; this.cam.fov = ajustes.fov; this.cam.far = 3400 * ajustes.distancia / 100; this.cam.updateProjectionMatrix(); this.sombras(); }
+  sombras() { const s = this.vista?.sol; if (!s) return; const n = { no: 0, media: 1536, alta: 2048, ultra: 4096 }[ajustes.sombras] ?? 1536; s.castShadow = n > 0; if (n && s.shadow.mapSize.x !== n) { s.shadow.mapSize.setScalar(n); s.shadow.map?.dispose(); s.shadow.map = null; } const f = this.vista.escena.fog; if (f?.isFogExp2) { f.userData0 ??= f.density; f.density = f.userData0 * (100 / ajustes.distancia) ** .7; } }
+  mide() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio, 2) * ajustes.escala / 100 * (ajustes.calidad === 'auto' ? this.adapta : 1); this.r.setPixelRatio(p); this.r.setSize(w, h, false); this.comp?.setPixelRatio(p); this.comp?.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  pon(v) { this.vista = v; this.sombras(); }
+  /** Compila sin tirones antes de enseñar la escena. */
+  async prepara(v) { try { await Promise.race([this.r.compileAsync(v.escena, this.cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* se compilará al dibujar */ } }
+  bucle(t) {
+    requestAnimationFrame(this.bucle); const lim = +ajustes.fps; if (lim && t - this.ult < 1000 / lim - 1.5) return; const ms = t - this.ult; this.ult = t; if (!this.vista || document.hidden || ms > 1e6) return;
+    const dt = Math.min(.05, ms / 1000); this.media += (ms - this.media) * .04; this.fps = Math.round(1000 / this.media);
+    if (!this.congela) { viento.value += dt; this.vista.avanza(dt, this.cam); }
+    if (this.vista !== this.paso.scene) this.paso.scene = this.vista.escena; this.r.info.reset(); this.comp.render(dt);
+    if (ajustes.calidad === 'auto' && (this.cta = (this.cta ?? 0) + 1) % 90 === 0 && !this.congela) { const a = this.adapta; if (this.media > 21 && a > .5) this.adapta = Math.max(.5, a - .1); else if (this.media < 14.5 && a < 1) this.adapta = Math.min(1, a + .05); if (a !== this.adapta) this.mide(); }
+  }
+  foto(w = 256, h = 144) { if (!this.vista) return null; this.comp.render(0); const c = document.createElement('canvas'); c.width = w; c.height = h; const s = this.r.domElement, k = Math.max(w / s.width, h / s.height), a = w / k, b = h / k; c.getContext('2d').drawImage(s, (s.width - a) / 2, (s.height - b) / 2, a, b, 0, 0, w, h); return c.toDataURL('image/jpeg', .72); }
+}

@@ -1,0 +1,22 @@
+// Las nueve casas. Lemas, colores y sedes según los libros.
+export const CASAS = {
+  targaryen: { nombre: 'Targaryen', lema: 'Fuego y Sangre', base: 'rocadragon', region: 'corona', fuente: 'Metamorphous', color: '#a8161d', claro: '#e2504f', fondo: '#170c0e', orden: ['daenerys', 'rhaenyra', 'daemon'], fuerte: 'Dragones, miedo y ataque desde el cielo', debil: 'Solo tres jinetes, y todos se unen contra ellos' },
+  stark: { nombre: 'Stark', lema: 'Se acerca el Invierno', base: 'invernalia', region: 'norte', fuente: 'Grenze Gotisch', color: '#8b949c', claro: '#d3dae0', fondo: '#101417', orden: ['ned', 'jon', 'arya'], fuerte: 'Defensa, lealtad e infantería dura', debil: 'Lejos del sur y con pocos lujos que ofrecer' },
+  lannister: { nombre: 'Lannister', lema: '¡Oye mi Rugido!', base: 'rocacasterly', region: 'occidente', fuente: 'Cinzel Decorative', color: '#9b1220', claro: '#e6b94f', fondo: '#1a0b0b', orden: ['tyrion', 'jaime', 'cersei'], fuerte: 'Oro, sobornos y tropas bien equipadas', debil: 'Odio acumulado y tratos caros' },
+  baratheon: { nombre: 'Baratheon', lema: 'Nuestra es la Furia', base: 'bastion', region: 'tormentas', fuente: 'Germania One', color: '#d6a528', claro: '#f0c64c', fondo: '#13110b', orden: ['robert', 'stannis', 'renly'], fuerte: 'Fuerza bruta, asedio y moral', debil: 'Diplomacia tosca y hermanos enfrentados' },
+  tyrell: { nombre: 'Tyrell', lema: 'Crecer Fuerte', base: 'altojardin', region: 'dominio', fuente: 'Almendra', color: '#2f7a43', claro: '#d9b750', fondo: '#0c140d', orden: ['margaery', 'olenna', 'loras'], fuerte: 'Comida, caballería y alianzas', debil: 'Una sede rica que todos codician' },
+  martell: { nombre: 'Martell', lema: 'Nunca Doblegado, Nunca Roto', base: 'lanzadelsol', region: 'dorne', fuente: 'Aref Ruqaa', color: '#d8651c', claro: '#f2a24a', fondo: '#180e07', orden: ['oberyn', 'doran', 'arianne'], fuerte: 'Guerrilla, veneno y desierto', debil: 'Ejército pequeño fuera de Dorne' },
+  greyjoy: { nombre: 'Greyjoy', lema: 'Nosotros No Sembramos', base: 'pyke', region: 'hierro', fuente: 'New Rocker', color: '#a88a2c', claro: '#d9bb55', fondo: '#0b0e10', orden: ['euron', 'yara', 'theon'], fuerte: 'Barcos, saqueo y golpes en la costa', debil: 'Torpes tierra adentro' },
+  arryn: { nombre: 'Arryn', lema: 'Tan Alto como el Honor', base: 'nido', region: 'valle', fuente: 'Marcellus', color: '#4f8dc4', claro: '#b5d7f2', fondo: '#0b1219', orden: ['jonarryn', 'lysa', 'robin'], fuerte: 'Montañas inexpugnables y arqueros', debil: 'Aislados y lentos al atacar' },
+  tully: { nombre: 'Tully', lema: 'Familia, Deber, Honor', base: 'aguasdulces', region: 'rios', fuente: 'Uncial Antiqua', color: '#2c5ba8', claro: '#d8545c', fondo: '#0c0f18', orden: ['catelyn', 'edmure', 'brynden'], fuerte: 'Ríos, puentes y lazos de sangre', debil: 'Territorio expuesto por todos lados' },
+};
+export const ORDEN = Object.keys(CASAS);
+export const RECURSOS = { oro: 'Oro', comida: 'Comida', materiales: 'Materiales', influencia: 'Influencia', tropas: 'Tropas' };
+export const INICIO = { targaryen: [420, 260, 380, 180, 900], stark: [260, 420, 360, 340, 2400], lannister: [1600, 380, 420, 300, 2100], baratheon: [380, 320, 460, 180, 2300], tyrell: [900, 1500, 420, 460, 2200], martell: [520, 340, 300, 380, 1300], greyjoy: [240, 220, 520, 120, 1500], arryn: [480, 560, 400, 320, 1600], tully: [420, 900, 380, 480, 1500] };
+export const TRANSPORTE = { dragon: 'Dragón', caballo: 'Caballo', barco: 'Barco' };
+/** Lo que cada casa ansía y teme: base de cualquier trato. */
+export const DESEOS = {
+  targaryen: ['recuperar el Trono de Hierro', 'que alguien aprenda a matar dragones'], stark: ['grano para el invierno y un sur que cumpla su palabra', 'que el Muro quede sin hombres'], lannister: ['respeto, y si no lo hay, deudores', 'que se sepa cuánto oro queda en las minas'],
+  baratheon: ['batallas con vino al final', 'que los hermanos se repartan la corona a hachazos'], tyrell: ['una rosa sentada junto al rey', 'un ejército hambriento acampado en sus campos'], martell: ['justicia por Elia y sus hijos', 'perder su manera de vivir'],
+  greyjoy: ['una corona pagada con hierro', 'que les cierren las bahías'], arryn: ['que los dejen en paz allá arriba', 'los clanes de las montañas y un invierno sin paso abierto'], tully: ['que la guerra pase por otro sitio', 'ver arder las aldeas de los ríos otra vez'], trono: ['que nadie más se siente en esa silla incómoda', 'el día en que las nueve casas se pongan de acuerdo'],
+};

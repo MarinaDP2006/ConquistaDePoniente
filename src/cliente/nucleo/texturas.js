@@ -34,6 +34,16 @@ const recetas = {
   martillado: (u, v) => { const n = N(u, v, 14, 2), c = N2(u, v, 5); return [n, .8 + (n - .5) * .3 + (c - .5) * .2, .3 + c * .2, 1]; },
   piel: (u, v) => { const n = N(u, v * .25, 60, 3), g = N(u, v, 7); return [n, .5 + .5 * n + (g - .5) * .3, 1, 0]; },
   seda: (u, v) => { const n = N(u, v, 4), k = Math.sin(v * 180 * Math.PI); return [.5 + n * .25 + k * .03, .88 + n * .16, .42, .05]; },
+  sillar: (u, v) => { const f = 8, y = v * f, fi = Math.floor(y), r = Math.sin(fi * 57.3) * .5 + .5, n = 4, x = u * n + r * .8 + (fi % 2) * .5, ci = Math.floor(x), dx = Math.min(x - ci, 1 - x + ci) * 2, dy = Math.min(y - fi, 1 - y + fi), j = paso(.012, .06, Math.min(dx * .5, dy)), id = Math.abs(Math.sin((((ci % n) + n) % n) * 91.7 + fi * 47.1) * 437.5) % 1, a = N(u, v, 9), b = N2(u, v, 40, 3); return [j * (.6 + id * .2) + b * .22, (.42 + .3 * j) * (.82 + id * .3) + (a - .5) * .34 + (b - .5) * .22, .92, 0]; },
+  tablas: (u, v) => { const n = 7, x = u * n, i = Math.floor(x), e = Math.min(x - i, 1 - x + i), j = paso(.01, .05, e), g = N(u * 3 % 1, v * .25 % 1, 48, 3), id = Math.abs(Math.sin(i * 77.7) * 431) % 1; return [j * .7 + g * .3, (.35 + .3 * j) * (.8 + id * .35) + (g - .5) * .5, .85, 0]; },
+  teja: (u, v) => { const [h, t] = escama(u, v, 10, 12), n = N(u, v, 6); return [h, t * .85 + (n - .5) * .3, .85, 0]; },
+  roca: (u, v) => { const a = N(u, v, 5, 6), b = 1 - Math.abs(N2(u, v, 7, 5) * 2 - 1), c = N(u, v, 40, 3); const h = a * .5 + Math.pow(b, 3) * .45 + c * .1; return [h, .42 + (a - .5) * .7 + (b - .5) * .22 + (c - .5) * .25, .93, 0]; },
+  hierba: (u, v) => { const a = N(u, v, 5, 4), b = N2(u, v, 90, 2), c = N(u, v, 28, 3); return [b * .6 + c * .4, .5 + (a - .5) * .5 + (b - .5) * .5 + (c - .5) * .3, .98, 0]; },
+  nieve: (u, v) => { const a = N(u, v, 6, 5), b = N2(u, v, 110, 1); return [a * .8 + b * .06, .9 + (a - .5) * .12, .75, 0]; },
+  arena: (u, v) => { const a = N(u, v, 4, 4), w = Math.sin((v * 22 + a * 4) * 2 * Math.PI) * .5 + .5, b = N2(u, v, 120, 1); return [w * .25 + a * .4 + b * .06, .72 + w * .08 + (a - .5) * .25 + (b - .5) * .1, .97, 0]; },
+  tierra: (u, v) => { const a = N(u, v, 6, 5), b = N2(u, v, 60, 3), p = paso(.62, .7, N2(u, v, 24, 2)); return [a * .5 + b * .2 + p * .4, .52 + (a - .5) * .5 + (b - .5) * .3 + p * .16, .97, 0]; },
+  losa: (u, v) => { let d1 = 9, d2 = 9, id = 0; const k = 6, x = u * k, y = v * k, xi = Math.floor(x), yi = Math.floor(y); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = (xi + i + k) % k, b = (yi + j + k) % k, h = Math.abs(Math.sin(a * 127.1 + b * 311.7) * 43758.5) % 1, h2 = Math.abs(Math.sin(a * 269.5 + b * 183.3) * 43758.5) % 1, d = Math.max(Math.abs(xi + i + .2 + h * .6 - x), Math.abs(yi + j + .2 + h2 * .6 - y)); if (d < d1) { d2 = d1; d1 = d; id = h; } else if (d < d2) d2 = d; } const j = paso(.02, .1, d2 - d1), n = N2(u, v, 30, 4); return [j * .7 + n * .25, (.34 + .34 * j) * (.85 + id * .3) + (n - .5) * .3, .88, 0]; },
+  corteza: (u, v) => { const a = N((u * 1) % 1, v * .2, 40, 4), b = N2(u, v, 9); return [a, .35 + a * .55 + (b - .5) * .3, .97, 0]; },
   tejidoMimbre: (u, v) => recetas.lino(u, v),
 };
 function escama(u, v, ku, kv) {
