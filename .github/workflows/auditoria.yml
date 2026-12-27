@@ -38,6 +38,8 @@ jobs:
         run: npm run prueba:guardado
       - name: Pruebas de rutas
         run: npm run prueba:mapa
+      - name: Inventario de casas, personajes y zonas
+        run: npm run prueba:inventario
       - name: Compilar producción
         run: npm run build
       - name: Prueba de humo de navegador
