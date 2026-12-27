@@ -37,3 +37,29 @@ Juego web solo para PC, con render siempre activo, multijugador online y modo pr
 - `src/` código del juego y servidor
 - `pruebas/` pruebas y errores
 - `ia/` instrucciones para cada IA
+
+## Instrucciones en orden
+1. Instrucción 1 para Muse
+2. Instrucción 2 para Claude
+3. Instrucción 3 para Codex
+4. Instrucción 4 para Muse
+5. Instrucción 5 para Claude
+6. Instrucción 6 para Claude
+7. Instrucción 7 para Muse
+8. Instrucción 8 para Claude
+9. Instrucción 9 para Claude
+10. Instrucción 10 para Codex
+11. Instrucción 11 para Muse
+12. Instrucción 12 para Claude
+13. Instrucción 13 para Codex
+14. Instrucción 14 para Muse
+15. Instrucción 15 para Claude
+16. Instrucción 16 para Codex
+17. Instrucción 17 para Claude
+18. Instrucción 18 para Muse
+19. Instrucción 19 para Codex
+20. Instrucción 20 para Claude
+21. Instrucción 21 para Muse
+22. Instrucción 22 para Codex
+
+Documentos de trabajo en la raíz: `Orden de construcción.md` y `Mesa de trabajo.md`.
