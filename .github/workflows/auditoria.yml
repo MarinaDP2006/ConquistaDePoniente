@@ -42,5 +42,7 @@ jobs:
         run: npm run prueba:inventario
       - name: Compilar producción
         run: npm run build
+      - name: Medición Three.js en Chromium (SwiftShader)
+        run: npm run prueba:rendimiento
       - name: Prueba de humo de navegador
         run: npm run prueba
