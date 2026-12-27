@@ -1,0 +1,141 @@
+// Una persona de Poniente: cuerpo, cara, vestimenta, andares, mirada y voz (gesto) propios.
+import * as THREE from 'three';
+import { loadHumanPackage, HumanAvatar } from './humanforge/runtime.ts';
+import { Taller } from './taller.js';
+import { FICHAS } from './fichas.js';
+
+const BASE = import.meta.env.BASE_URL + 'humanos';
+let paquete, ropa;
+export function cargarHumanos() { return paquete ??= Promise.all([loadHumanPackage(BASE), fetch(`${BASE}/ropa.json`).then(r => r.json())]).then(([p, r]) => { ropa = r; return p; }); }
+const amortigua = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4();
+
+// Posturas: [adelante(-)/atrás(+), giro, separación] a partir del brazo colgando. Se escriben para el lado izquierdo y se reflejan.
+const POSES = {
+  natural: { L: [[.05, 0, .13], [-.25, 0, 0]] },
+  firme: { L: [[.1, 0, .2], [-.42, -.1, 0]], R: [[.1, 0, .2], [-.42, -.1, 0]] },
+  empunadura: { L: [[.3, 0, .34], [-.92, -.28, 0], [.2, 0, 0]] },
+  juntas: { L: [[-.02, 0, .17], [-1.12, -.98, 0]], R: [[-.02, 0, .17], [-1.2, -.92, 0]] },
+  jarra: { R: [[.42, 0, .62], [-.5, 0, -1.5], [.3, 0, -.4]] },
+  espalda: { L: [[.5, 0, .2], [.2, 0, -.95]], R: [[.45, 0, .2], [.28, 0, -1.02]] },
+  apoyo: { R: [[-.12, 0, .22], [-.62, .1, 0]] },
+  lanza: { R: [[-.1, 0, .3], [-1.5, .1, 0]], L: [[.35, 0, .4], [-.6, 0, -1.2]] },
+  copa: { R: [[.1, 0, .2], [-1.55, -.35, 0]] },
+};
+const FIJA = { lanza: 1, apoyo: .85, juntas: .7, copa: .6 };
+
+export class Persona {
+  constructor(id) {
+    this.id = id; this.f = FICHAS[id]; this.raiz = new THREE.Group(); this.raiz.name = id; this.raiz.userData.persona = this;
+    this.t = Math.random() * 20; this.fase = 0; this.vel = 0; this.modo = 'reposo'; this.mira = null; this.cab = new THREE.Vector2(); this.parp = 2; this.humor = {}; this.humorA = {}; this.voz = 0; this.vozT = 0; this.giroCuerpo = 0; this.salto = 0; this.gesto = null; this.mezclaAndar = 0;
+  }
+  async montar({ calidad = 'alta' } = {}) {
+    const pkg = await cargarHumanos(), f = this.f, av = this.av = new HumanAvatar(pkg);
+    av.textureSize = calidad === 'baja' ? '1k' : '2k'; av.anisotropy = 8;
+    const { detalle = {}, ...cu } = f.cuerpo;
+    await av.setConfig({ cupSize: .45, firmness: .6, proportions: .75, african: 0, asian: 0, caucasian: 1, clothes: [], eyelashes: f.sexo === 'm' ? 'eyelashes01' : 'eyelashes02', gender: f.sexo === 'm' ? 1 : 0, ...cu, detail: Object.fromEntries(Object.entries(detalle).map(([k, v]) => [k, THREE.MathUtils.clamp(v * 1.55, -1, 1)])) });
+    const oj = av.proxies.get('eyes')?.mesh.material; if (oj && f.ojos) oj.color.set(f.ojos);
+    this.raiz.add(av.group); const t = this.taller = new Taller(pkg, ropa, av, f.casa);
+    await f.viste(t, this); t.ocultaPiel(); av.group.add(t.grupo);
+    this.piel(); if (f.barba) await this.barba(f.barba);
+    for (const m of av.group.children) if (m.isSkinnedMesh) { m.castShadow = !m.userData.softPass; m.receiveShadow = true; }
+    av.bones.forEach(b => { b.userData.q = b.quaternion.clone(); b.userData.p = b.position.clone(); });
+    this.h = {}; this.reposo = {}; for (const b of av.bones) { const n = b.name.replace('mixamorig:', ''); this.h[n] = b; this.reposo[n] = b.matrixWorld.clone(); const w = new THREE.Quaternion(); b.getWorldQuaternion(w); b.userData.w = w.premultiply(this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert()); b.userData.wi = b.userData.w.clone().invert(); }
+    this.dedos(); this.baja = 0; this.talla = 1;
+    if (f.enano) { const L = this.h.LeftUpLeg.getWorldPosition(new THREE.Vector3()).y; for (const l of ['Left', 'Right']) { this.h[l + 'UpLeg'].scale.setScalar(.66); this.h[l + 'Arm'].scale.setScalar(.8); } this.h.Head.scale.setScalar(f.enano); this.baja = L * .34; this.raiz.scale.setScalar(this.talla = .9); }
+    const m = av.metrics(); this.alto = (m.height - this.baja) * this.talla; this.yCabeza = (m.headY - this.baja) * this.talla;
+    if (f.humor) this.ponHumor(f.humor, .6);
+    this.anima(0); this.raiz.updateMatrixWorld(true);
+    for (const { obj, L, rot } of this.taller.manos ?? []) { const b = this.h[L + 'Hand'], inv = b.matrixWorld.clone().invert(), d = this.h[L + 'HandMiddle1'].getWorldPosition(new THREE.Vector3()), i = this.h[L + 'HandIndex1'].getWorldPosition(new THREE.Vector3()), k = this.h[L + 'HandPinky1'].getWorldPosition(new THREE.Vector3()), h = b.getWorldPosition(new THREE.Vector3()), pal = d.clone().sub(h).cross(i.sub(k)).normalize().multiplyScalar(L === 'Left' ? -.032 : .032); h.lerp(d, .92).add(pal); obj.matrix.compose(h, new THREE.Quaternion().setFromEuler(rot).premultiply(this.raiz.getWorldQuaternion(new THREE.Quaternion())), new THREE.Vector3(1, 1, 1)).premultiply(inv).decompose(obj.position, obj.quaternion, obj.scale); b.add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+    return this;
+  }
+  /** Piel real: brillo, sombra de barba, rubor. */
+  piel() {
+    const av = this.av, mat = av.skinMat, geo = av.body.geometry, p = av.pkg.base, mh = av.mh, n = mh.length, c = new Float32Array(n * 3).fill(1), s = this.f.sombra ?? (this.f.barba ? .82 : 0), col = new THREE.Color(this.f.barba?.color ?? this.f.cuerpo.hairColor);
+    for (let i = 0; i < n; i++) { const v = mh[i] * 3, k = barbaEn(p[v], p[v + 1], p[v + 2], 'cerrada') * s; const lab = this.f.labios && Math.abs(p[v]) < .027 && p[v + 1] > 1.468 && p[v + 1] < 1.4975 && p[v + 2] > .134; if (lab) { const L = new THREE.Color(this.f.labios); c[i * 3] = L.r * 2.1; c[i * 3 + 1] = L.g * 2.6; c[i * 3 + 2] = L.b * 2.4; } else if (k) { c[i * 3] = 1 - k * (1 - col.r * 1.4 - .16); c[i * 3 + 1] = 1 - k * (1 - col.g * 1.4 - .16); c[i * 3 + 2] = 1 - k * (1 - col.b * 1.4 - .16); } }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .58; mat.needsUpdate = true;
+    // Dispersión bajo la piel aproximada: la sombra propia vira a rojo cálido en vez de a gris.
+    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); }'); };
+  }
+  async barba({ estilo = 'cerrada', color, largo = .02, n = 1500 }) {
+    const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
+    for (let i = 0; i < ix.length; i += 3) { const v = [mh[ix[i]], mh[ix[i + 1]], mh[ix[i + 2]]]; if (v.some(a => barbaEn(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], estilo) > .1)) tri.push(v); }
+    const y0 = this.taller.h.Head.pos.y;
+    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? .62 : 1) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.15 : .62), ancho: .0065 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(1.7), cae: .93, tipo: 'barba', base: -.0012 });
+    if (!r) return; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
+  }
+  dedos() {
+    this.ejes = []; const w = n => this.h[n].getWorldPosition(new THREE.Vector3());
+    for (const L of ['Left', 'Right']) { const m = w(L + 'Hand'), i = w(L + 'HandIndex1'), k = w(L + 'HandPinky1'), d = w(L + 'HandMiddle1').sub(m).normalize(), an = i.clone().sub(k).normalize(); const eje = an.multiplyScalar(-1).normalize(); for (const D of ['Index', 'Middle', 'Ring', 'Pinky']) for (const j of [1, 2, 3]) this.ejes.push([this.h[`${L}Hand${D}${j}`], eje.clone().applyQuaternion(this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert()), L === 'Left' ? 1 : 1, { Index: .8, Middle: 1, Ring: 1.1, Pinky: 1.2 }[D], L]); }
+  }
+  gira(n, x, y, z) { const b = this.h[n]; E.set(x, y, z, 'YXZ'); Q.setFromEuler(E); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+
+  /** Brazo en ángulos naturales: cero es colgar recto junto al cuerpo. */
+  brazo(n, l, ax, ay, az, fx, fy, fz) {
+    const u = this.h[n + 'Arm'], b = this.h[n + 'ForeArm'], C = this._c ??= {}, c = C[n] ??= (() => { const p = m => new THREE.Vector3().setFromMatrixPosition(this.raiz.matrixWorld.clone().invert().multiply(m)), A = p(this.reposo[n + 'Arm']), B = p(this.reposo[n + 'ForeArm']), H = p(this.reposo[n + 'Hand']), ab = new THREE.Vector3(0, -1, 0); const D = new THREE.Quaternion().setFromUnitVectors(B.clone().sub(A).normalize(), ab), F = new THREE.Quaternion().setFromUnitVectors(H.clone().sub(B).normalize(), ab); return { D, Di: D.clone().invert(), F }; })();
+    E.set(ax, l * ay, l * az, 'YXZ'); Q.setFromEuler(E).multiply(c.D); u.quaternion.copy(u.userData.q).multiply(u.userData.wi).multiply(Q).multiply(u.userData.w);
+    E.set(fx, l * fy, l * fz, 'YXZ'); Q.setFromEuler(E).multiply(c.F).premultiply(c.Di); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w);
+  }
+  ponHumor(h, k = 1) { this.humorA = Object.fromEntries(Object.entries(HUMORES[h] ?? {}).map(([a, b]) => [a, b * k])); }
+  di(seg) { this.vozT = seg; }
+  haceGesto(g) { this.gesto = { g, t: 0 }; }
+
+  /** Avanza la animación. `vel` en m/s; `corre` 0..1. */
+  anima(dt) {
+    if (!this.h) return; const f = this.f.porte ?? {}, t = (this.t += dt), v = this.vel, and = this.mezclaAndar = amortigua(this.mezclaAndar, v > .15 ? 1 : 0, 9, dt), corre = THREE.MathUtils.smoothstep(v, 2.4, 4.4);
+    this.corre = corre; const zanc = (this.f.enano ? .72 : 1) * (.78 + corre * .62) * (f.zancada ?? 1); this.fase += dt * v / zanc * Math.PI; const s = Math.sin(this.fase), c = Math.cos(this.fase), a = and;
+    const P = POSES[f.pose ?? 'natural'], N = POSES.natural, resp = Math.sin(t * (f.ritmo ?? 1.5)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
+    const amp = (.46 + corre * .42) * (f.amplitud ?? 1), rod = .75 + corre * .85, aire = this.aire ?? 0;
+    // piernas
+    const ab = (f.apertura ?? .05) * (1 - a * .7) - .095;
+    for (const [L, q, l] of [['Left', s, 1], ['Right', -s, -1]]) { const d = L === 'Left' ? c : -c; const sw = Math.max(0, d); let up = -q * amp * a - corre * .22 * a, kn = (.08 + rod * Math.pow(sw, 1.4) + .12 * Math.max(0, q) + corre * .3) * a; if (aire) { up = THREE.MathUtils.lerp(up, l > 0 ? -.75 : -.1, aire); kn = THREE.MathUtils.lerp(kn, l > 0 ? 1 : .55, aire); }
+      this.gira(L + 'UpLeg', up + (1 - a) * (l * peso * .035), 0, l * ab); this.gira(L + 'Leg', kn + (1 - a) * Math.max(0, l * peso) * .12, 0, 0); this.gira(L + 'Foot', (-kn * .35 + q * .28) * a - (1 - a) * Math.max(0, l * peso) * .06, 0, -l * ab * .8); this.gira(L + 'ToeBase', Math.max(0, -q) * -.35 * a, 0, 0); }
+    // tronco
+    const H = this.h.Hips; H.position.copy(H.userData.p); const bot = Math.abs(c) * (.028 + corre * .035) * a * (f.peso ?? 1); V.set(peso * .018 + s * .012 * a, bot - .02 * a - corre * .035 * a - (this.agacha ?? 0) * .12 - this.baja, 0); H.position.add(V);
+    this.gira('Hips', corre * .1 * a, -s * .1 * a, peso * .025 + c * .02 * a * (f.contoneo ?? 1)); const encorva = f.encorva ?? 0;
+    this.gira('Spine', .02 + encorva * .4 + corre * .08 * a, s * .05 * a, -peso * .03); this.gira('Spine1', encorva * .4 + resp * .008, s * .06 * a, -peso * .015); this.gira('Spine2', encorva * .3 + resp * .014 - (f.pecho ?? 0) * .1, s * .05 * a, 0);
+    // brazos
+    const g = this.gesto; let gk = 0; if (g) { g.t += dt; const T = GESTOS[g.g].t; gk = Math.sin(Math.min(1, g.t / T) * Math.PI); gk = THREE.MathUtils.smoothstep(gk, 0, .7); if (g.t > T) this.gesto = null; }
+    const br = (.42 + corre * .5) * (f.brazos ?? 1), G = g && GESTOS[g.g].pose, mz = THREE.MathUtils.lerp;
+    for (const [L, q, l] of [['L', s, 1], ['R', -s, -1]]) {
+      const n = l > 0 ? 'Left' : 'Right', ab2 = (f.abre ?? 0) * (1 - corre), po = P[L], na = N.L, k = a * (1 - (po && FIJA[f.pose] ? FIJA[f.pose] * (L === 'R' && f.pose !== 'juntas' ? 1 : 1 - corre) : 0)), ge = G?.[L], v = (i, j) => { let e = mz((po ?? na)[i]?.[j] ?? 0, na[i]?.[j] ?? 0, k); return ge ? mz(e, ge[i]?.[j] ?? 0, gk) : e; }, oc = Math.sin(t * .8 + l) * .012;
+      this.gira(n + 'Shoulder', 0, 0, l * (resp * .012 - (f.hombros ?? 0)));
+      this.brazo(n, l, v(0, 0) - ab2 + q * br * k + corre * .12 * k + oc - aire * .3, v(0, 1), v(0, 2) + ab2 * .35 + corre * .06 * k + aire * .5, v(1, 0) - (.22 * Math.max(0, -q) + corre * 1.3) * k, v(1, 1) - corre * .35 * k, v(1, 2)); this.gira(n + 'Hand', v(2, 0), l * v(2, 1), l * v(2, 2));
+    }
+    for (const [b, e, , q, L] of this.ejes) { const pu = f.puno?.includes(L[0]) ? 1.25 : .28 + corre * .5 * a; Q.setFromAxisAngle(e, -pu * q * (L === 'Left' ? 1 : -1) * (L === 'Left' ? 1 : -1)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+    // mirada
+    let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a), pt = Math.sin(t * .31) * .04;
+    if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
+    this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); const habla = this.voz * .05 * Math.sin(t * 5.3), incl = f.cabeza ?? 0;
+    this.gira('Neck', this.cab.y * .4 - encorva * .45, this.cab.x * .42, 0); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla, this.cab.x * .5, incl * (1 - a) + habla * .4);
+    // cara
+    this.parp -= dt; const pz = this.parp < .16 ? Math.sin(Math.max(0, this.parp) / .16 * Math.PI) : 0; if (this.parp < 0) this.parp = 1.6 + Math.random() * 4.2;
+    this.vozT = Math.max(0, this.vozT - dt); this.voz = amortigua(this.voz, this.vozT > 0 ? 1 : 0, 12, dt); const hb = this.voz * (.16 + .2 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1)));
+    for (const k of new Set([...Object.keys(this.humor), ...Object.keys(this.humorA)])) { const e = amortigua(this.humor[k] ?? 0, this.humorA[k] ?? 0, 5, dt || 1); this.humor[k] = e; this.av.setExpression(k, e); }
+    this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
+    if (this.av.avance) this.av.avance.value = amortigua(this.av.avance.value, Math.min(1.1, v / 5.5), 3, dt);
+  }
+  quita() { this.raiz.removeFromParent(); this.taller?.grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.av?.dispose(); this.h = null; }
+}
+
+const HUMORES = {
+  serio: { browDownLeft: .3, browDownRight: .3, mouthPress: .25 }, sonrisa: { mouthSmile: .55, mouthDimple: .2, eyeSquintLeft: .2, eyeSquintRight: .2 }, burla: { mouthSmile: .35, mouthLeft: .3, browOuterUpRight: .55, eyeSquintLeft: .25, eyeSquintRight: .15 },
+  ira: { browDownLeft: 1, browDownRight: 1, noseSneerLeft: .4, noseSneerRight: .4, mouthPress: .4, eyeSquintLeft: .35, eyeSquintRight: .35 }, tristeza: { browInnerUpLeft: .7, browInnerUpRight: .7, mouthFrown: .5, eyeBlinkLeft: .12, eyeBlinkRight: .12 },
+  altivez: { browUpLeft: .28, browUpRight: .28, eyeBlinkLeft: .16, eyeBlinkRight: .16, mouthPress: .3, mouthFrown: .12 }, sorpresa: { browUpLeft: .8, browUpRight: .8, eyeWideLeft: .6, eyeWideRight: .6, jawOpen: .2 }, miedo: { browInnerUpLeft: .8, browInnerUpRight: .8, eyeWideLeft: .6, eyeWideRight: .6, mouthStretch: .3 }, risa: { mouthSmile: .95, jawOpen: .25, eyeSquintLeft: .6, eyeSquintRight: .6, mouthUpperUp: .2 }, neutro: {},
+};
+const GESTOS = {
+  saluda: { t: 2.2, pose: { R: [[-.5, 0, .5], [-1.75, .3, 0], [0, 0, 0]] } },
+  jura: { t: 2.6, pose: { R: [[-.1, 0, .35], [-1.75, -1.15, 0]] } },
+  explica: { t: 2.8, pose: { R: [[-.2, 0, .3], [-1.15, .35, 0]], L: [[-.1, 0, .25], [-.95, .3, 0]] } },
+  niega: { t: 2.2, pose: { L: [[-.25, 0, .3], [-1.35, -.1, 0]] } },
+};
+
+/** Zona de barba sobre la cara base (metros). Devuelve 0..1. */
+export function barbaEn(x, y, z, estilo) {
+  const a = Math.abs(x), S = THREE.MathUtils.smoothstep; if (z < .03 || y < 1.424 || y > 1.553) return 0;
+  const labio = a < .025 && y > 1.4685 && y < 1.4965 && z > .134; if (labio) return 0;
+  const bigote = S(.036 - a, 0, .008) * S(y, 1.4945, 1.4975) * S(1.5095 - y, 0, .003) * +(z > .115);
+  const techo = 1.4745 + S(a, .02, .06) * .046, menton = S(techo - y, -.004, .011) * +(z > .035 || y > 1.47), perilla = S(.028 - a, 0, .007) * +(y < 1.4695 && y > 1.43 && z > .1);
+  if (estilo === 'bigote') return bigote; if (estilo === 'perilla') return Math.max(perilla, bigote); if (estilo === 'candado') return Math.max(bigote, S(.038 - a, 0, .008) * +(menton > 0 && z > .09));
+  return Math.max(bigote, menton * .62 * (1 - .45 * S(a, .045, .07)));
+}
