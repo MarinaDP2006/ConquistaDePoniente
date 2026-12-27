@@ -5,11 +5,11 @@ Prototipo visual interactivo terminado: portada, elección de 9 casas con 27 per
 Es la referencia visual. No es el juego 3D completo.
 
 ## Qué lee Claude
-README.md, Orden de construcción.md, Mesa de trabajo.md, Instrucción 2 para Claude.md, ia/claude/README.md, diseno/diseno-juego-poniente.md y esta entrega.
+README.md, Orden de construcción.md, Mesa de trabajo.md, Instrucción 2 para Claude.md, ia/claude/README.md, diseno/Diseño completo del juego de Poniente.pdf y esta entrega.
 ## Qué hace Claude
 Instrucción 2: base web Vite + Three.js en src/cliente, inicio, elección casa/personaje, mapa 2D, primera zona 3D caminar/correr cámara 360, HUD, build Render. Rama propia.
 
 ## Qué lee Codex
-README.md, Orden de construcción.md, Mesa de trabajo.md, Instrucción 3 para Codex.md, ia/codex/README.md, diseno/diseno-juego-poniente.md y esta entrega, después de Claude.
+README.md, Orden de construcción.md, Mesa de trabajo.md, Instrucción 3 para Codex.md, ia/codex/README.md, diseno/Diseño completo del juego de Poniente.pdf y esta entrega, después de Claude.
 ## Qué hace Codex
 Instrucción 3: revisar base de Claude, corregir errores, pruebas básicas, rendimiento y despliegue Render. Rama propia.
