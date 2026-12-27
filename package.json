@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "prueba": "node pruebas/humo.mjs"
+    "prueba": "node pruebas/humo.mjs",
+    "prueba:guardado": "node pruebas/guardado.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
