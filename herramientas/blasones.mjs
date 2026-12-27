@@ -24,7 +24,7 @@ const casas = {
     return DRAGON(d);
   } },
   // Huargo gris corriendo en campo blanco de hielo.
-  stark: { campo: '#e4e8ea', carga: () => LOBO(o => carga('martenCourant', o), o => carga('wolfPassant', o)) },
+  stark: { campo: '#e4e8ea', carga: () => LOBO_CORRIENDO() },
   // León rampante de oro en campo carmesí.
   lannister: { campo: '#8c0f1c', carga: () => coloca(carga('lionRampant', { fill: '#e2ae3a', stroke: '#3b1d05', secondary: '#e2ae3a', tertiary: '#b3121f' }), 100, 102, 1.95) },
   // Venado coronado de sable, rampante, en campo de oro.
@@ -60,10 +60,20 @@ function DRAGON(d) {
   const tronco = recorta(d(), '88,92 112,88 116,102 150,92 150,150 50,150 50,108 84,103');
   return `<g transform="translate(100 112) scale(1.8) translate(-100 -102)">${alaI}${alaD}${tronco}${raiz(cuello(), 34, -1, 6, 1, .98)}${raiz(cuello(), -30, 1, -6, 1, .98)}${raiz(cuello(), 12, 1, 0, -6, 1.2)}</g>`;
 }
-function LOBO(cuerpo, cabeza) {
-  const o = { fill: '#7b858d', stroke: '#1b2126', secondary: '#7b858d', tertiary: '#a51c26' };
-  const c = cuerpo({ ...o, tertiary: '#7b858d' });
-  return `<g transform="translate(6 4)">${coloca(recorta(c, '74,60 150,60 150,140 60,140 60,102 72,101'), 104, 100, 1.95, 0, 1, 1.75)}${coloca(recorta(cabeza(o), '55,78 90,78 97,92 93,106 82,110 74,101 55,101'), 98, 100, 2.15, 0)}</g>`;
+function LOBO_CORRIENDO() {
+  // Silueta vectorial original: huargo en carrera, con cuatro patas extendidas y cola espesa.
+  return `<g fill="#7b858d" stroke="#1b2126" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M45 103C58 87 79 82 101 88C117 92 128 86 140 78L151 82L166 77L159 91L145 98L133 112C117 121 97 120 78 112L63 126L48 129L55 114L43 119L32 114Z"/>
+    <path d="M47 103L28 83L31 105L19 119L34 120L53 113Z"/>
+    <path d="M79 111L68 132L49 149L42 146L56 127L59 111Z"/>
+    <path d="M95 115L109 135L128 146L124 153L114 150L96 139L83 119Z"/>
+    <path d="M124 108L145 111L164 126L159 133L148 128L131 119Z"/>
+    <path d="M119 102L134 91L150 94L157 101L146 108L131 108Z"/>
+    <path d="M136 82L143 67L149 72L147 85L158 78L169 81L158 89L145 91Z"/>
+    <path d="M141 73L140 59L146 66L152 55L156 69Z"/>
+    <path d="M154 96L171 99L163 105L151 103Z"/>
+    <circle cx="153" cy="86" r="2.3" fill="#171c20" stroke="none"/>
+  </g>`;
 }
 function VENADO_RAMPANTE() {
   // Silueta vectorial original: cuerpo erguido, patas delanteras alzadas y cornamenta coronada.
@@ -101,7 +111,7 @@ const ESC = 'M8 8H192V118C192 172 150 210 100 232C50 210 8 172 8 118Z';
 for (const [id, c] of Object.entries(casas)) {
   n = 0;
   const g = c.carga(), campo = c.campo === 'ondas' ? ondas : `<rect x="-20" y="-20" width="240" height="280" fill="${c.campo}"/>`;
-  const marca = ({ baratheon: 'venado-rampante', arryn: 'halcon-y-luna-creciente', tully: 'trucha-sobre-ondas' })[id] ?? id;
+  const marca = ({ targaryen: 'dragon-tricefalo', stark: 'huargo-corriendo', lannister: 'leon-rampante', baratheon: 'venado-rampante', tyrell: 'rosa-dorada', martell: 'sol-atravesado-por-lanza', greyjoy: 'kraken', arryn: 'halcon-y-luna-creciente', tully: 'trucha-sobre-ondas' })[id] ?? id;
   const pre = s => s.replace(/id="([rk])(\d+)/g, `id="${id}$1$2`).replace(/(href="|url\()#([rk])(\d+)/g, `$1#${id}$2$3`);
   fs.writeFileSync(new URL(`${id}.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" data-charge="${marca}" viewBox="0 0 200 240"><defs><clipPath id="esc"><path d="${ESC}"/></clipPath><linearGradient id="luz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs><g clip-path="url(#esc)">${campo}<g transform="translate(0 6)">${g}</g><path d="${ESC}" fill="url(#luz)"/></g><path d="${ESC}" fill="none" stroke="#2a221a" stroke-width="7"/><path d="${ESC}" fill="none" stroke="#a58e63" stroke-width="2.6"/></svg>`));
   fs.writeFileSync(new URL(`${id}-carga.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" data-charge="${marca}" viewBox="0 0 200 200" width="512" height="512">${g}</svg>`));
