@@ -16,6 +16,22 @@ Juego web solo para PC, con render siempre activo, multijugador online y modo pr
 - Cámara 360 en vuelo, caminar/correr, caballo o barco único sin cambiar terrestre/navío.
 - Controles fáciles y manejables en web.
 
+## Validación
+Con Node 22.12 o superior y Playwright/Chromium instalados:
+
+```bash
+npm ci
+npm run prueba:guardado
+npm run prueba:mapa
+npm run prueba:inventario
+npm run build
+npm run prueba:rendimiento
+npm run prueba:personajes
+npm run prueba
+```
+
+La galería genera capturas faciales de los 27 personajes en `pruebas/capturas-personajes/`; la prueba de navegador guarda el mapa en `pruebas/capturas-mapa/`. En CI se publican juntas como artefacto.
+
 ## Equipo
 - Directora: ideas, decisiones y retoques. Aprueba cambios de reglas.
 - Muse: diseño, mapa 2D, interfaces, imágenes, aspecto visual, misiones, revisión y ayuda general. Ver `ia/muse/`.
