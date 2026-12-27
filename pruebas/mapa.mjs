@@ -23,4 +23,4 @@ assert.deepEqual(calculaRuta(invernalia,pyke,'caballo'),[],'no inventa un camino
 assert.deepEqual(calculaRuta(null,desembarco,'barco'),[],'rechaza un origen ausente');
 assert.deepEqual(calculaRuta(invernalia,desembarco,'teletransporte'),[],'rechaza transportes no definidos');
 
-console.log('Mapa/rutas: 11 comprobaciones correctas.');
+console.log('Mapa/rutas: 12 comprobaciones correctas.');
