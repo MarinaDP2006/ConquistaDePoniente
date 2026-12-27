@@ -3,7 +3,7 @@
 Juego web solo para PC, con render siempre activo, multijugador online y modo privado de un jugador. Solo Poniente: mapa 2D completo con viaje rápido, bases 3D normales, casas/facciones, misiones, conquista por tratos o destrucción y tres dragones: Drogon, Meraxes y Caraxes.
 
 ## Documento principal
-- **Diseño maestro:** el PDF oficial de diseño de 26 páginas es la única fuente de verdad. No mantener ni generar una copia del diseño en Markdown. Si el PDF no está disponible en el entorno de trabajo, solicitarlo antes de tomar decisiones de diseño; no reconstruirlo ni sustituirlo por un `.md`. Las decisiones aprobadas por la directora prevalecen.
+- **Diseño maestro:** [`diseno/Diseño completo del juego de Poniente.pdf`](diseno/Dise%C3%B1o%20completo%20del%20juego%20de%20Poniente.pdf) es la única fuente de verdad. No mantener ni generar una copia del diseño en Markdown. Las decisiones aprobadas por la directora prevalecen.
 
 ## Reglas cerradas
 - 30 horas: misión principal de conquista + 4 secundarias de ayuda por casa.
