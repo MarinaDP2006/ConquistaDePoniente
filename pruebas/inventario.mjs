@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { CASAS } from '../src/cliente/datos/casas.js';
 import { FICHAS } from '../src/personajes/fichas.js';
 import { VOCES } from '../src/cliente/datos/voces.js';
@@ -24,5 +25,25 @@ for(const n of jugables){
 }
 for(const id of Object.keys(LUGARES)) assert.ok(jugables.some(n=>n.id===id),id+' corresponde a un nodo jugable del mapa');
 assert.ok(NODOS.filter(n=>!n.zona).every(n=>!LUGARES[n.id]),'los cinco nodos no jugables no prometen zona 3D');
+const blasones={
+  targaryen:['wyvernWithWingsDisplayed'],
+  stark:['martenCourant','wolfPassant'],
+  lannister:['lionRampant'],
+  baratheon:['stagPassant','crown'],
+  tyrell:['rose'],
+  martell:['sun','M0-104'],
+  greyjoy:['kraken'],
+  arryn:['falcon','<circle'],
+  tully:['salmon','9f1d2b'],
+};
+for(const [casa,marcas] of Object.entries(blasones)){
+  const svg=await readFile(new URL('../src/cliente/public/blasones/'+casa+'.svg',import.meta.url),'utf8');
+  assert.ok(svg.startsWith('<svg'),casa+' tiene un SVG válido');
+  for(const marca of marcas) assert.ok(svg.includes(marca),casa+' contiene su carga heráldica '+marca);
+}
+const generador=await readFile(new URL('../herramientas/blasones.mjs',import.meta.url),'utf8');
+assert.ok(generador.includes("raiz(cuello(), 34") && generador.includes("raiz(cuello(), -30") && generador.includes("raiz(cuello(), 12"),'el blasón Targaryen compone tres cabezas');
+assert.ok(generador.includes("LOBO(o => carga('martenCourant', o), o => carga('wolfPassant', o))"),'el blasón Stark compone cuerpo y cabeza del huargo');
 
-console.log('Inventario/canon estructural: 26 comprobaciones correctas (9 casas, 27 personajes y voces, 31 nodos, 26 zonas).');
+
+console.log('Inventario: 9 casas, 27 personajes con voz, 31 nodos, 26 zonas 3D y 9 blasones con cargas heráldicas presentes.');
