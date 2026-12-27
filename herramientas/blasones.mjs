@@ -99,6 +99,7 @@ const ESC = 'M8 8H192V118C192 172 150 210 100 232C50 210 8 172 8 118Z';
 for (const [id, c] of Object.entries(casas)) {
   n = 0;
   const g = c.carga(), campo = c.campo === 'ondas' ? ondas : `<rect x="-20" y="-20" width="240" height="280" fill="${c.campo}"/>`;
+  const marca = ({ baratheon: 'venado-rampante', arryn: 'halcon-y-luna-creciente', tully: 'trucha-sobre-ondas' })[id] ?? id;
   const pre = s => s.replace(/id="([rk])(\d+)/g, `id="${id}$1$2`).replace(/(href="|url\()#([rk])(\d+)/g, `$1#${id}$2$3`);
   fs.writeFileSync(new URL(`${id}.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" data-charge="${marca}" viewBox="0 0 200 240"><defs><clipPath id="esc"><path d="${ESC}"/></clipPath><linearGradient id="luz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs><g clip-path="url(#esc)">${campo}<g transform="translate(0 6)">${g}</g><path d="${ESC}" fill="url(#luz)"/></g><path d="${ESC}" fill="none" stroke="#2a221a" stroke-width="7"/><path d="${ESC}" fill="none" stroke="#a58e63" stroke-width="2.6"/></svg>`));
   fs.writeFileSync(new URL(`${id}-carga.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" data-charge="${marca}" viewBox="0 0 200 200" width="512" height="512">${g}</svg>`));
