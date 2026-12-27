@@ -60,4 +60,4 @@ bloqueaEscritura = true;
 assert.equal(guarda('r1', estado), false, 'informa del almacenamiento bloqueado o lleno');
 assert.equal(borra('r1'), false, 'informa si no puede borrar por error de almacenamiento');
 
-console.log('Guardado: 14 comprobaciones correctas.');
+console.log('Guardado: 16 comprobaciones correctas.');
