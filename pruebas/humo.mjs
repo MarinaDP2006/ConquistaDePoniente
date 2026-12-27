@@ -1,5 +1,6 @@
 // Prueba de humo contra la compilación: npm run build && npm run prueba. Necesita Playwright (local o global) con Chromium.
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { preview } from 'vite';
+import { LUGARES } from '../src/mundo/lugares.js';
 const trae = () => { for (const b of [import.meta.url, execSync('npm root -g').toString().trim() + '/x.js']) try { return createRequire(b)('playwright'); } catch { /* siguiente */ } console.error('Falta Playwright: npm i -g playwright && npx playwright install chromium'); process.exit(2); };
 const { chromium } = trae(), srv = await preview({ configFile: new URL('../vite.config.js', import.meta.url).pathname, preview: { port: 4199, host: '127.0.0.1' }, logLevel: 'error' }), URL0 = 'http://127.0.0.1:4199/?prueba', nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let fallos = 0;
 const POCO = { calidad: 'personal', escala: 50, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', fps: '0.3' }; // casi sin dibujar: aquí se prueba la lógica, no el pincel
@@ -19,6 +20,28 @@ const casos = {
     await u.juega('targaryen', 'rhaenyra'); await u.pulsa('KeyQ'); u.ok(await u.p.locator('.orden').count() === 6, 'seis órdenes'); u.ok((await u.p.locator('.rueda-nombre').textContent()) === 'Meraxes', 'su dragón es Meraxes'); await u.clic('text=Dohaerās'); u.ok((await u.p.locator('.orden-dicha').textContent()).includes('(Sirve, obedece)'), 'traducción debajo'); await u.simula(45); u.ok(await u.ev(() => poniente.campo.dr.modo === 'posado'), 'se posa a tu lado');
     await u.pulsa('Escape'); await u.clic('.pausa >> text=Ajustes'); await u.clic('.pestana >> text=Controles'); await u.clic('.tecla[aria-label^="Mapa"]'); await u.pulsa('KeyP'); await u.clic('.interruptor >> nth=0'); await u.clic('.pestana >> text=Accesibilidad'); await u.pon('#aj-texto', '130'); await u.pon('#aj-daltonismo', 'deuteranopia'); await u.clic('.pestana >> text=Gráficos'); for (const c of ['ultra', 'baja', 'media']) { await u.pon('#aj-calidad', c); await u.p.waitForTimeout(400); } await u.pon('#aj-calidad', 'baja'); await u.clic('footer >> text=Volver'); await u.p.waitForTimeout(400); await u.listo(); const g = await u.ev(() => JSON.parse(localStorage.getItem('poniente.ajustes'))); u.ok(g.teclas.mapa === 'KeyP' && g.invertirY && g.texto === 130 && g.daltonismo === 'deuteranopia' && g.calidad === 'baja', 'los ajustes se guardan'); if (await u.p.locator('.pausa').count()) await u.pulsa('Escape'); await u.pulsa('KeyM'); u.ok(await u.p.locator('.pantalla-mapa').count() === 0, 'la tecla vieja ya no abre'); await u.pulsa('KeyP'); u.ok(await u.p.locator('.pantalla-mapa').count() === 1, 'la nueva sí'); await u.pulsa('KeyP');
     await u.ev(() => { const c = poniente.campo; c.j.p.y += 45; c.j.suelo = false; c.j.cae0 = c.j.p.y; }); await u.simula(5); u.ok(await u.p.locator('.muerte').count() === 1, 'una caída mata'); await u.pulsa('Escape'); u.ok(await u.p.locator('.muerte').count() === 1, 'Escape no salta la muerte'); await u.clic('.muerte button'); await u.p.waitForTimeout(300); await u.listo(); u.ok(await u.ev(() => poniente.estado.vida === 100 && poniente.estado.zona === 'rocadragon'), 'reaparece en su sede');
+  },
+  'Las 26 zonas 3D': async u => {
+    await u.juega('stark', 'jon');
+    const ids = Object.keys(LUGARES);
+    let maxGeo = 0, maxTex = 0;
+    for (const id of ids) {
+      try {
+        await u.ev(id => poniente.viaja(id), id);
+        await u.p.waitForFunction(id => window.poniente?.campo?.z?.id === id && !poniente.ocupado, id, { timeout: 60000 });
+        const info = await u.ev(() => ({
+          npcs: poniente.campo.npcs.length,
+          geometries: poniente.motor.r.info.memory.geometries,
+          textures: poniente.motor.r.info.memory.textures,
+        }));
+        u.ok(info.npcs === 2, id + ' presenta dos personajes locales');
+        maxGeo = Math.max(maxGeo, info.geometries);
+        maxTex = Math.max(maxTex, info.textures);
+      } catch (e) {
+        u.ok(false, id + ' carga correctamente: ' + e.message.split('\\n')[0]);
+      }
+    }
+    console.log('Zonas 3D: ' + ids.length + ' visitadas; máximo geometrías=' + maxGeo + ', texturas=' + maxTex);
   },
   'NPC de casa local': async u => {
     await u.juega('stark', 'jon');
