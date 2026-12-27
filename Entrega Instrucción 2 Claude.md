@@ -38,8 +38,8 @@ En Render: New, Blueprint, elegir el repositorio y la rama.
 - Medir en un PC real si llega a 60 fps. Aquí solo había dibujo por procesador.
 
 ## Para que decida la directora
-- El PDF y el README todavía hablan de «traje variable». Se ha seguido lo más reciente: sin trajes.
-- Varias instrucciones citan `diseno/diseno-juego-poniente.md`, que se borró del repositorio. Se leyó del historial y no se ha restaurado.
+- La corrección aprobada «sin trajes» prevalece sobre cualquier referencia histórica del PDF. Cada persona conserva su vestimenta canónica fija.
+- El único documento maestro de diseño es `diseno/Diseño completo del juego de Poniente.pdf`. No mantener copias Markdown ni reconstrucciones del diseño.
 - Agacharse es C y no Ctrl, porque Ctrl+W cierra la pestaña.
 - Parte de los blasones usa cargas de licencia no comercial. Ver `CREDITOS.md`.
 
