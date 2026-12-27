@@ -53,5 +53,14 @@ jobs:
           name: galeria-rostros-27
           path: pruebas/capturas-personajes/
           if-no-files-found: warn
+      - name: Galería individual de rostros de los 27 personajes
+        run: npm run prueba:personajes
+      - name: Subir capturas de la galería de personajes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: galeria-rostros-27
+          path: pruebas/capturas-personajes/
+          if-no-files-found: warn
       - name: Prueba de humo de navegador
         run: npm run prueba
