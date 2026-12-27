@@ -1,1 +1,0 @@
-ENOENT: no such file or directory, open 'C:\Users\MARINA\OneDrive\Documentos\Dune-Arrakis ROBLOX\RobloxProyect\MapGreybox.lua'
