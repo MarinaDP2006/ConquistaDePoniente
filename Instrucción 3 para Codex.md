@@ -31,7 +31,7 @@ Leer antes de modificar:
 - `CREDITOS.md`
 - `pruebas/humo.mjs`
 
-**Documento de diseño pendiente de recuperar:** el README señala `diseno/diseno-juego-poniente.pdf` como fuente de verdad, pero no se ha podido localizar el PDF ni existe el `.md` solicitado en el árbol consultado. No inventar sus reglas ni sustituirlo por una interpretación. Solicitar que la directora restaure el documento antes de dar por cerradas las decisiones que dependan de él.
+**Documento de diseño restaurado:** la directora confirmó que `diseno/diseno-juego-poniente.md` está restaurado en `main`. Ya se ha copiado a esta rama de auditoría y el README se ha actualizado para apuntar al Markdown. La corrección inicial del documento («sin trajes») prevalece sobre todas las menciones históricas posteriores a trajes, armaduras variables o personalización.
 
 ## 3. Reglas que no se negocian
 
@@ -194,3 +194,27 @@ Al terminar, responder con:
 9. Lista breve de tareas que siguen pendientes.
 
 No marcar una tarea como completada si solo está documentada, configurada o pendiente de probar.
+
+
+## 12. Hallazgos confirmados en la auditoría de Codex
+
+- El diseño Markdown está restaurado y disponible en esta rama.
+- `src/mapa/geografia.js` declara 31 nodos; 26 tienen `zona=true`.
+- `src/mundo/lugares.js` contiene 26 geometrías de zona, nueve declaradas directamente y 17 mediante el generador `lugar(...)`. Los 26 IDs corresponden a nodos jugables del mapa. Los cinco nodos sin zona son Fuerte Terror, Los Gemelos, Desembarco del Rey, Fortaleza Roja y Pozo Dragón.
+- `src/personajes/fichas.js` define 27 fichas y `src/cliente/datos/voces.js` define 27 perfiles de diálogo.
+- `herramientas/blasones.mjs` compone los nueve blasones. Se han añadido comprobaciones estructurales de los SVG y de las cargas del generador. La fidelidad visual final aún requiere inspección humana de los nueve escudos renderizados junto a las referencias aprobadas.
+- `CREDITOS.md` confirma que varias cargas heráldicas tienen CC BY-NC-SA 3.0. El uso comercial futuro exigiría sustituirlas o conseguir permisos adecuados.
+- Se corrigió el algoritmo de rutas para que caballo y barco sigan su red y no añadan una arista directa origen-destino. El vuelo directo queda reservado al dragón.
+- Se corrigió la población de NPC en `campo.js`: cada zona carga al jugador y hasta dos personajes de la casa local. Se añadió un caso Playwright para comprobar una conversación con Tyrion al visitar Roca Casterly.
+- El motor Three.js tiene calidad adaptable, límite de resolución, sombras y pausa al ocultar la pestaña. La medición automatizada con SwiftShader solo sirve como referencia de CI, nunca como prueba de 60 FPS en un PC real.
+- `render.yaml` configura un sitio estático. No configura servidor de partidas, WebSocket ni persistencia remota. El modo privado conserva el guardado local.
+
+### Pruebas automatizadas añadidas
+- `npm run prueba:guardado`
+- `npm run prueba:mapa`
+- `npm run prueba:inventario`
+- `npm run build`
+- `npm run prueba:rendimiento` (Chromium SwiftShader)
+- `npm run prueba` (Playwright, Chromium)
+
+La ejecución real y los resultados de GitHub Actions deben registrarse en `pruebas/AUDITORIA-INSTRUCCION-3.md`. No declarar aceptada una prueba solo porque el script exista.
