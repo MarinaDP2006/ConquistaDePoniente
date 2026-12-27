@@ -105,9 +105,15 @@ Usar Node 22.12 o superior, como declara la entrega.
 
 1. `npm ci`
 2. `npm run prueba:guardado`
-3. `npm run build`
-4. `npm run prueba` con Playwright y Chromium instalados.
-5. `npm run preview` y recorrido manual sobre la compilación de producción.
+3. `npm run prueba:mapa`
+4. `npm run prueba:inventario`
+5. `npm run build`
+6. `npm run prueba:rendimiento`
+7. `npm run prueba:personajes` con Playwright y Chromium instalados; renderiza los 27 rostros en nueve grupos y guarda capturas.
+8. `npm run prueba` con Playwright y Chromium instalados; guarda también una captura del mapa.
+9. `npm run preview` y recorrido manual sobre la compilación de producción.
+
+En CI, las capturas de `pruebas/capturas-personajes/` y `pruebas/capturas-mapa/` se publican juntas como artefacto para revisión visual.
 
 Si Playwright no está instalado localmente, añadir una versión compatible como dependencia de desarrollo y actualizar `package-lock.json`. Evitar depender de una instalación global no reproducible.
 
@@ -115,7 +121,8 @@ Si Playwright no está instalado localmente, añadir una versión compatible com
 
 - Inicio, nueva partida, selección de las nueve casas y entrada en una zona.
 - Conversaciones con varios NPC y cierre correcto.
-- Mapa: 31 lugares, filtros, selección, ruta y viaje rápido permitido/no permitido.
+- Mapa: 31 lugares, filtros, selección, ruta y viaje rápido permitido/no permitido; comprobar también las etiquetas Foso Cailin y el Cuello.
+- Galería individual: comprobar que los 27 rostros se cargan en grupos de casa, sin errores, y revisar las capturas.
 - Movimiento, cámara, pausa y ajustes.
 - Guardado manual, sobrescritura, autoguardado, recarga y recuperación.
 - Datos corruptos y cuota de almacenamiento agotada.
