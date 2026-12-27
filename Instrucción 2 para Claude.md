@@ -1,13 +1,4 @@
 # Instrucción 2 para Claude
-
-## Base web jugable
-
-Lee antes de tocar nada: README.md, diseno/diseno-juego-poniente.md, el PDF de diseno/ si ya está subido, y tu archivo en ia/. Trabaja en VS Code sobre este repositorio de GitHub. No uses Antigravity. No cambies reglas cerradas sin aprobación de la directora. Trabaja en una rama propia, nunca directo en main, y al terminar deja resumen claro de qué hiciste, qué archivos tocaste, cómo probarlo y qué falta. El juego es solo PC web, render siempre activo, privado un jugador y multijugador online, solo Poniente, 30 horas, conquista por tratos o destrucción.
-
-## Tu encargo
-Crea en src/cliente la base con Vite y Three.js: inicio, elección de casa/personaje fijo, mapa 2D con nodos y viaje rápido simulado, primera zona 3D normal, personaje que camina/corre/salta, cámara 360, controles PC fáciles, HUD básico y build lista para Render. Usa los visuales de Muse si ya están.
-
-## Al terminar
-- Sube tu rama a GitHub y avisa a la directora.
-- No des por hecho lo que no hayas probado.
-- Si algo choca con el diseño, para y pregunta antes de cambiarlo.
+Lee README.md, Orden de construcción.md, Mesa de trabajo.md, Entrega Instrucción 1 Muse.md, interfaces/interfaz.md, mapa-2d/mapa-poniente.md, casas/casas.md, personajes/personajes-vestuario.md, dragones/dragones-valyrio.md, misiones/misiones.md y diseno/diseno-juego-poniente.md.
+La interfaz visual de Muse ya está aprobada como referencia: UI realista tipo Dune Awakening/Kingsroad, casas con símbolo/tipografía/fondo miembros, mapa Poniente libros, pausa y ajustes completos. No la simplifiques.
+Haz base web Vite+Three.js en src/cliente: principal, selección, mapa 2D clicable viaje rápido, primera zona 3D caminar/correr cámara 360, HUD, pausa/ajustes, build Render. Rama propia, no main, no Antigravity, no cambiar reglas. Al terminar resumen, archivos, cómo probar y qué falta.

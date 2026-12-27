@@ -1,0 +1,2 @@
+# Dragones y valyrio
+Solo Targaryen. Drogon negro/rojo enorme, Meraxes plateada, Caraxes rojo largo y delgado, distintos como novelas/series. Privado: 1 Targaryen maneja 3 montando 1, órdenes seguir/atacar/defender/quemar/volver. Online: máximo 20 Targaryen, 3 jinetes 1 dragón cada uno, resto a pie/caballo, dragón libre vuelve a Rocadragón. Vuelo animado cámara 360, nivelado automático. Órdenes: Dracarys (Fuego de dragón), Sōvēs (Vuela), Dohaerās (Sirve/obedece), Lykirī (Calma), Umbās (Espera), Naejot (Adelante), traducción entre paréntesis debajo.
