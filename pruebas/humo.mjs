@@ -60,4 +60,4 @@ const casos = {
     await u.pulsa('Escape'); await u.clic('text=Salir al menú principal'); await u.clic('.aviso >> text=Salir >> nth=-1'); await u.p.waitForTimeout(300); await u.listo(); u.ok(await u.p.locator('text=Continuar').count() === 1, 'el menú ofrece continuar');
   },
 };
-await Promise.all(Object.entries(casos).map(([n, f]) => caso(n, f))); await nav.close(); await new Promise(r => srv.httpServer.close(r)); console.log(fallos ? `${fallos} fallos` : 'Todo en orden'); process.exit(fallos ? 1 : 0);
+for (const [n, f] of Object.entries(casos)) await caso(n, f); await nav.close(); await new Promise(r => srv.httpServer.close(r)); console.log(fallos ? `${fallos} fallos` : 'Todo en orden'); process.exit(fallos ? 1 : 0);
