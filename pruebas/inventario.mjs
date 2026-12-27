@@ -29,7 +29,7 @@ assert.equal(new Set(personajes.map(id=>JSON.stringify(FICHAS[id].cuerpo))).size
 assert.equal(new Set(personajes.map(id=>FICHAS[id].viste)).size,27,'cada personaje tiene una definición de vestimenta canónica propia');
 const blasones={
   targaryen:['wyvernWithWingsDisplayed'],
-  stark:['martenCourant','wolfPassant'],
+  stark:['data-charge="huargo-corriendo"'],
   lannister:['lionRampant'],
   baratheon:['data-charge="venado-rampante"'],
   tyrell:['rose'],
@@ -45,7 +45,7 @@ for(const [casa,marcas] of Object.entries(blasones)){
 }
 const generador=await readFile(new URL('../herramientas/blasones.mjs',import.meta.url),'utf8');
 assert.ok(generador.includes("raiz(cuello(), 34") && generador.includes("raiz(cuello(), -30") && generador.includes("raiz(cuello(), 12"),'el blasón Targaryen compone tres cabezas');
-assert.ok(generador.includes("LOBO(o => carga('martenCourant', o), o => carga('wolfPassant', o))"),'el blasón Stark compone cuerpo y cabeza del huargo');
+assert.ok(generador.includes('LOBO_CORRIENDO()'),'el blasón Stark usa un huargo vectorial en carrera');
 assert.ok(generador.includes('VENADO_RAMPANTE') && !generador.includes('stagPassant'),'el Baratheon usa un venado rampante, no passant');
 assert.ok(generador.includes('TRUCHA()') && !generador.includes("carga('salmon'"),'el Tully usa una trucha original');
 assert.ok(generador.includes('luna creciente') && generador.includes('halcon-y-luna-creciente'),'el Arryn combina halcón y luna creciente');
