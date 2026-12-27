@@ -28,7 +28,7 @@ const casas = {
   // León rampante de oro en campo carmesí.
   lannister: { campo: '#8c0f1c', carga: () => coloca(carga('lionRampant', { fill: '#e2ae3a', stroke: '#3b1d05', secondary: '#e2ae3a', tertiary: '#b3121f' }), 100, 102, 1.95) },
   // Venado coronado de sable, rampante, en campo de oro.
-  baratheon: { campo: '#e9b92c', carga: () => VENADO() },
+  baratheon: { campo: '#e9b92c', carga: () => VENADO_RAMPANTE() },
   // Rosa de oro en campo de sinople.
   tyrell: { campo: '#2f6b35', carga: () => coloca(carga('rose', { fill: '#e6b93f', stroke: '#4a3208', secondary: '#c98f1f', tertiary: '#3f8a45' }), 100, 100, 1.85) },
   // Sol de gules atravesado por una lanza de oro, en campo naranja.
@@ -41,10 +41,14 @@ const casas = {
   } },
   // Kraken de oro en campo de sable.
   greyjoy: { campo: '#0c0d0e', carga: () => coloca(carga('kraken', { fill: '#e0a92e', stroke: '#2c1a02', secondary: '#e0a92e', tertiary: '#7d1a12' }), 100, 101, 2.05) },
-  // Halcón azul celeste en vuelo sobre luna blanca, en campo celeste.
-  arryn: { campo: '#5d8fc4', carga: () => `<circle cx="100" cy="100" r="70" fill="#f4f3ec" stroke="#c9ccd0" stroke-width="1.4"/>` + coloca(carga('falcon', { fill: '#3f78b8', stroke: '#0e2440', secondary: '#3f78b8', tertiary: '#e8c25a' }), 102, 99, 1.5, -20, -1, 1) },
-  // Trucha de plata saltando sobre ondas de azur y gules.
-  tully: { campo: 'ondas', carga: () => coloca(carga('salmon', { fill: '#d3dade', stroke: '#1c2a35', secondary: '#eef2f3', tertiary: '#aab6bd' }), 100, 100, 2.1, -44, -1, 1.25) },
+  // Halcón de plata en vuelo sobre luna creciente, en campo azul cielo.
+  arryn: { campo: '#5d8fc4', carga: () => {
+    const luna = '<path d="M145 145A62 62 0 1 1 76 42A49 49 0 1 0 145 145Z" fill="#f4f3ec" stroke="#c9ccd0" stroke-width="1.4"/>';
+    const halcon = coloca(carga('falcon', { fill: '#f4f3ec', stroke: '#34475b', secondary: '#f4f3ec', tertiary: '#d8dde2' }), 102, 91, 1.5, -20, -1, 1);
+    return luna + halcon;
+  } },
+  // Trucha de plata saltando sobre ondas horizontales de azur y gules.
+  tully: { campo: 'ondas', carga: () => TRUCHA() },
 };
 
 function DRAGON(d) {
@@ -61,21 +65,43 @@ function LOBO(cuerpo, cabeza) {
   const c = cuerpo({ ...o, tertiary: '#7b858d' });
   return `<g transform="translate(6 4)">${coloca(recorta(c, '74,60 150,60 150,140 60,140 60,102 72,101'), 104, 100, 1.95, 0, 1, 1.75)}${coloca(recorta(cabeza(o), '55,78 90,78 97,92 93,106 82,110 74,101 55,101'), 98, 100, 2.15, 0)}</g>`;
 }
-function VENADO() {
-  const o = { fill: '#17130f', stroke: '#7a5a14', secondary: '#17130f', tertiary: '#17130f' };
-  const corona = coloca(carga('crown', { fill: '#f4d36a', stroke: '#2a1c04', secondary: '#c4161c' }), 85.5, 74.6, .17, 8);
-  return `<g transform="translate(102 104) rotate(30) scale(1.78) translate(-100 -100)">${carga('stagPassant', o)}${corona}</g>`;
+function VENADO_RAMPANTE() {
+  // Silueta vectorial original: cuerpo erguido, patas delanteras alzadas y cornamenta coronada.
+  return `<g fill="#17130f" stroke="#7a5a14" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M47 132C51 116 68 105 91 104C106 104 119 111 128 106L137 92L151 87L160 91L153 99L142 101L136 116C127 127 111 131 94 128L82 143L70 153L61 151L69 137L59 143L46 157L37 154L48 137Z"/>
+    <path d="M91 125L86 151L91 174L83 180L74 177L77 169L73 145L76 125Z"/>
+    <path d="M113 123L124 144L142 157L139 165L131 164L115 151L102 134Z"/>
+    <path d="M127 106L136 82L144 72L151 76L146 87L141 107Z"/>
+    <path d="M137 83L132 67L123 57L127 52L140 63L144 78L149 61L159 51L164 55L154 70L151 88Z"/>
+    <path d="M144 72L143 55L136 42L141 39L151 53L153 70L162 57L174 51L177 56L164 67L154 83Z"/>
+    <path d="M131 83L122 70L110 64L113 59L128 64L139 76Z"/>
+    <path d="M129 91L139 88L148 91L145 98L136 99Z" fill="#17130f"/>
+    <path d="M134 77L146 73L157 76L154 82L143 83Z" fill="#f0c84b" stroke="#4a350c" stroke-width="1.3"/>
+    <path d="M132 72L136 61L142 68L148 60L153 69L159 64L157 78L135 80Z" fill="#f0c84b" stroke="#4a350c" stroke-width="1.3"/>
+    <path d="M53 128L42 117L38 120L47 135Z"/>
+  </g>`;
+}
+function TRUCHA() {
+  // Trucha original en salto ascendente; no reutiliza la carga heráldica de un salmón.
+  return `<g transform="rotate(-34 100 100)" fill="#d3dade" stroke="#1c2a35" stroke-width="2.1" stroke-linejoin="round">
+    <path d="M43 101C59 81 83 75 109 84C124 89 135 91 147 84L167 68L161 96L179 103L161 111L167 139L147 121C135 114 124 117 109 122C83 131 59 122 43 101Z"/>
+    <path d="M94 83L104 64L119 85Z"/><path d="M101 121L113 141L126 117Z"/><path d="M145 87L154 74L157 91Z"/><path d="M145 118L156 132L157 113Z"/>
+    <path d="M43 101L25 82L29 102L25 122Z"/>
+    <path d="M75 88Q91 81 108 88M73 113Q91 121 108 115" fill="none" stroke="#eef2f3" stroke-width="2.4"/>
+    <g fill="#617482" stroke="none"><circle cx="82" cy="96" r="2"/><circle cx="96" cy="92" r="1.8"/><circle cx="109" cy="97" r="1.7"/><circle cx="91" cy="108" r="1.7"/><circle cx="105" cy="110" r="1.6"/></g>
+    <circle cx="151" cy="100" r="2.8" fill="#101820"/><path d="M163 105l7 2" fill="none"/>
+  </g>`;
 }
 
-const ondas = `<g><rect x="-20" y="-20" width="240" height="280" fill="#23508e"/>${[0, 1, 2, 3, 4].map(i => { const x = -8 + i * 48; let d = `M${x} -20`; for (let y = -20; y < 260; y += 40) d += `q12 10 0 20t0 20`; d += `h24`; for (let y = 260; y > -20; y -= 40) d += `q12 -10 0 -20t0 -20`; return `<path d="${d}z" fill="#9f1d2b"/>`; }).join('')}</g>`;
+const ondas = `<g><rect x="-20" y="-20" width="240" height="280" fill="#23508e"/>${[0, 1, 2, 3, 4].map(i => { const y = -12 + i * 48; const d = `M-20 ${y + 12} C10 ${y - 10} 34 ${y + 34} 64 ${y + 12} S118 ${y - 10} 148 ${y + 12} S202 ${y + 34} 220 ${y + 12} L220 ${y + 34} C190 ${y + 56} 166 ${y + 12} 136 ${y + 34} S82 ${y + 56} 52 ${y + 34} S-2 ${y + 12} -20 ${y + 34}Z`; return `<path d="${d}" fill="#9f1d2b"/>`; }).join('')}</g>`;
 const ESC = 'M8 8H192V118C192 172 150 210 100 232C50 210 8 172 8 118Z';
 
 for (const [id, c] of Object.entries(casas)) {
   n = 0;
   const g = c.carga(), campo = c.campo === 'ondas' ? ondas : `<rect x="-20" y="-20" width="240" height="280" fill="${c.campo}"/>`;
   const pre = s => s.replace(/id="([rk])(\d+)/g, `id="${id}$1$2`).replace(/(href="|url\()#([rk])(\d+)/g, `$1#${id}$2$3`);
-  fs.writeFileSync(new URL(`${id}.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"><defs><clipPath id="esc"><path d="${ESC}"/></clipPath><linearGradient id="luz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs><g clip-path="url(#esc)">${campo}<g transform="translate(0 6)">${g}</g><path d="${ESC}" fill="url(#luz)"/></g><path d="${ESC}" fill="none" stroke="#2a221a" stroke-width="7"/><path d="${ESC}" fill="none" stroke="#a58e63" stroke-width="2.6"/></svg>`));
-  fs.writeFileSync(new URL(`${id}-carga.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="512" height="512">${g}</svg>`));
-  fs.writeFileSync(new URL(`${id}-pano.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 200 280" width="512" height="717"><g transform="scale(1 1.3) translate(0 -20)">${campo}</g>${g}</svg>`));
+  fs.writeFileSync(new URL(`${id}.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" data-charge="${marca}" viewBox="0 0 200 240"><defs><clipPath id="esc"><path d="${ESC}"/></clipPath><linearGradient id="luz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs><g clip-path="url(#esc)">${campo}<g transform="translate(0 6)">${g}</g><path d="${ESC}" fill="url(#luz)"/></g><path d="${ESC}" fill="none" stroke="#2a221a" stroke-width="7"/><path d="${ESC}" fill="none" stroke="#a58e63" stroke-width="2.6"/></svg>`));
+  fs.writeFileSync(new URL(`${id}-carga.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" data-charge="${marca}" viewBox="0 0 200 200" width="512" height="512">${g}</svg>`));
+  fs.writeFileSync(new URL(`${id}-pano.svg`, sal), pre(`<svg xmlns="http://www.w3.org/2000/svg" data-charge="${marca}" viewBox="0 -40 200 280" width="512" height="717"><g transform="scale(1 1.3) translate(0 -20)">${campo}</g>${g}</svg>`));
 }
 console.log('Blasones listos');
