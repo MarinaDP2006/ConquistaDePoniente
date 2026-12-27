@@ -1,6 +1,6 @@
 # Entrega Instrucción 1 Muse
 
-Prototipo visual interactivo terminado: portada, elección de 9 casas con 27 personajes fijos y traje variable, mapa 2D clicable con escudos/filtros/ficha/zoom/viaje rápido simulado, misión principal de conquista por trato o destrucción, 4 secundarias Targaryen, Drogon/Meraxes/Caraxes diferenciados, órdenes en valyrio con traducción entre paréntesis debajo, HUD y pantalla de entrega para Claude.
+Prototipo visual interactivo terminado: portada, elección de 9 casas con 27 personajes fijos y apariencia/vestimenta canónica individual fija (sin selector de trajes), mapa 2D clicable con escudos/filtros/ficha/zoom/viaje rápido simulado, misión principal de conquista por trato o destrucción, 4 secundarias Targaryen, Drogon/Meraxes/Caraxes diferenciados, órdenes en valyrio con traducción entre paréntesis debajo, HUD y pantalla de entrega para Claude.
 
 Es la referencia visual. No es el juego 3D completo.
 
