@@ -14,7 +14,8 @@
     "prueba:guardado": "node pruebas/guardado.mjs",
     "prueba:mapa": "node pruebas/mapa.mjs",
     "prueba:inventario": "node pruebas/inventario.mjs",
-    "prueba:rendimiento": "node pruebas/rendimiento.mjs"
+    "prueba:rendimiento": "node pruebas/rendimiento.mjs",
+    "prueba:personajes": "node pruebas/personajes.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
