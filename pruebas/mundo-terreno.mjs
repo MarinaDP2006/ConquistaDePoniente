@@ -30,6 +30,8 @@ priorityStreamer.dispose();
 const streamer = new TerrainStreamer({ radius: 1, segments: 16 });
 const hydro = streamer.root.getObjectByName('Hidrografia_Poniente');
 assert.ok(hydro && hydro.children.length >= 10, 'el mundo incluye ríos y lagos cartográficos');
+const roads = streamer.root.getObjectByName('Caminos_Poniente');
+assert.ok(roads && roads.children.length >= 6, 'el mundo incluye la red de caminos cartográficos');
 let loaded = [];
 for (let i = 0; i < 5; i++) loaded = streamer.update(invernalia);
 assert.equal(loaded.length, 9, 'se carga la ventana 3x3 alrededor del dragón sin bloquear un solo frame');
