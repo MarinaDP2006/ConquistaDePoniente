@@ -98,8 +98,8 @@ export function terrainHeightAtWorld(x, z) {
   for (const site of LANDMARK_SITES) {
     const dx = x - site.x, dz = z - site.z, distance = Math.hypot(dx, dz);
     if (distance >= site.radio + site.borde) continue;
-    const local = site.altura(dx, dz), blend = smooth((distance - site.radio) / site.borde);
-    height = local * (1 - blend) + height * blend;
+    const local = site.altura(dx, dz); if (!Number.isFinite(local)) continue;
+    const blend = smooth((distance - site.radio) / site.borde); height = local * (1 - blend) + height * blend;
   }
   return height;
 }
