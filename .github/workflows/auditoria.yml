@@ -3,10 +3,10 @@ name: Auditoría de Conquista de Poniente
 on:
   push:
     branches:
-      - codex/instruccion-3-auditoria
+      - codex/noche-auditoria-multijugador
   pull_request:
     branches:
-      - codex/instruccion-3-auditoria
+      - main
   workflow_dispatch:
 
 permissions:
