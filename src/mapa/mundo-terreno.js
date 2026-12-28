@@ -121,36 +121,44 @@ export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
 
 export class TerrainStreamer {
   constructor({ radius = WORLD.streamRadius, segments = 64 } = {}) {
-    this.radius = radius; this.segments = segments; this.loaded = new Map();
+    this.radius = radius; this.segments = segments; this.loaded = new Map(); this.pending = []; this.queued = new Set(); this.wanted = new Set();
     this.root = new THREE.Group(); this.root.name = 'Poniente_Terrain_Streaming';
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.waterMaterial = new THREE.MeshStandardMaterial({ color: '#29434b', roughness: .34, metalness: .08, transparent: true, opacity: .94 });
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(360000, 360000), this.waterMaterial);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(440000, 440000), this.waterMaterial);
     water.rotation.x = -Math.PI / 2; water.position.y = -4; water.receiveShadow = true; water.name = 'Mar_de_Poniente';
     this.root.add(water); this.water = water;
   }
-  update(position) {
+  update(position, { budget = 2 } = {}) {
     const center = chunkAtWorld(position.x, position.z), wanted = new Set();
     for (let z = center.z - this.radius; z <= center.z + this.radius; z++) {
-      for (let x = center.x - this.radius; x <= center.x + this.radius; x++) {
-        const id = chunkId(x, z); wanted.add(id);
-        if (!this.loaded.has(id)) {
-          const geometry = buildTerrainChunk(x, z, { segments: this.segments });
-          const mesh = new THREE.Mesh(geometry, this.material);
-          mesh.name = id; mesh.receiveShadow = true; mesh.castShadow = false;
-          mesh.userData.chunk = { x, z, id };
-          this.root.add(mesh); this.loaded.set(id, mesh);
-        }
-      }
+      for (let x = center.x - this.radius; x <= center.x + this.radius; x++) wanted.add(chunkId(x, z));
     }
+    this.wanted = wanted;
     for (const [id, mesh] of this.loaded) if (!wanted.has(id)) {
       this.root.remove(mesh); mesh.geometry.dispose(); this.loaded.delete(id);
+    }
+    for (const id of wanted) if (!this.loaded.has(id) && !this.queued.has(id)) {
+      this.pending.push(id); this.queued.add(id);
+    }
+    // Limita el trabajo de generación por frame para proteger el presupuesto de 16,67 ms.
+    let built = 0;
+    while (this.pending.length && built < Math.max(0, budget | 0)) {
+      const id = this.pending.shift(); this.queued.delete(id);
+      if (!this.wanted.has(id) || this.loaded.has(id)) continue;
+      const [, sx, sz] = id.split(':');
+      const x = Number(sx), z = Number(sz);
+      const geometry = buildTerrainChunk(x, z, { segments: this.segments });
+      const mesh = new THREE.Mesh(geometry, this.material);
+      mesh.name = id; mesh.receiveShadow = true; mesh.castShadow = false;
+      mesh.userData.chunk = { x, z, id };
+      this.root.add(mesh); this.loaded.set(id, mesh); built++;
     }
     return [...this.loaded.keys()];
   }
   dispose() {
     for (const mesh of this.loaded.values()) { this.root.remove(mesh); mesh.geometry.dispose(); }
-    this.loaded.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
+    this.loaded.clear(); this.pending.length = 0; this.queued.clear(); this.wanted.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
     this.root.removeFromParent();
   }
 }
