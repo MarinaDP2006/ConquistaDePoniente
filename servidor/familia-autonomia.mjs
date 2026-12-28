@@ -78,3 +78,32 @@ export function validatePermanentGuard(brains, anchors) {
   const assigned=brains.filter(b=>b.id===anchors.permanentGuardId && b.permanentGuard);
   return { valid:assigned.length===1, guardId:anchors.permanentGuardId, count:assigned.length };
 }
+
+
+/** Registro de miembros familiares y verificación del puesto doméstico en cada tick. */
+export class FamilyAutonomyRegistry {
+  constructor(anchors) {
+    if(!anchors?.homeId) throw new TypeError('Anclajes familiares ausentes.');
+    this.anchors=anchors; this.members=new Map();
+  }
+  register({id,role='family',seed=1}) {
+    if(this.members.has(id)) throw new Error('Miembro familiar ya registrado: '+id);
+    const brain=createFamilyBrain({id,role,anchors:this.anchors,seed});
+    this.members.set(id,brain); return { ...brain, target:clone(brain.target) };
+  }
+  tick(id,serverSignals={}) {
+    const brain=this.members.get(id);
+    if(!brain) throw new Error('Miembro familiar no registrado: '+id);
+    const next=stepFamilyBrain(brain,this.anchors,serverSignals);
+    this.members.set(id,next);
+    const guard=validatePermanentGuard([...this.members.values()],this.anchors);
+    if(!guard.valid) throw new Error('Se ha perdido la asignación de guardia permanente.');
+    return { ...next, target:clone(next.target) };
+  }
+  snapshots() { return [...this.members.values()].map(b=>({...b,target:clone(b.target)})); }
+  remove(id) {
+    const brain=this.members.get(id);
+    if(brain?.permanentGuard) throw new Error('No se puede retirar la guardia permanente sin reasignarla primero.');
+    return this.members.delete(id);
+  }
+}
