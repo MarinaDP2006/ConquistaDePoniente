@@ -18,20 +18,21 @@ Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero est
 |---|---|
 | `npm run build` | Bien |
 | `node pruebas/campana.mjs` | 105219 comprobaciones, 0 fallos |
+| `node pruebas/humo.mjs` | 55 comprobaciones, 0 fallos |
+| `node pruebas/fases.mjs` | 19 de 19 recorridos |
+| `node pruebas/zonas.mjs` | 31 de 31 lugares |
 | `node pruebas/gente.mjs` | 18 bien, 0 mal |
 | `node pruebas/hitos.mjs` (con `URL0=http://localhost:5173/` y Vite abierto) | 31 bien, 0 mal |
-| `node pruebas/fases.mjs` | **2 de 19 fallan** |
-| `node pruebas/humo.mjs`, `node pruebas/zonas.mjs` | Sin repetir desde estos cambios |
 
-**Fallo abierto**, causado por `gente.js` (sin él, los dos recorridos pasan): el jugador automático muere demasiado en «El asedio de Los Gemelos (Edmure)», fase `resistir`, y en «Conquista por miedo con dragón: Lannister (Daemon)», fase `quemar`. No se arregla bajando la exigencia de la prueba.
+Arreglado en esta tanda: la llama de los dragones salía desviada, un combate no cortaba la charla con un vecino, Drogon solo se podía montar desde debajo y los mandos desaparecían en ventanas estrechas.
 
 ## Falta, por orden
-1. Arreglar ese fallo y repasar las 19 fases, humo y zonas.
-2. Revisar la interfaz de las nueve casas en consejo, mapa, pausa, diálogo y elección, también en alto contraste y movimiento reducido.
-3. Revisar el fuego de los tres dragones en imagen.
-4. Revisar personajes, vestimenta y símbolos contra el canon.
-5. Capturas nuevas en `pruebas/capturas`, y poner al día la entrega y el PR.
-6. Medir FPS en una tarjeta gráfica real. Aquí no hay.
+1. Unir con el mapa y el vuelo de Codex cuando corrija el espejo norte-sur (`docs/recursos-visuales-y-hitos.md`) y pasar las pruebas de integración.
+2. Terreno y vegetación por región para el mundo continuo, más allá de los 200 m de cada sede.
+3. Repasar personajes, vestimenta y símbolos uno a uno contra el canon con capturas de cerca.
+4. Revisar cada interfaz en alto contraste y movimiento reducido.
+5. Medir FPS en una tarjeta gráfica real. Aquí no hay.
+6. Que alguien lo juegue a mano: la dificultad solo la ha probado un jugador automático.
 
 ## Decisión pendiente de la directora
 Meraxes era de Rhaenys, no de Rhaenyra (su dragona es Syrax). Los documentos de Codex dicen que no se monta; esta rama deja que Rhaenyra la monte porque el alcance pide esos tres dragones.
