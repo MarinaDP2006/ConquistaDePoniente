@@ -1,6 +1,6 @@
 # Mundo explorable de Poniente y vuelo continuo de dragones
 
-**Estado:** base procedural de terreno, streaming y controlador de escena de vuelo implementados en la rama. Integración con el bucle real del juego, controles/cámara, colisiones y arte final pendientes. No declarar el mundo 3D completo hasta superar los criterios de aceptación.
+**Estado:** base procedural de terreno, streaming y controlador de escena de vuelo implementados en la rama. Integración inicial con el bucle real del juego y controles/cámara ya añadida; falta validar el flujo en navegador y completar colisiones, aterrizaje y arte final. No declarar el mundo 3D completo hasta superar los criterios de aceptación.
 
 ## Objetivo
 
@@ -74,7 +74,8 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - [ ] Continuidad topológica y validación visual de bordes/costas a distintas resoluciones.
 - [ ] Colisiones físicas con terreno, edificios y obstáculos.
 - [ ] Landmarks canónicos y puntos de aterrizaje con assets de calidad.
-- [ ] Integración de la escena global con el flujo de juego, cámara y controles del jugador.
+- [x] Primera integración de la vista global en el flujo del juego con cámara de seguimiento y controles reasignables (V para montar/aterrizar; WASD, Espacio/C y E durante el vuelo).
+- [ ] Validación de esa integración en navegador, con todas las casas/estados de partida y controles reasignados.
 - [ ] Carga/descarga en vuelo sin pantallas de transición.
 
 ### Fase C: dragones
@@ -113,4 +114,4 @@ Implementado en esta rama:
 - Clase `MundoVolable` que compone el terreno, el modelo de dragón y el controlador de vuelo en una escena Three.js.
 - Pruebas iniciales para coordenadas, vuelo, generación de geometría y streaming.
 
-Pendiente antes de considerar terminado el mundo jugable: integrar `MundoVolable` en el flujo real del juego y sus controles/cámara; construir assets de alta calidad para biomas, ciudades y landmarks; colisiones con edificios y obstáculos; transiciones y aterrizaje conectados con las escenas locales; efectos/animaciones finales por dragón; revisión geográfica detallada y benchmark de 60 FPS en GPU física. La malla procedural es una base de terreno explorable, no sustituye los assets artísticos ni demuestra por sí sola fidelidad visual final.
+Pendiente antes de considerar terminado el mundo jugable: validar en navegador la integración de `VistaVuelo` y `MundoVolable`; construir assets de alta calidad para biomas, ciudades y landmarks; colisiones con edificios y obstáculos; aterrizajes seguros y transiciones probadas con las escenas locales; efectos/animaciones finales por dragón; revisión geográfica detallada y benchmark de 60 FPS en GPU física. La malla procedural es una base de terreno explorable, no sustituye los assets artísticos ni demuestra por sí sola fidelidad visual final.
