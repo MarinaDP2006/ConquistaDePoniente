@@ -93,6 +93,8 @@ export function abreMultijugador(){
     }catch{rooms.replaceChildren(el('li','','No se pudo consultar este servidor. Puede estar iniciándose o no estar desplegado.'));create.disabled=true;}
   };
   const disconnect=()=>{if(socket&&socket.readyState<2)socket.close();socket=null;};
+  let offSession=()=>{};
+  offSession=multiplayer.onSessionReady(session=>{if(session?.started){status.textContent='Partida compartida iniciada. Entrando en Poniente…';closed=true;overlay.remove();offSession();}});
   const connect=()=>{
     disconnect();inRoom=false;leave.disabled=true;roster.replaceChildren();roomInfo.textContent='Conectando con el servidor europeo…';status.textContent='Conectando…';syncButtons();
     try{socket=new WebSocket(wsUrl());multiplayer.attach(socket,selected.id);}catch{status.textContent='No se pudo abrir la conexión.';return;}
