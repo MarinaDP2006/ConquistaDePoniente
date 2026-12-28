@@ -69,9 +69,11 @@ export function seaNameAtMapPoint(x, y) {
 }
 
 export function landRegionAtMapPoint(x, y) {
-  if (pointInPolygon(x, y, COSTA)) return regionAtMapPoint(x, y) ?? 'tierras-sin-region';
+  // Las islas tienen prioridad sobre el polígono continental para no absorber Rocadragón ni las islas cercanas a la costa.
   const island = islandAt(x, y);
-  return island ? (island === 'rocadragon' ? 'rocadragon' : island) : null;
+  if (island) return island;
+  if (pointInPolygon(x, y, COSTA)) return regionAtMapPoint(x, y) ?? 'tierras-sin-region';
+  return null;
 }
 
 export function terrainHeightAtWorld(x, z) {
