@@ -27,6 +27,26 @@ const readJson = async req => {
 };
 const bearer = req => /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1] || null;
 const safeId = () => crypto.randomBytes(16).toString('hex');
+const hashSaveToken = token => crypto.createHash('sha256').update(token).digest('hex');
+
+async function supabaseRest(path, { method='GET', body, prefer }={}) {
+  const base = process.env.SUPABASE_URL?.replace(/\\/+$/, '');
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!base || !key) throw new Error('El almacenamiento persistente no está configurado.');
+  const response = await fetch(base + '/rest/v1/' + path, {
+    method,
+    headers: {
+      apikey: key,
+      'content-type': 'application/json',
+      ...(prefer ? { Prefer: prefer } : {})
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  if (!response.ok) throw new Error('Supabase respondió con HTTP ' + response.status + '.');
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
 const code = () => crypto.randomBytes(3).toString('hex').toUpperCase();
 const validName = s => typeof s === 'string' && s.trim().length > 0 && s.trim().length <= 24;
 const finitePosition = p => p && typeof p === 'object' && ['x','y','z'].every(k => Number.isFinite(p[k]) && Math.abs(p[k]) <= 100000);
@@ -111,11 +131,38 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     if (req.method==='POST' && u.pathname==='/api/session') return json(res,201,{token:safeId()+safeId()});
     if (u.pathname==='/api/save' && (req.method==='PUT' || req.method==='GET')) {
       const token=bearer(req); if(!token) return json(res,401,{error:'Sesión no válida.'});
-      const file=resolve(saveRoot,crypto.createHash('sha256').update(token).digest('hex')+'.json');
+      const tokenHash=hashSaveToken(token);
+      if (process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY) {
+        try {
+          if (req.method==='GET') {
+            const rows=await supabaseRest('player_saves?select=version,payload,updated_at&token_hash=eq.'+tokenHash+'&limit=1');
+            if (!rows?.length) return json(res,404,{error:'No hay partida remota.'});
+            return json(res,200,{version:rows[0].version,updatedAt:new Date(rows[0].updated_at).getTime(),estado:rows[0].payload});
+          }
+          const payload=await readJson(req);
+          if(!payload || typeof payload!=='object' || Array.isArray(payload) || !payload.estado || typeof payload.estado!=='object' || Array.isArray(payload.estado)) return json(res,400,{error:'Formato de partida no válido.'});
+          const now=new Date().toISOString();
+          await supabaseRest('player_profiles?on_conflict=token_hash',{
+            method:'POST',
+            body:{token_hash:tokenHash,updated_at:now},
+            prefer:'resolution=merge-duplicates,return=minimal'
+          });
+          const saved=await supabaseRest('player_saves?on_conflict=token_hash',{
+            method:'POST',
+            body:{token_hash:tokenHash,version:1,payload:payload.estado,updated_at:now},
+            prefer:'resolution=merge-duplicates,return=minimal'
+          });
+          return json(res,200,{ok:true,updatedAt:Date.now()});
+        } catch(e) {
+          console.error('Error de almacenamiento persistente:',e.message);
+          return json(res,503,{error:'El almacenamiento remoto no está disponible temporalmente.'});
+        }
+      }
+      const file=resolve(saveRoot,tokenHash+'.json');
       if(req.method==='GET') { try { return json(res,200,JSON.parse(await readFile(file,'utf8'))); } catch(e) { if(e.code==='ENOENT') return json(res,404,{error:'No hay partida remota.'}); return json(res,500,{error:'No se pudo leer la partida.'}); } }
       try {
         const payload=await readJson(req);
-        if(!payload || typeof payload!=='object' || Array.isArray(payload) || !payload.estado || typeof payload.estado!=='object') return json(res,400,{error:'Formato de partida no válido.'});
+        if(!payload || typeof payload!=='object' || Array.isArray(payload) || !payload.estado || typeof payload.estado!=='object' || Array.isArray(payload.estado)) return json(res,400,{error:'Formato de partida no válido.'});
         await mkdir(saveRoot,{recursive:true});
         const tmp=file+'.'+safeId()+'.tmp';
         await writeFile(tmp,JSON.stringify({version:1,updatedAt:Date.now(),estado:payload.estado}),{mode:0o600});
