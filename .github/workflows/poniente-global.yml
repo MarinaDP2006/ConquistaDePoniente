@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - main
+      - codex/multiplayer-server-foundation
 jobs:
   build-and-world-tests:
     runs-on: ubuntu-latest
@@ -28,3 +29,13 @@ jobs:
 
       - name: Probar sincronización remota de partidas
         run: npm run prueba:guardado-remoto
+      - name: Probar colisiones terrestres
+        run: npm run prueba:colisiones
+      - name: Probar colisiones aéreas
+        run: npm run prueba:colisiones-aereas
+      - name: Probar IA autónoma y adaptador de guaridas
+        run: node pruebas/dragon-autonomia.mjs && node pruebas/adaptador-guaridas.mjs
+      - name: Probar familia y eventos del mundo
+        run: node pruebas/familia-autonomia.mjs && node pruebas/eventos-mundo.mjs
+      - name: Probar simulación y persistencia mundial
+        run: node pruebas/simulacion-mundo.mjs && node pruebas/persistencia-mundo.mjs
