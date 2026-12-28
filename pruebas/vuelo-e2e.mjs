@@ -54,6 +54,7 @@ try {
   await page.waitForFunction(() => poniente.vuelo && poniente.motor.vista === poniente.vuelo && !poniente.ocupado, null, { polling: 100, timeout: 90000 });
   await page.waitForFunction(() => document.querySelector('.hud-vuelo')?.textContent.includes('km/h'), null, { polling: 100, timeout: 30000 });
   await page.waitForFunction(() => { if (!poniente.vuelo) return false; poniente.vuelo.avanza(1 / 60, poniente.motor.cam); return poniente.vuelo.telemetria?.landmarksLoaded > 0; }, null, { polling: 100, timeout: 90000 });
+  await page.screenshot({ path: new URL('vuelo-rocadragon-landmark.png', out).pathname, fullPage: false });
 
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
@@ -72,7 +73,7 @@ try {
   });
   await page.keyboard.up('KeyW');
   const displacement = Math.hypot(during.x - before.x, during.z - before.z);
-  await page.screenshot({ path: new URL('vuelo-global.png', out).pathname, fullPage: false });
+  await page.screenshot({ path: new URL('vuelo-mar-abierto.png', out).pathname, fullPage: false });
   console.log('Telemetría vuelo E2E:', JSON.stringify({ before, during, displacement }));
   assert.equal(during.controls.forward, 1, 'W se traduce en avance durante el vuelo');
   assert.ok(during.speed > 25, 'el dragón acelera al mantener avance');
@@ -84,7 +85,7 @@ try {
   await page.keyboard.press('KeyV');
   await page.waitForTimeout(250);
   assert.ok(await page.evaluate(() => !!poniente.vuelo && poniente.motor.vista === poniente.vuelo), 'rechaza el aterrizaje desde gran altura');
-  await page.screenshot({ path: new URL('vuelo-global.png', out).pathname, fullPage: false });
+  await page.screenshot({ path: new URL('vuelo-aterrizaje-rechazado.png', out).pathname, fullPage: false });
   assert.equal(pageErrors.length, 0, 'la vista de vuelo no produce excepciones JavaScript: ' + pageErrors.join(' | '));
   console.log('Vuelo E2E: montaje, cámara, HUD, movimiento, streaming y rechazo de aterrizaje prematuro correctos.');
 } finally {
