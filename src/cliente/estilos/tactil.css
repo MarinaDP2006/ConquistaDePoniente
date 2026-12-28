@@ -1,0 +1,47 @@
+/* Mandos táctiles. Miden lo mismo en cualquier casa; el metal, la letra y el corte son los de la tuya. */
+.controles-tactiles { --lado: calc(clamp(3.4rem, 13vmin, 4.6rem) * var(--tam, 1)); position: fixed; inset: 0; z-index: 25; pointer-events: none !important; touch-action: none; user-select: none; -webkit-user-select: none; font: 700 .82rem/1.05 var(--dato); }
+.controles-tactiles.oculto { display: none; }
+.controles-tactiles > *, .controles-tactiles button { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.palanca { position: absolute; left: max(1.1rem, env(safe-area-inset-left)); bottom: max(1.1rem, env(safe-area-inset-bottom)); width: 8.4rem; height: 8.4rem; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--casa-claro) 60%, transparent); background: radial-gradient(circle, rgba(12, 10, 9, .18) 40%, rgba(12, 10, 9, .5)); opacity: .75; }
+.palanca.viva { opacity: 1; } .pomo { position: absolute; inset: 0; margin: auto; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--casa); border: 2px solid var(--casa-claro); box-shadow: 0 3px 10px rgba(0, 0, 0, .6); }
+.controles-tactiles .acciones, .controles-tactiles .acciones-lado { pointer-events: none; }
+.acciones { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(1.1rem, env(safe-area-inset-bottom)); width: calc(var(--lado) * 3.3); height: calc(var(--lado) * 2.75); }
+.acciones button { position: absolute; width: var(--lado); height: var(--lado); padding: .15rem; border-radius: 50%; color: var(--hueso); background: rgba(16, 13, 12, .74); border: 2px solid color-mix(in srgb, var(--casa-claro) 65%, transparent); text-shadow: 0 1px 2px #000; }
+/* La acción principal cae bajo el pulgar; las demás hacen arco a su alrededor. */
+.acciones .principal { right: 0; bottom: 0; width: calc(var(--lado) * 1.35); height: calc(var(--lado) * 1.35); font-size: .95rem; background: color-mix(in srgb, var(--casa) 82%, #000); }
+.acciones button:nth-child(2) { right: calc(var(--lado) * 1.5); bottom: 0; } .acciones button:nth-child(3) { right: calc(var(--lado) * 1.2); bottom: calc(var(--lado) * 1.42); } .acciones button:nth-child(4) { right: calc(var(--lado) * .1); bottom: calc(var(--lado) * 1.5); } .acciones button:nth-child(5) { right: calc(var(--lado) * 2.3); bottom: calc(var(--lado) * 1.12); }
+.controles-tactiles button { display: grid; place-items: center; text-align: center; } .controles-tactiles .menu-tactil { display: flex; }
+.controles-tactiles button.pulsado { background: var(--casa-claro); color: #17130f; text-shadow: none; }
+.acciones-lado { position: absolute; right: max(1rem, env(safe-area-inset-right)); top: calc(max(.8rem, env(safe-area-inset-top)) + 3.6rem); display: grid; gap: .45rem; } .acciones-lado button { min-width: 4.6rem; min-height: 2.75rem; padding: 0 .7rem; color: var(--hueso); background: rgba(16, 13, 12, .7); border-right: 3px solid var(--casa-claro); }
+.menu-tactil { position: absolute; right: max(1rem, env(safe-area-inset-right)); top: max(.8rem, env(safe-area-inset-top)); width: 3rem; height: 3rem; display: flex; gap: .4rem; align-items: center; justify-content: center; background: rgba(16, 13, 12, .7); border: 1px solid color-mix(in srgb, var(--casa-claro) 50%, transparent); } .menu-tactil i { width: .28rem; height: 1.2rem; background: var(--hueso); }
+.controles-tactiles > :is(.palanca, .acciones, .acciones-lado) { opacity: var(--ver, 1); }
+.zurdo .palanca { left: auto; right: max(1.1rem, env(safe-area-inset-right)); } .zurdo .acciones { right: auto; left: max(1rem, env(safe-area-inset-left)); scale: -1 1; } .zurdo .acciones button { scale: -1 1; }
+/* HUD con los dedos encima: las teclas sobran, y lo que vive abajo sube */
+@media (pointer: coarse) {
+  .hud .mandos, .hud .pista kbd { display: none !important; } .hud .pista { bottom: auto; top: 62%; font-size: var(--t-m); padding: .3em .8em; background: rgba(14, 12, 11, .7); }
+  .hud .arriba { left: max(.8rem, env(safe-area-inset-left)); top: max(.7rem, env(safe-area-inset-top)); max-width: 34vw; } html[data-casa] .hud .objetivo { font-size: var(--t-s); padding-block: 0; border-block: .35em solid transparent; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .hud .siguiendo { font-size: var(--t-s); }
+  .hud .brujula { width: 34vw; } .hud .subtitulo { bottom: auto; top: 22%; max-width: min(34rem, 80vw); font-size: var(--t-m); } .hud .consejo { right: auto; left: 50%; bottom: auto; top: 22%; transform: translateX(-50%); width: min(30rem, 78vw); max-width: none; font-size: var(--t-s); }
+  /* El estado se queda en tres líneas finas entre los dos pulgares: misma geometría en todas las casas, con el color y el corte de cada una. */
+  html[data-casa] .hud .estado-propio { inset: auto auto max(.5rem, env(safe-area-inset-bottom)) 50% !important; transform: translateX(-50%); width: 26vw; height: auto; padding: 0; border: 0; background: none; display: block; }
+  html[data-casa] .hud .estado-propio::before, html[data-casa] .hud .estado-propio img, html[data-casa] .hud .estado-propio .adorno { display: none; }
+  html[data-casa] .hud .estado-propio > div:last-child { display: grid; gap: .1rem; position: static; padding: 0; justify-items: stretch; }
+  html[data-casa] .hud .estado-propio .barra { display: block; position: static; margin: 0 !important; text-align: left; } html[data-casa] .hud .estado-propio .barra span { display: block; position: static; writing-mode: horizontal-tb; rotate: none; margin: 0; padding: 0; font-size: .7rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } html[data-casa] .hud .estado-propio .barra span::before { display: none; }
+  html[data-casa] .hud .estado-propio .barra .canal { position: static; width: 100%; height: .5rem; margin: 0; border-radius: 0; background: rgba(10, 9, 8, .75); -webkit-mask: none; mask: none; animation: none; } html[data-casa] .hud .estado-propio .barra.vida .canal { height: .7rem; } html[data-casa] .hud .estado-propio .barra.habil .canal { height: .28rem; } html[data-casa] .hud .estado-propio .barra .canal i { display: block; transform: scaleX(var(--v, 0)); transform-origin: left; } html[data-casa=martell] .hud .estado-propio .barra .canal i { background: var(--barra); }
+  html[data-casa] .hud .arriba { max-width: 29vw; } html[data-casa] .hud .brujula { width: 34vw; } html[data-casa] .hud .objetivo { margin: 0; outline: 0; }
+  .avisos { top: 4.6rem; right: 50%; transform: translateX(50%); max-width: 70vw; font-size: var(--t-s); }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .hud .arriba { top: calc(max(.7rem, env(safe-area-inset-top)) + 2.6rem); } html[data-casa] .hud .arriba { max-width: 62vw; } html[data-casa] .hud .objetivo { -webkit-line-clamp: 3; } html[data-casa] .hud .brujula { left: max(.8rem, env(safe-area-inset-left)); transform: none; width: calc(100vw - 6rem); top: max(.7rem, env(safe-area-inset-top)); }
+  html[data-casa] .hud .estado-propio { inset: auto auto calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) 1.1rem !important; transform: none; width: 8.4rem; } html.zurdo[data-casa] .hud .estado-propio { inset: auto 1.1rem calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) auto !important; } .hud .pista { top: 50%; width: max-content; max-width: 86vw; }
+  .hud .subtitulo, .hud .consejo { top: 27%; width: 86vw; max-width: 86vw; }
+}
+/* Menús y pantallas en teléfonos: una columna, dedos gordos y nada fuera del cristal */
+@media (max-width: 760px), (max-height: 480px) {
+  .panel { padding: 1rem; } .panel.medio, .panel.grande { width: calc(100vw - 1.4rem); max-width: 100%; box-sizing: border-box; max-height: 96dvh; overflow: auto; } .velo.centro { padding-inline: .7rem; box-sizing: border-box; } .dos { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .panel.grande .dos { overflow: auto; } .dos > .indice { max-height: 32dvh; overflow: auto; }
+  .ajuste { grid-template-columns: 1fr; gap: .35rem; } .pantalla-ajustes .panel { height: 96dvh; } .pestanas { flex-wrap: nowrap; overflow-x: auto; } .pestana { flex: none; min-height: 2.75rem; }
+  .pausa { grid-template-columns: 1fr; padding: 1.2rem; align-items: start; } .pausa-menu .escudo, .pausa-datos { display: none; } .pausa-menu h2 { font-size: 1.8rem; }
+  .dialogo { left: 4vw; right: 4vw; width: auto; top: auto; bottom: 2.5dvh; transform: none; max-height: 76dvh; overflow: auto; } .frase { font-size: var(--t-m); min-height: 0; padding: .7rem .9rem; } .respuesta { min-height: 2.75rem; }
+  html[data-casa] .pausa { grid-template-columns: minmax(0, 1fr); } html[data-casa] .pausa-menu { width: 100%; } html[data-casa] .pausa-menu nav { width: 100%; margin: 0; } html[data-casa] .pausa-menu .opcion { width: 100%; min-width: 0; font-size: var(--t-m); min-height: 2.6rem; justify-content: center; }
+  .destinos { grid-template-columns: 1fr; } .orden { width: 7.4rem; margin: -1.9rem 0 0 -3.7rem; min-height: 3.8rem; } .orden b { font-size: var(--t-m); } .orden span { font-size: .75rem; }
+}
+@media (max-height: 480px) { html[data-casa] .pausa-menu nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; } .dialogo { left: auto; width: 56vw; bottom: 3dvh; } }

@@ -1,0 +1,25 @@
+name: Presupuesto de rendimiento web
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - codex/performance-budgets-and-runtime-checks
+jobs:
+  bundle-budget:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Compilar producción
+        run: npm run build
+      - name: Medir presupuesto JS/CSS
+        run: npm run presupuesto:rendimiento
