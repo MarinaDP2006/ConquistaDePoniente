@@ -9,9 +9,9 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 ## Fuente geográfica y escala
 
 - Fuente de juego: `COSTA`, `ISLAS`, `REGIONES` y `NODOS` en `src/mapa/geografia.js`.
-- El sistema usa el mismo plano X/Y del mapa. En el mundo 3D, Y cartográfica se convierte en Z y la altura real se representa en Y.
+- El sistema usa el mismo plano X/Y del mapa. En el mundo 3D, X se centra en 500 y Y cartográfica se centra en 980 antes de convertirse en Z; la altura real se representa en Y. Así, norte queda en Z negativo y sur en Z positivo.
 - Escala de mundo inicial: 1 unidad cartográfica = 100 metros de juego. Es una escala de diseño para distancias y streaming, no una afirmación de distancias canónicas exactas.
-- Extensión de referencia del mapa: X 0..1000 y Z -60..1900. Las islas y puntos costeros fuera del contorno principal también deben quedar dentro del mundo.
+- Extensión de referencia cartográfica: X 0..1000 y Y -60..1900. En mundo 3D el rango aproximado es X -50..+50 km y Z -104..+90 km. Las islas y puntos costeros fuera del contorno principal también deben quedar dentro del mundo.
 - Regiones actuales: Norte, Islas del Hierro, Tierras de los Ríos, Valle de Arryn, Tierras del Oeste, Tierras de la Corona, Tierras de la Tormenta, Dominio y Dorne. Rocadragón e islas son territorios insulares, no deben confundirse con regiones continentales.
 - No se inventan ubicaciones canónicas para rellenar huecos. Si falta una localización, se registra como pendiente de fuente.
 
@@ -55,7 +55,7 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - Ejes del mundo: X este-oeste, Y altura, Z norte-sur.
 - Norte cartográfico: Z negativo.
 - Unidades: metros de juego.
-- Origen: esquina superior izquierda del plano cartográfico transformado.
+- Origen: centro del plano cartográfico (X=500, Y=980), que corresponde a mundo (X=0, Z=0).
 - Cada chunk debe declarar ID, bounds, LODs, colisionadores, puntos de aterrizaje y referencias de assets.
 - El origen/pivote del dragón debe estar en el centro de masa aproximado; forward local +Z (el adaptador de modelo puede corregirlo una vez, no en cada frame).
 
@@ -75,7 +75,7 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - [ ] Colisiones físicas con terreno, edificios y obstáculos.
 - [ ] Landmarks canónicos y puntos de aterrizaje con assets de calidad.
 - [x] Primera integración de la vista global en el flujo del juego con cámara de seguimiento y controles reasignables (V para montar/aterrizar; WASD, Espacio/C, Mayús, E y R durante el vuelo, con HUD de región, velocidad y altura).
-- [ ] Validación de esa integración en navegador, con todas las casas/estados de partida y controles reasignados.
+- [x] Validación E2E inicial en navegador: montar Drogon, HUD, avance, streaming y rechazo de aterrizaje prematuro. Pendiente ampliar a todas las casas/estados y controles reasignados.
 - [ ] Carga/descarga en vuelo sin pantallas de transición.
 
 ### Fase C: dragones
