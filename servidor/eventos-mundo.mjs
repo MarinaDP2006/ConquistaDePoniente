@@ -43,14 +43,14 @@ export class WorldEventScheduler {
   }
   choose(list) { return list.length ? list[Math.floor(this.random()*list.length)] : null; }
   emit(domain, now=this.elapsed) {
-    if(this.active.size>=this.maxActive) return null;
-    const candidates=this.candidates(domain);
+    if(this.active.size>=this.maxActive || !TYPES[domain]) return null;
+    const type=this.choose(TYPES[domain]);
+    let candidates=this.candidates(domain);
+    if(type==='SIEGE') candidates=candidates.filter(c=>c.kind==='castle'&&c.siegeable);
+    if(type==='PORT_BLOCKADE') candidates=candidates.filter(c=>c.portIds?.length);
     const available=candidates.filter(c=>(now-(this.lastAt.get(domain+':'+c.id)??-Infinity))>=this.cooldown);
     const target=this.choose(available);
     if(!target) return null;
-    const types=TYPES[domain]; const type=this.choose(types);
-    if(type==='SIEGE' && (target.kind!=='castle'||!target.siegeable)) return this.emit(domain,now);
-    if(type==='PORT_BLOCKADE' && !target.portIds.length) return this.emit(domain,now);
     const id=stableId(this.seed,this.index++,type);
     const event=Object.freeze({id,type,domain,seed:this.seed,createdAt:now,status:'ACTIVE',
       locationId:domain==='naval'?null:target.id,
@@ -60,20 +60,6 @@ export class WorldEventScheduler {
       portIds:domain==='naval'?target.portIds:[],
     });
     this.active.set(id,event); this.lastAt.set(domain+':'+target.id,now); return event;
-  }
-  tick(dt, now=this.elapsed+dt) {
-    if(!Number.isFinite(dt)||dt<0||!Number.isFinite(now)) throw new TypeError('Tiempo no válido.');
-    this.elapsed=now;
-    const created=[];
-    while(this.elapsed>=this.interval && this.active.size<this.maxActive) {
-      this.elapsed-=this.interval;
-      const domains=['ground','naval','dragon'];
-      const domain=domains[Math.floor(this.random()*domains.length)];
-      const event=this.emit(domain,now);
-      if(event) created.push(event);
-      if(!event && domains.every(d=>!this.candidates(d).length)) break;
-    }
-    return created;
   }
   finish(id) { return this.active.delete(id); }
   snapshot() { return [...this.active.values()]; }
