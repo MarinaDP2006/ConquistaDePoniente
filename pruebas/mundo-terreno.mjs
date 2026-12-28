@@ -3,11 +3,14 @@ import {
   WORLD, mapToWorld, chunkAtWorld, chunkId,
 } from '../src/mapa/mundo-vuelo.js';
 import {
-  landRegionAtMapPoint, terrainHeightAtWorld, buildTerrainChunk, TerrainStreamer,
+  landRegionAtMapPoint, seaNameAtMapPoint, terrainHeightAtWorld, buildTerrainChunk, TerrainStreamer,
 } from '../src/mapa/mundo-terreno.js';
 
 const invernalia = mapToWorld(440, 560, 0);
 assert.ok(landRegionAtMapPoint(440, 560), 'Invernalia debe pertenecer a tierra');
+assert.equal(landRegionAtMapPoint(237, 1090), 'hierro', 'Pyke debe quedar dentro de las Islas del Hierro');
+assert.equal(landRegionAtMapPoint(776, 1262), 'rocadragon', 'Rocadragón debe conservar su condición insular');
+assert.equal(seaNameAtMapPoint(90, 1420), 'Mar del Ocaso', 'el mar occidental debe conservar su nombre');
 assert.ok(Number.isFinite(terrainHeightAtWorld(invernalia.x, invernalia.z)), 'el terreno de Invernalia debe tener altura');
 const mar = mapToWorld(0, 1000, 0);
 assert.equal(terrainHeightAtWorld(mar.x, mar.z), null, 'el punto oceánico no debe generar tierra');
