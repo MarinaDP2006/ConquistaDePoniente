@@ -23,6 +23,9 @@ for (const dragon of ['drogon', 'syrax', 'caraxes']) {
   assert.ok(Number.isFinite(state.position.x) && Number.isFinite(state.position.y) && Number.isFinite(state.position.z));
   assert.ok(state.position.y > 2);
 }
+assert.notDeepEqual(DRAGON_HANDLING.drogon, DRAGON_HANDLING.syrax, 'Drogon y Syrax tienen manejo diferenciado');
+assert.notDeepEqual(DRAGON_HANDLING.syrax, DRAGON_HANDLING.caraxes, 'Syrax y Caraxes tienen manejo diferenciado');
+assert.notDeepEqual(DRAGON_HANDLING.drogon, DRAGON_HANDLING.caraxes, 'Drogon y Caraxes tienen manejo diferenciado');
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
 assert.equal(canLandAt({ x: 0, y: 40, z: 0 }, () => 0, 0, true), false);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0.8, true), false);
