@@ -25,11 +25,22 @@ try {
   });
   await page.goto('http://127.0.0.1:4201/?prueba');
   await page.waitForFunction(() => window.poniente && !poniente.ocupado, null, { polling: 100, timeout: 90000 });
-  await page.evaluate(async () => {
+  const entry = await page.evaluate(async () => {
     const partida = poniente.nueva('targaryen', 'daenerys');
     await poniente.entra(partida);
+    return {
+      modo: poniente.modo,
+      ocupado: poniente.ocupado,
+      campo: !!poniente.campo,
+      dragon: !!poniente.campo?.dr,
+      alert: document.querySelector('[role="alertdialog"]')?.textContent?.trim() ?? null,
+    };
   });
-  await page.waitForFunction(() => poniente.modo === 'juego' && !poniente.ocupado && poniente.campo?.dr, null, { polling: 100, timeout: 120000 });
+  console.log('Estado tras entrar en partida:', JSON.stringify(entry));
+  assert.equal(entry.modo, 'juego', 'la partida debe entrar en modo juego');
+  assert.equal(entry.campo, true, 'la escena de juego debe estar cargada: ' + JSON.stringify(entry));
+  assert.equal(entry.dragon, true, 'Daenerys debe tener a Drogon disponible: ' + JSON.stringify(entry));
+  assert.equal(entry.ocupado, false, 'la transición debe terminar antes de montar');
   const inputActive = await page.evaluate(() => poniente.inputActive);
   console.log('Input activo tras entrar:', inputActive);
   assert.equal(inputActive, true, 'los controles deben estar activos tras entrar en partida');
