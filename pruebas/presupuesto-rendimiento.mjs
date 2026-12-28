@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../dist/', import.meta.url);
+const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const limits = { jsTotal: 2_500_000, jsGzipTotal: 850_000, cssTotal: 350_000, cssGzipTotal: 100_000, jsChunkGzip: 400_000 };
 const files = [];
 async function walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) await walk(path);
-    else if (/\\.(?:js|css)$/i.test(entry.name)) {
+    else if (/\.(?:js|css)$/i.test(entry.name)) {
       const data = await readFile(path);
-      files.push({ path: relative(new URL('../dist/', import.meta.url).pathname, path), ext: entry.name.split('.').pop().toLowerCase(), raw: data.length, gzip: gzipSync(data).length });
+      files.push({ path: relative(root, path), ext: entry.name.split('.').pop().toLowerCase(), raw: data.length, gzip: gzipSync(data).length });
     }
   }
 }
@@ -41,7 +42,7 @@ if (css > limits.cssTotal) failures.push('CSS total supera el límite sin compri
 if (cssGzip > limits.cssGzipTotal) failures.push('CSS total supera el límite gzip.');
 for (const f of files.filter(f => f.ext === 'js' && f.gzip > limits.jsChunkGzip)) failures.push(`El chunk ${f.path} supera ${limits.jsChunkGzip} bytes gzip.`);
 if (failures.length) {
-  console.error('Presupuesto incumplido:\\n- ' + failures.join('\\n- '));
+  console.error('Presupuesto incumplido:\n- ' + failures.join('\n- '));
   process.exitCode = 1;
 } else {
   console.log('Presupuesto de bundle superado. Esto no sustituye mediciones FPS en dispositivos reales.');
