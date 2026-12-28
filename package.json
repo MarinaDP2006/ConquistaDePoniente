@@ -20,7 +20,8 @@
     "prueba:supabase": "node pruebas/guardado-supabase.mjs",
     "prueba:vuelo": "node pruebas/vuelo.mjs",
     "prueba:multijugador:navegador": "node pruebas/e2e-multijugador-navegador.mjs",
-    "prueba:e2e-remoto": "node pruebas/e2e-multijugador-remoto.mjs"
+    "prueba:e2e-remoto": "node pruebas/e2e-multijugador-remoto.mjs",
+    "presupuesto:rendimiento": "node pruebas/presupuesto-rendimiento.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
