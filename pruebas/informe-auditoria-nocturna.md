@@ -183,3 +183,14 @@ La nueva ejecución es [Actions #50](https://github.com/MarinaDP2006/ConquistaDe
 ### Cobertura geográfica ampliada
 
 Se añadieron aserciones para todos los centros de `ISLAS` y todos los nodos `NODOS`: cada isla debe conservar su región y cada localización debe mantener sus coordenadas al convertir mapa/mundo/mapa. También se comprueba que Pyke, Rocadragón y el Mar del Ocaso se identifiquen correctamente. La ejecución que incluye estas comprobaciones es [Actions #51](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52211623516), pendiente.
+
+
+### E2E determinista para separar física y render
+
+La telemetría de Actions #46 confirmó que la entrada W sí llegaba al controlador (`forward: 1`), pero el runner SwiftShader solo ejecutó una actualización de render durante la ventana de espera, por lo que la velocidad medida quedó en 8,36 m/s. La prueba se cambió para:
+- comprobar que los controles de juego están activos;
+- mantener W pulsada;
+- avanzar el controlador 120 pasos deterministas de 1/60 s;
+- renderizar una captura de la escena y validar posición, velocidad, chunks y HUD.
+
+Esto valida la integración de input/física/streaming, pero no mide FPS reales. [Actions #54](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52211894896) queda pendiente.
