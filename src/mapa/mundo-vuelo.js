@@ -19,7 +19,7 @@ export const DRAGON_HANDLING = Object.freeze({
   // Parámetros iniciales de jugabilidad, no medidas canónicas.
   drogon: Object.freeze({ acceleration: 34, maxSpeed: 260, turnRate: 0.72, climbRate: 62, drag: 0.22, bank: 0.58 }),
   caraxes: Object.freeze({ acceleration: 43, maxSpeed: 285, turnRate: 1.02, climbRate: 78, drag: 0.19, bank: 0.82 }),
-  meraxes: Object.freeze({ acceleration: 37, maxSpeed: 270, turnRate: 0.82, climbRate: 68, drag: 0.21, bank: 0.68 }),
+  syrax: Object.freeze({ acceleration: 38, maxSpeed: 252, turnRate: 0.9, climbRate: 64, drag: 0.22, bank: 0.72 }),
 });
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
