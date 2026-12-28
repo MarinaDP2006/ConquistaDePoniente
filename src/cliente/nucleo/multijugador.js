@@ -30,7 +30,7 @@ export const multiplayer = {
       }
       if(m.type==='player:left'&&m.player){remotePlayers.delete(m.player);this.notify();}
     });
-    socket.addEventListener('close',()=>{if(this.socket===socket){this.socket=null;this.room=null;this.id=null;remotePlayers.clear();this.notify();}});
+    socket.addEventListener('close',()=>{if(this.socket===socket){this.socket=null;this.room=null;this.id=null;this.session=null;this.profile=null;remotePlayers.clear();this.notify();this.notifySession();}});
   },
   setSession(session){if(!session||session.version!==1||typeof session.id!=='string')return;const changed=this.session?.id!==session.id||this.session?.revision!==session.revision;this.session=session;if(changed)this.notifySession();},
   onSessionReady(fn){sessionListeners.add(fn);if(this.session?.started)fn(this.session);return()=>sessionListeners.delete(fn);},
