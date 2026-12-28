@@ -1,0 +1,105 @@
+/**
+ * Escena de vuelo libre sobre el mapa global. La cámara y el input pertenecen
+ * al cliente; esta clase concentra terreno, dragón, física y telemetría.
+ */
+import * as THREE from 'three';
+import { Dragon, DRAGONES } from '../dragones/dragon.js';
+import { locationById, mapToWorld, worldToMap, createFlightState, stepDragonFlight, canLandAt, DRAGON_HANDLING } from './mundo-vuelo.js';
+import { TerrainStreamer, terrainHeightAtWorld, landRegionAtMapPoint, seaNameAtMapPoint } from './mundo-terreno.js';
+
+const clamp = THREE.MathUtils.clamp;
+const groundAt = (x, z) => terrainHeightAtWorld(x, z) ?? -4;
+
+export class MundoVolable {
+  constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
+    if (!scene?.isScene) throw new TypeError('MundoVolable necesita una THREE.Scene');
+    if (!DRAGON_HANDLING[dragonId] || !DRAGONES[dragonId]) throw new RangeError('Dragón no reconocido: ' + dragonId);
+    if (!DRAGONES[dragonId].jinete || DRAGONES[dragonId].jinete !== riderId) throw new Error('Montura no autorizada por canon: ' + dragonId + ' requiere a ' + (DRAGONES[dragonId].jineteCanon ?? DRAGONES[dragonId].jinete ?? 'un jinete canónico'));
+    const node = locationById(startLocation);
+    if (!node) throw new RangeError('Lugar inicial no reconocido: ' + startLocation);
+    this.scene = scene;
+    this.dragonId = dragonId;
+    this.streamer = new TerrainStreamer({ radius: streamRadius, segments: terrainSegments });
+    this.scene.add(this.streamer.root);
+    this.dragon = new Dragon(dragonId, { detalle: .8 });
+    this.dragon.raiz.name = 'Dragon_Jugador_' + dragonId;
+    this.dragon.raiz.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    this.scene.add(this.dragon.raiz);
+    const start = mapToWorld(node.x, node.y, 0);
+    const altitude = (terrainHeightAtWorld(start.x, start.z) ?? 0) + 85;
+    this.state = createFlightState({ ...start, y: altitude, heading });
+    this.controls = { forward: 0, turn: 0, climb: 0, brake: 0, boost: 0 };
+    this.elapsed = 0;
+    this.streamer.update(this.state.position, { budget: 9 });
+    this.syncDragon();
+  }
+  setControls(next = {}) {
+    this.controls = {
+      forward: clamp(Number(next.forward) || 0, -1, 1),
+      turn: clamp(Number(next.turn) || 0, -1, 1),
+      climb: clamp(Number(next.climb) || 0, -1, 1),
+      brake: clamp(Number(next.brake) || 0, 0, 1),
+      boost: clamp(Number(next.boost) || 0, 0, 1),
+    };
+  }
+  syncDragon() {
+    const { position, velocity, heading, bank } = this.state;
+    const horizontal = Math.hypot(velocity.x, velocity.z);
+    const pitch = -Math.atan2(velocity.y, Math.max(1, horizontal));
+    this.dragon.raiz.position.set(position.x, position.y, position.z);
+    this.dragon.raiz.rotation.set(pitch, heading, -bank, 'YXZ');
+    this.dragon.raiz.updateMatrixWorld(true);
+  }
+  update(deltaSeconds) {
+    const dt = clamp(Number(deltaSeconds) || 0, 0, .1);
+    if (!dt) return this.telemetry();
+    this.elapsed += dt;
+    stepDragonFlight(this.state, this.controls, this.dragonId, dt, groundAt);
+    this.streamer.update(this.state.position, { budget: 2 });
+    this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, this.controls.forward > .2 ? 1.25 : .72, 2.2, dt);
+    this.dragon.anima(dt);
+    this.syncDragon();
+    return this.telemetry();
+  }
+  slopeAt(x, z) {
+    const d = 3, h = groundAt(x, z);
+    if (!Number.isFinite(h)) return Infinity;
+    const dx = (groundAt(x + d, z) - groundAt(x - d, z)) / (2 * d);
+    const dz = (groundAt(x, z + d) - groundAt(x, z - d)) / (2 * d);
+    return Math.atan(Math.hypot(dx, dz));
+  }
+  canLand(clearance = true) {
+    const p = this.state.position;
+    const horizontalSpeed = Math.hypot(this.state.velocity.x, this.state.velocity.z);
+    return canLandAt(p, terrainHeightAtWorld, this.slopeAt(p.x, p.z), clearance, horizontalSpeed, this.state.velocity.y, point => this.streamer.isClearToLand(point.x, point.y, point.z));
+  }
+  telemetry() {
+    const map = worldToMap(this.state.position);
+    return {
+      dragon: this.dragonId,
+      position: { ...this.state.position },
+      map,
+      heading: this.state.heading,
+      speed: Math.hypot(this.state.velocity.x, this.state.velocity.y, this.state.velocity.z),
+      altitudeAGL: this.state.position.y - groundAt(this.state.position.x, this.state.position.z),
+      region: map.y < 296 && landRegionAtMapPoint(map.x, map.y) ? 'mas-alla-del-muro' : (landRegionAtMapPoint(map.x, map.y) ?? seaNameAtMapPoint(map.x, map.y) ?? 'mar-abierto'),
+      chunksLoaded: this.streamer.loaded.size,
+      chunksPending: this.streamer.pending.length,
+      landmarksLoaded: this.streamer.landmarks.size,
+      landmarksPending: this.streamer.landmarkPending.size,
+      landmarkIds: [...this.streamer.landmarks.keys()],
+      grounded: this.state.grounded,
+    };
+  }
+  dispose() {
+    this.dragon.raiz.removeFromParent();
+    const geometries = new Set(), materials = new Set();
+    this.dragon.raiz.traverse(object => {
+      if (object.geometry) geometries.add(object.geometry);
+      for (const material of (Array.isArray(object.material) ? object.material : object.material ? [object.material] : [])) materials.add(material);
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+    this.streamer.dispose();
+  }
+}
