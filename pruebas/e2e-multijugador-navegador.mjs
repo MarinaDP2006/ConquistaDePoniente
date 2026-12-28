@@ -161,10 +161,18 @@ try{
     host.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000}),
     guest.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000})
   ]);
-  await Promise.all([
+  const postTravelChecks=await Promise.allSettled([
     host.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000}),
     guest.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000})
   ]);
+  if(postTravelChecks.some(result=>result.status==='rejected')){
+    console.error('[E2E] Diagnóstico tras viaje compartido: '+JSON.stringify({
+      host:await inspect(host).catch(error=>({inspectionError:String(error)})),
+      guest:await inspect(guest).catch(error=>({inspectionError:String(error)})),
+      pageErrors:errors
+    }));
+    throw postTravelChecks.find(result=>result.status==='rejected').reason;
+  }
   console.log('[E2E] Ambos clientes han llegado a Roca Casterly.');
   a=await inspect(host);b=await inspect(guest);
   assert.equal(a.zone,'rocacasterly');
