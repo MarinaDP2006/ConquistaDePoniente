@@ -1,6 +1,8 @@
 // Teclado y ratón, siempre a través de acciones reasignables.
 import { ajustes } from './ajustes.js';
 const puls = new Set(), virtual = new Set(); let captura = null;
+export const touchAxes = { x: 0, y: 0 };
+export const setTouchAxes = (x, y) => { touchAxes.x = Math.max(-1, Math.min(1, Number(x) || 0)); touchAxes.y = Math.max(-1, Math.min(1, Number(y) || 0)); };
 export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false };
 export const activa = { juego: false };
 const accion = c => Object.keys(ajustes.teclas).find(a => ajustes.teclas[a] === c);
@@ -13,7 +15,7 @@ addEventListener('keydown', e => {
   for (const f of oyen) f(e.code === 'Escape' ? 'escape' : a, e);
 }, true);
 addEventListener('keyup', e => { const a = accion(e.code); if (a) puls.delete(a); });
-export const suelta = () => { puls.clear(); virtual.clear(); raton.x = raton.y = raton.rueda = 0; raton.arrastra = false; };
+export const suelta = () => { puls.clear(); virtual.clear(); setTouchAxes(0, 0); raton.x = raton.y = raton.rueda = 0; raton.arrastra = false; };
 addEventListener('blur', suelta);
 export const pulsada = a => puls.has(a) || virtual.has(a);
 export const pulsaVirtual = (a, on) => { if (on) virtual.add(a); else virtual.delete(a); };
