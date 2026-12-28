@@ -1,6 +1,6 @@
 # Mundo explorable de Poniente y vuelo continuo de dragones
 
-**Estado:** base procedural de terreno, streaming y controlador de escena de vuelo implementados en la rama. Integración inicial con el bucle real del juego y controles/cámara ya añadida; falta validar el flujo en navegador y completar colisiones, aterrizaje y arte final. No declarar el mundo 3D completo hasta superar los criterios de aceptación.
+**Estado:** base procedural de terreno, streaming y controlador de vuelo integrados. La E2E inicial en navegador pasó en CI #64 y #65 (montaje, HUD, movimiento, streaming y rechazo de aterrizaje prematuro), con captura adjunta. La simulación también prueba una travesía continua Norte-Dorne y otra Pyke-Tarth. Siguen pendientes la E2E de recorrido completo en navegador, colisiones, aterrizajes reales, landmarks artísticos y benchmark en GPU física. No declarar el mundo 3D completo hasta superar todos los criterios.
 
 ## Objetivo
 
