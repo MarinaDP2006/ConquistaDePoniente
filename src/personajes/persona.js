@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { loadHumanPackage, HumanAvatar } from './humanforge/runtime.ts';
 import { Taller } from './taller.js';
 import { FICHAS } from './fichas.js';
+import { mechones } from './piezas.js';
 import { volumen } from '../mundo/recorte.js';
 
 const BASE = import.meta.env.BASE_URL + 'humanos';
@@ -66,7 +67,7 @@ export class Persona {
     await av.setConfig({ cupSize: .45, firmness: .6, proportions: .75, african: 0, asian: 0, caucasian: 1, clothes: [], eyelashes: f.sexo === 'm' ? 'eyelashes01' : 'eyelashes02', gender: f.sexo === 'm' ? 1 : 0, ...cu, detail: Object.fromEntries(Object.entries(detalle).map(([k, v]) => [k, THREE.MathUtils.clamp(v * 1.55, -1, 1)])) });
     const oj = av.proxies.get('eyes')?.mesh.material; if (oj) oj.color.set(f.ojos ?? ({ grey: '#a9a49f', ice: '#aaa7a4', blue: '#b3aeaa', bluegreen: '#aaa8a2', lightblue: '#aeaaa6' }[cu.eyes] ?? '#d6d0ca')); // el blanco del ojo nunca es blanco
     this.raiz.add(av.group); const t = this.taller = new Taller(pkg, ropa, av, f.casa); t.tosca = !!f.generica && !f.titulo;
-    await f.viste(t, this); t.ocultaPiel(); av.group.add(t.grupo);
+    await f.viste(t, this); if (!f.sinMechones) mechones(t); t.ocultaPiel(); av.group.add(t.grupo);
     this.piel(); if (f.barba) await this.barba(f.barba);
     for (const m of av.group.children) if (m.isSkinnedMesh) { m.castShadow = !m.userData.softPass; m.receiveShadow = true; }
     av.bones.forEach(b => { b.userData.q = b.quaternion.clone(); b.userData.p = b.position.clone(); });

@@ -1,19 +1,20 @@
-// El salón de cada casa: su piedra, su estandarte y tres personas que te miran de verdad.
+// La estancia de cada casa y tres personas que te miran de verdad.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Obra } from '../../mundo/obra.js';
+import { creaSalon } from '../../mundo/salones.js';
 import { Persona } from '../../personajes/persona.js';
 import { CASAS } from '../datos/casas.js';
 import { ajustes } from '../nucleo/ajustes.js';
 import { copos } from '../../mundo/paisaje.js';
-const PIEDRA = { targaryen: 'negra', stark: 'granito', lannister: 'ocre', baratheon: 'granitoOscuro', tyrell: 'caliza', martell: 'arenisca', greyjoy: 'musgosa', arryn: 'marmol', tully: 'rojiza' }, AIRE = { targaryen: 'ceniza', stark: 'nieve', arryn: 'nieve', greyjoy: 'lluvia', baratheon: 'lluvia' }, am = THREE.MathUtils.damp;
+const AIRE = { targaryen: 'ceniza', stark: 'nieve', arryn: 'nieve' }, am = THREE.MathUtils.damp;
 let entorno;
 export class Salon {
   constructor(r) { this.escena = new THREE.Scene(); entorno ??= new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .03).texture; this.escena.environment = entorno; this.escena.environmentIntensity = .3; this.personas = []; this.foco = null; this.pos = new THREE.Vector3(0, 1.62, 6.4); this.ve = new THREE.Vector3(0, 1.15, 0); this.raton = new THREE.Vector2(); this.turno = 0;
-    const s = this.sol = new THREE.DirectionalLight('#fff0dc', 2.6); s.position.set(2.6, 5.2, 5); s.castShadow = true; s.shadow.normalBias = .02; Object.assign(s.shadow.camera, { left: -5, right: 5, top: 5, bottom: -3, near: .5, far: 22 }); s.shadow.mapSize.setScalar(2048); this.escena.add(s, s.target); s.target.position.set(0, 1, 0); this.contra = new THREE.SpotLight('#fff', 60, 16, .9, .8, 1.6); this.contra.position.set(-3.4, 4.6, -3.6); this.contra.target.position.set(0, 1.2, 0); this.escena.add(this.contra, this.contra.target); this.escena.fog = new THREE.FogExp2('#0a0908', .045); }
+    const s = this.sol = new THREE.DirectionalLight('#fff0dc', 2.6); s.position.set(2.6, 5.2, 5); s.castShadow = true; s.shadow.normalBias = .02; Object.assign(s.shadow.camera, { left: -5, right: 5, top: 5, bottom: -3, near: .5, far: 22 }); s.shadow.mapSize.setScalar(2048); this.escena.add(s, s.target); s.target.position.set(0, 1, 0); this.contra = new THREE.SpotLight('#fff', 60, 16, .9, .8, 1.6); this.contra.position.set(-3.4, 4.6, -3.6); this.contra.target.position.set(0, 1.2, 0); this.escena.add(this.contra, this.contra.target); this.amb = new THREE.HemisphereLight('#fff', '#333', .6); this.escena.add(this.amb); this.escena.fog = new THREE.FogExp2('#0a0908', .045); }
   async casa(id, avance = () => {}) {
     const turno = ++this.turno; this.foco = null; for (const p of this.personas) p.quita(); this.personas = []; this.sala?.removeFromParent(); this.sala?.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); if (this.aire) { this.aire.removeFromParent(); this.aire.geometry.dispose(); }
-    const c = CASAS[id], o = new Obra(() => 0), m = PIEDRA[id]; o.caja('losa', 22, .4, 22, 0, -.4, -1); o.caja(m, 22, 9, .8, 0, 0, -6.2); for (const s of [-1, 1]) { o.caja(m, .8, 9, 16, s * 6.4, 0, 0); for (let i = 0; i < 3; i++) { o.cilindro(m, .48, .42, 7, s * 4.3, 0, -4.4 + i * 3.6); o.caja(m, 1.3, .4, 1.3, s * 4.3, 6.6, -4.4 + i * 3.6); o.caja(m, 1.3, .35, 1.3, s * 4.3, 0, -4.4 + i * 3.6); } o.brasero(s * 3.75, -2.2); o.pano(id, s * 5.9, -.8, 5.6, -s * Math.PI / 2, 1.7, 4.4); } for (const s of [-1, 1]) o.pano(id, s * 3.15, -5.7, 3.72, 0, 1.75, 2.7); o.caja(m, 8, .22, 3, 0, 0, -4.4); this.sala = await o.termina(); this.focos = o.focos; if (turno !== this.turno) return false; this.escena.add(this.sala); this.escena.background = new THREE.Color(c.fondo); this.escena.fog.color.set(c.fondo); this.contra.color.set(c.claro); if (AIRE[id]) { this.aire = copos(AIRE[id]); this.escena.add(this.aire); this.aire.visible = AIRE[id] !== 'lluvia'; }
+    const c = CASAS[id], k = await creaSalon(id); if (turno !== this.turno) return false; const d = k.s; this.sala = k.g; this.focos = k.focos; this.lugar = d.lugar; this.escena.add(this.sala);
+    this.escena.background = new THREE.Color(d.fondo); this.escena.fog.color.set(d.fondo); this.escena.fog.density = d.niebla; this.sol.color.set(d.sol[0]); this.sol.intensity = d.sol[1]; this.sol.position.set(...d.sol[2]); this.contra.color.set(d.contra[0]); this.contra.intensity = d.contra[1]; this.amb.color.set(d.amb[0]); this.amb.groundColor.set(d.amb[1]); this.amb.intensity = d.amb[2]; this.escena.environmentIntensity = d.fuera ? .42 : .3; if (AIRE[id]) { this.aire = copos(AIRE[id]); this.escena.add(this.aire); }
     for (const [i, p] of c.orden.entries()) { avance(i / 3, p); await new Promise(r => setTimeout(r)); const q = new Persona(p); await q.montar({ calidad: ajustes.calidad }); if (turno !== this.turno) { q.quita(); return false; } q.sitio = new THREE.Vector3([0, -1.32, 1.32][i], 0, i ? -.12 : .35); q.raiz.position.copy(q.sitio); q.raiz.rotation.y = [0, .22, -.22][i]; this.escena.add(q.raiz); this.personas.push(q); }
     avance(1); return true;
   }

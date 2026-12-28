@@ -5,7 +5,7 @@ import * as A from './armas.js';
 import { FICHAS, util } from './fichas.js';
 import { Persona } from './persona.js';
 import { volumen } from '../mundo/recorte.js';
-const { calzas, botas, cinto, hebilla, guantes, capa, falda, pieles, placas, grebas, enMano, enCabeza, enPecho, alCinto, R } = util;
+const { calzas, botas, cinto, hebilla, guantes, capa, falda, pieles, placas, grebas, enMano, enCabeza, enPecho, alCinto, R, P } = util;
 const DERECHO = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.42, 0, .22, 'YXZ')).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.25, -.55, 0, 'YXZ'))).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08, .25, 0))));
 const EMPUNA = R(Math.PI / 2 + .3, 0, 0), T = {};
 const pon = (id, casa, nombre, d) => T[id] = FICHAS[id] = { id, casa, nombre, sexo: 'm', humor: 'serio', generica: true, porte: { pose: 'natural', ritmo: 1.3 }, ...d };
@@ -14,10 +14,17 @@ const casco = (t, tipo, color) => enCabeza(t, A.yelmo(tipo, color), .128, .022, 
 const armado = async (t, arma, casa, color) => { enMano(t, arma, 'Right', EMPUNA); if (casa !== undefined) { const e = await A.escudo(casa, color); e.name = 'escudo'; enMano(t, e, 'Left', DERECHO); } };
 // color del sayo, color de la malla, casco, arma
 const GUARDIAS = { targaryen: ['#1b1719', '#46474e', 'nasal', '#3b3d44'], stark: ['#8e9296', '#6d7278', 'nasal', '#7e858b'], lannister: ['#8c1420', '#9a8150', 'visera', '#c9a04a'], baratheon: ['#c79a2c', '#64686d', 'nasal', '#8a8f94'], tyrell: ['#2f6b40', '#7f858a', 'visera', '#a8adb1'], martell: ['#cf6a22', '#b28d4f', 'nasal', '#c79a42'], greyjoy: ['#20211f', '#54585b', 'nasal', '#5c6063'], arryn: ['#5b8fc0', '#a4acb4', 'visera', '#cfd6dc'], tully: ['#2f4f8c', '#7d848c', 'capelina', '#9aa2aa'] };
+// Cada guarnición se reconoce por la silueta, no solo por el color del sayo.
+const DISTINTIVO = {
+  targaryen: (t, c) => P.lamas(t, { n: 3, perfil: 'punta', color: c }), stark: t => pieles(t, '#6f675d', { n: 900, largo: .08 }), lannister: async (t, c) => { await P.lamas(t, { n: 3, color: c, tela: 'martillado' }); await P.gorjal(t, { color: c, tela: 'martillado' }); },
+  baratheon: (t, c) => P.tirillas(t, { n: 12, largo: .28, color: '#2b2018', filo: c }), tyrell: (t, c) => P.escarcelas(t, { n: 3, perfil: 'concha', color: c }), martell: async (t, c, s) => { await P.tirillas(t, { n: 14, largo: .24, color: '#6a3a1c', filo: c }); await P.banda(t, { w: .04, tela: 'lana', color: s }); },
+  greyjoy: t => P.capucha(t, { color: '#2b2d2c' }), arryn: async (t, c) => { await P.gorjal(t, { color: c }); await P.lamas(t, { n: 2, color: c }); }, tully: async (t, c) => { await P.lamas(t, { n: 3, perfil: 'concha', tela: 'escamasGrandes', color: c }); },
+};
 for (const [i, [c, [s, m, y, cy]]] of Object.entries(GUARDIAS).entries()) for (const jefe of [false, true]) pon((jefe ? 'capitan-' : 'guardia-') + c, c, jefe ? 'Capitán de la guardia' : 'Guardia', { sombra: .3, ...(jefe && { barba: { estilo: 'cerrada', largo: .012, color: '#3a2c22', n: 1200 } }), cuerpo: cara(i + (jefe ? 1 : 0)),
   async viste(t) {
     await calzas(t, '#2b2724'); await botas(t, '#2a1e16', 1.1); await t.prenda({ torso: [-.35, 1.05], cuello: 1.14, brazo: [0, 1.93], grosor: .011, tela: 'malla', color: m, escala: .09 }); await t.prenda({ torso: [-.15, .97], abierto: 0, grosor: .02, tela: 'lana', color: s, escala: .24, ribete: { tela: 'cuero', color: '#1c1512', r: .003 } });
     await t.pano({ de: .18, a: -.72, vuelo: .24, margen: .02, pliegues: .012, tela: 'lana', color: s }); await t.blason({ h: .68, tam: .24, grosor: .03 }); await cinto(t, '#24190f', .16); hebilla(t, '#9aa0a6'); await guantes(t, '#2a1d14'); if (jefe) { await grebas(t, { tela: 'acero', color: m }); await t.prenda({ brazo: [-.15, .4], torso: [.84, 9], borde: 3, grosor: .032, alisa: 5, abierto: 1, tela: 'acero', color: cy, ribete: { tela: 'cuero', color: '#1c1512', r: .003 } }); await capa(t, s, { ang: [1.4, 4.88] }); } else casco(t, y, cy);
+    await DISTINTIVO[c](t, cy, s);
     await armado(t, A.espada({ guarda: cy, l: jefe ? .9 : .78 }), c);
   } });
 const cuero = async (t, a, b, c) => { await calzas(t, a); await botas(t, '#2b1e15', 1.15); await t.prenda({ torso: [-.3, 1.04], cuello: 1.08, brazo: [0, 1.9], grosor: .012, tela: 'lana', color: b, escala: .24 }); await t.prenda({ torso: [-.12, .95], abierto: .1, grosor: .021, tela: 'cuero', color: c, escala: .22, ribete: { tela: 'cuero', color: '#1a120d', r: .004 } }); await t.pano({ de: .16, a: -.6, vuelo: .22, margen: .02, tela: 'cuero', color: c }); await cinto(t, '#1d140e', .15); };
