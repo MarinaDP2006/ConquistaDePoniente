@@ -24,12 +24,12 @@ const openLobby=async(page,name,house)=>{
   await page.locator('[data-testid="multiplayer-name"]').fill(name);
   await page.locator('[data-testid="multiplayer-house"]').selectOption(house);
 };
-const waitForGame=page=>page.waitForFunction(()=>window.poniente?.modo==='juego'&&!!window.poniente?.campo,{timeout:120000});
+const waitForGame=page=>page.waitForFunction(()=>window.poniente?.modo==='juego'&&!!window.poniente?.campo,null,{timeout:120000});
 try{
   await Promise.all([openLobby(host,'Anfitriona','stark'),openLobby(guest,'Invitada','tully')]);
   await host.locator('[data-testid="multiplayer-create"]').click();
   await host.locator('[data-testid="multiplayer-room-info"]').waitFor();
-  await host.waitForFunction(()=>/Código de sala: [A-F0-9]{6}/.test(document.querySelector('[data-testid="multiplayer-room-info']')?.textContent||''));
+  await host.waitForFunction(()=>/Código de sala: [A-F0-9]{6}/.test(document.querySelector('[data-testid="multiplayer-room-info']')?.textContent||''),null,{timeout:15000});
   const info=await host.locator('[data-testid="multiplayer-room-info"]').textContent();
   const code=info.match(/([A-F0-9]{6})/)[1];
   await guest.locator('[data-testid="multiplayer-code"]').fill(code);
@@ -43,34 +43,33 @@ try{
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length,
     session:window.poniente.campo.remoteStates.size
   }));
-  await host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000});
-  await guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000});
+  await host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
+  await guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
   let a=await inspect(host),b=await inspect(guest);
   assert.equal(a.zone,b.zone,'ambos clientes deben cargar la misma zona');
   assert.equal(a.zone,'invernalia');
   assert.ok(a.visible>=1&&b.visible>=1,'ambos canvas deben dibujar al otro jugador');
 
-  await host.evaluate(()=>{window.poniente.campo.j.p.x+=8;window.poniente.campo.j.p.z+=4;});
-  await guest.waitForFunction(()=>{
+  const hostPosition=await host.evaluate(()=>{window.poniente.campo.j.p.x+=8;window.poniente.campo.j.p.z+=4;return {x:window.poniente.campo.j.p.x,z:window.poniente.campo.j.p.z};});
+  await guest.waitForFunction(pos=>{
     const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
-    const local=window.poniente.campo.j.p;
-    return remote&&Math.hypot(remote.position.x-(local.x-8),remote.position.z-(local.z-4))<3;
-  },{timeout:30000});
+    return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
+  },hostPosition,{timeout:30000});
 
-  await guest.evaluate(()=>{window.poniente.campo.j.p.x-=6;window.poniente.campo.j.p.z+=5;});
-  await host.waitForFunction(()=>{
+  const guestPosition=await guest.evaluate(()=>{window.poniente.campo.j.p.x-=6;window.poniente.campo.j.p.z+=5;return {x:window.poniente.campo.j.p.x,z:window.poniente.campo.j.p.z};});
+  await host.waitForFunction(pos=>{
     const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
-    return remote&&Math.hypot(remote.position.x-(window.poniente.campo.j.p.x+6),remote.position.z-(window.poniente.campo.j.p.z-5))<3;
-  },{timeout:30000});
+    return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
+  },guestPosition,{timeout:30000});
 
   await host.evaluate(()=>window.poniente.viaja('rocacasterly'));
   await Promise.all([
-    host.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',{timeout:120000}),
-    guest.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',{timeout:120000})
+    host.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000}),
+    guest.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000})
   ]);
   await Promise.all([
-    host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000}),
-    guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000})
+    host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000}),
+    guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000})
   ]);
   a=await inspect(host);b=await inspect(guest);
   assert.equal(a.zone,'rocacasterly');
