@@ -13,9 +13,10 @@ import { NODOS } from '../../mapa/geografia.js';
 import { materia } from '../nucleo/texturas.js';
 import { Polvo } from '../../dragones/polvo.js';
 import { son } from '../nucleo/audio.js';
-import { Cielo, mar } from '../../mundo/paisaje.js';
+import { Cielo, mar, fondo } from '../../mundo/paisaje.js';
 import { SueloCercano } from '../../mapa/suelo-cercano.js';
 import { Arbolado } from '../../mapa/arbolado.js';
+import { Rocas } from '../../mapa/rocas.js';
 import { VidaMundo, perfil } from '../../mapa/vida-mundo.js';
 import { Frentes } from '../../mapa/frentes.js';
 import { DRAGONES } from '../../dragones/dragon.js';
@@ -26,15 +27,21 @@ const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
 /** Tierra vista desde el aire: manchas de campo a varias escalas y roca en las laderas, sobre el color de cada región. */
 function vistePais(m) {
-  const S = materia('hierba'), R = materia('roca');
+  const S = materia('hierba'), R = materia('roca'), A = materia('arena'), G = materia('gravera');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tS: { value: S.map }, tR: { value: R.map } });
+    Object.assign(s.uniforms, { tS: { value: S.map }, tR: { value: R.map }, nS: { value: S.normalMap }, nR: { value: R.normalMap }, tA: { value: A.map }, tG: { value: G.map } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPa=position;vNa=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;uniform sampler2D tS,tR;').replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 q=vPa.xz;float g0=texture2D(tS,q*.0002).g,g1=texture2D(tS,q.yx*.0013+.3).g,g2=texture2D(tS,q*.011).g,lejos=smoothstep(200.,2600.,length(vViewPosition));vec3 g3=texture2D(tS,q*.07).rgb;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;uniform sampler2D tS,tR,nS,nR,tA,tG;float pe;').replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 q=vPa.xz;float g0=texture2D(tS,q*.0002,4.).g*1.4-.4*.3,g1=mix(texture2D(tS,q.yx*.0013+.3,4.).g,texture2D(tG,q*.0021,3.).g,.4),g2=texture2D(tS,q*.011,2.).g,lejos=smoothstep(200.,2600.,length(vViewPosition));
+      // cada tierra con su grano: arena en Dorne, gravera en Rocadragón, pasto en lo demás
+      float are=smoothstep(.2,.27,diffuseColor.r-diffuseColor.b),gra=(1.-are)*(1.-smoothstep(.075,.1,dot(diffuseColor.rgb,vec3(.33))));vec3 g3=mix(mix(texture2D(tS,q*.07).rgb,texture2D(tA,q*.045).rgb,are),texture2D(tG,q*.06).rgb,gra);g2=mix(g2,mix(texture2D(tG,q*.013).g,texture2D(tA,q*.009).g,are),max(are,gra));
       float cerca=mix(dot(g3,vec3(.33)),g2,lejos),med=dot(texture2D(tS,q*.0007,8.).rgb,vec3(.33));
       diffuseColor.rgb*=clamp(1.+(g0-med)*1.5+(g1-med)*1.7+(cerca-med)*1.5,.45,1.7);
-      vec3 ro=texture2D(tR,q*.0045).rgb*mix(.7,1.3,texture2D(tR,q*.0006).g)*1.7;diffuseColor.rgb=mix(diffuseColor.rgb,ro*mix(vec3(.5),diffuseColor.rgb,.35),smoothstep(.02,.16,1.-normalize(vNa).y+(g1-med)*.08));`);
+      vec3 ro=texture2D(tR,q*.0045).rgb*mix(.7,1.3,texture2D(tR,q*.0006).g)*1.7;pe=smoothstep(.02,.16,1.-normalize(vNa).y+(g1-med)*.08);diffuseColor.rgb=mix(diffuseColor.rgb,ro*mix(vec3(.5),diffuseColor.rgb,.35),pe);`)
+      // material físico: grano en la normal, roca más lisa que el pasto, arena mojada junto al agua y nieve con brillo
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float moja=1.-smoothstep(-3.6,-.6,vPa.y),niv=smoothstep(.55,.8,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));roughnessFactor=mix(mix(.97,.74,pe*(.5+.5*g2)),.6,niv);roughnessFactor=mix(roughnessFactor,.28,moja);diffuseColor.rgb*=mix(1.,.62,moja);`)
+      .replace('#include <normal_fragment_maps>', `{vec3 nw=normalize(vNa);vec2 a=(texture2D(nS,q*.07).xy-.5)*(1.-pe)*1.3*(1.-lejos)+(texture2D(nS,q*.011).xy-.5)*(1.-pe)*.7;vec3 w=pow(abs(nw),vec3(4.));w/=w.x+w.y+w.z;vec2 b=(texture2D(nR,vPa.zy*.02).xy-.5)*w.x+(texture2D(nR,q*.02).xy-.5)*w.y+(texture2D(nR,vPa.xy*.02).xy-.5)*w.z,b2=texture2D(nR,q*.0045).xy-.5;a+=pe*(b*2.+b2*1.6);normal=normalize((viewMatrix*vec4(normalize(nw+vec3(a.x,0.,-a.y)),0.)).xyz);}`);
   };
   m.customProgramCacheKey = () => 'pais'; m.needsUpdate = true;
 }
@@ -46,14 +53,14 @@ export class VistaVuelo {
     this.escena.name = 'Poniente_Mundo_Global';
     // El mismo cielo que en tierra: sol, nubes y la luz del aire sobre las escamas.
     this.cielo = new Cielo(cielo); this.cielo.pon(this.escena, render); this.sol = this.cielo.sol;
-    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000);
+    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000); this.cielo.respira(this.escena, { alto: 2600, base: -4, fuerza: .4, lejos: 17000 });
     const terrainSegments = ajustes.calidad === 'auto' ? ({ baja: 24, media: 40, alta: 56 }[ajustes.perfilAuto] ?? 32) : ({ baja: 24, media: 40, alta: 56, ultra: 64, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
     if (desde) { const s = this.mundo.state; Object.assign(s.position, { x: desde.x, y: desde.y, z: desde.z }); s.heading = desde.rumbo ?? 0; const v = desde.vel ?? 12; s.velocity.x = Math.sin(s.heading) * v; s.velocity.z = Math.cos(s.heading) * v; s.velocity.y = desde.sube ?? 8; this.mundo.syncDragon(); }
     vistePais(this.mundo.streamer.material); const st = this.mundo.streamer; this.suelo = new SueloCercano(this.escena, st.material, { fino: { baja: 16, media: 10.6667 }[perfil()] ?? 8, vias: [st.roads.userData.sharedMaterial, st.hydrography.userData.sharedMaterial] });
     { const v = perfil(), q = ajustes.calidad === 'auto' ? v : ajustes.vegetacion; this.arbolado = new Arbolado(this.escena, { baja: { n: 160, radio: 380 }, media: { n: 420, radio: 560 }, alta: { n: 800, radio: 700 } }[q === 'ultra' ? 'alta' : q] ?? {}); }
     this.fase = 'vuela'; this.viajeroId = viajeroId; this.frentes = new Frentes(estado); this.vida = new VidaMundo(this.escena, this.frentes, dragonId, this.mundo.streamer.landmarks); this.vida.alParte = (t, d) => this.alParte?.(t, d); this.apoyo = this.mundo.dragon.apoyo * this.mundo.dragon.d.tam;
-    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .35); water.material = olas.material; olas.geometry.dispose(); waterMaterial.dispose(); this.olas = olas.material; }
+    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .5, { radio: 210000 }); water.geometry.dispose(); water.geometry = olas.geometry; water.rotation.x = 0; water.frustumCulled = false; water.material = olas.material; waterMaterial.dispose(); this.olas = olas.material; this.agua = water; this.rocas = new Rocas(this.escena); }
     // Aliento y polvo. El fuego de aquí arriba se ve y alumbra; lo que arde y cae sigue estando en las zonas.
     const D = this.mundo.dragon; this.fuego = new Fuego(this.escena, D.d.fuego); this.aliento = 100; this.ahogo = false; this.polvo = new Polvo(this.escena); this.riderId = riderId;
     this.yawCam = 0;
@@ -73,8 +80,8 @@ export class VistaVuelo {
   sentados(dt) { const D = this.mundo.dragon; for (const y of [this.jinete, this.viajero]) { if (!y || y === this.yo && this.fase === 'pie') continue; y.anima(dt); sienta(this.asiento, D.raiz, y); if (y === this.viajero) y.raiz.position.add(new THREE.Vector3(0, .06, -.31).multiplyScalar(D.d.tam).applyQuaternion(y.raiz.quaternion)); } }
   arde(dt) {
     const D = this.mundo.dragon, a = D.d.aliento, echa = raton.izq && this.fase !== 'pie' && this.aliento > 2 && !this.ahogo; if (this.aliento <= 2) this.ahogo = true; if (this.aliento > 30) this.ahogo = false; this.aliento = clamp(this.aliento + dt * (echa ? -a.gasto : 15), 0, 100); if (echa && !this.echa) son.fuego(); this.echa = echa;
-    D.fauces = damp(D.fauces, echa ? 1 : 0, 9, dt); this.fuego.on = echa && D.fauces > .4; const v = this.mundo.state.velocity, dir = new THREE.Vector3(0, -.22, 1).applyQuaternion(D.raiz.quaternion).normalize(); this.fuego.paso(dt, D.boca(), dir, Math.hypot(v.x, v.y, v.z));
-    const p = D.raiz.position, tierra = terrainHeightAtWorld(p.x, p.z), y = Math.max(tierra ?? -4, -4), h = p.y - y; this.polvo.paso(dt, p.x, y, p.z, h < 16 ? (1 - Math.max(0, h) / 16) * THREE.MathUtils.smoothstep(D.amp ?? 0, .3, .9) : 0, 5 * D.d.tam, tierra == null || tierra <= -4);
+    D.fauces = damp(D.fauces, echa ? 1 : 0, 9, dt); this.fuego.on = echa && D.fauces > .4; const v = this.mundo.state.velocity, dir = new THREE.Vector3(0, -.22, 1).applyQuaternion(D.raiz.quaternion).normalize(); const p = D.raiz.position, tierra = terrainHeightAtWorld(p.x, p.z), y = Math.max(tierra ?? -4, -4); this.fuego.paso(dt, D.boca(), dir, Math.hypot(v.x, v.y, v.z), y);
+    const h = p.y - y; this.polvo.paso(dt, p.x, y, p.z, h < 16 ? (1 - Math.max(0, h) / 16) * THREE.MathUtils.smoothstep(D.amp ?? 0, .3, .9) : 0, 5 * D.d.tam, tierra == null || tierra <= -4);
     if (D.amp > .4 && Math.floor(D.fase / 6.28) !== this.gA) { this.gA = Math.floor(D.fase / 6.28); son.aleteo(); }
   }
   iniciaCamara(cam) {
@@ -106,7 +113,7 @@ export class VistaVuelo {
     this.velCamYaw *= amortigua; this.velCamPitch *= amortigua;
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.mueve(dt, { forward, turn, climb });
-    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
+    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.rocas.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.2); this.marea(cam); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
     this.actualizaRemotos(dt);
     this.alActualizar?.(this.telemetria, dt);
     if (this.fase === 'pie') return this.camaraPie(dt, cam);
@@ -124,8 +131,12 @@ export class VistaVuelo {
     this.estado.tiempo += dt;
   }
   // ---------- en el aire, en tierra y a pie
+  /** El mar va con quien mira y conoce el fondo: de cerca el del manto fino, de lejos el ancho. */
+  marea(cam) { this.agua.position.x = Math.round(cam.position.x); this.agua.position.z = Math.round(cam.position.z); const [a, b] = this.suelo.l, M = cam.position.y < 320 && a.m.visible ? a : b; if (M.m.visible && (this.fo !== M || this.fx !== M.centro.x || this.fz !== M.centro.y)) { this.fo = M; this.fx = M.centro.x; this.fz = M.centro.y; const N = M.n + 1; fondo(this.olas, M.h, N, M.centro.x, M.centro.y, N * M.paso); } }
+  /** Lo que emborrona el desenfoque: nada a pie ni despacio. Todo lo que queda a la altura del dragón, nítido. */
+  get estela() { if (this.fase !== 'vuela') return null; const v = this.mundo.state.velocity; return { k: THREE.MathUtils.smoothstep(Math.hypot(v.x, v.y, v.z), 45, 130), cerca: this.distCam + 16 * this.mundo.dragon.d.tam }; }
   /** ¿Choca con algún edificio cargado? */
-  tropieza(x, y, z, r = 6, alto = 6) { for (const a of this.mundo.streamer.landmarks.values()) { const o = a.objeto.position, lx = x - o.x, lz = z - o.z, ly = y - o.y; if (Math.abs(lx) > 330 || Math.abs(lz) > 330) continue; for (const c of a.colisiones) { if (ly + alto < c.y0 || ly - alto > c.y1) continue; if (c.rad != null) { if (Math.hypot(lx - c.x, lz - c.z) < c.rad + r) return c; } else { const dx = lx - c.x, dz = lz - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hx + r && Math.abs(dx * c.s + dz * c.c) < c.hz + r) return c; } } } return null; }
+  tropieza(x, y, z, r = 6, alto = 6) { if (this.rocas.toca(x, y - alto, z, r)) return this.rocas; for (const a of this.mundo.streamer.landmarks.values()) { const o = a.objeto.position, lx = x - o.x, lz = z - o.z, ly = y - o.y; if (Math.abs(lx) > 330 || Math.abs(lz) > 330) continue; for (const c of a.colisiones) { if (ly + alto < c.y0 || ly - alto > c.y1) continue; if (c.rad != null) { if (Math.hypot(lx - c.x, lz - c.z) < c.rad + r) return c; } else { const dx = lx - c.x, dz = lz - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hx + r && Math.abs(dx * c.s + dz * c.c) < c.hz + r) return c; } } } return null; }
   cota(x, z) { return terrainHeightAtWorld(x, z) ?? -4; }
   /** Claro seco y llano más cercano, sin muros. */
   claro(tope = 260) { const largo = this.mundo.dragon.d.tam * 4.4; // lo que ocupa posado, con las alas plegadas
@@ -166,7 +177,7 @@ export class VistaVuelo {
   suelta() {
     this.offRemote?.();
     this.remotos?.quita();
-    this.vida.quita(); this.suelo.quita(); this.arbolado.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.g?.dispose(); this.fuego.m.material.dispose(); this.fuego.m.removeFromParent(); this.mundo.dispose(); this.olas.dispose(); this.cielo.env?.dispose(); this.cielo.mat.dispose(); this.cielo.m.geometry.dispose(); this.sol.shadow.map?.dispose();
+    this.vida.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }
 }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { hornea, Multitud } from '../personajes/multitud.js';
 import { Obra } from './obra.js';
+import { altura } from '../efectos/oleaje.js';
 import { viento } from '../personajes/taller.js';
 const { sin, cos, max, min, abs, PI } = Math, S = THREE.MathUtils.smoothstep, V = new THREE.Vector3(), UNO = new THREE.Vector3(1, 1, 1), BANCOS = 7;
 const une = (a, b) => { a = a.toNonIndexed(); b = b.toNonIndexed(); const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.Float32BufferAttribute([...a.attributes[k].array, ...b.attributes[k].array], 3)); return g; };
@@ -22,7 +23,7 @@ export class Nave {
   constructor() { this.t = Math.random() * 6; this.bal = Math.random() * 6; this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.E = new THREE.Euler(); this.cd = 0; }
   /** Dónde está, hacia dónde y a qué velocidad. `boga` 0..1: cuánto tiran los remos; `cae` escora en la virada. */
   pon(x, y, z, ry, vel, dt, { boga = 1, cae = 0 } = {}) {
-    this.t += dt * (.25 + .75 * boga); const n = this, u = n.t / 2.5 % 1; n.x = x; n.z = z; n.g.position.set(x, y + .15 + .16 * sin(n.t * .8 + n.bal), z); n.g.rotation.set(.018 * sin(n.t * .9 + n.bal), ry, .035 * sin(n.t * .63 + n.bal) + cae); n.es.position.set(x - sin(ry) * n.Lm * 1.5, y + .12, z - cos(ry) * n.Lm * 1.5); n.es.rotation.y = ry; n.es.material.uniforms.v.value = min(1, vel * (.9 + .2 * sin(u * 2 * PI)) / 3);
+    this.t += dt * (.25 + .75 * boga); const n = this, u = n.t / 2.5 % 1; n.x = x; n.z = z; { const s = sin(ry) * n.Lm * .7, c = cos(ry) * n.Lm * .7, a = altura(x + s, z + c), b = altura(x - s, z - c), m = am(n.mece ?? 0, (a + b) / 2, 3, dt); n.mece = m; n.cabe = am(n.cabe ?? 0, (b - a) / (n.Lm * 1.4) * .6, 3, dt); n.g.position.set(x, y + .15 + m, z); } n.g.rotation.set(n.cabe + .01 * sin(n.t * .9 + n.bal), ry, .035 * sin(n.t * .63 + n.bal) + cae); n.es.position.set(x - sin(ry) * n.Lm * 1.5, y + .12, z - cos(ry) * n.Lm * 1.5); n.es.rotation.y = ry; n.es.material.uniforms.v.value = min(1, vel * (.9 + .2 * sin(u * 2 * PI)) / 3);
     // la palada va con el clip «rema»: medio ciclo tirando, medio volviendo por el aire
     const t = u < .5 ? S(u, 0, .5) : u < .62 ? 1 : 1 - S(u, .62, 1), aire = u > .52 && u < .97 ? sin((u - .52) / .45 * PI) : 0; for (let i = 0; i < BANCOS * 2; i++) { const l = i % 2 ? 1 : -1; n.E.set((.42 - .84 * t) * boga, 0, -l * (1.92 - (aire * .3 + (1 - boga) * .42)), 'XZY'); n.Q.setFromEuler(n.E); n.re.setMatrixAt(i, n.M.compose(V.set(l * n.ma * .82, n.tam * 1.35, ((i >> 1) - 3) * 1.75), n.Q, UNO)); } n.re.instanceMatrix.needsUpdate = true; if (!n.re.boundingSphere) { n.re.computeBoundingSphere(); n.re.boundingSphere.radius += 3; } n.rem.avanza(dt * (.25 + .75 * boga));
   }

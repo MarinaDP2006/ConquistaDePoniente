@@ -7,7 +7,7 @@ import { mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { tramos } from './suelo-cercano.js';
 const azar = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, CLARO = NODOS.filter(n => n.zona).map(n => mapToWorld(n.x, n.y));
 /** Cuánto bosque hay en un punto del mapa: 1 dentro de una mancha, algo de soto fuera, casi nada en Dorne y en el hielo. */
-function espesura(x, z) { const m = worldToMap({ x, z }); let k = m.y > 1580 ? .015 : m.y < 130 ? .03 : .1; for (const [cx, cy, rx, ry] of BOSQUES) { const d = Math.hypot((m.x - cx) / rx, (m.y - cy) / ry); if (d < 1.1) k = Math.max(k, d < .85 ? 1 : 1 - (d - .85) * 3.6); } return k; }
+function espesura(x, z) { const m = worldToMap({ x, z }); let k = m.y > 1580 ? .015 : m.y < 130 ? .03 : Math.hypot(m.x - 776, m.y - 1262) < 34 ? .006 : .1; for (const [cx, cy, rx, ry] of BOSQUES) { const d = Math.hypot((m.x - cx) / rx, (m.y - cy) / ry); if (d < 1.1) k = Math.max(k, d < .85 ? 1 : 1 - (d - .85) * 3.6); } return k; }
 const HOJA = { pino: ['#2f4a35', '#3a5538', '#28422f'], roble: ['#5d7d33', '#6f8c3a', '#4d6c2c'], palmera: ['#7c8f42', '#8c9a4c', '#7c8f42'] };
 const tipoDe = y => y < 650 ? 'pino' : y > 1580 ? 'palmera' : 'roble';
 export class Arbolado {

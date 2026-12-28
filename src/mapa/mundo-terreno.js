@@ -35,7 +35,7 @@ const pointInPolygon = (x, y, poly) => {
 const islandAt = (x, y) => {
   for (const [region, cx, cy, rx, ry, seed] of ISLAS) {
     const dx = (x - cx) / rx, dy = (y - cy) / ry, angle = Math.atan2(dy, dx);
-    const edge = 0.78 + hash(seed * 11 + Math.cos(angle) * 7, seed * 17 + Math.sin(angle) * 7) * 0.42;
+    const edge = 0.78 + (noise(seed * 11 + Math.cos(angle) * 7, seed * 17 + Math.sin(angle) * 7, 1) * .5 + .5) * 0.42;
     if (dx * dx + dy * dy <= edge * edge) return region;
   }
   return null;
@@ -70,7 +70,14 @@ export function seaNameAtMapPoint(x, y) {
   return nearest;
 }
 
-export function landRegionAtMapPoint(x, y) {
+/** La costa no es un polígono: cabos, calas y entrantes de hasta doscientos metros. Junto a un lugar con recinto se respeta el trazado, que ahí mandan sus muelles. */
+const PLAZAS = NODOS.filter(n => n.zona);
+const coastWarp = (x, y) => {
+  let k = 1; for (const n of PLAZAS) { const d = Math.hypot(n.x - x, n.y - y); if (d < 9) k = Math.min(k, smooth((d - 5) / 4)); }
+  return k ? [x + k * (noise(x, y, 7.3) * 1.5 + noise(x, y, 2.1) * .55), y + k * (noise(y + 61, x, 7.3) * 1.5 + noise(y + 61, x, 2.1) * .55)] : [x, y];
+};
+export function landRegionAtMapPoint(mapX, mapY) {
+  const [x, y] = coastWarp(mapX, mapY);
   // Las islas tienen prioridad sobre el polígono continental para no absorber Rocadragón ni las islas cercanas a la costa.
   const island = islandAt(x, y);
   if (island) return island;
@@ -78,6 +85,16 @@ export function landRegionAtMapPoint(x, y) {
   return null;
 }
 
+// Crestas, collados y barrancos sobre la mole de cada sierra. Caminos y ríos conservan su paso: por ahí cruza la gente.
+const PASOS = [...CAMINOS.map(([, p]) => p), ...RIOS.map(([, p]) => p)].flatMap(p => p.slice(1).map((b, i) => [p[i], b]));
+const crest = (x, y, scale) => { const n = 1 - Math.abs(noise(x, y, scale)); return n * n; };
+const ridges = (x, y, mole) => {
+  if (mole < 6) return 0;
+  let paso = 1e9; for (const [a, b] of PASOS) paso = Math.min(paso, distanceToSegment([x, y], a, b));
+  const libre = smooth((paso - 1.5) / 5); if (!libre) return 0;
+  const rx = x + noise(x, y, 7) * 2.2, ry = y + noise(y, x, 7) * 2.2, a = crest(rx, ry, 11), b = crest(rx + 40, ry - 17, 4.6), c = crest(x - 9, y + 31, 1.7);
+  return mole * libre * (a * a * .95 + b * a * .55 + c * a * .13 - .25);
+};
 const LANDMARK_SITES = NODOS.filter(node => node.zona && LUGARES[node.id]).map(node => {
   const point = mapToWorld(node.x, node.y);
   return { id: node.id, x: point.x, z: point.z, altura: LUGARES[node.id].alt, radio: 200, borde: 90 };
@@ -94,7 +111,8 @@ export function terrainHeightAtWorld(x, z) {
   const northernSnow = my < 650 ? 12 : 0;
   const dorneDry = my > 1580 ? 2 : 0;
   const base = Math.max(2, 8 + broad + medium + fine + mountains + northernSnow + dorneDry);
-  let height = base;
+  let height = base, sierra = ridges(mx, my, mountains);
+  if (sierra) { for (const site of LANDMARK_SITES) sierra *= smooth((Math.hypot(x - site.x, z - site.z) - 300) / 900); height = Math.max(2, base + sierra); }
   for (const site of LANDMARK_SITES) {
     const dx = x - site.x, dz = z - site.z, distance = Math.hypot(dx, dz);
     if (distance >= site.radio + site.borde) continue;
@@ -114,12 +132,14 @@ const REGION_COLORS = Object.freeze({
 });
 const SNOW_TINT = new THREE.Color('#c4d0d0');
 const DESERT_TINT = new THREE.Color('#c0a16b');
+const PEAK_SNOW = new THREE.Color('#e4ebee');
 const MOUNTAIN_TINT = new THREE.Color('#8d9695');
 export function terrainColor(region, height, mapY, out) {
   out.copy(REGION_COLORS[region] ?? REGION_COLORS['tierras-sin-region']);
   if (mapY < 650) out.lerp(SNOW_TINT, .24);
   if (mapY > 1580) out.lerp(DESERT_TINT, .22);
   if (height > 90) out.lerp(MOUNTAIN_TINT, clamp((height - 90) / 220, 0, .7));
+  if (height > 230 && mapY < 1500) out.lerp(PEAK_SNOW, clamp((height - 230) / 90, 0, .85));
   return out;
 }
 

@@ -23,6 +23,8 @@
     "prueba:inicio": "node pruebas/inicio.mjs",
     "prueba:frentes": "node pruebas/frentes.mjs",
     "prueba:mundo-vivo": "node pruebas/mundo-vivo.mjs",
+    "prueba:manos": "node pruebas/manos.mjs",
+    "prueba:efectos": "node pruebas/efectos.mjs",
     "prueba:mando": "node pruebas/mando.mjs",
     "prueba:moradas": "node pruebas/moradas.mjs",
     "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs",

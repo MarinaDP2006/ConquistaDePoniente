@@ -1,5 +1,6 @@
 // Cada lugar con su planta según los libros. x: este, z: sur, metros.
 import * as THREE from 'three';
+import { chispas } from '../efectos/particulas.js';
 import { relieve, cresta, arboleda } from './paisaje.js';
 import { ENTRANAS, monte, cavado } from './entranas.js';
 import { viento } from '../personajes/taller.js';
@@ -52,7 +53,7 @@ Z.invernalia = { camina: ['adoquin', '#a19c92', 3], nombre: 'Invernalia', casa: 
     // Invernaderos de cristal, calentados por aguas termales
     for (const k of [0, 1]) { const x = -2 + k * 13, z = -50, y = o.alt(x, z); o.caja('granito', 10, 1.2, 16, x, y - .4, z); for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(6.4, .12, 15.6); g.rotateZ(-s * .72); g.translate(s * 2.45, 0, 0); o.mete('vidrio', g, x, y + 3.1, z); } for (let i = 0; i < 6; i++) o.caja('hierro', .1, 4.3, .1, x, y + .8, z - 7.4 + i * 3, 0, { solido: false }); }
     // Bosque de dioses: arciano junto al estanque negro
-    const ax = -44, az = -26, ay = o.alt(ax, az); o.grupo.add(arboleda('arciano', [[ax, ay, az, 1.7]])); o.chocaC(ax, az, 1.8, ay, ay + 12); const e = new THREE.Mesh(new THREE.CircleGeometry(6.5, 40), new THREE.MeshPhysicalMaterial({ color: '#07090b', roughness: .04, clearcoat: 1 })); e.rotation.x = -Math.PI / 2; e.position.set(ax + 9, ay + .06, az + 3); e.receiveShadow = true; o.grupo.add(e); o.cara(ax, ay + 3.1, az, 1.25, 1.62); for (let i = 0; i < 16; i++) { const a = i / 16 * T; o.caja('granitoOscuro', 1.6, .5, .9, ax + 9 + sin(a) * 6.9, ay - .15, az + 3 + cos(a) * 6.9, a + sin(i) * .3, { solido: false }); }
+    const ax = -44, az = -26, ay = o.alt(ax, az); o.grupo.add(arboleda('arciano', [[ax, ay, az, 1.7]]), chispas([{ x: ax, y: ay + .6, z: az, s: 1.3 }], { magia: '#e8402c' })); o.chocaC(ax, az, 1.8, ay, ay + 12); const e = new THREE.Mesh(new THREE.CircleGeometry(6.5, 40), new THREE.MeshPhysicalMaterial({ color: '#07090b', roughness: .04, clearcoat: 1 })); e.rotation.x = -Math.PI / 2; e.position.set(ax + 9, ay + .06, az + 3); e.receiveShadow = true; o.grupo.add(e); o.cara(ax, ay + 3.1, az, 1.25, 1.62); for (let i = 0; i < 16; i++) { const a = i / 16 * T; o.caja('granitoOscuro', 1.6, .5, .9, ax + 9 + sin(a) * 6.9, ay - .15, az + 3 + cos(a) * 6.9, a + sin(i) * .3, { solido: false }); }
     for (const [x, z] of [[-6, 38], [10, 38], [-5, -2], [13, -2]]) o.brasero(x, z); patio(o, [['b', 25, 34], ['b', 26, 35], ['c', 23.5, 35, .2], ['k', 16, 36, 2.2], ['k', -14, 40, .4], ['c', -17, 34, .5], ['b', -16, 33]]);
     for (let i = 0; i < 9; i++) o.casa(i % 2 ? 'tablasGrises' : 'encalado', (i % 2 ? 1 : -1) * (16 + (i * 7) % 15), 112 + i * 11, (i % 2 ? -1 : 1) * 1.45, 7, 9, 3.6, { teja: 'paja', vigas: i % 2 === 0 });
   }, arboles: [{ tipo: 'pino', n: 620, esc: [.9, 1.7], donde: (x, z) => H(x, z) > 108 && Math.abs(x) > 24 }, { tipo: 'pino', n: 46, esc: [.7, 1.2], donde: (x, z) => H(x + 46, z + 26) < 23 && H(x + 40, z + 24) > 10.5 }] };

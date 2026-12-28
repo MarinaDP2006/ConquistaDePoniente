@@ -1,5 +1,7 @@
 // Dragones vivos: cuerpo de una pieza con esqueleto (cola, cuello, alas y patas) generado a medida de cada uno.
 import * as THREE from 'three';
+import { Particulas, LLAMA, HUMO, ASCUA } from '../efectos/particulas.js';
+import { segun } from '../efectos/nivel.js';
 import { materia, ruidoPeriodico } from '../cliente/nucleo/texturas.js';
 import { esculpe, deCache, visteMaterial, traslucida } from './escultura.js';
 import { volumenAlas } from '../mundo/recorte.js';
@@ -194,17 +196,16 @@ export class Dragon {
 }
 /** Lengua de fuego (Dracarys). La de Drogon es negra de verdad: tapa la luz en vez de sumarla. */
 export class Fuego {
-  constructor(escena, f) {
-    const n = this.n = 560, g = this.g = new THREE.BufferGeometry(); this.f = f; this.p = Array.from({ length: n }, () => ({ v: 0, p: V(0, -999, 0), d: V() })); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('vida', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('az', new THREE.BufferAttribute(new Float32Array(n).map(() => Math.random()), 1));
-    this.m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { a: { value: new THREE.Color(f.claro) }, b: { value: new THREE.Color(f.medio) }, c: { value: new THREE.Color(f.borde) }, negro: { value: f.negro }, e: { value: innerHeight / 900 }, an: { value: f.ancho } },
-      vertexShader: 'attribute float vida,az;uniform float e,an;varying float v,z;void main(){v=vida;z=az;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(900.,(70.+560.*pow(1.-vida,.8))*(.6+.8*az)*mix(1.,an,.6)*e*step(.001,vida)*7./-m.z);}',
-      fragmentShader: 'uniform vec3 a,b,c;uniform float negro;varying float v,z;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 q=gl_PointCoord-.5;float an=z*6.28;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;float d=length(q)*2.,r=n(q*5.+z*40.)*.6+n(q*11.-z*17.)*.4,k=smoothstep(1.,.15,d+(r-.45)*.9);if(k<.01)discard;float w=smoothstep(.0,.25,v)*k,ca=clamp(v*1.25-.35+(r-.5)*.8,0.,1.);vec3 l=mix(c,b,smoothstep(.0,.45,ca));l=mix(l,a,smoothstep(.5,1.,ca));l+=a*pow(v,5.)*.6;float ne=negro*smoothstep(.4,.62,n(q*3.+z*90.)*.7+z*.45);vec3 o=mix(l*w*.62,l*w*.05,ne);gl_FragColor=vec4(o,w*mix(.12+.25*(1.-v),.6,ne));}' }));
-    this.m.frustumCulled = false; this.i = 0; this.on = false; this.fuerza = 1; escena.add(this.m); this.luz = new THREE.PointLight(f.medio, 0, 60, 1.5); escena.add(this.luz);
-  }
+  constructor(escena, f) { this.f = f; this.on = false; this.fuerza = 1; this.debe = 0; this.q = new Particulas(escena, segun({ baja: 420, media: 900, alta: 1500 }), f); this.m = this.q.m; this.luz = new THREE.PointLight(f.medio, 0, 60, 1.5); escena.add(this.luz); }
   /** Drogon guarda dos llamas: la de la serie y la negra de los libros. */
-  tinte(f) { if (this.t_ === f) return; this.t_ = f; const u = this.m.material.uniforms; u.a.value.set(f.claro); u.b.value.set(f.medio); u.c.value.set(f.borde); u.negro.value = f.negro; this.luz.color.set(f.medio); }
-  paso(dt, boca, dir, mas = 0) {
-    const f = this.f; if (this.on) for (let k = 0; k < 9 * this.fuerza; k++) { const q = this.p[this.i++ % this.n], a = 4 * f.ancho; q.v = 1; q.p.copy(boca).addScaledVector(dir, Math.random() * .8); q.d.copy(dir).multiplyScalar((18 + Math.random() * 9) * f.vel * this.fuerza + mas).add(V((Math.random() - .5) * a, (Math.random() - .5) * a, (Math.random() - .5) * a)); }
-    const P = this.g.attributes.position, L = this.g.attributes.vida; this.p.forEach((q, i) => { q.v = Math.max(0, q.v - dt * .85); q.p.addScaledVector(q.d, dt); q.d.y += dt * 3; P.setXYZ(i, q.p.x, q.p.y, q.p.z); L.setX(i, q.v); }); P.needsUpdate = L.needsUpdate = true; this.luz.intensity = THREE.MathUtils.lerp(this.luz.intensity, this.on ? 420 * this.fuerza : 0, .15); this.luz.position.copy(boca).addScaledVector(dir, 5);
+  tinte(f) { if (this.t_ === f) return; this.t_ = f; const u = this.m.material.uniforms; u.a.value.set(f.claro); u.b.value.set(f.medio); u.co.value.set(f.borde); u.negro.value = f.negro; this.luz.color.set(f.medio); }
+  /** La boca solo suelta llama, humo y ascuas; el recorrido lo hace la gráfica. `suelo`: cota donde la llama se aplasta y se abre. */
+  paso(dt, boca, dir, mas = 0, suelo = -1e6) {
+    const f = this.f, Q = this.q, A = () => Math.random() - .5; if (this.on) for (this.debe += dt * segun({ baja: 230, media: 460, alta: 760 }) * Math.min(1.5, this.fuerza); this.debe >= 1; this.debe--) {
+      const k = Math.random(), a = 4 * f.ancho * (k > .94 ? 2.4 : 1), v = (18 + Math.random() * 9) * f.vel * this.fuerza * (k > .84 && k < .94 ? .75 : 1) + mas, s = Math.random() * (.8 + v * dt), tam = 1 + (f.ancho - 1) * .6;
+      Q.nace(k > .94 ? ASCUA : k > .84 ? HUMO : LLAMA, boca.x + dir.x * s, boca.y + dir.y * s, boca.z + dir.z * s, dir.x * v + A() * a, dir.y * v + A() * a, dir.z * v + A() * a, k > .94 ? 1.6 + Math.random() * 1.4 : k > .84 ? 2.6 : 1.15, k > .94 ? .09 : k > .84 ? 3.6 : (2.3 + Math.random() * 1.6) * tam, k > .94 ? this.luz.color : HOLLIN, suelo); }
+    Q.paso(dt); this.luz.intensity = THREE.MathUtils.lerp(this.luz.intensity, this.on ? 420 * this.fuerza : 0, .15); this.luz.position.copy(boca).addScaledVector(dir, 5);
   }
+  quita() { this.q.quita(); this.luz.removeFromParent(); }
 }
+const HOLLIN = new THREE.Color('#2a2422');
