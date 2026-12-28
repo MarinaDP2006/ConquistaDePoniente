@@ -26,3 +26,10 @@ El módulo es independiente y no altera los archivos de Claude ni el mapa visual
 `servidor/simulacion-mundo.mjs` compone el planificador de eventos, los cerebros de dragones y los grupos familiares en una única fachada para el servidor europeo. Expone `tick`, `snapshot`, `exportState` y `restoreState`. La prueba integrada verifica que el estado restaurado continúa con los mismos resultados deterministas.
 
 Esta fachada todavía debe conectarse al ciclo de salas del servidor. No crea un servidor regional nuevo ni modifica el servicio Render.
+
+
+## Persistencia remota
+
+`servidor/persistencia-mundo.mjs` guarda y recupera el estado serializado de `WorldSimulation` en la tabla `world_simulation_state`. La migración correspondiente crea una fila por mundo, con versión y fecha de actualización. El acceso se hace solo desde servidor con `SUPABASE_SECRET_KEY` (o la antigua clave `SUPABASE_SERVICE_ROLE_KEY`); nunca desde el cliente. El límite por escritura es 1 MiB.
+
+La migración y el adaptador están preparados, pero no se aplican ni se conectan a Render desde esta PR. La integración con el ciclo de servidor y la configuración de credenciales requiere coordinar el backend actual de Claude y la rama de guardados Supabase.
