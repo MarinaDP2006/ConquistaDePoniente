@@ -24,18 +24,18 @@ try {
     }));
   });
   await page.goto('http://127.0.0.1:4201/?prueba');
-  await page.waitForFunction(() => window.poniente && !poniente.ocupado, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.poniente && !poniente.ocupado, null, { polling: 100, timeout: 90000 });
   await page.evaluate(async () => {
     const partida = poniente.nueva('targaryen', 'daenerys');
     await poniente.entra(partida);
   });
-  await page.waitForFunction(() => poniente.modo === 'juego' && !poniente.ocupado && poniente.campo?.dr, null, { timeout: 120000 });
+  await page.waitForFunction(() => poniente.modo === 'juego' && !poniente.ocupado && poniente.campo?.dr, null, { polling: 100, timeout: 120000 });
   const inputActive = await page.evaluate(() => poniente.inputActive);
   console.log('Input activo tras entrar:', inputActive);
   assert.equal(inputActive, true, 'los controles deben estar activos tras entrar en partida');
   await page.keyboard.press('KeyV');
   await page.waitForFunction(() => poniente.vuelo && poniente.motor.vista === poniente.vuelo && !poniente.ocupado, null, { timeout: 90000 });
-  await page.waitForFunction(() => document.querySelector('.hud-vuelo')?.textContent.includes('km/h'), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('.hud-vuelo')?.textContent.includes('km/h'), null, { polling: 100, timeout: 30000 });
 
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
