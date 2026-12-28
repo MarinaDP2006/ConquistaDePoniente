@@ -75,7 +75,7 @@ async function montarDragon() {
     flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura);
     raiz.append(flightHud);
     const regiones = { 'mas-alla-del-muro': 'Más Allá del Muro', norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
-    vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.position.y) + ' m'; };
+    vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m AGL'; };
     await motor.prepara(vuelo);
     motor.pon(vuelo);
     hud?.aconseja(`Vuelo libre: W/S avanzar, A/D girar, Espacio/C ascender o descender, ${nombreTecla(ajustes.teclas.correr)} acelerar, E frenar, R recentrar cámara y ${nombreTecla(ajustes.teclas.montar)} aterrizar cerca de una localización.`, 12);
