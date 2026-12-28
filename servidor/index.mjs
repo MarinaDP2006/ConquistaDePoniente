@@ -104,7 +104,8 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
       const room=rooms.get(player.room);
       if (!room) return send(player.socket,{type:'error',code:'ROOM_REQUIRED',message:'Primero debes entrar en una sala.'});
       if (room.host!==player.id) return send(player.socket,{type:'error',code:'HOST_ONLY',message:'Solo el anfitrión puede iniciar la partida.'});
-      if (!room.players.size) return;
+      if (room.players.size<2) return send(player.socket,{type:'error',code:'ROOM_NEEDS_PLAYER',message:'Invita al menos a otra persona antes de iniciar.'});
+      if (room.session.started) return send(player.socket,{type:'session:ready',session:room.session});
       room.session.started=true;
       room.session.revision=(room.session.revision||0)+1;
       broadcast(room,{type:'session:ready',session:room.session});
