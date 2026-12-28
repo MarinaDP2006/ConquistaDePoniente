@@ -1,7 +1,7 @@
 name: Colisiones de movimiento
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'codex/multiplayer-server-foundation']
 jobs:
   collision-tests:
     runs-on: ubuntu-latest
