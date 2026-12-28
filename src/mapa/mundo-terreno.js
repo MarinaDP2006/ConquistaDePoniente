@@ -122,6 +122,8 @@ function buildForestBuckets() {
   return buckets;
 }
 function buildForestChunk(id, buckets) {
+  // El generador de materiales arbóreos usa CanvasTexture; las pruebas Node validan el mapa sin DOM.
+  if (typeof document === 'undefined') return null;
   const byType = buckets.get(id);
   if (!byType) return null;
   const group = new THREE.Group();
