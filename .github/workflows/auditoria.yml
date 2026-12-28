@@ -60,3 +60,11 @@ jobs:
             pruebas/capturas-personajes/
             pruebas/capturas-mapa/
           if-no-files-found: warn
+
+      - name: Adjuntar PDF maestro para auditoría
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: documento-diseno-poniente
+          path: diseno/Diseño completo del juego de Poniente.pdf
+          if-no-files-found: error
