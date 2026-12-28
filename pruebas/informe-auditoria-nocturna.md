@@ -153,3 +153,8 @@ Actions #165 terminó con fallo en la prueba de humo (7 comprobaciones fallidas)
 - La galería sí terminó: 27/27 personajes cargados y artefacto visual subido.
 
 Se instrumentó `pruebas/humo.mjs` para recoger URL exacta y estado de cada respuesta HTTP fallida, además de conservar stack traces de excepciones. El siguiente run debe permitir localizar los 404 concretos; todavía no se han corregido y no se marca el smoke como aprobado.
+
+
+### Ajuste de física tras la travesía de CI
+
+La ejecución #28 detectó que la simulación no alcanzaba la distancia prevista Norte-Dorne porque la resistencia aerodinámica se aplicaba incluso con el avance sostenido. Se ajustó el modelo: la resistencia desacelera al soltar avance o frenar, mientras que con propulsión continua el dragón puede alcanzar su velocidad de crucero configurada. La prueba de 33.000 pasos simula una travesía continua sin teletransporte. La revisión de esta corrección y del E2E está en Actions #38, todavía en cola.
