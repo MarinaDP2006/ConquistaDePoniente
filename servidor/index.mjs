@@ -154,6 +154,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
           });
           return json(res,200,{ok:true,updatedAt:Date.now()});
         } catch(e) {
+          if (e.status) return json(res,e.status,{error:e.message||'Solicitud de guardado no válida.'});
           console.error('Error de almacenamiento persistente:',e.message);
           return json(res,503,{error:'El almacenamiento remoto no está disponible temporalmente.'});
         }
