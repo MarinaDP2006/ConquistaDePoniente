@@ -8,7 +8,7 @@ Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero est
 
 ## Hecho
 - **Tres dragones con esqueletos distintos** (`src/dragones/dragon.js`): Drogon, Syrax y Caraxes, según la serie y los libros. Cada uno con su habilidad.
-- **Dragones realistas** (`src/dragones/escultura.js`): cuerpo, músculos y cráneo son una sola superficie, sin costuras. Escamas en relieve de dos tamaños, párpados, ollares, encías, dientes desiguales y alas que dejan pasar el sol. Las proporciones se cambian en `DRAGONES`, con `perfil`, `musculo`, `pata`, `placa` y `ollar`. Para verlos: `/taller/dragones.html?v=cara`, `perfil` o `fuego`.
+- **Dragones realistas** (`src/dragones/escultura.js`): cuerpo, músculos y cráneo son una sola superficie, sin costuras. Escamas en relieve de dos tamaños, párpados, ollares, encías, dientes desiguales y alas de borde gastado que dejan pasar el sol. Las proporciones se cambian en `DRAGONES`, con `perfil`, `musculo`, `pata`, `placa` y `ollar`. Para verlos: `/taller/dragones.html?v=cara`, `perfil` o `fuego`.
 - **Escenarios**: piedra, techos y suelos con fotografías CC0, muros en talud, contrafuertes, ventanas y saeteras (`obra.js`, `texturas.js`, `paisaje.js`, `lugares.js`).
 - **Interfaz por casa**: marcos, formas y letra propios (`estilos/casas.css`, `estilos/marcos.js`).
 - **Gente en cada lugar**: guardias, pueblo y bandas con los que se habla o se pelea (`src/mundo/gente.js`, `datos/pueblo.js`).
@@ -35,9 +35,8 @@ Pasa `humo.mjs` sin nada más corriendo: con la máquina cargada, el caso de los
 2. Terreno y vegetación por región para el mundo continuo, más allá de los 200 m de cada sede.
 3. Los 27 personajes están vistos de cuerpo entero, ropa y blasón incluidos. Falta contrastar los detalles pequeños (joyas, costuras, armas) con las fichas de las wikis.
 4. Alto contraste y movimiento reducido: visto el consejo en todas las casas menos Baratheon, y pausa y mapa en seis. Falta mirar diálogo, ajustes y tratado.
-5. Dragones: el borde de las alas es liso (falta desgarrarlo) y las garras del ala son simples.
-6. Medir FPS en una tarjeta gráfica real. Aquí no hay.
-7. Que alguien lo juegue a mano: la dificultad solo la ha probado un jugador automático.
+5. Medir FPS en una tarjeta gráfica real. Aquí no hay.
+6. Que alguien lo juegue a mano: la dificultad solo la ha probado un jugador automático.
 
 ## Decisión cerrada de la directora
 Syrax, de Rhaenyra, sustituye a Meraxes. Dragones finales: Drogon, Syrax y Caraxes.

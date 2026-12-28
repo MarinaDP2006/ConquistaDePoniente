@@ -21,7 +21,7 @@ h.suelta(); // al descargar el sector
 | `terreno` | `altura`, `radio` 200, `borde` 90 y `mezcla(x, z, h)` para fundir su suelo con el tuyo |
 | `cuenta` | Triángulos y mallas por nivel |
 
-Metros. Pivote en el centro, a ras de suelo. X al este, Y arriba, Z al sur (norte en Z negativo). Los dragones miran a +Z. Cada dragón son unos 125000 triángulos de cerca; `detalle: .3` los deja en unos 30000. Se esculpen al crearlos (menos de medio segundo en esta máquina) y las copias salen de caché: `dragon.js` y `escultura.js` van siempre juntos. `biomaDe(región, { nieve, cumbre })` da el bioma de cada región. Licencias en `CREDITOS.md`.
+Metros. Pivote en el centro, a ras de suelo. X al este, Y arriba, Z al sur (norte en Z negativo). Los dragones miran a +Z. Cada dragón son unos 130000 triángulos de cerca; `detalle: .3` los deja en unos 30000. Se esculpen al crearlos (menos de medio segundo en esta máquina) y las copias salen de caché: `dragon.js` y `escultura.js` van siempre juntos. `biomaDe(región, { nieve, cumbre })` da el bioma de cada región. Licencias en `CREDITOS.md`.
 
 La única autoridad de coordenadas es `mapToWorld`/`worldToMap` de `src/mapa/mundo-vuelo.js` (rama de Codex): `x = (mapX - 500) * 100`, `z = (mapY - 980) * 100`. Las piezas no llevan mapa ni escala propios.
 
