@@ -7,14 +7,14 @@ import { h, raiz, boton, abre, cierra, cierraTodo, arriba, hayPantalla, alVaciar
 import { CASAS, ORDEN, RECURSOS } from './datos/casas.js'; import { VOCES } from './datos/voces.js'; import { FICHAS } from '../personajes/fichas.js'; import { DRAGONES } from '../dragones/dragon.js';
 import { VistaVuelo } from './escenas/vuelo.js';
 import { Portada } from './escenas/portada.js'; import { Salon } from './escenas/salon.js'; import { Campo } from './escenas/campo.js'; import { LUGARES } from '../mundo/lugares.js';
-const lienzo = document.getElementById('lienzo'); let motor, modo = '', campo = null, vuelo = null, hud = null, salon = null, portada = null, ocupado = false, relojAuto = 0;
+const lienzo = document.getElementById('lienzo'); let motor, modo = '', campo = null, vuelo = null, flightHud = null, hud = null, salon = null, portada = null, ocupado = false, relojAuto = 0;
 const tema = c => { const d = document.documentElement.style, k = CASAS[c]; d.setProperty('--casa', k.color); d.setProperty('--casa-claro', k.claro); d.setProperty('--casa-fondo', k.fondo); d.setProperty('--fuente-casa', `'${k.fuente}'`); document.documentElement.dataset.casa = c; musica(c); };
 const accede = () => { const d = document.documentElement; d.style.setProperty('--escala-texto', ajustes.texto / 100); d.classList.toggle('contraste', ajustes.contraste); d.classList.toggle('reducir', ajustes.reducir); hud?.refresca(); }; alCambiar(accede);
 const CONSEJOS = ['Quien corre sin mirar el aguante acaba andando con cara de arrepentido.', 'Desde el mapa puedes investigar qué quiere una casa antes de decidir cómo arruinarle el día.', 'Si mueres, vuelves a tu sede. En Poniente eso ya es un privilegio.', 'La cámara gira 360 grados. Los enemigos por la espalda, también.', 'Un trato conserva los graneros. Un dragón, no.', 'Los tuyos tienen cosas que decir. Algunos incluso tienen razón.'];
 let telon; function carga(casa, titulo) { telon?.remove(); const i = h('i'), t = h('p.paso', { role: 'status' }, ''); telon = h('div.carga', { style: { '--casa': CASAS[casa].color } }, h('img', { src: blason(casa), alt: '' }), h('h2', { style: { 'font-family': `'${CASAS[casa].fuente}'` } }, titulo), h('div.canal', { role: 'progressbar', 'aria-label': 'Cargando' }, i), t, ajustes.consejos && h('p.dicho', {}, CONSEJOS[Math.random() * CONSEJOS.length | 0])); raiz.append(telon); return (k, x) => { i.style.transform = `scaleX(${k})`; if (x) t.textContent = x; }; }
 const abreTelon = () => { const t = telon; telon = null; t?.classList.add('fuera'); setTimeout(() => t?.remove(), ajustes.reducir ? 0 : 650); };
 const espera = ms => new Promise(r => setTimeout(r, ms)), pinta2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-function limpia() { raiz.querySelectorAll('.menu-portada,.seleccion').forEach(n => n.remove()); cierraTodo(); hud?.quita(); hud = null; activa.juego = false; motor.vista = null; vuelo?.suelta(); vuelo = null; for (const v of [campo, salon, portada]) v?.suelta(); campo = salon = portada = null; motor.congela = false; }
+function limpia() { raiz.querySelectorAll('.menu-portada,.seleccion').forEach(n => n.remove()); cierraTodo(); hud?.quita(); hud = null; activa.juego = false; motor.vista = null; flightHud?.remove(); flightHud = null; vuelo?.suelta(); vuelo = null; for (const v of [campo, salon, portada]) v?.suelta(); campo = salon = portada = null; motor.congela = false; }
 async function seguro(f) { if (ocupado) return; ocupado = true; try { await f(); } catch (e) { console.error(e); telon?.remove(); telon = null; raiz.append(h('div.velo.centro.fallo', { role: 'alertdialog', 'aria-label': 'Error' }, h('div.panel.aviso', {}, h('h2', {}, 'La escena no ha podido cargarse'), h('p', {}, 'Comprueba que tu navegador tiene la aceleración gráfica activada y vuelve a intentarlo.'), h('div.fila', {}, boton('Reintentar', () => location.reload(), { clase: 'boton.fuerte' }))))); } finally { ocupado = false; } }
 // ---------------- portada
 const irPortada = () => seguro(async () => { if (!guardado.ultima()) await guardado.recuperaRemota(); limpia(); modo = 'portada'; tema('targaryen'); const av = carga('targaryen', 'Rocadragón'); await pinta2(); portada = await new Portada().carga(motor.r, av); portada.avanza(0, motor.cam); av(.95, 'Despertando a Drogon'); await motor.prepara(portada); motor.pon(portada); ambiente('volcan', 'volcan', true, false); menuPortada(); await pinta2(); abreTelon(); });
@@ -70,11 +70,16 @@ async function montarDragon() {
   ocupado = true;
   try {
     vuelo = new VistaVuelo({ estado: E.estado, dragonId: dragon[0], riderId: E.estado.persona });
+    const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m');
+    flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura);
+    raiz.append(flightHud);
+    const regiones = { norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
+    vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.position.y) + ' m'; };
     await motor.prepara(vuelo);
     motor.pon(vuelo);
     hud?.aconseja(`Vuelo libre: W/S avanzar, A/D girar, Espacio/C ascender o descender, ${nombreTecla(ajustes.teclas.correr)} acelerar, E frenar, R recentrar cámara y ${nombreTecla(ajustes.teclas.montar)} aterrizar cerca de una localización.`, 12);
   } catch (error) {
-    console.error(error); vuelo?.suelta(); vuelo = null;
+    console.error(error); flightHud?.remove(); flightHud = null; vuelo?.suelta(); vuelo = null;
     avisa('No se ha podido iniciar el vuelo. La escena local sigue disponible.');
   } finally { ocupado = false; }
 }
