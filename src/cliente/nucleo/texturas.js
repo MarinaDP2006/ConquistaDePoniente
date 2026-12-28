@@ -30,8 +30,10 @@ const recetas = {
   gambeson: (u, v) => { const k = 9, a = Math.abs(Math.sin((u + v) * k * Math.PI)), b = Math.abs(Math.sin((u - v) * k * Math.PI)), c = Math.pow(Math.min(a, b), .45), w = Math.sin(u * 400) * Math.sin(v * 400), n = N(u, v, 7); return [c, .62 + .36 * c + .04 * w + (n - .5) * .22, .88, 0]; },
   malla: (u, v) => { const k = 30; const an = (x, y) => { const r = Math.hypot(x, y); return 1 - paso(.09, .2, Math.abs(r - .36)); }; const x = (u * k) % 1 - .5, y = (v * k) % 1 - .5, h = Math.max(an(x, y), .8 * an((u * k + .5) % 1 - .5, (v * k + .5) % 1 - .5)); return [h, .25 + .75 * h, .38, .9]; },
   escamas: (u, v) => escama(u, v, 16, 20),
-  dragon: (u, v) => { const [a, b, id, , cy] = celdas(u, v, 14, 18, .55), g = paso(.02, .22, b - a), n = N(u, v, 50, 3), m = N2(u, v, 5), q = paso(0, .5, 1 - a); return [g * (.45 + .4 * q - cy * .35) + n * .12, (.34 + .5 * g) * (.75 + id * .35) + (m - .5) * .35 + (n - .5) * .16, .5 + (1 - g) * .35 + (n - .5) * .3, 1]; },
-  membrana: (u, v) => { const w = N(u, v, 6, 3), r1 = 1 - Math.abs(N2(u + w * .06, v * .5 % 1, 8, 2) * 2 - 1), r2 = 1 - Math.abs(N(u, v, 20, 2) * 2 - 1), ve = Math.pow(r1, 14), vf = Math.pow(r2, 10), n = N2(u, v, 70, 2); return [ve * .7 + vf * .35 + n * .15, .8 + (w - .5) * .3 - ve * .28 - vf * .12 + (n - .5) * .12, .7, 0]; },
+  // escamas solapadas: cada una se levanta hacia la cola, con quilla y grano; el dibujo lo hace el relieve, no una raya negra
+  dragon: (u, v) => { const w = N(u, v, 4, 2) * .05, [a, b, id, , cy] = celdas(u + w, v, 20, 24, .72), g = paso(0, .3, b - a), n = N(u, v, 60, 3), m = N2(u, v, 5), q = 1 - paso(0, .6, a); return [g * (.35 + .4 * q - cy * .55) + n * .2, .5 + .28 * g + (id - .5) * .22 + (m - .5) * .25 + (n - .5) * .2, .7, 0]; },
+  // pellejo de ala: fibras largas, arrugas finas y venas que apenas se adivinan
+  membrana: (u, v) => { const w = N(u, v, 5, 3), f = N(u, v * .25 % 1, 44, 3), a = N2(u + w * .08, v * .5 % 1, 16, 3), ve = Math.pow(1 - Math.abs(N2(u + w * .1, v * .25 % 1, 9, 2) * 2 - 1), 22), n = N2(u, v, 70, 2); return [f * .5 + a * .45 + ve * .3 + n * .1, .74 + (w - .5) * .3 + (f - .5) * .22 + (a - .5) * .2 - ve * .1, .75, 0]; },
   escamasGrandes: (u, v) => escama(u, v, 9, 11),
   acero: (u, v) => { const n = N(u, v, 6), r = N(u * 1, v, 64, 2), c = Math.pow(N2(u, v, 10, 5), 3); return [.5 + (n - .5) * .35 - c * .3, .84 + (n - .5) * .24 - c * .5, .3 + r * .2 + c * .5, 1]; },
   martillado: (u, v) => { const n = N(u, v, 14, 2), c = N2(u, v, 5); return [n, .8 + (n - .5) * .3 + (c - .5) * .2, .3 + c * .2, 1]; },

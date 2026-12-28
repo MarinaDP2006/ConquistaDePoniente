@@ -40,6 +40,7 @@ Todas se cambian en Ajustes.
 - Guardado automático y manual con toda la campaña. Las partidas de la versión anterior se cargan.
 
 ## Segunda tanda: visuales, canon y gente
+- **Dragones rehechos para que parezcan animales**: hombros, muslos, costillas, garganta y cráneo en una sola superficie (`src/dragones/escultura.js`), escamas en relieve, ojos con párpado, ollares y dientes desiguales.
 - **Tres dragones con esqueletos distintos.** Drogon (negro y rojo, corona de astas) y Caraxes (rojo, cuello de serpiente) siguen la serie. Syrax (amarilla, ojos verdes, dos pares de crestas anchas) también. Cada uno vuela, resiste y escupe distinto, y tiene una habilidad: Fuego negro, Guardiana y Embestida.
 - **Escenarios** con piedra, tejas, madera y suelos fotografiados (CC0), muros en talud, contrafuertes, ventanas y saeteras.
 - **Una interfaz por casa**: marco, letra, barras, botones y colocación propios en HUD, pausa, consejo, diario, diálogo y mapa.
@@ -56,7 +57,7 @@ Todas se cambian en Ajustes.
 - Reglas y textos: `src/cliente/nucleo/campana.js`, `src/cliente/datos/misiones.js`, `src/cliente/datos/rivales.js`
 - Juego en 3D: `src/cliente/escenas/encargo.js`, `src/cliente/escenas/campo.js`, `src/mundo/combate.js`, `src/mundo/rejilla.js`, `src/dragones/companero.js`, `src/mundo/lugares.js`
 - Pantallas: `src/cliente/pantallas/` (tratado, consejo, epílogo, diario, HUD), `src/mapa/mapa.js`
-- Visuales: `src/dragones/dragon.js`, `src/mundo/obra.js`, `paisaje.js`, `hitos.js`, `gente.js`, `src/cliente/nucleo/texturas.js`, `src/cliente/estilos/casas.css` y `marcos.js`
+- Visuales: `src/dragones/dragon.js`, `src/dragones/escultura.js`, `src/mundo/obra.js`, `paisaje.js`, `hitos.js`, `gente.js`, `src/cliente/nucleo/texturas.js`, `src/cliente/estilos/casas.css` y `marcos.js`
 - Pruebas: `pruebas/campana.mjs`, `gente.mjs`, `hitos.mjs`, `humo.mjs`, `fases.mjs`, `zonas.mjs`, `capturas.mjs`
 
 ## Qué falta o conviene saber
