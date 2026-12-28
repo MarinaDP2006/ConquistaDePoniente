@@ -36,8 +36,7 @@ try {
   assert.equal(guardado.carga('r1').zona, 'invernalia');
   assert.equal(guardado.partidas().length, 1);
 
-  guardado.borra('r1');
-  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(await guardado.borra('r1'), true, 'el borrado espera a que el servidor confirme la sincronización');
   const empty = await nativeFetch(base + '/api/save', { headers: { authorization: 'Bearer ' + token } }).then(r => r.json());
   assert.equal(Object.keys(empty.estado.partidas).length, 0);
   console.log('Guardado remoto: creación de sesión, subida, recuperación en almacenamiento nuevo y borrado: correcto.');

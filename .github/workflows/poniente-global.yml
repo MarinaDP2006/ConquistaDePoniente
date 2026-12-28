@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - codex/flujo-terreno-sin-picos
+      - codex/supabase-persistent-saves
   pull_request:
     branches:
       - main
+      - codex/multiplayer-server-foundation
 jobs:
   build-and-world-tests:
     runs-on: ubuntu-latest
@@ -28,3 +30,5 @@ jobs:
 
       - name: Probar sincronización remota de partidas
         run: npm run prueba:guardado-remoto
+      - name: Probar persistencia Supabase (API simulada)
+        run: npm run prueba:supabase
