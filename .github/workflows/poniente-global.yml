@@ -1,14 +1,15 @@
-name: Validación del mundo global
+name: Validación de Poniente, navegador y artefactos
 on:
   push:
     branches:
-      - codex/flujo-terreno-sin-picos
+      - codex/e2e-evidencias-60fps
   pull_request:
     branches:
       - main
 jobs:
-  build-and-world-tests:
+  build-and-e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
@@ -17,9 +18,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Instalar dependencias
+      - name: Instalar dependencias del proyecto
         run: npm ci
+      - name: Instalar Playwright
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Compilar web
         run: npm run build
-      - name: Probar vuelo y terreno
+      - name: Probar campaña y escenas
+        run: npm run prueba
+      - name: Probar vuelo global y terreno
         run: npm run prueba:mundo
+      - name: Guardar capturas y resultados E2E
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poniente-e2e-evidencias
+          path: artifacts/e2e/
+          if-no-files-found: warn
+          retention-days: 30
