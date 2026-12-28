@@ -4,6 +4,7 @@ import { pulsada, raton } from '../nucleo/entrada.js';
 import { ajustes } from '../nucleo/ajustes.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { NODOS } from '../../mapa/geografia.js';
+import '../estilos/vuelo.css';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
@@ -46,6 +47,7 @@ export class VistaVuelo {
       raton.x = raton.y = raton.rueda = 0;
     }
     this.telemetria = this.mundo.update(dt);
+    this.alActualizar?.(this.telemetria);
     const p = this.telemetria.position, h = this.telemetria.heading + this.yawCam;
     const cp = Math.cos(this.pitchCam), sp = Math.sin(this.pitchCam);
     const offset = new THREE.Vector3(-Math.sin(h) * cp, sp, -Math.cos(h) * cp).multiplyScalar(this.distCam);
