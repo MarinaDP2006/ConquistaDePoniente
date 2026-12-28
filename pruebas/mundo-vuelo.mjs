@@ -11,6 +11,8 @@ const map = worldToMap(world);
 assert.ok(Math.abs(map.x - 440) < 1e-9);
 assert.ok(Math.abs(map.y - 560) < 1e-9);
 assert.equal(world.y, 120);
+const muro = mapToWorld(530, 300, 0), dorne = mapToWorld(610, 1726, 0);
+assert.ok(muro.z < dorne.z, 'el eje Z crece hacia el sur: el Muro queda al norte de Dorne');
 assert.equal(regionAtMapPoint(440, 560), 'norte');
 assert.equal(regionAtMapPoint(-100, -100), null);
 assert.deepEqual(chunkAtWorld(0, 0), { x: 0, z: 0 });
@@ -56,7 +58,7 @@ syrax.dispose();
 
 // Recorrido continuo de distancia comparable al eje norte-sur de Poniente, sin teletransporte.
 const norte = mapToWorld(530, 300, 0);
-const travesia = createFlightState({ ...norte, y: 100, heading: Math.PI });
+const travesia = createFlightState({ ...norte, y: 100, heading: 0 });
 const chunkInicial = chunkAtWorld(travesia.position.x, travesia.position.z);
 for (let i = 0; i < 33000; i++) stepDragonFlight(travesia, { forward: 1 }, 'drogon', 1 / 60, () => 0);
 const destino = worldToMap(travesia.position);
