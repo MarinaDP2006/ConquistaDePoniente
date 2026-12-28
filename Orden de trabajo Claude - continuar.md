@@ -7,7 +7,7 @@ Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero est
 - **Claude**: escenarios, modelos, recursos visuales, revisión de canon y pruebas de integración. No tocar el mapa ni el vuelo de Codex.
 
 ## Hecho
-- **Tres dragones con esqueletos distintos** (`src/dragones/dragon.js`): Drogon y Caraxes según la serie, Meraxes según el libro. Cada uno con su habilidad.
+- **Tres dragones con esqueletos distintos** (`src/dragones/dragon.js`): Drogon, Syrax y Caraxes, según la serie y los libros. Cada uno con su habilidad.
 - **Escenarios**: piedra, techos y suelos con fotografías CC0, muros en talud, contrafuertes, ventanas y saeteras (`obra.js`, `texturas.js`, `paisaje.js`, `lugares.js`).
 - **Interfaz por casa**: marcos, formas y letra propios (`estilos/casas.css`, `estilos/marcos.js`).
 - **Gente en cada lugar**: guardias, pueblo y bandas con los que se habla o se pelea (`src/mundo/gente.js`, `datos/pueblo.js`).
@@ -18,7 +18,7 @@ Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero est
 |---|---|
 | `npm run build` | Bien |
 | `node pruebas/campana.mjs` | 105219 comprobaciones, 0 fallos |
-| `node pruebas/humo.mjs` | 55 comprobaciones, 0 fallos |
+| `node pruebas/humo.mjs` | 56 comprobaciones, 0 fallos |
 | `node pruebas/fases.mjs` | 19 de 19 recorridos |
 | `node pruebas/zonas.mjs` | 31 de 31 lugares |
 | `node pruebas/gente.mjs` | 18 bien, 0 mal |
@@ -37,5 +37,5 @@ Pasa `humo.mjs` sin nada más corriendo: con la máquina cargada, el caso de los
 5. Medir FPS en una tarjeta gráfica real. Aquí no hay.
 6. Que alguien lo juegue a mano: la dificultad solo la ha probado un jugador automático.
 
-## Decisión pendiente de la directora
-Meraxes era de Rhaenys, no de Rhaenyra (su dragona es Syrax). Los documentos de Codex dicen que no se monta; esta rama deja que Rhaenyra la monte porque el alcance pide esos tres dragones.
+## Decisión cerrada de la directora
+Syrax, de Rhaenyra, sustituye a Meraxes. Dragones finales: Drogon, Syrax y Caraxes.

@@ -40,16 +40,15 @@ Todas se cambian en Ajustes.
 - Guardado automático y manual con toda la campaña. Las partidas de la versión anterior se cargan.
 
 ## Segunda tanda: visuales, canon y gente
-- **Tres dragones con esqueletos distintos.** Drogon (negro y rojo, corona de astas) y Caraxes (rojo, cuello de serpiente) siguen la serie. Meraxes (escamas de plata, ojos de oro, la mayor) sigue el libro. Cada uno vuela, resiste y escupe distinto, y tiene una habilidad: Fuego negro, Vendaval y Embestida.
+- **Tres dragones con esqueletos distintos.** Drogon (negro y rojo, corona de astas) y Caraxes (rojo, cuello de serpiente) siguen la serie. Syrax (amarilla, ojos verdes, dos pares de crestas anchas) también. Cada uno vuela, resiste y escupe distinto, y tiene una habilidad: Fuego negro, Guardiana y Embestida.
 - **Escenarios** con piedra, tejas, madera y suelos fotografiados (CC0), muros en talud, contrafuertes, ventanas y saeteras.
 - **Una interfaz por casa**: marco, letra, barras, botones y colocación propios en HUD, pausa, consejo, diario, diálogo y mapa.
 - **Gente en cada lugar**: cuatro guardias que patrullan y defienden, seis vecinos con oficio y ropa de su región, y bandas que atacan caminos. Se habla con ellos y orientan según la misión.
 - **Los 31 lugares como piezas sueltas** para el mapa continuo de Codex: `docs/recursos-visuales-y-hitos.md`.
 
 ### Lo que no se puede asegurar como canon
-- **Meraxes era de Rhaenys.** La dragona de Rhaenyra es Syrax. Aquí Rhaenyra monta a Meraxes porque el alcance pide estos tres dragones.
-- Los libros no describen la forma de la cabeza ni el color de la llama de Meraxes: están resueltos con sobriedad.
-- «Vendaval», los tamaños relativos y las cifras de vuelo son decisiones de juego. El silbido de Caraxes viene de la serie.
+- La habilidad de Syrax, «Guardiana», parte de su carácter protector en la serie; el nombre y las cifras son del juego. El color exacto de su llama no consta en las fuentes consultadas.
+- Los tamaños relativos y las cifras de vuelo son decisiones de juego. El silbido de Caraxes viene de la serie.
 - Conviven personajes de épocas distintas, como pide el alcance. Las caras son originales, no las de los actores.
 - Los castillos están reducidos para poder recorrerlos.
 
