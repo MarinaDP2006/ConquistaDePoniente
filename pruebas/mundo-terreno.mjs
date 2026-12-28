@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {
-  WORLD, mapToWorld, chunkAtWorld, chunkId,
+  WORLD, mapToWorld, worldToMap, chunkAtWorld, chunkId,
 } from '../src/mapa/mundo-vuelo.js';
+import { ISLAS, NODOS } from '../src/mapa/geografia.js';
 import {
   landRegionAtMapPoint, seaNameAtMapPoint, terrainHeightAtWorld, buildTerrainChunk, TerrainStreamer,
 } from '../src/mapa/mundo-terreno.js';
@@ -11,6 +12,11 @@ assert.ok(landRegionAtMapPoint(440, 560), 'Invernalia debe pertenecer a tierra')
 assert.equal(landRegionAtMapPoint(237, 1090), 'hierro', 'Pyke debe quedar dentro de las Islas del Hierro');
 assert.equal(landRegionAtMapPoint(776, 1262), 'rocadragon', 'Rocadragón debe conservar su condición insular');
 assert.equal(seaNameAtMapPoint(90, 1420), 'Mar del Ocaso', 'el mar occidental debe conservar su nombre');
+for (const [region, x, y] of ISLAS) assert.equal(landRegionAtMapPoint(x, y), region, 'isla cartográfica ' + region + ' debe tener territorio');
+for (const node of NODOS) {
+  const point = mapToWorld(node.x, node.y, 0), roundTrip = worldToMap(point);
+  assert.ok(Math.abs(roundTrip.x - node.x) < 1e-8 && Math.abs(roundTrip.y - node.y) < 1e-8, 'coordenadas de ' + node.nombre + ' deben conservarse');
+}
 assert.ok(Number.isFinite(terrainHeightAtWorld(invernalia.x, invernalia.z)), 'el terreno de Invernalia debe tener altura');
 const mar = mapToWorld(0, 1000, 0);
 assert.equal(terrainHeightAtWorld(mar.x, mar.z), null, 'el punto oceánico no debe generar tierra');
