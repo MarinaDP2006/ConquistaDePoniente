@@ -1,7 +1,7 @@
 name: Colisiones aéreas de dragones
 on:
   pull_request:
-    branches: [main, 'codex/colisiones-movimiento-terrestre']
+    branches: [main, 'codex/colisiones-movimiento-terrestre', 'codex/multiplayer-server-foundation']
 jobs:
   aerial-collision-tests:
     runs-on: ubuntu-latest
