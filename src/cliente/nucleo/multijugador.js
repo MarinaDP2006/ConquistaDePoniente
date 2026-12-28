@@ -53,10 +53,10 @@ export function abreMultijugador(){
   const code=el('input');code.type='text';code.maxLength=6;code.placeholder='Código de sala';code.setAttribute('aria-label','Código de sala');
   const roomInfo=el('p','','Aún no estás en una sala.');
   const roster=el('ul');
-  const roomsTitle=el('h3','','Sala activa en el servidor europeo');
+  const roomsTitle=el('h3','','Salas activas en el servidor europeo');
   const rooms=el('ul');
   const row=el('div','fila');
-  const create=el('button','boton fuerte','Crear única sala');
+  const create=el('button','boton fuerte','Crear sala');
   const join=el('button','boton','Unirse con código');
   const leave=el('button','boton','Salir de sala');leave.disabled=true;
   const refresh=el('button','boton','Actualizar');
@@ -71,15 +71,14 @@ export function abreMultijugador(){
     try{
       const data=await fetch(base()+'/api/rooms',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
       rooms.replaceChildren();
-      const active=(data.rooms||[])[0];
-      if(active){
-        const li=el('li','','Una sala activa · '+active.players+' jugadores · código '+active.code+' ');
-        const enter=el('button','boton','Usar este código');enter.type='button';enter.addEventListener('click',()=>{code.value=active.code;});
-        li.append(enter);rooms.append(li);create.disabled=true;
-      }else{
-        rooms.append(el('li','','No hay ninguna sala abierta. Puedes crear una sala nueva.'));
-        create.disabled=socket?.readyState!==WebSocket.OPEN||inRoom;
+      const active=data.rooms||[];
+      for(const room of active){
+        const li=el('li','','Sala '+room.code+' · '+room.players+'/'+(data.maxPlayersPerRoom||32)+' jugadores ');
+        const enter=el('button','boton','Usar este código');enter.type='button';enter.disabled=room.players >= (data.maxPlayersPerRoom||32);enter.addEventListener('click',()=>{code.value=room.code;});
+        li.append(enter);rooms.append(li);
       }
+      if(!active.length) rooms.append(el('li','','No hay salas abiertas todavía. Puedes crear una nueva.'));
+      create.disabled=socket?.readyState!==WebSocket.OPEN||inRoom||active.length >= (data.maxRooms||50);
     }catch{rooms.replaceChildren(el('li','','No se pudo consultar este servidor. Puede estar iniciándose o no estar desplegado.'));create.disabled=true;}
   };
   const disconnect=()=>{if(socket&&socket.readyState<2)socket.close();socket=null;};
@@ -89,11 +88,11 @@ export function abreMultijugador(){
     socket.addEventListener('open',()=>{status.textContent='Conectado al servidor europeo.';syncButtons();refreshRooms();});
     socket.addEventListener('message',event=>{
       let m;try{m=JSON.parse(event.data);}catch{return;}
-      if(m.type==='connected')status.textContent='Servidor europeo disponible. Hay una única sala compartida.';
+      if(m.type==='connected')status.textContent='Servidor europeo disponible. Puedes crear una sala o unirte a otra.';
       if(m.type==='room:joined'){inRoom=true;roomInfo.textContent='Código de sala: '+m.code+' · compártelo con quienes quieras invitar.';leave.disabled=false;status.textContent='Has entrado en la sala multijugador.';syncButtons();refreshRooms();}
       if(m.type==='room:state'){showRoster(m.room.players);roomInfo.textContent='Sala '+m.room.code+' · '+m.room.players.length+' jugadores';}
       if(m.type==='room:left'){inRoom=false;roomInfo.textContent='Has salido de la sala.';roster.replaceChildren();leave.disabled=true;syncButtons();refreshRooms();}
-      if(m.type==='error'){status.textContent=m.message||'No se pudo completar la acción.';if(m.code==='ROOM_LIMIT')refreshRooms();}
+      if(m.type==='error'){status.textContent=m.message||'No se pudo completar la acción.';if(m.code==='ROOM_LIMIT'||m.code==='ROOM_FULL')refreshRooms();}
     });
     socket.addEventListener('close',()=>{if(!closed){status.textContent='Conexión cerrada. Comprueba el estado del servidor.';inRoom=false;syncButtons();}});
     socket.addEventListener('error',()=>{status.textContent='No se pudo conectar. El servidor puede estar aún sin desplegar.';});

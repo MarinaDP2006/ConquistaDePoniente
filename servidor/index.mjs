@@ -8,7 +8,8 @@ const ROOT = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const PORT = Number(process.env.PORT || 10000);
 const MAX_TARGARYEN = 20;
 const MAX_RIDERS = 3;
-const MAX_ROOMS = 1;
+const MAX_ROOMS = 50;
+const MAX_PLAYERS_PER_ROOM = 32;
 const MAX_FRAME = 64 * 1024;
 const MAX_SAVE = 512 * 1024;
 const MIME = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2' };
@@ -67,6 +68,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     const house=String(payload.house||'').toLowerCase();
     const rider=payload.rider===true;
     if (!validName(payload.name)) return send(player.socket,{type:'error',code:'NAME_INVALID',message:'El nombre debe tener entre 1 y 24 caracteres.'});
+    if (!room.players.has(player.id) && room.players.size >= MAX_PLAYERS_PER_ROOM) return send(player.socket,{type:'error',code:'ROOM_FULL',message:'Esta sala ha alcanzado su límite de 32 jugadores.'});
     if (rider && house!=='targaryen') return send(player.socket,{type:'error',code:'RIDER_TARGARYEN_ONLY',message:'Solo un personaje Targaryen puede ocupar una plaza de jinete.'});
     if (house==='targaryen' && count('all')>=MAX_TARGARYEN && player.house!=='targaryen') return send(player.socket,{type:'error',code:'TARGARYEN_LIMIT',message:'Ya hay 20 Targaryen conectados.'});
     if (rider && count('rider')>=MAX_RIDERS && !player.rider) return send(player.socket,{type:'error',code:'RIDER_LIMIT',message:'Ya hay 3 plazas de jinete ocupadas.'});
@@ -80,7 +82,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     let m; try { m=JSON.parse(raw); } catch { return send(player.socket,{type:'error',code:'JSON_INVALID',message:'Mensaje no válido.'}); }
     if (!m || typeof m.type!=='string') return;
     if (m.type==='room:create') {
-      if (rooms.size >= MAX_ROOMS) return send(player.socket,{type:'error',code:'ROOM_LIMIT',message:'El servidor ya tiene una sala activa. Únete con su código o espera a que se cierre.'});
+      if (rooms.size >= MAX_ROOMS) return send(player.socket,{type:'error',code:'ROOM_LIMIT',message:'El servidor ha alcanzado el límite de salas activas. Únete a una existente o inténtalo más tarde.'});
       let key=code(); while(rooms.has(key)) key=code();
       const room={code:key,host:player.id,players:new Set()};
       rooms.set(key,room); join(player,room,m); if (!room.players.size) rooms.delete(key); return;
@@ -104,8 +106,8 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
   };
   const server=http.createServer(async (req,res)=>{
     const u=new URL(req.url,'http://localhost');
-    if (req.method==='GET' && u.pathname==='/healthz') return json(res,200,{ok:true,region:process.env.SERVER_REGION||'unknown',maxRooms:MAX_ROOMS,rooms:rooms.size,players:players.size,targaryen:count('all'),riders:count('rider')});
-    if (req.method==='GET' && u.pathname==='/api/rooms') return json(res,200,{rooms:[...rooms.values()].map(r=>({code:r.code,players:r.players.size}))});
+    if (req.method==='GET' && u.pathname==='/healthz') return json(res,200,{ok:true,region:process.env.SERVER_REGION||'unknown',maxRooms:MAX_ROOMS,maxPlayersPerRoom:MAX_PLAYERS_PER_ROOM,rooms:rooms.size,players:players.size,targaryen:count('all'),riders:count('rider')});
+    if (req.method==='GET' && u.pathname==='/api/rooms') return json(res,200,{maxRooms:MAX_ROOMS,maxPlayersPerRoom:MAX_PLAYERS_PER_ROOM,rooms:[...rooms.values()].map(r=>({code:r.code,players:r.players.size}))});
     if (req.method==='POST' && u.pathname==='/api/session') return json(res,201,{token:safeId()+safeId()});
     if (u.pathname==='/api/save' && (req.method==='PUT' || req.method==='GET')) {
       const token=bearer(req); if(!token) return json(res,401,{error:'Sesión no válida.'});

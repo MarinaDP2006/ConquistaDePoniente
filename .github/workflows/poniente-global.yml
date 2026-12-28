@@ -25,3 +25,6 @@ jobs:
         run: npm run prueba:mundo
       - name: Probar salas y servidor multijugador
         run: npm run prueba:multijugador
+
+      - name: Probar sincronización remota de partidas
+        run: npm run prueba:guardado-remoto
