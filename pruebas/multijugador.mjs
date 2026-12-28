@@ -40,6 +40,8 @@ try {
   assert.equal(joined.type,'room:joined');
   assert.equal(joined.session.id,made.session.id);
   assert.equal(joined.you.persona,'catelyn');
+  const deniedStart=await message(member,'room:start');
+  assert.equal(deniedStart.code,'HOST_ONLY','solo el anfitrión puede iniciar la partida');
   const hostStarted=waitFor(owner,m=>m.type==='session:ready','host session start');
   const guestStarted=waitFor(member,m=>m.type==='session:ready','guest session start');
   owner.send(JSON.stringify({type:'room:start'}));
