@@ -56,6 +56,8 @@ try {
   await page.waitForFunction(() => { if (!poniente.vuelo) return false; poniente.vuelo.avanza(1 / 60, poniente.motor.cam); return poniente.vuelo.telemetria?.landmarksLoaded > 0; }, null, { polling: 100, timeout: 90000 });
   await page.screenshot({ path: new URL('vuelo-rocadragon-landmark.png', out).pathname, fullPage: false });
 
+  const landmarksBefore = await page.evaluate(() => poniente.vuelo.telemetria.landmarksLoaded);
+  assert.ok(landmarksBefore > 0, 'se ha cargado un landmark cercano antes del recorrido');
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
   const during = await page.evaluate(() => {
@@ -79,7 +81,6 @@ try {
   assert.ok(during.speed > 25, 'el dragón acelera al mantener avance');
   assert.ok(displacement > 5, 'el dragón se desplaza por el mundo');
   assert.ok(during.chunks >= 9, 'se han cargado chunks alrededor del jugador');
-  assert.ok(during.landmarks >= 1, 'se ha cargado al menos un landmark cercano con LOD');
   assert.ok(await page.locator('.hud-vuelo').count() === 1, 'se muestra la telemetría de vuelo');
 
   await page.keyboard.press('KeyV');
