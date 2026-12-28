@@ -1,5 +1,5 @@
 // Metadatos de cada lugar para física, navegación e IA: qué es sólido, dónde no se vuela, dónde se posa un dragón y dónde se refugia la gente.
-// Son datos, no comportamiento. Los identificadores salen de la posición: no cambian aunque se añadan piezas. Contrato en docs/autoria-escenas.md
+// Son datos, no comportamiento. Los identificadores salen de la posición: no cambian aunque se añadan piezas. Contrato en documentacion/autoria-escenas.md
 /** Vectores fuera, números redondos dentro. */
 const plano_ = v => v?.isVector3 ? punto(v) : Array.isArray(v) ? v.map(plano_) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plano_(x)])) : typeof v === 'number' ? red(v) : v;
 const H = Math.hypot, red = v => Math.round(v * 100) / 100, punto = p => ({ x: red(p.x), y: red(p.y), z: red(p.z) });

@@ -1,3 +1,7 @@
+# 🐉 REPARTO_DE_TRABAJO
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # Reparto de trabajo: Claude y Codex
 
 Documento de coordinación del proyecto **Conquista de Poniente**. Este reparto evita duplicar tareas, reduce conflictos al integrar cambios y deja claro quién mantiene cada parte.

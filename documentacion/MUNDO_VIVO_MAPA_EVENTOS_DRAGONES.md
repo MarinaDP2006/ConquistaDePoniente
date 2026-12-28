@@ -1,3 +1,7 @@
+# 🐉 MUNDO_VIVO_MAPA_EVENTOS_DRAGONES
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # MUNDO VIVO DE PONIENTE: MAPA, EVENTOS Y DRAGONES
 
 Documento de diseño para coordinar la implementación visual de Claude con el núcleo técnico de Codex. Complementa `REPARTO_DE_TRABAJO.md` y `DIRECCION_VISUAL_INICIO_CASAS_DRAGONES.md`.

@@ -4045,5 +4045,9 @@
 "bajar de la silla": "climb down",
 "volver a montar": "mount again",
 "despegar": "take off",
-"caminar": "walk"
+"caminar": "walk",
+"Salas activas en el servidor europeo": "Open rooms on the European server",
+"Crear sala": "Create room",
+"No hay salas abiertas todavía. Puedes crear una nueva.": "No open rooms yet. You can create a new one.",
+"Servidor europeo disponible. Puedes crear una sala o unirte a otra.": "European server available. You can create a room or join another one."
 }

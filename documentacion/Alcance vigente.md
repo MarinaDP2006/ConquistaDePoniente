@@ -1,3 +1,7 @@
+# 🐉 Alcance vigente
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 > ALCANCE VIGENTE: 10 horas, singleplayer y multijugador, sin caballos, dragón solo dentro de la zona, viaje rápido, mapa Poniente libros, UI realista, elección casa/personaje individuos, 20 principales y 5 secundarias, sin trajes, símbolos canon y todo fiel al canon. Manda sobre cualquier texto anterior que choque.
 
 # Alcance vigente
@@ -6,3 +10,4 @@ Actualización directora: con dragón poder moverse por todo el mapa, todo Weste
 Decisión directora: cambia Meraxes por Syrax de Rhaenyra. Dragones: Drogon, Syrax y Caraxes, cada uno diferente y fiel a serie/libros, habilidades según dragón.
 Adaptar a móvil y ordenador: responsive, controles táctiles en móvil y teclado/ratón en PC, HUD/UI legible en ambas, calidad automática según dispositivo. Render vista: https://conquista-de-poniente-vista.onrender.com
 Actualización compañero/directora: 20 horas, animaciones reales como referencias sandwake/swingverse, muy fluido, descargable en local en ordenador o móvil además de web Render.
+Decisión directora: solo PC Mac, Linux y Windows. En móvil se ve muy mal, dejar móvil fuera.

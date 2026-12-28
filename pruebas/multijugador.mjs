@@ -61,18 +61,22 @@ try {
   const deniedTargaryen=await message(twentyFirst,'room:join',{code,name:'T20',house:'targaryen'});
   assert.equal(deniedTargaryen.code,'TARGARYEN_LIMIT');
   const secondRoom=await connect();
-  const deniedRoom=await message(secondRoom,'room:create',{name:'Otra sala',house:'stark'});
-  assert.equal(deniedRoom.code,'ROOM_LIMIT');
+  const secondCreated=await message(secondRoom,'room:create',{name:'Otra sala',house:'stark'});
+  assert.equal(secondCreated.type,'room:joined','el servidor admite una segunda sala independiente');
   const health2=await fetch(base+'/healthz').then(r=>r.json());
-  assert.equal(health2.rooms,1);
+  assert.equal(health2.rooms,2);
+  assert.equal(health2.maxRooms,50);
   assert.equal(health2.targaryen,20);
   assert.equal(health2.riders,3);
   for(const s of [owner,member,...targaryens]) await message(s,'room:leave');
   const health3=await fetch(base+'/healthz').then(r=>r.json());
-  assert.equal(health3.rooms,0);
-  const reopened=await message(secondRoom,'room:create',{name:'Nueva sala',house:'stark'});
-  assert.equal(reopened.type,'room:joined');
-  console.log('Multijugador: una sala por servidor, joins, cierre y recreación, límites de 20 Targaryen y 3 jinetes, guardado remoto: correcto.');
+  assert.equal(health3.rooms,1,'la segunda sala permanece activa al cerrar la primera');
+  const thirdRoom=await connect();
+  const reopened=await message(thirdRoom,'room:create',{name:'Nueva sala',house:'stark'});
+  assert.equal(reopened.type,'room:joined','se puede crear otra sala tras liberar una plaza de sala');
+  const health4=await fetch(base+'/healthz').then(r=>r.json());
+  assert.equal(health4.rooms,2);
+  console.log('Multijugador: varias salas independientes, joins, cierre y recreación, límites de Targaryen/jinetes, guardado API: correcto.');
 } finally {
   for(const s of sockets) try{s.close();}catch{}
   await new Promise(r=>server.close(r));

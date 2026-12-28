@@ -20,7 +20,10 @@
     "prueba:multijugador": "node pruebas/multijugador.mjs",
     "prueba:guaridas": "node pruebas/guaridas.mjs",
     "prueba:puertas": "node pruebas/puertas.mjs",
-    "prueba:inicio": "node pruebas/inicio.mjs"
+    "prueba:inicio": "node pruebas/inicio.mjs",
+    "prueba:frentes": "node pruebas/frentes.mjs",
+    "prueba:mundo-vivo": "node pruebas/mundo-vivo.mjs",
+    "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
