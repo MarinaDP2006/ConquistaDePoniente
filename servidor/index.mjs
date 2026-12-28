@@ -81,7 +81,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     if (m.type==='room:create') {
       let key=code(); while(rooms.has(key)) key=code();
       const room={code:key,host:player.id,players:new Set()};
-      rooms.set(key,room); join(player,room,m); return;
+      rooms.set(key,room); join(player,room,m); if (!room.players.size) rooms.delete(key); return;
     }
     if (m.type==='room:join') {
       const room=rooms.get(String(m.code||'').toUpperCase());
