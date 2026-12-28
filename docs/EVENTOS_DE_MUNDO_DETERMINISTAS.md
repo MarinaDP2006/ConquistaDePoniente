@@ -33,3 +33,10 @@ Esta fachada todavía debe conectarse al ciclo de salas del servidor. No crea un
 `servidor/persistencia-mundo.mjs` guarda y recupera el estado serializado de `WorldSimulation` en la tabla `world_simulation_state`. La migración correspondiente crea una fila por mundo, con versión y fecha de actualización. El acceso se hace solo desde servidor con `SUPABASE_SECRET_KEY` (o la antigua clave `SUPABASE_SERVICE_ROLE_KEY`); nunca desde el cliente. El límite por escritura es 1 MiB.
 
 La migración y el adaptador están preparados, pero no se aplican ni se conectan a Render desde esta PR. La integración con el ciclo de servidor y la configuración de credenciales requiere coordinar el backend actual de Claude y la rama de guardados Supabase.
+
+
+## Integración y colisiones en la PR unificada
+
+La PR unificada de Codex agrupa también las mejoras de colisión terrestre y aérea. El movimiento de jugadores y NPC se subdivide para evitar atravesar obstáculos a alta velocidad; el dragón montado usa movimiento aéreo barrido y las zonas interiores protegidas se marcan como no volables.
+
+Estos cambios afectan a archivos que Claude también está modificando en su PR #15. Se mantienen en una sola rama de revisión, pero no se fusionarán hasta reconciliar el diff con la versión final de Claude. El adaptador de guaridas no modifica sus archivos: consume sus anclajes como datos.
