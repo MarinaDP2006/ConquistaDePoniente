@@ -39,10 +39,18 @@ export class Motor {
   async prepara(v) { try { this.sombras(v); respira(v.escena); v.escena.userData.cielo?.nubla(this.r, this.cam.position, true); this.r.setRenderTarget(this.comp.renderTarget1); const lista = this.r.compileAsync(v.escena, this.cam); this.r.setRenderTarget(null); await Promise.race([lista, new Promise(r => setTimeout(r, 6000))]); this.r.setRenderTarget(this.comp.renderTarget1); this.r.render(v.escena, this.cam); }  catch { /* se compilará al dibujar */ } finally { this.r.setRenderTarget(null); } }
   bucle(t) {
     requestAnimationFrame(this.bucle); const lim = +ajustes.fps; if (lim && t - this.ult < 1000 / lim - 1.5) return; const ms = t - this.ult; this.ult = t; if (!this.vista || document.hidden || ms > 1e6) return;
-    const dt = Math.min(.05, ms / 1000); this.media += (ms - this.media) * .04; this.fps = Math.round(1000 / this.media);
+    const dt = Math.min(.05, ms / 1000); if (ms < 250) this.media += (ms - this.media) * .04; /* una carga no es lentitud */ this.fps = Math.round(1000 / this.media);
     if (!this.congela) { viento.value += dt; this.vista.avanza(dt, this.cam); }
-    const e = this.paso.scene = this.vista.escena; this.r.info.reset(); respira(e); e.userData.cielo?.nubla(this.r, this.cam.position); if (this.contacto) this.contacto.sigue(ajustes.estela && !ajustes.reducir && !this.congela ? this.vista.estela : null, dt); this.comp.render(dt);
-    if (ajustes.calidad === 'auto' && (this.cta = (this.cta ?? 0) + 1) % 90 === 0 && !this.congela) { const a = this.adapta; if (this.media > 21 && a > .5) this.adapta = Math.max(.5, a - .1); else if (this.media < 14.5 && a < 1) this.adapta = Math.min(1, a + .05); if (a !== this.adapta) this.mide(); }
+    const e = this.paso.scene = this.vista.escena; this.r.info.reset(); respira(e); if (fx.nivel !== 'baja' || this.cta % 4 === 0) e.userData.cielo?.nubla(this.r, this.cam.position); if (this.contacto) this.contacto.sigue(ajustes.estela && !ajustes.reducir && !this.congela ? this.vista.estela : null, dt); this.comp.render(dt);
+    if (ajustes.calidad === 'auto' && (this.cta = (this.cta ?? 0) + 1) % 90 === 0 && !this.congela) this.regula(lim ? 1000 / lim : 16.7);
+  }
+  /** Calidad automática: primero cede resolución; si no basta, un escalón de efectos. Vuelve a subir despacio, y no insiste donde ya vio que no llega. */
+  regula(meta) {
+    const a = this.adapta, m = this.media; this.tope ??= 1;
+    if (m > meta * 1.26) { if (this.subio) { this.tope = Math.max(.6, a - .05); this.subio = false; } if (a > .65) this.adapta = Math.max(.6, a - .1); else if (m > meta * 1.4 && this.perfilAuto !== 'baja') { this.perfilAuto = ajustes.perfilAuto = this.perfilAuto === 'alta' ? 'media' : 'baja'; this.adapta = this.tope = 1; this.bien = 0; this.media = meta; this.compon(); this.sombras(); return; } this.bien = 0; }
+    else if (m < meta * 1.08 && a < this.tope) { if ((this.bien = (this.bien ?? 0) + 1) >= 4) { this.bien = 0; this.adapta = Math.min(this.tope, a + .1); this.subio = true; } }
+    else this.subio = false;
+    if (a !== this.adapta) this.mide();
   }
   foto(w = 256, h = 144) { if (!this.vista) return null; this.comp.render(0); const c = document.createElement('canvas'); c.width = w; c.height = h; const s = this.r.domElement, k = Math.max(w / s.width, h / s.height), a = w / k, b = h / k; c.getContext('2d').drawImage(s, (s.width - a) / 2, (s.height - b) / 2, a, b, 0, 0, w, h); return c.toDataURL('image/jpeg', .72); }
 }
