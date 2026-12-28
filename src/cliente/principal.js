@@ -1,6 +1,7 @@
 // Dirección de escena: portada, elección, zona y todo lo que se abre encima.
 import './estilos/fuentes.css'; import './estilos/tema.css'; import './estilos/casas.css'; import { viste } from './estilos/marcos.js';
 import { abreMultijugador } from './nucleo/multijugador.js';
+import { multiplayer } from './nucleo/multijugador.js';
 import { Motor } from './nucleo/motor.js'; import { instalaTactil } from './nucleo/tactil.js'; import { ajustes, alCambiar } from './nucleo/ajustes.js'; import * as guardado from './nucleo/guardado.js'; import * as E from './nucleo/estado.js';
 import { activa, alPulsar, enlazaRaton, suelta as sueltaTeclas, nombreTecla } from './nucleo/entrada.js'; import { ambiente, despierta, musica, son, murmullo } from './nucleo/audio.js';
 import { h, raiz, boton, abre, cierra, cierraTodo, arriba, hayPantalla, alVaciar, confirma, avisa, blason } from './pantallas/ui.js'; import { abreAjustes } from './pantallas/ajustes.js'; import { abrePartidas } from './pantallas/partidas.js'; import { abreDiario } from './pantallas/diario.js'; import { abreConsejo } from './pantallas/consejo.js'; import { abreVia, negocia } from './pantallas/tratado.js'; import { abreEpilogo } from './pantallas/epilogo.js'; import { abreRueda } from './pantallas/valyrio.js'; import { conversa, escena, platica } from './pantallas/dialogo.js'; import { Hud } from './pantallas/hud.js'; import { abreMapa } from '../mapa/mapa.js'; import { NODOS } from '../mapa/geografia.js'; import * as K from './nucleo/campana.js'; import { RIVALES } from './datos/rivales.js';
@@ -63,8 +64,9 @@ const ganchos = {
   trata: (n, c, ultimatum, fin) => { pausa(); campo.habla = n; campo.pausado = false; const voz = h('p.frase', { 'aria-live': 'polite' }), ops = h('div.respuestas'); const p = abre(h('div.charla.en-zona', { role: 'dialog', 'aria-label': 'Negociación' }, h('section.dialogo', {}, h('div.quien', {}, h('span.nombre', {}, n.nombre)), voz, ops)), { nombre: 'charla', alCerrar: finCharla }); negocia(E.estado, n, c, ultimatum, { voz, ops, cierraTodo: () => cierra(p), fin }); },
 };
 let corta = null; const finCharla = () => { corta = null; if (!campo) return; const n = campo.habla; campo.habla = null; campo.yo.raiz.visible = true; if (n?.h) n.ponHumor?.(n.f?.humor ?? 'serio', .6); };
-let oidos = new Set(), tc = 0; function tic(dt, cam) {
-  const e = E.estado, j = campo.j; e.tiempo += dt; hud?.tic(campo, cam); for (const t of K.pasa(e, dt)) avisa(t); relojAuto += dt; if (+ajustes.autoguardado && relojAuto > ajustes.autoguardado * 60) { relojAuto = 0; setTimeout(autoguarda); } if ((tc += dt) < .3) return; tc = 0; if (!e.hechos.anda && j.recorrido > 25) { e.hechos.anda = true; revisa(); const a = campo.npcs.find(n => !n.enc); if (a) hud.aconseja(`Acércate a ${FICHAS[a.id].nombre} y pulsa ${nombreTecla(ajustes.teclas.interactuar)} para hablar. Los puntos de la brújula son los tuyos.`); }
+let oidos = new Set(), tc = 0, multiplayerTick = 0, flightNetTick = 0; function tic(dt, cam) {
+  const e = E.estado, j = campo.j; e.tiempo += dt; hud?.tic(campo, cam);
+  multiplayerTick += dt; if (multiplayerTick >= .1) { multiplayerTick = 0; multiplayer.sendState({ zone:e.zona, position:{ x:j.p.x, y:j.p.y, z:j.p.z }, heading:j.rumbo, mode:'foot' }); } for (const t of K.pasa(e, dt)) avisa(t); relojAuto += dt; if (+ajustes.autoguardado && relojAuto > ajustes.autoguardado * 60) { relojAuto = 0; setTimeout(autoguarda); } if ((tc += dt) < .3) return; tc = 0; if (!e.hechos.anda && j.recorrido > 25) { e.hechos.anda = true; revisa(); const a = campo.npcs.find(n => !n.enc); if (a) hud.aconseja(`Acércate a ${FICHAS[a.id].nombre} y pulsa ${nombreTecla(ajustes.teclas.interactuar)} para hablar. Los puntos de la brújula son los tuyos.`); }
   for (const n of campo.npcs) if (!campo.habla && !n.enc && !oidos.has(n.id) && !campo.combate.activo && n.raiz.position.distanceTo(j.p) < 5) { oidos.add(n.id); const t = VOCES[n.id]?.zona?.[0] ?? ['serio', '¿Necesitas algo? No todos los días pasa alguien por aquí.']; n.ponHumor?.(t[0], .9); n.di?.(3); murmullo(t[1], FICHAS[n.id]?.sexo === 'f' ? 1.75 : 1); hud.dice(FICHAS[n.id]?.nombre?.split(' ')[0] ?? n.nombre ?? 'Habitante', t[1], 6); }
 }
 function interactua() {
@@ -95,7 +97,7 @@ async function montarDragon() {
     flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura);
     raiz.append(flightHud);
     const regiones = { 'mas-alla-del-muro': 'Más Allá del Muro', norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
-    vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m AGL'; };
+    vuelo.alActualizar = (t, dt = 0) => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m AGL'; flightNetTick += dt; if (flightNetTick >= .1) { flightNetTick = 0; multiplayer.sendState({ zone:t.region || 'vuelo', position:t.position, heading:t.heading, mode:'flight', dragon:dragon[0] }); } };
     await motor.prepara(vuelo);
     motor.pon(vuelo); quitaTactil?.setMode('dragon');
     hud?.aconseja(`Vuelo libre: W/S avanzar, A/D girar, Espacio/C ascender o descender, ${nombreTecla(ajustes.teclas.correr)} acelerar, E frenar, R recentrar cámara y ${nombreTecla(ajustes.teclas.montar)} aterrizar cerca de una localización.`, 12);
