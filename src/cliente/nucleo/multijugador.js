@@ -14,7 +14,7 @@ export const multiplayer = {
         this.room=m.room?.code??this.room;
         const alive=new Set((m.room?.players??[]).map(p=>p.id));
         for(const id of remotePlayers.keys())if(!alive.has(id))remotePlayers.delete(id);
-        for(const p of m.room?.players??[])if(p.state)remotePlayers.set(p.id,{id:p.id,name:p.name,house:p.house,rider:p.rider,...p.state});
+        for(const p of m.room?.players??[])if(p.id!==this.id&&p.state)remotePlayers.set(p.id,{id:p.id,name:p.name,house:p.house,rider:p.rider,...p.state});
         this.notify();
       }
       if(m.type==='player:state'&&m.player){
