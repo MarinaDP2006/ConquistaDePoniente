@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { MundoVolable } from '../src/mapa/mundo-volable.js';
 import {
-  WORLD, mapToWorld, worldToMap, regionAtMapPoint, chunkAtWorld,
+  WORLD, DRAGON_HANDLING, mapToWorld, worldToMap, regionAtMapPoint, chunkAtWorld,
   visibleChunkIds, createFlightState, stepDragonFlight, canLandAt,
 } from '../src/mapa/mundo-vuelo.js';
 
