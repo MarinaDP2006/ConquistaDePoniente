@@ -25,6 +25,8 @@ assert.ok(firstChunk.includes(chunkId(center.x, center.z)), 'el primer chunk gen
 priorityStreamer.dispose();
 
 const streamer = new TerrainStreamer({ radius: 1, segments: 16 });
+const hydro = streamer.root.getObjectByName('Hidrografia_Poniente');
+assert.ok(hydro && hydro.children.length >= 10, 'el mundo incluye ríos y lagos cartográficos');
 let loaded = [];
 for (let i = 0; i < 5; i++) loaded = streamer.update(invernalia);
 assert.equal(loaded.length, 9, 'se carga la ventana 3x3 alrededor del dragón sin bloquear un solo frame');
