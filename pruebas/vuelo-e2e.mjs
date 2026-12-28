@@ -130,6 +130,7 @@ try {
   await page.waitForTimeout(250);
   assert.ok(await page.evaluate(() => !!poniente.vuelo && poniente.motor.vista === poniente.vuelo), 'rechaza el aterrizaje desde gran altura');
   await page.screenshot({ path: new URL('vuelo-aterrizaje-rechazado.png', out).pathname, fullPage: false });
+  console.log('Diagnóstico final navegador:', JSON.stringify({ pageErrors, consoleErrors, failedRequests, badResponses }));
   assert.equal(pageErrors.length, 0, 'la vista de vuelo no produce excepciones JavaScript: ' + pageErrors.join(' | '));
   assert.equal(consoleErrors.length, 0, 'el navegador no registra errores de consola: ' + consoleErrors.join(' | '));
   assert.equal(failedRequests.length, 0, 'no hay peticiones de red fallidas: ' + JSON.stringify(failedRequests));
