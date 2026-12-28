@@ -4,7 +4,7 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
-import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES } from './geografia.js';
+import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
 
@@ -209,6 +209,43 @@ export function buildHydrography() {
   return group;
 }
 
+export function buildRoadNetwork() {
+  const group = new THREE.Group();
+  group.name = 'Caminos_Poniente';
+  const material = new THREE.MeshStandardMaterial({ color: '#806b4e', roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  group.userData.sharedMaterial = material;
+  for (const [name, points] of CAMINOS) {
+    if (!points || points.length < 2) continue;
+    const controls = points.map(([x, y]) => {
+      const p = mapToWorld(x, y);
+      p.y = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .16;
+      return new THREE.Vector3(p.x, p.y, p.z);
+    });
+    const curve = new THREE.CatmullRomCurve3(controls);
+    const count = Math.max(24, (points.length - 1) * 16), halfWidth = 8;
+    const positions = [], indices = [];
+    for (let i = 0; i <= count; i++) {
+      const t = i / count, p = curve.getPointAt(t), tangent = curve.getTangentAt(t);
+      const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      const h = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .16;
+      positions.push(p.x + side.x * halfWidth, h, p.z + side.z * halfWidth);
+      positions.push(p.x - side.x * halfWidth, h, p.z - side.z * halfWidth);
+      if (i < count) {
+        const a = i * 2, b = a + 1, d = a + 2, e = a + 3;
+        indices.push(a, d, b, b, d, e);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices); geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'Camino_' + name.replaceAll(' ', '_');
+    mesh.castShadow = false; mesh.receiveShadow = false;
+    group.add(mesh);
+  }
+  return group;
+}
+
 export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
   const size = WORLD.chunkSize, step = size / segments;
   const originX = cx * size, originZ = cz * size;
@@ -248,6 +285,7 @@ export class TerrainStreamer {
     water.rotation.x = -Math.PI / 2; water.position.y = -4; water.receiveShadow = true; water.name = 'Mar_de_Poniente';
     this.root.add(water); this.water = water;
     this.hydrography = buildHydrography(); this.root.add(this.hydrography);
+    this.roads = buildRoadNetwork(); this.root.add(this.roads);
   }
   update(position, { budget = 2 } = {}) {
     const center = chunkAtWorld(position.x, position.z), wanted = new Set();
@@ -290,6 +328,7 @@ export class TerrainStreamer {
     for (const mesh of this.loaded.values()) { this.root.remove(mesh); mesh.geometry.dispose(); }
     this.loaded.clear(); for (const forest of this.forests.values()) disposeForest(forest); this.forests.clear(); this.pending.length = 0; this.queued.clear(); this.wanted.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
     this.hydrography.traverse(object => object.geometry?.dispose()); this.hydrography.userData.sharedMaterial.dispose(); this.hydrography.removeFromParent();
+    this.roads.traverse(object => object.geometry?.dispose()); this.roads.userData.sharedMaterial.dispose(); this.roads.removeFromParent();
     this.root.removeFromParent();
   }
 }
