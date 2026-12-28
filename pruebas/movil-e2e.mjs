@@ -21,6 +21,9 @@ try {
   if (inicial.pixelRatio > 1.26) throw new Error('El renderizador no limita el pixel ratio en móvil: ' + inicial.pixelRatio);
   await page.evaluate(() => { const e = poniente.nueva('stark', 'jon'); poniente.entra(e); });
   await page.waitForFunction(() => poniente.campo?.z?.id === 'invernalia' && !poniente.ocupado, null, { timeout: 90000 });
+  await page.waitForSelector('.controles-tactiles .joystick-base.left', { timeout: 10000 });
+  const controls = await page.evaluate(() => ({ joysticks: document.querySelectorAll('.controles-tactiles .joystick-base').length, menu: !!document.querySelector('.controles-tactiles button[aria-label=\"Menú\"]'), buttons: [...document.querySelectorAll('.controles-tactiles button')].map(b => b.textContent.trim()) }));
+  if (controls.joysticks !== 2 || !controls.menu || !controls.buttons.includes('Saltar')) throw new Error('No se han montado los controles táctiles esperados: ' + JSON.stringify(controls));
   await page.waitForTimeout(5000);
   const metrics = await page.evaluate(() => ({
     fps: poniente.motor?.fps ?? 0,
@@ -31,7 +34,7 @@ try {
   }));
   if (!metrics.fps) throw new Error('No se pudo medir el renderizado 3D en viewport móvil');
   if (errors.length) throw new Error('Errores de navegador: ' + errors.join(' | '));
-  console.log('Móvil emulado Chromium/SwiftShader (no sustituye pruebas en dispositivos físicos): ' + JSON.stringify({ inicial, ...metrics }));
+  console.log('Móvil emulado Chromium/SwiftShader (no sustituye pruebas en dispositivos físicos): ' + JSON.stringify({ inicial, controls, ...metrics }));
 } finally {
   await context.close();
   await browser.close();
