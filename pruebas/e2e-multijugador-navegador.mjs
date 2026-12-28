@@ -44,6 +44,9 @@ try{
   console.log('[E2E] Ambos clientes han cargado la partida.');
   const inspect=page=>page.evaluate(()=>({
     zone:window.poniente.estado.zona,
+    campoZone:window.poniente.campo.e.zona,
+    multiplayerSessionId:window.poniente.multiplayer.session?.id,
+    remoteStateChecks:[...window.poniente.campo.remoteStates.values()].map(p=>({id:p.id,sessionId:p.sessionId,zone:p.zone,hasPosition:!!p.position,sessionMatches:p.sessionId===window.poniente.multiplayer.session?.id,zoneMatches:p.zone===window.poniente.campo.e.zona})),
     room:window.poniente.multiplayer.room,
     id:window.poniente.multiplayer.id,
     profile:window.poniente.multiplayer.profile,
