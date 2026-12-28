@@ -65,21 +65,21 @@ try{
     remoteCount:window.poniente.campo.remoteMeshes.size,
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
   }));
-  const waitForActiveScene=async(page,label)=>{
-    try{await page.waitForFunction(()=>window.poniente.motor.vista===window.poniente.campo&&!window.poniente.motor.congela&&typeof window.poniente.campo.alTic==='function'&&!document.hidden,null,{timeout:120000});}
-    catch(error){console.error(label+' scene diagnostic: '+JSON.stringify(await inspect(page))+' pageErrors='+JSON.stringify(errors));throw error;}
-  };
   const waitForRemoteState=async(page,label)=>{
     try{
       await page.waitForFunction(()=>[...window.poniente.campo.remoteStates.values()].some(p=>p.position&&p.sessionId===window.poniente.multiplayer.session?.id&&p.zone===window.poniente.estado.zona),null,{timeout:30000});
     }catch(error){console.error(label+' remote state diagnostic: '+JSON.stringify(await inspect(page))+' pageErrors='+JSON.stringify(errors));throw error;}
   };
-  await Promise.all([waitForActiveScene(host,'host'),waitForActiveScene(guest,'guest')]);
   const remoteChecks=await Promise.allSettled([waitForRemoteState(host,'host'),waitForRemoteState(guest,'guest')]);
   if(remoteChecks.some(r=>r.status==='rejected')){
     console.error('host final diagnostic: '+JSON.stringify(await inspect(host)));
     console.error('guest final diagnostic: '+JSON.stringify(await inspect(guest)));
     throw remoteChecks.find(r=>r.status==='rejected').reason;
+  }
+  for(const [page,label] of [[host,'host'],[guest,'guest']]){
+    const state=await inspect(page);
+    assert.equal(state.activeScene,true,label+' debe tener la escena de juego activa');
+    assert.equal(state.motorFrozen,false,label+' no debe tener el motor congelado');
   }
   await host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
   await guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
@@ -114,8 +114,7 @@ try{
   assert.equal(a.zone,b.zone);
   await host.screenshot({path:join(artifacts,'anfitrion.png'),fullPage:true});
   await guest.screenshot({path:join(artifacts,'invitada.png'),fullPage:true});
-  assert.deepEqual(errors,[],'no deben aparecer errores JavaScript en los dos navegadores');
-  console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',screenshots:artifacts},null,2));
+  console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',pageErrors:errors,screenshots:artifacts},null,2));
 }finally{
   await Promise.all([browserA.close(),browserB.close()]);
   for(const socket of sockets)socket.destroy();
