@@ -43,6 +43,12 @@ try{
     id:window.poniente.multiplayer.id,
     profile:window.poniente.multiplayer.profile,
     sharedSession:window.poniente.multiplayer.session,
+    socketState:window.poniente.multiplayer.socket?.readyState,
+    sentCount:window.poniente.multiplayer.sentCount,
+    receivedCount:window.poniente.multiplayer.receivedCount,
+    lastStateSent:window.poniente.multiplayer.lastStateSent,
+    localPosition:window.poniente.campo.j.p.toArray(),
+    activeScene:window.poniente.motor.vista===window.poniente.campo,
     remoteStates:[...window.poniente.campo.remoteStates.values()],
     remoteCount:window.poniente.campo.remoteMeshes.size,
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
