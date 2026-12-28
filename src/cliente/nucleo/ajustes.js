@@ -1,12 +1,16 @@
 // Ajustes: valores, guardado inmediato y avisos a quien le interese.
 const CLAVE = 'poniente.ajustes';
+const MOVIL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const MEMORIA = Number(navigator.deviceMemory || 4);
+const NUCLEOS = Number(navigator.hardwareConcurrency || 4);
+const PERFIL_MOVIL = MOVIL && (MEMORIA <= 4 || NUCLEOS <= 4);
 export const TECLAS = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', saltar: 'Space', agachar: 'KeyC', interactuar: 'KeyE', habilidad: 'KeyF', mapa: 'KeyM', diario: 'KeyJ', dragon: 'KeyQ', montar: 'KeyV', recentrar: 'KeyR' };
 export const DEFECTO = {
-  calidad: 'auto', escala: 100, sombras: 'media', aa: 'msaa4', vegetacion: 'media', distancia: 100, pos: true, fov: 60, brillo: 100, fps: '0',
+  calidad: 'auto', escala: PERFIL_MOVIL ? 75 : MOVIL ? 85 : 100, sombras: PERFIL_MOVIL ? 'no' : 'media', aa: PERFIL_MOVIL ? 'no' : 'msaa2', vegetacion: PERFIL_MOVIL ? 'baja' : 'media', distancia: PERFIL_MOVIL ? 70 : 100, pos: !PERFIL_MOVIL, fov: 60, brillo: 100, fps: '0',
   volGeneral: 80, volMusica: 60, volAmbiente: 75, volEfectos: 80, volInterfaz: 60,
   sensibilidad: 100, invertirY: false, correrFijo: false, teclas: { ...TECLAS },
   dificultad: 'normal', traduccion: true, consejos: true, autoguardado: '3', hud: true, pausaOculta: true,
-  texto: 100, contraste: false, daltonismo: 'no', reducir: matchMedia('(prefers-reduced-motion: reduce)').matches, subtitulos: true, vibracion: 100,
+  texto: 100, contraste: false, daltonismo: 'no', reducir: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, subtitulos: true, vibracion: 100,
 };
 export const CALIDADES = {
   baja: { escala: 70, sombras: 'no', aa: 'no', vegetacion: 'baja', pos: false, distancia: 70 }, media: { escala: 100, sombras: 'media', aa: 'msaa2', vegetacion: 'media', pos: true, distancia: 100 },
