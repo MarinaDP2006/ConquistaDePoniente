@@ -1,6 +1,6 @@
 const SERVERS = [
-  { id:'europe', label:'Europa', url:'https://conquista-de-poniente-multijugador-566a.onrender.com' },
-  { id:'us', label:'Estados Unidos', url:'https://conquista-de-poniente-us.onrender.com' }
+  { id:'europe', label:'Europa', url:'https://conquista-de-poniente-europa.onrender.com' },
+  { id:'us', label:'Estados Unidos', url:'https://conquista-de-poniente-multijugador-566a.onrender.com' }
 ];
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
 
