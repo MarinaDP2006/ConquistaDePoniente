@@ -33,6 +33,8 @@ try {
     await poniente.entra(partida);
     return {
       modo: poniente.modo,
+      persona: poniente.estado?.persona ?? null,
+      zona: poniente.estado?.zona ?? null,
       ocupado: poniente.ocupado,
       campo: !!poniente.campo,
       dragon: !!poniente.campo?.dr,
