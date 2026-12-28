@@ -95,6 +95,8 @@ try{
   assert.equal(a.zone,b.zone,'ambos clientes deben cargar la misma zona');
   assert.equal(a.zone,'invernalia');
   assert.ok(a.visible>=1&&b.visible>=1,'ambos canvas deben dibujar al otro jugador');
+  assert.ok(a.remoteStates.some(p=>p.sessionId===a.sharedSession.id&&p.zone===a.zone),'el anfitrión debe recibir un estado remoto de su sesión y zona');
+  assert.ok(b.remoteStates.some(p=>p.sessionId===b.sharedSession.id&&p.zone===b.zone),'la invitada debe recibir un estado remoto de su sesión y zona');
 
   const hostPosition=await host.evaluate(()=>{window.poniente.campo.j.p.x+=8;window.poniente.campo.j.p.z+=4;return {x:window.poniente.campo.j.p.x,z:window.poniente.campo.j.p.z};});
   await guest.waitForFunction(pos=>{
