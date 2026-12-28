@@ -72,7 +72,7 @@ async function montarDragon() {
     vuelo = new VistaVuelo({ estado: E.estado, dragonId: dragon[0], riderId: E.estado.persona });
     await motor.prepara(vuelo);
     motor.pon(vuelo);
-    hud?.aconseja('Vuelo libre: W/S avanzar o retroceder, A/D girar, Espacio/C ascender o descender, E frenar. Pulsa V para aterrizar en una localización cercana.', 12);
+    hud?.aconseja(`Vuelo libre: W/S avanzar, A/D girar, Espacio/C ascender o descender, ${nombreTecla(ajustes.teclas.correr)} acelerar, E frenar, R recentrar cámara y ${nombreTecla(ajustes.teclas.montar)} aterrizar cerca de una localización.`, 12);
   } catch (error) {
     console.error(error); vuelo?.suelta(); vuelo = null;
     avisa('No se ha podido iniciar el vuelo. La escena local sigue disponible.');
