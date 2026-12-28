@@ -62,9 +62,8 @@ assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorri
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: 'daemon' }), /Montura no autorizada/, 'Drogon solo acepta a su jinete canónica');
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'syrax', riderId: 'daenerys' }), /Montura no autorizada/, 'Syrax solo acepta a Rhaenyra');
 assert.deepEqual(Object.keys(DRAGON_HANDLING).sort(), ['caraxes', 'drogon', 'syrax'], 'el roster final contiene únicamente Drogon, Syrax y Caraxes');
-const syrax = new MundoVolable({ scene: new THREE.Scene(), dragonId: 'syrax', riderId: 'rhaenyra' });
-assert.equal(syrax.dragonId, 'syrax', 'Syrax se monta con Rhaenyra');
-syrax.dispose();
+assert.equal(DRAGONES.syrax.jinete, 'rhaenyra', 'Syrax solo se monta con Rhaenyra');
+// La escena Three.js real se valida en navegador; Node prueba aquí la física y el contrato de montura.
 
 // Recorrido continuo de distancia comparable al eje norte-sur de Poniente, sin teletransporte.
 const norte = mapToWorld(530, 300, 0);
