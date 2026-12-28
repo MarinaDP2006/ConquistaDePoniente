@@ -1,7 +1,7 @@
 // Teclado y ratón, siempre a través de acciones reasignables.
 import { ajustes } from './ajustes.js';
 const puls = new Set(); let captura = null;
-export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false };
+export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false, izq: false, der: false };
 export const activa = { juego: false };
 const accion = c => Object.keys(ajustes.teclas).find(a => ajustes.teclas[a] === c);
 const oyen = new Set(); export const alPulsar = f => { oyen.add(f); return () => oyen.delete(f); };
@@ -13,7 +13,7 @@ addEventListener('keydown', e => {
   for (const f of oyen) f(e.code === 'Escape' ? 'escape' : a, e);
 }, true);
 addEventListener('keyup', e => { const a = accion(e.code); if (a) puls.delete(a); });
-export const suelta = () => { puls.clear(); raton.x = raton.y = raton.rueda = 0; raton.arrastra = false; };
+export const suelta = () => { puls.clear(); raton.x = raton.y = raton.rueda = 0; raton.arrastra = raton.izq = raton.der = false; };
 addEventListener('blur', suelta);
 export const pulsada = a => puls.has(a);
 /** Espera la próxima tecla (para reasignar). */
@@ -21,10 +21,10 @@ export const capta = f => { captura = f; }; export const cancelaCapta = () => { 
 export function enlazaRaton(lienzo, alSoltar) {
   let adrede = false;
   addEventListener('mousemove', e => { if (activa.juego && (raton.fijado || raton.arrastra)) { raton.x += e.movementX; raton.y += e.movementY; } });
-  lienzo.addEventListener('mousedown', () => { if (!activa.juego) return; raton.arrastra = true; if (!raton.fijado) fija(); }); addEventListener('mouseup', () => { raton.arrastra = false; });
+  lienzo.addEventListener('mousedown', e => { if (!activa.juego) return; raton.arrastra = true; if (!raton.fijado) { fija(); if (!raton.sinFijar) return; } if (e.button === 0) raton.izq = true; if (e.button === 2) raton.der = true; }); addEventListener('mouseup', e => { raton.arrastra = false; if (e.button === 0) raton.izq = false; if (e.button === 2) raton.der = false; });
   lienzo.addEventListener('wheel', e => { if (activa.juego) { raton.rueda += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false }); lienzo.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('pointerlockchange', () => { const f = document.pointerLockElement === lienzo; if (raton.fijado && !f && !adrede && activa.juego) alSoltar(); raton.fijado = f; adrede = false; });
-  const fija = () => { try { lienzo.requestPointerLock()?.catch?.(() => {}); } catch { /* sin ratón capturable: se gira arrastrando */ } };
+  const falla = () => { raton.sinFijar = true; }, fija = () => { try { lienzo.requestPointerLock()?.catch?.(falla); } catch { falla(); /* sin ratón capturable: se gira arrastrando */ } };
   return { fija, libera() { if (raton.fijado) { adrede = true; document.exitPointerLock(); } } };
 }
 const N = { Space: 'Espacio', ShiftLeft: 'Mayús izq.', ShiftRight: 'Mayús der.', ControlLeft: 'Ctrl izq.', ControlRight: 'Ctrl der.', AltLeft: 'Alt', AltRight: 'Alt Gr', Tab: 'Tabulador', Enter: 'Intro', ArrowUp: 'Flecha arriba', ArrowDown: 'Flecha abajo', ArrowLeft: 'Flecha izq.', ArrowRight: 'Flecha der.', Backspace: 'Retroceso', Semicolon: 'Ñ', CapsLock: 'Bloq Mayús', Comma: 'Coma', Period: 'Punto', Slash: 'Guion', Backquote: 'º' };

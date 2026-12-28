@@ -22,7 +22,36 @@ const POSES = {
   lanza: { R: [[-.1, 0, .3], [-1.5, .1, 0]], L: [[.35, 0, .4], [-.6, 0, -1.2]] },
   copa: { R: [[.1, 0, .2], [-1.55, -.35, 0]] },
 };
+// Con capa, las manos se quedan por delante del paño: si no, lo atraviesan.
+const CON_CAPA = {
+  jarra: { R: [[.1, 0, .6], [-1.02, -.1, -1.25], [.3, 0, -.4]] },
+  espalda: { L: [[-.02, 0, .17], [-1.02, -1.02, 0]], R: [[-.02, 0, .17], [-1.12, -.96, 0]] },
+};
 const FIJA = { lanza: 1, apoyo: .85, juntas: .7, copa: .6 };
+
+// Ruido barato compartido por piel y pelo.
+const RUIDO = `
+float rh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float rv(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+1.),f.x),f.y); }
+vec3 relieve(vec3 n, vec3 pos, float h, float k){ vec3 dx=dFdx(pos),dy=dFdy(pos),a=cross(dy,n),b=cross(n,dx); float d=dot(dx,a); vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b); return normalize(abs(d)*n-g*k+n*1e-12); }
+`;
+/** Piel: color sin quemar, poros que se apagan de lejos, brillo irregular y luz que se cuela en rojo por el borde de la sombra. */
+function pielSombreada(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
+    .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 q=diffuseColor.rgb; float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=max(vec3(0.),mix(vec3(l),q,1.06))*mix(.74,.9,l); }')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat poroK=1.-smoothstep(.25,1.1,length(fwidth(vMapUv))*900.); float poro=rv(vMapUv*900.)*.6+rv(vMapUv*1700.)*.4; roughnessFactor*=mix(1.,.82+.36*poro,poroK);')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=relieve(normal,-vViewPosition,poro*poroK,.00035);')
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); reflectedLight.directDiffuse/=1.+.75*lu; }');
+}
+/** Pelo: mechones finos a lo largo de la melena (la textura lisa no trae ninguno), raíz más oscura y puntas que se apagan. */
+const peloSombreado = liso => sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+	diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
+	float lejos=1.-smoothstep(.3,1.4,fwidth(vMapUv.x)*330.); float hebra=${liso ? 'mix(.5,rv(vec2(vMapUv.x*330.,vMapUv.y*5.))*.55+rv(vec2(vMapUv.x*140.+3.,vMapUv.y*3.))*.45,max(.35,lejos))' : '.62'}; float mecha=${liso ? 'rv(vec2(vMapUv.x*38.+7.,vMapUv.y*2.2))' : '.6'};
+	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : '.92'};`)
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : ''));
+};
 
 export class Persona {
   constructor(id) {
@@ -35,7 +64,7 @@ export class Persona {
     const { detalle = {}, ...cu } = f.cuerpo;
     await av.setConfig({ cupSize: .45, firmness: .6, proportions: .75, african: 0, asian: 0, caucasian: 1, clothes: [], eyelashes: f.sexo === 'm' ? 'eyelashes01' : 'eyelashes02', gender: f.sexo === 'm' ? 1 : 0, ...cu, detail: Object.fromEntries(Object.entries(detalle).map(([k, v]) => [k, THREE.MathUtils.clamp(v * 1.55, -1, 1)])) });
     const oj = av.proxies.get('eyes')?.mesh.material; if (oj) oj.color.set(f.ojos ?? ({ grey: '#a9a49f', ice: '#aaa7a4', blue: '#b3aeaa', bluegreen: '#aaa8a2', lightblue: '#aeaaa6' }[cu.eyes] ?? '#d6d0ca')); // el blanco del ojo nunca es blanco
-    this.raiz.add(av.group); const t = this.taller = new Taller(pkg, ropa, av, f.casa);
+    this.raiz.add(av.group); const t = this.taller = new Taller(pkg, ropa, av, f.casa); t.tosca = !!f.generica && !f.titulo;
     await f.viste(t, this); t.ocultaPiel(); av.group.add(t.grupo);
     this.piel(); if (f.barba) await this.barba(f.barba);
     for (const m of av.group.children) if (m.isSkinnedMesh) { m.castShadow = !m.userData.softPass; m.receiveShadow = true; }
@@ -43,25 +72,43 @@ export class Persona {
     this.h = {}; this.reposo = {}; for (const b of av.bones) { const n = b.name.replace('mixamorig:', ''); this.h[n] = b; this.reposo[n] = b.matrixWorld.clone(); const w = new THREE.Quaternion(); b.getWorldQuaternion(w); b.userData.w = w.premultiply(this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert()); b.userData.wi = b.userData.w.clone().invert(); }
     this.dedos(); this.baja = 0; this.talla = 1;
     if (f.enano) { const L = this.h.LeftUpLeg.getWorldPosition(new THREE.Vector3()).y; for (const l of ['Left', 'Right']) { this.h[l + 'UpLeg'].scale.setScalar(.66); this.h[l + 'Arm'].scale.setScalar(.8); } this.h.Head.scale.setScalar(f.enano); this.baja = L * .34; this.raiz.scale.setScalar(this.talla = .9); }
-    const m = av.metrics(); this.alto = (m.height - this.baja) * this.talla; this.yCabeza = (m.headY - this.baja) * this.talla;
+    if (f.nino) { this.h.Head.scale.setScalar(1.2); this.raiz.scale.setScalar(this.talla = f.nino); } // proporción infantil: cuerpo pequeño y cabeza grande
+    const m = av.metrics(); this.alto = (m.height - this.baja) * this.talla; this.yCabeza = m.headY - this.baja * this.talla; // headY ya viene con la talla puesta
     if (f.humor) this.ponHumor(f.humor, .6);
     this.anima(0); this.raiz.updateMatrixWorld(true);
-    for (const { obj, L, rot } of this.taller.manos ?? []) { const b = this.h[L + 'Hand'], inv = b.matrixWorld.clone().invert(), d = this.h[L + 'HandMiddle1'].getWorldPosition(new THREE.Vector3()), i = this.h[L + 'HandIndex1'].getWorldPosition(new THREE.Vector3()), k = this.h[L + 'HandPinky1'].getWorldPosition(new THREE.Vector3()), h = b.getWorldPosition(new THREE.Vector3()), pal = d.clone().sub(h).cross(i.sub(k)).normalize().multiplyScalar(L === 'Left' ? -.032 : .032); h.lerp(d, .92).add(pal); obj.matrix.compose(h, new THREE.Quaternion().setFromEuler(rot).premultiply(this.raiz.getWorldQuaternion(new THREE.Quaternion())), new THREE.Vector3(1, 1, 1)).premultiply(inv).decompose(obj.position, obj.quaternion, obj.scale); b.add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+    this.agarre = {}; for (const L of ['Left', 'Right']) { const b = this.h[L + 'Hand'], w = n => this.h[L + n].getWorldPosition(new THREE.Vector3()), d = w('HandMiddle1'), i = w('HandIndex1'), k = w('HandPinky1'), h = w('Hand'), pal = d.clone().sub(h).cross(i.sub(k)).normalize().multiplyScalar(L === 'Left' ? -.032 : .032); h.lerp(d, .92).add(pal); this.agarre[L] = b.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(h, this.raiz.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(1, 1, 1))); }
+    for (const { obj, L, rot } of this.taller.manos ?? []) this.enMano(obj, L, rot);
+    if (f.brilla) for (const l of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.0075, 10, 8), new THREE.MeshBasicMaterial({ color: f.brilla })), e = this.av.proxies.get('eyes').mesh.geometry.attributes.position, c = new THREE.Vector3(); let n = 0, z = -9; for (let i = 0; i < e.count; i++) if (Math.sign(e.getX(i)) === l) { c.x += e.getX(i); c.y += e.getY(i); z = Math.max(z, e.getZ(i)); n++; } this.taller.cuelga(o, 'Head', new THREE.Vector3(c.x / n, c.y / n, z - .003)); }
     return this;
   }
+  /** Coloca un objeto en la mano: +Y del objeto, hacia arriba con el brazo colgando. */
+  enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy(this.agarre[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return obj; }
+  /** Al empuñar, lo que colgaba del cinto o de la espalda deja de colgar. Lo que ocupaba la mano, también. */
+  guarda(si) { const v = this.taller?.vainas?.[0]; if (v) v.visible = !si; for (const m of this.taller?.manos ?? []) if (m.L === 'Right') m.obj.visible = !si; }
+  /** Golpe, bloqueo, impacto o caída. */
+  golpe(tipo) { const g = GOLPES[tipo]; this.gp = { tipo, t: 0, T: g.T, g }; }
   /** Piel real: brillo, sombra de barba, rubor. */
   piel() {
-    const av = this.av, mat = av.skinMat, geo = av.body.geometry, p = av.pkg.base, mh = av.mh, n = mh.length, c = new Float32Array(n * 3).fill(1), s = this.f.sombra ?? (this.f.barba ? .82 : 0), col = new THREE.Color(this.f.barba?.color ?? this.f.cuerpo.hairColor);
-    for (let i = 0; i < n; i++) { const v = mh[i] * 3, k = barbaEn(p[v], p[v + 1], p[v + 2], 'cerrada') * s; const lab = this.f.labios && Math.abs(p[v]) < .027 && p[v + 1] > 1.471 && p[v + 1] < 1.4935 && p[v + 2] > .134; if (lab) { const L = new THREE.Color(this.f.labios); c[i * 3] = L.r * 2.1; c[i * 3 + 1] = L.g * 2.6; c[i * 3 + 2] = L.b * 2.4; } else if (k) { c[i * 3] = 1 - k * (1 - col.r * 1.4 - .16); c[i * 3 + 1] = 1 - k * (1 - col.g * 1.4 - .16); c[i * 3 + 2] = 1 - k * (1 - col.b * 1.4 - .16); } }
-    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .58; mat.needsUpdate = true;
-    // Dispersión bajo la piel aproximada: la sombra propia vira a rojo cálido en vez de a gris.
-    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); }'); };
+    const av = this.av, mat = av.skinMat, geo = av.body.geometry, p = av.pkg.base, mh = av.mh, n = mh.length, c = new Float32Array(n * 3).fill(1), fi = this.f, s = fi.sombra ?? (fi.barba ? .82 : 0), col = new THREE.Color(fi.barba?.color ?? fi.cuerpo.hairColor), S = THREE.MathUtils.smoothstep, joven = 1 - (fi.cuerpo.age ?? .2) * .5;
+    const bola = (a, y, z, A, Y, Z, r) => Math.exp(-((a - A) ** 2 + (y - Y) ** 2 + (z - Z) ** 2) / (r * r));
+    for (let i = 0; i < n; i++) {
+      const v = mh[i] * 3, a = Math.abs(p[v]), y = p[v + 1], z = p[v + 2]; let R = 1, G = 1, B = 1;
+      if (y > 1.4) { // la sangre se nota en mejillas, nariz y orejas; las cuencas y el cuello quedan en penumbra
+        const rubor = Math.min(1, .75 * bola(a, y, z, .042, 1.515, .125, .024) * joven + .6 * bola(a, y, z, 0, 1.522, .165, .016) + .7 * S(a, .068, .08) * +(y > 1.5 && y < 1.6)), cuenca = .8 * bola(a, y, z, .031, 1.562, .125, .016), papada = .35 * S(1.45 - y, 0, .035) * +(z > .02);
+        G = 1 - .2 * rubor; B = 1 - .2 * rubor; const o = 1 - .2 * cuenca - .3 * papada; R *= o; G *= o * (1 - .07 * cuenca); B *= o * (1 - .03 * cuenca);
+      }
+      const k = barbaEn(p[v], y, z, 'cerrada') * s; if (fi.labios && a < .027 && y > 1.471 && y < 1.4935 && z > .134) { const L = new THREE.Color(fi.labios); R = L.r * 2.1; G = L.g * 2.6; B = L.b * 2.4; } else if (k) { R *= 1 - k * (1 - col.r * 1.4 - .16); G *= 1 - k * (1 - col.g * 1.4 - .16); B *= 1 - k * (1 - col.b * 1.4 - .16); }
+      c[i * 3] = R; c[i * 3 + 1] = G; c[i * 3 + 2] = B;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .56; mat.needsUpdate = true;
+    mat.onBeforeCompile = pielSombreada; mat.customProgramCacheKey = () => 'piel-poniente';
+    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente' + liso; m.needsUpdate = true; }
   }
   async barba({ estilo = 'cerrada', color, largo = .02, n = 1500 }) {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
     for (let i = 0; i < ix.length; i += 3) { const v = [mh[ix[i]], mh[ix[i + 1]], mh[ix[i + 2]]]; if (v.some(a => barbaEn(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], estilo) > .1)) tri.push(v); }
     const y0 = this.taller.h.Head.pos.y;
-    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? Math.min(.42, .0065 / largo) : 1) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
+    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? Math.min(.42, .0065 / largo) : .4 + .6 * barbaEn(...c, estilo)) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
     if (!r) return; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
   }
   dedos() {
@@ -84,7 +131,7 @@ export class Persona {
   anima(dt) {
     if (!this.h) return; const f = this.f.porte ?? {}, t = (this.t += dt), v = this.vel, and = this.mezclaAndar = amortigua(this.mezclaAndar, v > .15 ? 1 : 0, 9, dt), corre = THREE.MathUtils.smoothstep(v, 2.4, 4.4);
     this.corre = corre; const zanc = (this.f.enano ? .72 : 1) * (.78 + corre * .62) * (f.zancada ?? 1); this.fase += dt * v / zanc * Math.PI; const s = Math.sin(this.fase), c = Math.cos(this.fase), a = and;
-    const P = POSES[f.pose ?? 'natural'], N = POSES.natural, resp = Math.sin(t * (f.ritmo ?? 1.5)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
+    const P = (this.taller ?? this.molde?.taller)?.capa && CON_CAPA[f.pose] || POSES[f.pose ?? 'natural'], N = POSES.natural, resp = Math.sin(t * (f.ritmo ?? 1.5)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
     const amp = (.46 + corre * .42) * (f.amplitud ?? 1), rod = .75 + corre * .85, aire = this.aire ?? 0;
     // piernas
     const ab = (f.apertura ?? .05) * (1 - a * .7) - .095;
@@ -96,13 +143,19 @@ export class Persona {
     this.gira('Spine', .02 + encorva * .4 + corre * .08 * a, s * .05 * a, -peso * .03); this.gira('Spine1', encorva * .4 + resp * .008, s * .06 * a, -peso * .015); this.gira('Spine2', encorva * .3 + resp * .014 - (f.pecho ?? 0) * .1, s * .05 * a, 0);
     // brazos
     const g = this.gesto; let gk = 0; if (g) { g.t += dt; const T = GESTOS[g.g].t; gk = Math.sin(Math.min(1, g.t / T) * Math.PI); gk = THREE.MathUtils.smoothstep(gk, 0, .7); if (g.t > T) this.gesto = null; }
+    // pelea: guardia, golpes, bloqueo y suelo
+    const gu = this.gu = amortigua(this.gu ?? 0, this.enGuardia ? 1 : 0, 8, dt), bl = this.bl = amortigua(this.bl ?? 0, this.bloquea ? 1 : 0, 16, dt), dl = this.dl = amortigua(this.dl ?? 0, 0, 5, dt), ti = this.ti = amortigua(this.ti ?? 0, this.tendido ? 1 : 0, this.tendido ? 5 : 3, dt), rd = this.rd = amortigua(this.rd ?? 0, this.rinde ? 1 : 0, 4, dt), mo = this.mo = amortigua(this.mo ?? 0, this.monta ? 1 : 0, 9, dt), gp = this.gp; let gb = null, gt = 0; if (gp) { gp.t += dt; const q = Math.min(1, gp.t / gp.T), k = gp.g.k; let i = 0; while (i < k.length - 2 && q > k[i + 1][0]) i++; const u = THREE.MathUtils.smoothstep(q, k[i][0], k[i + 1][0]); gb = [k[i][1], k[i + 1][1], u]; gt = THREE.MathUtils.lerp(k[i][2], k[i + 1][2], u); if (gp.t > gp.T) this.gp = null; }
+    if (gu > .01 || gb || dl > .01) { this.gira('Hips', corre * .1 * a, -s * .1 * a + gt * .35 - gu * .18, 0); this.gira('Spine1', gu * .1 + Math.abs(gt) * .16 - dl * .5, gt * .55, 0); this.gira('Spine2', gu * .06, gt * .5, 0); if (a < .9) for (const [L, l] of [['Left', 1], ['Right', -1]]) { const k = gu * (1 - a); this.gira(L + 'UpLeg', -.38 * k * (l > 0 ? 1 : -.35) - .12 * k, 0, l * (.09 * k - .05)); this.gira(L + 'Leg', .42 * k, 0, 0); this.gira(L + 'Foot', -.1 * k * l, 0, 0); H.position.y -= .03 * k; } }
+    if (rd > .01) { this.gira('LeftUpLeg', -1.5 * rd, 0, -.05); this.gira('LeftLeg', 1.5 * rd, 0, 0); this.gira('RightUpLeg', .05 * rd, 0, .05); this.gira('RightLeg', 1.55 * rd, 0, 0); this.gira('RightFoot', .6 * rd, 0, 0); H.position.y -= rd * .42; this.gira('Spine1', .25 * rd, 0, 0); }
+    if (mo > .01) { for (const [L, l] of [['Left', 1], ['Right', -1]]) { this.gira(L + 'UpLeg', -1.15 * mo, 0, l * .62 * mo); this.gira(L + 'Leg', 1.25 * mo, 0, 0); this.gira(L + 'Foot', .1 * mo, 0, 0); } this.gira('Spine1', .22 * mo, 0, 0); }
+    if (ti > .01) { this.gira('Hips', -1.48 * ti, .3 * ti, .1 * ti); H.position.y -= ti * (H.userData.p.y - .13 - this.baja); this.gira('LeftUpLeg', -.35 * ti, 0, .12); this.gira('LeftLeg', .6 * ti, 0, 0); this.gira('RightUpLeg', .05, 0, -.14); this.gira('RightLeg', .15 * ti, 0, 0); }
     const br = (.42 + corre * .5) * (f.brazos ?? 1), G = g && GESTOS[g.g].pose, mz = THREE.MathUtils.lerp;
     for (const [L, q, l] of [['L', s, 1], ['R', -s, -1]]) {
-      const n = l > 0 ? 'Left' : 'Right', ab2 = (f.abre ?? 0) * (1 - corre), po = P[L], na = N.L, k = a * (1 - (po && FIJA[f.pose] ? FIJA[f.pose] * (L === 'R' && f.pose !== 'juntas' ? 1 : 1 - corre) : 0)), ge = G?.[L], v = (i, j) => { let e = mz((po ?? na)[i]?.[j] ?? 0, na[i]?.[j] ?? 0, k); return ge ? mz(e, ge[i]?.[j] ?? 0, gk) : e; }, oc = Math.sin(t * .8 + l) * .012;
+      const n = l > 0 ? 'Left' : 'Right', ab2 = (f.abre ?? 0) * (1 - corre), po = P[L], na = N.L, k = a * (1 - (po && FIJA[f.pose] ? FIJA[f.pose] * (L === 'R' && f.pose !== 'juntas' ? 1 : 1 - corre) : 0)), ge = G?.[L], v = (i, j) => { let e = mz((po ?? na)[i]?.[j] ?? 0, na[i]?.[j] ?? 0, k); if (gu > .001) e = mz(e, GUARDIA[L][i]?.[j] ?? 0, gu * (1 - corre * a * .5)); if (gb) { const A = gb[0]?.[L]?.[i]?.[j] ?? e, B = gb[1]?.[L]?.[i]?.[j] ?? e; e = mz(A, B, gb[2]); } if (bl > .001) e = mz(e, BLOQUEO[L][i]?.[j] ?? 0, bl); if (mo > .001) e = mz(e, RIENDA[L][i]?.[j] ?? 0, mo); if (ti > .001) e = mz(e, SUELO[L][i]?.[j] ?? 0, ti); return ge ? mz(e, ge[i]?.[j] ?? 0, gk) : e; }, oc = Math.sin(t * .8 + l) * .012;
       this.gira(n + 'Shoulder', 0, 0, l * (resp * .012 - (f.hombros ?? 0)));
       this.brazo(n, l, v(0, 0) - ab2 + q * br * k + corre * .12 * k + oc - aire * .3, v(0, 1), v(0, 2) + ab2 * .35 + corre * .06 * k + aire * .5, v(1, 0) - (.22 * Math.max(0, -q) + corre * 1.3) * k, v(1, 1) - corre * .35 * k, v(1, 2)); this.gira(n + 'Hand', v(2, 0), l * v(2, 1), l * v(2, 2));
     }
-    for (const [b, e, , q, L] of this.ejes) { const pu = f.puno?.includes(L[0]) ? 1.25 : .28 + corre * .5 * a; Q.setFromAxisAngle(e, -pu * q * (L === 'Left' ? 1 : -1) * (L === 'Left' ? 1 : -1)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+    for (const [b, e, , q, L] of this.ejes) { const pu = f.puno?.includes(L[0]) || (L === 'Right' && (gu > .3 || this.armada)) ? 1.25 : .28 + corre * .5 * a; Q.setFromAxisAngle(e, -pu * q * (L === 'Left' ? 1 : -1) * (L === 'Left' ? 1 : -1)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
     // mirada
     let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a), pt = Math.sin(t * .31) * .04;
     if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
@@ -118,8 +171,16 @@ export class Persona {
   quita() { this.raiz.removeFromParent(); this.taller?.grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.av?.dispose(); this.h = null; }
 }
 
+const GUARDIA = { R: [[-.18, 0, .3], [-1.2, -.15, 0], [.05, 0, 0]], L: [[-.42, 0, .22], [-1.25, -.55, 0]] }, BLOQUEO = { R: [[-1.05, 0, .1], [-1.5, -.85, 0], [0, 0, .2]], L: [[-1.05, 0, .12], [-1.45, -.7, 0]] }, SUELO = { R: [[-.2, 0, .9], [-.5, 0, 0]], L: [[-.3, 0, .6], [-.8, 0, 0]] }, RIENDA = { R: [[-.75, 0, .2], [-.75, -.2, 0]], L: [[-.75, 0, .2], [-.75, -.2, 0]] };
+// Cada clave: [momento 0..1, brazos, giro del tronco]. La hoja cae sobre la mitad del recorrido.
+const GOLPES = {
+  tajo: { T: .56, k: [[0, null, 0], [.3, { R: [[-2.3, 0, .55], [-1.5, 0, 0]] }, -.8], [.52, { R: [[-.95, 0, -.15], [-.3, -.2, 0]] }, .75], [.66, { R: [[-.45, 0, -.25], [-.5, -.5, 0]] }, .85], [1, null, 0]] },
+  reves: { T: .54, k: [[0, null, 0], [.3, { R: [[-1.15, 0, -.75], [-1.7, -.6, 0]] }, .85], [.52, { R: [[-1.25, 0, .6], [-.35, 0, 0]] }, -.7], [.68, { R: [[-.8, 0, .95], [-.4, 0, 0]] }, -.8], [1, null, 0]] },
+  estocada: { T: .6, k: [[0, null, 0], [.34, { R: [[.55, 0, .25], [-1.75, 0, 0]] }, -.7], [.52, { R: [[-1.35, 0, 0], [-.12, 0, 0], [-1.1, 0, 0]] }, .7], [.68, { R: [[-1.3, 0, 0], [-.2, 0, 0], [-1.1, 0, 0]] }, .65], [1, null, 0]] },
+  pesado: { T: 1.05, k: [[0, null, 0], [.42, { R: [[-2.75, 0, .35], [-1.7, 0, 0]], L: [[-2.2, 0, .1], [-1.5, -.5, 0]] }, -1], [.6, { R: [[-.8, 0, -.1], [-.15, 0, 0]], L: [[-.7, 0, 0], [-.5, -.4, 0]] }, .7], [.75, { R: [[-.55, 0, -.15], [-.25, 0, 0]], L: [[-.6, 0, 0], [-.5, -.4, 0]] }, .8], [1, null, 0]] },
+};
 const HUMORES = {
-  serio: { browDownLeft: .3, browDownRight: .3, mouthPress: .25 }, sonrisa: { mouthSmile: .55, mouthDimple: .2, eyeSquintLeft: .2, eyeSquintRight: .2 }, burla: { mouthSmile: .35, mouthLeft: .3, browOuterUpRight: .55, eyeSquintLeft: .25, eyeSquintRight: .15 },
+  serio: { browDownLeft: .3, browDownRight: .3, mouthPress: .25 }, sonrisa: { mouthSmile: .55, mouthDimple: .2, eyeSquintLeft: .2, eyeSquintRight: .2 }, burla: { mouthSmile: .32, mouthPress: .3, mouthDimple: .25, browOuterUpRight: .55, eyeSquintLeft: .25, eyeSquintRight: .15 },
   ira: { browDownLeft: 1, browDownRight: 1, noseSneerLeft: .4, noseSneerRight: .4, mouthPress: .4, eyeSquintLeft: .35, eyeSquintRight: .35 }, tristeza: { browInnerUpLeft: .7, browInnerUpRight: .7, mouthFrown: .5, eyeBlinkLeft: .12, eyeBlinkRight: .12 },
   altivez: { browUpLeft: .28, browUpRight: .28, eyeBlinkLeft: .16, eyeBlinkRight: .16, mouthPress: .3, mouthFrown: .12 }, sorpresa: { browUpLeft: .8, browUpRight: .8, eyeWideLeft: .6, eyeWideRight: .6, jawOpen: .2 }, miedo: { browInnerUpLeft: .8, browInnerUpRight: .8, eyeWideLeft: .6, eyeWideRight: .6, mouthStretch: .3 }, risa: { mouthSmile: .95, jawOpen: .25, eyeSquintLeft: .6, eyeSquintRight: .6, mouthUpperUp: .2 }, neutro: {},
 };
@@ -135,7 +196,7 @@ export function barbaEn(x, y, z, estilo) {
   const a = Math.abs(x), S = THREE.MathUtils.smoothstep; if (z < .03 || y < 1.424 || y > 1.553) return 0;
   const labio = a < .025 && y > 1.4685 && y < 1.4965 && z > .134; if (labio) return 0;
   const bigote = S(.036 - a, 0, .008) * S(y, 1.4945, 1.4975) * S(1.5095 - y, 0, .003) * +(z > .115);
-  const techo = 1.4745 + S(a, .02, .06) * .046, menton = S(techo - y, -.004, .011) * +(z > .035 || y > 1.47), perilla = S(.028 - a, 0, .007) * +(y < 1.4695 && y > 1.43 && z > .1);
+  const techo = 1.4745 + S(a, .02, .06) * .046, menton = S(techo - y, -.011, .014) * +(z > .035 || y > 1.47), perilla = S(.028 - a, 0, .007) * +(y < 1.4695 && y > 1.43 && z > .1);
   if (estilo === 'bigote') return bigote; if (estilo === 'perilla') return Math.max(perilla, bigote); if (estilo === 'candado') return Math.max(bigote, S(.038 - a, 0, .008) * +(menton > 0 && z > .09));
   return Math.max(bigote, menton * .96 * (1 - .3 * S(a, .045, .07)));
 }

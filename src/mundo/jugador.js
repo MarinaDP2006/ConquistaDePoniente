@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { pulsada, raton } from '../cliente/nucleo/entrada.js';
+import { vidaMax } from '../cliente/nucleo/campana.js';
 import { son } from '../cliente/nucleo/audio.js';
 const am = THREE.MathUtils.damp, cl = THREE.MathUtils.clamp, dif = a => Math.atan2(Math.sin(a), Math.cos(a)), DAÑO = { facil: .5, normal: 1, dificil: 1.6 };
 export const LIMITE = 232;
@@ -12,18 +13,21 @@ export class Jugador {
   accion(a) { if (a === 'saltar') this.pide.salta = .15; if (a === 'agachar') this.agachadoOn = !this.agachadoOn; if (a === 'recentrar') { this.centra = 1; } if (a === 'correr' && ajustes.correrFijo) this.correOn = !this.correOn; }
   habilidad() { if (this.enfria > 0 || this.muerto) return false; this.enfria = 45; this.impulso = 8; this.e.aguante = 100; this.agotado = false; son.habilidad(); this.persona.ponHumor('altivez', .8); return true; }
   hiere(n) { this.e.vida = Math.max(0, this.e.vida - n * DAÑO[ajustes.dificultad]); this.vibra = Math.min(1, n / 40); son.duele(); this.golpeado = 4; if (this.e.vida <= 0) this.muere('Has caído.'); }
+  /** Salto corto a un lado: hacia donde vas o, si no te mueves, hacia atrás. */
+  esquiva() { const mx = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0), mz = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0), a = mx || mz ? this.yaw + Math.atan2(mx, mz) : this.rumbo + Math.PI; this.v.x = Math.sin(a) * 9.5; this.v.z = Math.cos(a) * 9.5; this.rueda = .3; }
   muere(t) { if (this.muerto) return; this.muerto = true; this.alMorir?.(t); }
   avanza(dt, cam) {
     const e = this.e, z = this.zona, p = this.p, s = ajustes.sensibilidad / 100 * .0023; if (this.muerto) return;
     if (raton.x || raton.y) this.centra = 0; this.yaw -= raton.x * s; this.pitch = cl(this.pitch + raton.y * s * (ajustes.invertirY ? -1 : 1), -1.05, 1.25); this.dist = cl(this.dist * 1.12 ** raton.rueda, 1.7, 8.5); raton.x = raton.y = raton.rueda = 0;
     if (this.centra) { this.yaw += dif(this.rumbo - this.yaw) * (1 - Math.exp(-7 * dt)); this.pitch = am(this.pitch, .16, 6, dt); if (Math.abs(dif(this.rumbo - this.yaw)) < .01) this.centra = 0; }
+    if (this.monta) return this.monta.vuela(dt, this, cam);
     // intención
     let mx = 0, mz = 0; if (!this.quieto) { mx = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0); mz = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0); } const hay = mx || mz; if (!hay) this.correOn = false;
     const quiere = ajustes.correrFijo ? this.correOn : pulsada('correr'); this.agachado = am(this.agachado, this.agachadoOn ? 1 : 0, 9, dt); if (e.aguante <= 0) this.agotado = true; if (e.aguante > 25) this.agotado = false; this.corre = hay && quiere && !this.agotado && this.suelo !== null; if (this.corre && this.agachadoOn) this.agachadoOn = false;
-    this.impulso = Math.max(0, this.impulso - dt); this.enfria = Math.max(0, this.enfria - dt); const agua = (z.d.agua ?? -1e9) - p.y, nada = agua > 1.15; let vm = (this.corre ? 5.6 : this.agachadoOn ? 1.35 : 2.05) * (this.impulso ? 1.2 : 1) * (this.persona.f.enano ? .88 : 1); if (agua > .35) vm *= .5;
+    this.impulso = Math.max(0, this.impulso - dt); this.enfria = Math.max(0, this.enfria - dt); const agua = (z.d.agua ?? -1e9) - p.y, nada = agua > 1.15; let vm = (this.corre ? 5.6 : this.agachadoOn ? 1.35 : 2.05) * (this.impulso ? 1.2 : 1) * (this.persona.f.enano ? .88 : 1); if (agua > .35) vm *= .5; vm *= this.lento ?? 1; this.rueda = Math.max(0, (this.rueda ?? 0) - dt);
     if (nada) { e.aguante -= dt * 15; if (Math.random() < dt * 1.4) son.agua(); if (e.aguante <= 0) return this.muere('El agua no perdona. Ni la armadura.'); } else if (this.corre) e.aguante -= dt * 7.5 * (this.impulso ? .3 : 1); else e.aguante += dt * (hay ? 9 : 16); e.aguante = cl(e.aguante, 0, 100);
-    this.golpeado = Math.max(0, (this.golpeado ?? 0) - dt); if (!this.golpeado) e.vida = Math.min(100, e.vida + dt * 2.2);
-    let vx = 0, vz = 0; if (hay) { const a = this.yaw + Math.atan2(mx, mz); this.rumbo += dif(a - this.rumbo) * (1 - Math.exp(-(this.corre ? 9 : 11) * dt)); vx = Math.sin(a) * vm; vz = Math.cos(a) * vm; } const k = this.suelo ? 11 : 2.2; this.v.x = am(this.v.x, vx, k, dt); this.v.z = am(this.v.z, vz, k, dt);
+    this.golpeado = Math.max(0, (this.golpeado ?? 0) - dt); const tope = vidaMax(e); if (!this.golpeado && !this.escoltado) e.vida = Math.min(tope, e.vida + dt * (this.enCombate ? 1.2 : 6));
+    let vx = 0, vz = 0; if (hay) { const a = this.yaw + Math.atan2(mx, mz); if ((this.lento ?? 1) === 1) this.rumbo += dif(a - this.rumbo) * (1 - Math.exp(-(this.corre ? 9 : 11) * dt)); vx = Math.sin(a) * vm; vz = Math.cos(a) * vm; } if (this.lanza > 0) { const q = Math.min(this.lanza, 6 * dt); this.lanza -= q; vx += Math.sin(this.rumbo) * q / dt; vz += Math.cos(this.rumbo) * q / dt; } const k = this.rueda ? 1.5 : this.suelo ? 11 : 2.2; this.v.x = am(this.v.x, vx, k, dt); this.v.z = am(this.v.z, vz, k, dt);
     if (this.quieto && this.miraA) this.rumbo += dif(Math.atan2(this.miraA.x - p.x, this.miraA.z - p.z) - this.rumbo) * (1 - Math.exp(-6 * dt));
     // horizontal, con cuestas y límites
     const ox = p.x, oz = p.z, h0 = z.terr.y(ox, oz); p.x += this.v.x * dt; p.z += this.v.z * dt; z.empuja(p); const dx = p.x - ox, dz = p.z - oz, L = Math.hypot(dx, dz); if (L > 1e-5) { const q = .7, hq = z.terr.y(ox + dx / L * q, oz + dz / L * q); if (p.y - h0 < .5 && (hq - h0) / q > 1.25 && z.suelo(p.x, p.z, p.y) - z.terr.y(p.x, p.z) < .05) { p.x = ox; p.z = oz; } } const R = Math.hypot(p.x, p.z); if (R > LIMITE) { p.x *= LIMITE / R; p.z *= LIMITE / R; this.borde = 1.5; } this.borde = Math.max(0, (this.borde ?? 0) - dt);

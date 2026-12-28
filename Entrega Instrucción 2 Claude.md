@@ -8,7 +8,7 @@ Base web jugable con Vite y Three.js. La interfaz toma como referencia la aproba
 - **Mapa de Poniente:** geografía de los libros, 31 lugares, regiones, ríos, caminos, filtros, zoom, ficha, viaje rápido y motivo cuando no puedes viajar.
 - **Zonas 3D:** 26 lugares transitables. Las 9 sedes tienen plano propio; los 17 secundarios comparten piezas.
 - **Movimiento:** caminar, correr, saltar, agacharse, aguante, caída y cámara 360. Al morir se vuelve a la sede de la casa.
-- **Dragones:** Drogon, Meraxes y Caraxes acompañan a los Targaryen y obedecen seis órdenes en valyrio con traducción debajo.
+- **Dragones:** Drogon, Syrax y Caraxes acompañan a los Targaryen y obedecen seis órdenes en valyrio con traducción debajo.
 - **HUD, diario y pausa:** Continuar, Mapa, Diario, Guardar, Cargar, Ajustes y Salir.
 - **Ajustes:** Gráficos, Audio, Controles con teclas reasignables, Juego y Accesibilidad. Se aplican y se guardan.
 - **Render:** `render.yaml` listo para un sitio estático. No se ha desplegado.
