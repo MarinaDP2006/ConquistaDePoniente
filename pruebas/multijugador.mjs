@@ -41,13 +41,14 @@ try {
   assert.equal((await fetch(base+'/api/save')).status,401);
 
   const targaryens=[];
-  for(let i=0;i<20;i++){const s=await connect();targaryens.push(s);const m=await message(s,'room:create',{name:'T'+i,house:'targaryen',rider:i<3});assert.equal(m.type,'room:joined');}
+  for(let i=0;i<3;i++){const s=await connect();targaryens.push(s);const m=await message(s,'room:create',{name:'J'+i,house:'targaryen',rider:true});assert.equal(m.type,'room:joined');}
+  const fourthRider=await connect();
+  const riderDenied=await message(fourthRider,'room:create',{name:'J4',house:'targaryen',rider:true});
+  assert.equal(riderDenied.code,'RIDER_LIMIT');
+  for(let i=3;i<20;i++){const s=await connect();targaryens.push(s);const m=await message(s,'room:create',{name:'T'+i,house:'targaryen'});assert.equal(m.type,'room:joined');}
   const twentyFirst=await connect();
   const denied=await message(twentyFirst,'room:create',{name:'T20',house:'targaryen'});
   assert.equal(denied.code,'TARGARYEN_LIMIT');
-  const nonRider=await connect();
-  const riderDenied=await message(nonRider,'room:create',{name:'T21',house:'targaryen',rider:true});
-  assert.equal(riderDenied.code,'TARGARYEN_LIMIT');
   const health2=await fetch(base+'/healthz').then(r=>r.json());
   assert.equal(health2.targaryen,20);
   assert.equal(health2.riders,3);
