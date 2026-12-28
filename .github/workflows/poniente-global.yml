@@ -2,10 +2,10 @@ name: Validación del mundo global
 on:
   push:
     branches:
-      - codex/dialogos-npc-calidad-adaptativa
+      - codex/integracion-main-vuelo-dialogos
   pull_request:
     branches:
-      - nueva-br/peaceful-meitner-6oxk0x
+      - main
 jobs:
   build-and-world-tests:
     runs-on: ubuntu-latest
