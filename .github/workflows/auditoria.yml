@@ -40,6 +40,8 @@ jobs:
         run: npm run prueba:mapa
       - name: Inventario de casas, personajes y zonas
         run: npm run prueba:inventario
+      - name: Pruebas multijugador (salas, límites y guardado remoto)
+        run: npm run prueba:multijugador
       - name: Compilar producción
         run: npm run build
       - name: Medición Three.js en Chromium (SwiftShader)
