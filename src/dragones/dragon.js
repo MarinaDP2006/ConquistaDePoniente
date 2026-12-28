@@ -17,24 +17,27 @@ import { volumenAlas } from '../mundo/recorte.js';
 export const DRAGONES = {
   drogon: {
     nombre: 'Drogon', apodo: 'La Sombra Alada', jinete: 'daenerys', cuerpo: '#1b1a1d', vientre: '#262120', mancha: '#3a1a16', manchas: .35, membrana: ['#6a2110', '#1c1213'], cresta: '#4a1310', cuerno: '#5b4c3b', punta: '#a8977a', ojo: '#c9401a', diente: '#a89873',
-    vertebras: [7, 11], torso: 1, brazo: [2.6, .5, 5.1, 1.75], pata: 1.42, cuello: 1.06, grosor: 1.14, largo: 1.05, envergadura: 1.42, tam: 2.1, perfil: [.25, .64, .62, 1, .68, .45, .35], musculo: 1.12, placa: .85, alto: 1.2, metal: .1, brillo: .4, escama: 1.6, sierpe: .2, ritmo: .92,
-    cabeza: [1.06, 1.1, 1.08], cuernos: 'erizo', lomo: 'vela', cola: 'abanico', dedos: [[8.9, 1.6], [9, -2], [7.2, -4.6], [4.7, -5.4]], feston: .24, roto: .13,
+    vertebras: [7, 11], torso: 1, brazo: [2.6, .5, 5.1, 1.75], pata: 1.46, cuello: 1.12, grosor: 1.2, largo: 1.08, envergadura: 1.5, tam: 2.1, perfil: [.27, .68, .62, 1.08, .84, .56, .4], musculo: 1.3, placa: 1.05, alto: 1.26, testa: 1.36, luzAla: .8,
+    aire: { amp: 1.02, lag: 1.05, cuerpo: 1.45, diedro: .1, codo: .05, muneca: .1, reposo: [-.3, .27], testa: .46, vaiven: .6, cola: .7 }, dibujo: 'brasa', metal: .1, brillo: .4, escama: 1.6, sierpe: .16, ritmo: .8,
+    cabeza: [1.14, 1.12, 1.16], cuernos: 'erizo', lomo: 'vela', cola: 'abanico', dedos: [[9.3, 1.9], [9.9, -2.5], [8.1, -5.9], [5.1, -7.2]], feston: .31, roto: .19,
     fuego: { claro: '#ffe2a0', medio: '#ff7a1c', borde: '#8a1c06', negro: 0, ancho: 1.1, vel: 1.15 }, fuegoHab: { claro: '#ff3a12', medio: '#b3080a', borde: '#120203', negro: 1 }, voz: 'grave',
     vuelo: { max: 29, crucero: 16, giro: 1.4, sube: 11 }, aliento: { alcance: 1.2, cono: 1, dano: 1.35, gasto: 32 }, coraza: .8,
     habilidad: { id: 'negro', nombre: 'Fuego negro', txt: 'Tres segundos de llama negra veteada de rojo: llega más lejos y no deja nada en pie.', dura: 3, espera: 26 }, rasgos: ['Fuego devastador', 'Grande y poderoso', 'Aguanta algún virote'],
   },
   syrax: {
-    nombre: 'Syrax', apodo: 'La Dorada de Rhaenyra', jinete: 'rhaenyra', cuerpo: '#94733a', vientre: '#ab9263', mancha: '#5a432a', manchas: .7, membrana: ['#8a4f26', '#8f7248'], cresta: '#dcc894', cuerno: '#8a6c3c', punta: '#4d3d2c', ojo: '#6f9a3c', diente: '#ad9d78',
-    vertebras: [8, 11], torso: 1.08, brazo: [2.5, .6, 4.8, 1.7], pata: 1.34, cuello: 1.04, grosor: 1.16, largo: 1.02, envergadura: 1.4, tam: 1.78, perfil: [.27, .7, .74, 1.02, .72, .52, .4], musculo: 1.06, alto: 1.12, metal: .08, brillo: .4, escama: 1.25, sierpe: .22, ritmo: 1,
-    cabeza: [1.3, 1.34, .88], cuernos: 'crestas', lomo: 'volantes', cola: 'timon', ala: 4.2, dedos: [[8.8, 1.4], [8.8, -2.1], [7.1, -4.6], [4.6, -5.6]], feston: .2, roto: .05,
+    nombre: 'Syrax', apodo: 'La Dorada de Rhaenyra', jinete: 'rhaenyra', cuerpo: '#a9853a', vientre: '#c2a873', mancha: '#6a4a24', manchas: .7, membrana: ['#8a4f26', '#8f7248'], cresta: '#dcc894', cuerno: '#8a6c3c', punta: '#4d3d2c', ojo: '#6f9a3c', diente: '#ad9d78',
+    vertebras: [8, 11], torso: 1.08, brazo: [2.5, .6, 4.8, 1.7], pata: 1.26, cuello: 1.0, grosor: 1.2, largo: .94, envergadura: 1.34, tam: 1.78, perfil: [.3, .78, .92, 1.08, .74, .5, .42], musculo: 1.02, alto: 1.14, testa: 1.22, luzAla: 1.35,
+    aire: { amp: .9, lag: .85, cuerpo: .9, diedro: .2, codo: -.03, muneca: -.05, reposo: [-.36, .4], testa: .2, vaiven: .8, cola: 1 }, dibujo: 'sillas', metal: .08, brillo: .4, escama: 1.25, sierpe: .22, ritmo: 1,
+    cabeza: [1.3, 1.34, .88], cuernos: 'crestas', lomo: 'volantes', cola: 'timon', ala: 4.2, dedos: [[7.7, 2.7], [8.7, -.9], [8.1, -4.5], [5.7, -7.0]], feston: .1, roto: .02,
     fuego: { claro: '#fff0b8', medio: '#ffa02a', borde: '#a63a08', negro: 0, ancho: 1.35, vel: 1.05 }, voz: 'clara',
     vuelo: { max: 31, crucero: 17, giro: 1.75, sube: 12 }, aliento: { alcance: 1, cono: 1.3, dano: 1, gasto: 22 }, coraza: .95,
     habilidad: { id: 'guarda', nombre: 'Guardiana', txt: 'Ruge por su jinete: tumba a la tropa cercana y durante cuatro segundos los virotes apenas te rozan.', dura: 4, espera: 24 }, rasgos: ['Protege a su jinete', 'Llama ancha y larga', 'Bien alimentada, poco rodada en batalla'],
   },
   caraxes: {
-    nombre: 'Caraxes', apodo: 'El Guiverno Sanguíneo', jinete: 'daemon', cuerpo: '#5c241d', vientre: '#50342c', mancha: '#8a3a26', manchas: .7, membrana: ['#4d211b', '#7c3022'], cresta: '#5c2015', cuerno: '#5a2a1e', punta: '#8a6a45', barba: '#86683c', ollar: 1.45, ojo: '#d99a16', diente: '#a59570',
-    vertebras: [14, 17], torso: 1.42, brazo: [2.3, .2, 4.7, 1.05], pata: 1.1, cuello: 2.05, grosor: .78, largo: 1.55, envergadura: 1.34, tam: 1.8, perfil: [.24, .52, .47, .84, .56, .45, .4], musculo: .92, alto: 1.06, metal: .05, brillo: .35, escama: 1.7, sierpe: 1, ritmo: 1.2,
-    cabeza: [1.08, 1.12, .9], cuernos: 'carnotauro', lomo: 'aletas', cola: 'hacha', faldon: true, dedos: [[9.4, .2], [8.4, -2.5], [6.4, -4.1], [4.1, -4.4]], feston: .17, roto: .08,
+    nombre: 'Caraxes', apodo: 'El Guiverno Sanguíneo', jinete: 'daemon', cuerpo: '#74251c', vientre: '#6a3f30', mancha: '#2a0f0d', manchas: .7, membrana: ['#4d211b', '#7c3022'], cresta: '#5c2015', cuerno: '#5a2a1e', punta: '#8a6a45', barba: '#86683c', ollar: 1.45, ojo: '#d99a16', diente: '#a59570',
+    vertebras: [14, 17], torso: 1.42, brazo: [2.3, .2, 4.7, 1.05], pata: 1.02, cuello: 2.2, grosor: .76, largo: 1.7, envergadura: 1.46, tam: 1.8, perfil: [.25, .5, .44, .86, .54, .42, .37], musculo: .9, alto: 1.02, testa: 1.36, luzAla: 1.1,
+    aire: { amp: 1.2, lag: 1.35, cuerpo: .7, diedro: .04, codo: .14, muneca: .2, reposo: [-.31, .33], testa: .5, vaiven: 1.7, cola: 1.6 }, dibujo: 'tigre', metal: .05, brillo: .35, escama: 1.7, sierpe: 1.15, ritmo: 1.28,
+    cabeza: [1.08, 1.12, .9], cuernos: 'carnotauro', lomo: 'aletas', cola: 'hacha', faldon: true, dedos: [[10.4, -1.9], [8.5, -3.7], [6.1, -4.4], [3.8, -4.1]], feston: .2, roto: .09,
     fuego: { claro: '#ffd98a', medio: '#ff5a16', borde: '#7a0d06', negro: .08, ancho: .7, vel: 1.45 }, voz: 'silbo',
     vuelo: { max: 37, crucero: 20, giro: 2.2, sube: 15 }, aliento: { alcance: 1.05, cono: .8, dano: 1, gasto: 30 }, coraza: 1.15,
     habilidad: { id: 'embestida', nombre: 'Embestida', txt: 'Chilla, se lanza hacia donde miras y barre lo que encuentra a dentelladas.', dura: 1.5, espera: 16 }, rasgos: ['El más rápido y ágil', 'Llama fina y precisa', 'Teme a los escorpiones'],
@@ -138,7 +141,7 @@ export class Dragon {
     this.esq = new THREE.Skeleton(bones); this.cuerpo.add(pecho); this.cuerpo.updateMatrixWorld(true); this.esq = new THREE.Skeleton(bones);
     for (const [o, m] of [[G, this.mat], [mem, this.matM]]) { const s = new THREE.SkinnedMesh(geo(o), m); volumenAlas(s); s.castShadow = s.receiveShadow = true; this.cuerpo.add(s); s.bind(this.esq, new THREE.Matrix4()); }
     if (!piedra) for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.054 * Math.min(hx, hyy, hz), 24, 18), new THREE.MeshPhysicalMaterial({ map: iris(d.ojo), emissive: '#fff', emissiveMap: iris(d.ojo), emissiveIntensity: .1, roughness: .08, clearcoat: 1 })); o.position.set(s * esc.ojo[0] * hx, esc.ojo[1] * hyy, esc.ojo[2] * hz); o.rotation.y = s > 0 ? -.4 : Math.PI + .4; this.cabeza.add(o); }
-    this.cabeza.scale.setScalar(1.3); this.apoyo = 3.1; { const k = this.pose; this.pose = 1; this.anima(0); this.raiz.updateMatrixWorld(true); this.apoyo = -this.cuerpo.worldToLocal(this.patas[0][2].getWorldPosition(V())).y + .22; this.pose = k; }
+    this.cabeza.scale.setScalar(d.testa); this.apoyo = 3.1; { const k = this.pose; this.pose = 1; this.anima(0); this.raiz.updateMatrixWorld(true); this.apoyo = -this.cuerpo.worldToLocal(this.patas[0][2].getWorldPosition(V())).y + .22; this.pose = k; }
   }
   /** Pasa la escultura a la malla común: huesos, color y materia de cada punto. */
   vuelca(G, esc, { HC, hb, mb, pesos, cA, cB, cM, cadera, pecho, rN }) {
@@ -149,6 +152,8 @@ export class Dragon {
         const t = W.reduce((a, q) => a + q[1], 0) || 1; for (let j = 0; j < 4; j++) { G.si.push(W[j]?.[0] ?? 0); G.sw.push((W[j]?.[1] ?? 0) / t); }
         const cab = z > HC - .3, bajo = cab || jaw ? S(-ny, .1, .75) : S(-y / esc.r(z), .1, .8) * (1 - S(ax / g, .55, 1)), ma = rN(z * .045 + 3, y * .11 + ax * .07, 6), mb_ = rN(z * .17 + 1, y * .3 + ax * .21, 7);
         c.copy(cA).lerp(cB, bajo * (cab ? .5 : .8)).lerp(cM, S(ma * .7 + mb_ * .3 + ny * .05, .5, .64) * d.manchas * (1 - bajo)).multiplyScalar((.78 + .3 * mb_) * lerp(1.08, .9, S(ny, -.2, .8)));
+        { const u = z - HC + (rN(z * .11, ax * .3 + y * .2, 7) - .5) * 1.4, al = S(ny, -.25, .75), D = d.dibujo; // cada uno lleva su dibujo: brasa bajo la escama, sillas de montar o rayas de tigre
+          if (D === 'brasa') c.lerp(cM, .75 * al * S(z, -1, HC - 1) * S(mb_, .42, .62) + .3 * al * S(ma, .5, .6)); else if (D === 'sillas') c.lerp(cM, .62 * S(ny, .05, .8) * S(Math.sin(u * 2.5 + 1), .1, .65)); else if (D === 'tigre' && !cab) c.lerp(cM, .8 * S(ny, -.35, .5) * S(Math.sin(u * 3.9 + ax * 2.4) + .5 * mb_, .7, 1.05) + .45 * S(ny, .8, .98)); }
         const dentro = jaw ? S(ny, .35, .7) * (1 - S(lx, .13, .19)) * S(lz, .1, .2) * S(ly, -.23, -.17) : cab ? S(-ny, .3, .65) * (1 - S(lx, .14, .2)) * S(lz, .08, .2) * (1 - S(ly, -.03, .02)) : 0; if (dentro) { c.lerp(jaw && lx < .08 ? lengua : boca, dentro); hu = dentro; }
         c.multiplyScalar(.28 + .72 * ao ** 1.3); if (cab && !jaw) { const q = esc.ollar; c.multiplyScalar(lerp(.06, 1, S(Math.hypot((lx - q[0]) / .055, (ly - q[1]) / .036, (lz - q[2]) / .062) / q[3], .75, 1.15))); } if (!cab && !jaw) pl = .25 + (d.placa ?? .6) * S(ny, -.5, .6) * S(.95 * g - ax, 0, .4) + .4 * bajo; else pl = .25 * S(ly, .1, .25) * (1 - S(lz, .1, .5));
         G.p.push(x, y, z); G.uv.push(z * .45, (y + ax) * .45); G.c.push(c.r, c.g, c.b); G.mz.push(0, pl, hu); }
@@ -156,16 +161,16 @@ export class Dragon {
   }
   /** pose 0 = volando, 1 = posado. */
   anima(dt) {
-    const t = this.t += dt, k = this.pose, si = this.d.sierpe, NCu = this.cuello.length, ex = 7 / NCu, bt = this.batir, fz = this.freno ?? 0, ag = this.agacha ?? 0, gi = (this.giro ?? 0) * (1 - k);
+    const t = this.t += dt, k = this.pose, si = this.d.sierpe, R = this.d.aire, NCu = this.cuello.length, ex = 7 / NCu, bt = this.batir, fz = this.freno ?? 0, ag = this.agacha ?? 0, gi = (this.giro ?? 0) * (1 - k);
     // `batir` pide esfuerzo: poco es planear con el ala tendida, crucero alterna tandas de aleteo y planeo, y mucho es aletear sin tregua
     const tanda = S(Math.sin(t * .55 + si) + .6 * Math.sin(t * .23 + 1.7), -.45, .2), quiere = Math.max(.07, S(bt, .25, .8) * lerp(tanda, 1, S(bt, .85, 1.25)) * lerp(.72, 1.08, S(bt, .7, 1.7))); this.amp = this.amp == null ? quiere : this.amp + (quiere - this.amp) * (1 - Math.exp(-2.2 * dt)); const A = lerp(this.amp, bt, k);
     const f0 = this.fase += dt * lerp(2.6 * this.d.ritmo * lerp(.78, 1.35, S(bt, .5, 1.8)), .5 * bt, k), f = f0 + .28 * Math.cos(f0), bat = Math.sin(f), d = this.d, e = (b, x, y, z) => b.rotation.set(x, y, z, 'YXZ');
-    this.cuerpo.position.y = -bat * .32 * (1 - k) * A - ag * 1.05; e(this.pecho, lerp(.04 + Math.cos(f) * .05 * A - fz * .24, -.34, k), 0, 0); e(this.cadera, lerp(.02 + si * .07 * Math.sin(t * 2 + 1.4), .1, k), si * .09 * Math.sin(t * 1.24 + 2) * (1 - k * .7), 0);
-    this.cuello.forEach((b, i) => { const s = i / this.cuello.length, on = t * (1.1 + si * .9) - s * (3.5 + si * 3.2); e(b, (lerp(-.1 * Math.cos(s * 3.4) + (.04 + si * .1) * Math.sin(on), (s < .43 ? -.27 : .22) * (1 + si * .25), k) + .015 * Math.sin(t * 1.3 - i * .4)) * ex, ((.05 + .05 * k + si * .1) * Math.sin(on * .62 + 1) + (this.giro ?? 0) * .1) * ex, 0); });
-    e(this.cabeza, lerp(.12, .38, k) + .05 * Math.sin(t * .9), .12 * Math.sin(t * .47) * k + (this.giro ?? 0) * .3, 0); e(this.mandibula, .06 + this.fauces * .62 + .02 * Math.sin(t * 1.6), 0, 0);
-    this.cola.forEach((b, i) => e(b, lerp(.03 * Math.sin(f - i * .5), i < 3 ? .1 : -.035, k), (.06 + si * .07) * Math.sin(t * (.9 + si * .5 - .3 * k) - i * .55) * (1 + k) - gi * .055, 0)); // la cola hace de timón
+    this.cuerpo.position.y = -bat * .32 * R.cuerpo * (1 - k) * A - ag * 1.05; e(this.pecho, lerp(.04 + Math.cos(f) * .05 * A - fz * .24, -.34, k), 0, 0); e(this.cadera, lerp(.02 + si * .07 * Math.sin(t * 2 + 1.4), .1, k), si * .09 * Math.sin(t * 1.24 + 2) * (1 - k * .7), 0);
+    this.cuello.forEach((b, i) => { const s = i / this.cuello.length, on = t * (1.1 + si * .9) - s * (3.5 + si * 3.2); e(b, (lerp(-.1 * Math.cos(s * 3.4) + (.04 + si * .1) * Math.sin(on), (s < .43 ? R.reposo[0] : R.reposo[1]) + si * .05 * Math.sin(t * .8 - s * 4), k) + .015 * Math.sin(t * 1.3 - i * .4)) * ex, ((.05 + .05 * k + si * .1) * R.vaiven * Math.sin(on * .62 + 1) + (this.giro ?? 0) * .1) * ex, 0); });
+    e(this.cabeza, lerp(.12, R.testa, k) + .05 * Math.sin(t * .9), .12 * Math.sin(t * .47) * k + (this.giro ?? 0) * .3, 0); e(this.mandibula, .06 + this.fauces * .62 + .02 * Math.sin(t * 1.6), 0, 0);
+    this.cola.forEach((b, i) => e(b, lerp(.03 * Math.sin(f - i * .5), i < 3 ? .1 : -.035, k), (.06 + si * .04) * R.cola * Math.sin(t * (.9 + si * .5 - .3 * k) - i * .55) * (1 + k) - gi * .055, 0)); // la cola hace de timón
     for (const [a, b, c, s, de] of this.alas) {
-      const su = Math.max(0, Math.cos(f)) * A * (1 - k), tie = Math.sin(t * 6.3 + s * 1.3) * .012 * (1 - A); /* al subir, el ala se pliega para no empujar aire hacia arriba; tendida, tiembla con el viento */ e(a, .06 * Math.cos(f) * A - fz * .3 * (1 - k), s * (-.05 - su * .1), s * (bat * .62 * A + .12 + .09 * (1 - A) + tie) - gi * .1); e(b, 0, s * su * .16, s * (Math.sin(f - .8) * .3 * A - su * .1)); e(c, 0, -s * su * .22, s * (Math.sin(f - 1.4) * .38 * A + tie * 2)); const recoge = (su * .2 + (1 - A) * .03) * (1 - k);
+      const su = Math.max(0, Math.cos(f)) * A * (1 - k), tie = Math.sin(t * 6.3 + s * 1.3) * .012 * (1 - A); /* al subir, el ala se pliega para no empujar aire hacia arriba; tendida, tiembla con el viento */ e(a, .06 * Math.cos(f) * A - fz * .3 * (1 - k), s * (-.05 - su * .1 + R.codo * (1 - A)), s * (bat * .62 * R.amp * A + R.diedro + .09 * (1 - A) + tie) - gi * .1); e(b, 0, s * (su * .16 + R.codo * .8), s * (Math.sin(f - .8 * R.lag) * .3 * R.amp * A - su * .1 - R.diedro * .35)); e(c, 0, -s * (su * .22 - R.muneca * (.4 + .6 * (1 - A))), s * (Math.sin(f - 1.4 * R.lag) * .38 * R.amp * A + tie * 2 - .05 * (1 - A))); const recoge = (su * .2 + (1 - A) * .03) * (1 - k);
       if (k > .001) this.apoya(a, b, c, s, k); de.forEach((n, i) => { n.rotation.set(0, 0, 0); n.rotation.y = -s * recoge * (3 - i) * .16; if (k > .001) n.rotation.y = lerp(n.rotation.y, dif(s * (Math.PI - .05 - i * .05) - n.userData.ang), k); });
     }
     for (const [a, b, c] of this.patas) { e(a, lerp(lerp(.95, -.25, fz), .28, k) - ag * .42, 0, 0); e(b, lerp(lerp(.35, .2, fz), -.1, k) + ag * .8, 0, 0); e(c, lerp(lerp(.6, -.1, fz), .16, k) - ag * .38, 0, 0); }
