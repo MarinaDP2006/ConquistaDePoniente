@@ -20,7 +20,8 @@
     "prueba:rendimiento": "node pruebas/rendimiento.mjs",
     "prueba:personajes": "node pruebas/personajes.mjs",
     "start": "node servidor/index.mjs",
-    "prueba:multijugador": "node pruebas/multijugador.mjs"
+    "prueba:multijugador": "node pruebas/multijugador.mjs",
+    "prueba:movil": "node pruebas/movil-e2e.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
