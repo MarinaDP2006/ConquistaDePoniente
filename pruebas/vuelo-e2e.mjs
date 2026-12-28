@@ -37,19 +37,20 @@ try {
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(1400);
-  await page.keyboard.up('KeyW');
-  const after = await page.evaluate(() => ({
+  const during = await page.evaluate(() => ({
     ...poniente.vuelo.telemetria.position,
     speed: poniente.vuelo.telemetria.speed,
     chunks: poniente.vuelo.telemetria.chunksLoaded,
     region: poniente.vuelo.telemetria.region,
     controls: { ...poniente.vuelo.mundo.controls },
   }));
-  const displacement = Math.hypot(after.x - before.x, after.z - before.z);
-  console.log('Telemetría vuelo E2E:', JSON.stringify({ before, after, displacement }));
-  assert.ok(after.speed > 25, 'el dragón acelera al mantener avance');
+  await page.keyboard.up('KeyW');
+  const displacement = Math.hypot(during.x - before.x, during.z - before.z);
+  console.log('Telemetría vuelo E2E:', JSON.stringify({ before, during, displacement }));
+  assert.equal(during.controls.forward, 1, 'W se traduce en avance durante el vuelo');
+  assert.ok(during.speed > 25, 'el dragón acelera al mantener avance');
   assert.ok(displacement > 5, 'el dragón se desplaza por el mundo');
-  assert.ok(after.chunks >= 9, 'se han cargado chunks alrededor del jugador');
+  assert.ok(during.chunks >= 9, 'se han cargado chunks alrededor del jugador');
   assert.ok(await page.locator('.hud-vuelo').count() === 1, 'se muestra la telemetría de vuelo');
 
   await page.keyboard.press('KeyV');
