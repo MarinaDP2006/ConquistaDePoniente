@@ -110,7 +110,7 @@ Implementado en esta rama:
 - Contrato de coordenadas mapa/mundo y localización de regiones.
 - División espacial en chunks y controlador matemático de vuelo independiente de FPS.
 - Generador procedural determinista de terreno 3D a partir de la geografía existente, con costa, islas, ríos, lagos, caminos, bosques instanciados por región, elevación base, cordilleras de referencia y tintes regionales.
-- Streaming de terreno con ventana móvil, descarga de chunks fuera de rango y presupuesto de dos chunks nuevos por actualización.
+- Streaming de terreno con ventana móvil, descarga de chunks fuera de rango, prioridad al jugador, presupuesto de dos chunks nuevos por actualización y resolución ajustada a calidad gráfica.
 - Clase `MundoVolable` que compone el terreno, el modelo de dragón y el controlador de vuelo en una escena Three.js.
 - Pruebas iniciales para coordenadas, vuelo a distintos FPS, impulso, validación de jinete, generación de geometría y streaming.
 
