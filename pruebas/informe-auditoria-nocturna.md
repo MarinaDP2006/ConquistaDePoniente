@@ -166,3 +166,15 @@ La ejecución #28 detectó que la simulación no alcanzaba la distancia prevista
 - La compilación web pasó.
 - La prueba Playwright logró montar el dragón, abrir la vista global y superar el chequeo de velocidad/HUD/chunks, pero falló por un umbral de desplazamiento horizontal demasiado estricto en una ventana de 1,4 s. No fue un error de compilación ni de carga de escena.
 - Se añadió telemetría de controles/posición a la salida de diagnóstico y se redujo el umbral a un desplazamiento mínimo verificable. La nueva ejecución es [Actions #45](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52211186055), pendiente.
+
+
+### E2E Actions #44: carga y control de vuelo
+
+Las pruebas de coordenadas, terreno/hidrografía/caminos y compilación pasaron. La E2E abrió la escena, pero la aceleración no superó el umbral en la ventana fija de 1,4 segundos bajo SwiftShader. Esto confirma que el tiempo fijo no es una medida fiable con renderizado por software.
+
+Corrección aplicada:
+- Resolución de chunks ajustada por calidad gráfica (baja 24, media/auto 40, alta 56, ultra 64 segmentos).
+- La E2E ahora espera a que el control de avance esté activo y la velocidad cruce el umbral, en lugar de asumir un número fijo de frames.
+- La captura se guarda antes de las aserciones para poder inspeccionar la escena incluso si falla otro criterio.
+
+La nueva ejecución es [Actions #50](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52211541422), pendiente. Esto no sustituye el benchmark de 60 FPS en GPU física.
