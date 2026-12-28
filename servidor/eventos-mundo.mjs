@@ -77,7 +77,10 @@ export class WorldEventScheduler {
   restoreState(state) {
     if(!state || !Number.isInteger(state.seed) || !Number.isInteger(state.rngState) || !Array.isArray(state.active) || !Array.isArray(state.lastAt) || !Array.isArray(state.locations) || !Array.isArray(state.seaRoutes)) throw new TypeError('Estado de eventos no válido.');
     this.seed=state.seed>>>0; this.rngState=state.rngState>>>0; this.interval=Math.max(15,Number(state.interval)||90); this.maxActive=Math.max(1,Number(state.maxActive)||12); this.cooldown=Math.max(this.interval,Number(state.cooldown)||240); this.elapsed=Math.max(0,Number(state.elapsed)||0); this.index=Math.max(0,Number(state.index)||0);
-    this.lastAt=new Map(state.lastAt); this.active=new Map(state.active.map(e=>[e.id,Object.freeze(e)]));\n    this.locations=new Map(state.locations.map(l=>[l.id,Object.freeze({...l,position:Object.freeze(clone(l.position))})]));\n    this.seaRoutes=new Map(state.seaRoutes.map(r=>[r.id,Object.freeze({...r,waypoints:Object.freeze(r.waypoints.map(p=>Object.freeze(clone(p)))),portIds:Object.freeze([...(r.portIds||[])])})]));\n    return this;
+    this.lastAt=new Map(state.lastAt); this.active=new Map(state.active.map(e=>[e.id,Object.freeze(e)]));
+    this.locations=new Map(state.locations.map(l=>[l.id,Object.freeze({...l,position:Object.freeze(clone(l.position))})]));
+    this.seaRoutes=new Map(state.seaRoutes.map(r=>[r.id,Object.freeze({...r,waypoints:Object.freeze(r.waypoints.map(p=>Object.freeze(clone(p)))),portIds:Object.freeze([...(r.portIds||[])])})]));
+    return this;
   }
   finish(id) { return this.active.delete(id); }
   snapshot() { return [...this.active.values()]; }
