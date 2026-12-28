@@ -6,3 +6,4 @@ Actualizado 2026-12-28 madrugada.
 - PR #1 cerrado.
 - main sin fusionar juego todavía.
 Observación directora: Codex parece hacer mejor caras/personajes que Claude; revisar capturas al terminar y quedarse con la mejor versión visual.
+2026-12-28: Claude remató PR #4, caras flojas a comparar con Codex, mapa Codex con Muro al sur a corregir antes integración. Decisión Syrax sustituye Meraxes. Codex PR #3 draft con encargo vuelo/mundo/salas/guardado/render.
