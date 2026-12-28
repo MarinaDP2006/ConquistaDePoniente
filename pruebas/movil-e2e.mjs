@@ -8,7 +8,7 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 try {
-  await page.goto('http://127.0.0.1:4202/?prueba-movil');
+  await page.goto('http://127.0.0.1:4202/?prueba');
   await page.waitForFunction(() => window.poniente && !poniente.ocupado, null, { timeout: 60000 });
   const inicial = await page.evaluate(() => ({
     dpr: devicePixelRatio,
