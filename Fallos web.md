@@ -7,3 +7,4 @@
 - Ajustes lava cargada, falta pausa Esc/P y remapeo, táctil no verificado.
 - Sonido fondo ininteligible, sin voz español clara.
 - No probado mapa/misiones/combate/vuelo/pausa/guardado/multijugador por bloqueantes.
+Directora confirma https://conquista-de-poniente.onrender.com/ sin jugables todas las casas.
