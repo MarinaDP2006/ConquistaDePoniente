@@ -5,6 +5,7 @@ on:
     paths:
       - 'servidor/persistencia-mundo.mjs'
       - 'supabase/migrations/**'
+      - '.github/workflows/world-persistence.yml'
 jobs:
   world-persistence:
     runs-on: ubuntu-latest
