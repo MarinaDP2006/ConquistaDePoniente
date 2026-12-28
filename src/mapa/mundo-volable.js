@@ -87,6 +87,7 @@ export class MundoVolable {
       chunksPending: this.streamer.pending.length,
       landmarksLoaded: this.streamer.landmarks.size,
       landmarksPending: this.streamer.landmarkPending.size,
+      landmarkIds: [...this.streamer.landmarks.keys()],
       grounded: this.state.grounded,
     };
   }
