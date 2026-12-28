@@ -1,7 +1,11 @@
 services:
+  # Juego web: Render Static Site.
+  # Solo despliega commits nuevos en main.
   - type: web
+    name: conquista-de-poniente-vista
     runtime: static
-    name: conquista-de-poniente
+    branch: main
+    autoDeployTrigger: commit
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     envVars:
@@ -14,3 +18,17 @@ services:
       - path: /humanos/*
         name: Cache-Control
         value: public, max-age=86400
+
+  # Backend multijugador: Render Web Service (Node).
+  # Conserva el comando que usa el servicio Render existente.
+  - type: web
+    name: conquista-de-poniente-multijugador
+    runtime: node
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
