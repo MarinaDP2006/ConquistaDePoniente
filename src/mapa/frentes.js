@@ -8,7 +8,7 @@ import { CASAS } from '../cliente/datos/casas.js';
 /** Quién se la tiene jurada a quién mientras la partida no diga otra cosa (Guerra de los Cinco Reyes). Tratar o aliarse con una casa apaga la suya contigo. */
 const RENCOR = [['lannister', 'stark'], ['lannister', 'tully'], ['greyjoy', 'stark'], ['baratheon', 'lannister'], ['baratheon', 'trono'], ['tyrell', 'greyjoy'], ['martell', 'lannister'], ['targaryen', 'trono']];
 const AMIGA = ['aliada', 'vasalla', 'conquistada'], SALE = { hueste: ['stark', 'lannister', 'tully', 'tyrell', 'baratheon', 'martell', 'arryn', 'stark', 'lannister', 'tully', 'baratheon', 'lannister'], flota: ['greyjoy', 'baratheon', 'targaryen', 'lannister', 'tyrell', 'greyjoy', 'martell', 'arryn', 'stark'] };
-export const nodo = id => NODOS.find(n => n.id === id), nombre = c => c === 'trono' ? 'el Trono de Hierro' : 'la casa ' + CASAS[c].nombre;
+export const nodo = id => NODOS.find(n => n.id === id);
 /** De quién es hoy un lugar: el mapa de siempre, salvo lo que haya cambiado de manos en la guerra. */
 export const dueno = (e, id) => { const d = duenaDe(nodo(id)); return e.mundo?.duenos?.[id] ?? (e.reino?.[d]?.est === 'conquistada' ? e.casa : d); };
 export function enemigos(e, a, b) {
@@ -51,7 +51,7 @@ export class Frentes {
       if (u.est === 'marcha' && u.dx) { const q = Math.exp(-.05 * d); u.dx *= q; u.dz *= q; }
     }
     // encuentros
-    for (let i = 0; i < U.length; i++) { const a = U[i]; if (a.est !== 'marcha' || a.fuera) continue; for (let j = i + 1; j < U.length; j++) { const b = U[j]; if (b.est !== 'marcha' || b.tipo !== a.tipo || b.fuera || !enemigos(this.e, a.casa, b.casa)) continue; const k = Math.hypot(a.x - b.x, a.z - b.z); if (k < (Math.min(a.lejos, b.lejos) < CERCA ? 360 : 3200)) { a.est = b.est = 'carga'; a.con = b.id; b.con = a.id; a.t = b.t = 0; this.cuenta('carga', { a, b }); break; } } }
+    for (let i = 0; i < U.length; i++) { const a = U[i]; if (a.est !== 'marcha' || a.fuera) continue; for (let j = i + 1; j < U.length; j++) { const b = U[j]; if (b.est !== 'marcha' || b.tipo !== a.tipo || b.fuera || !enemigos(this.e, a.casa, b.casa)) continue; const k = Math.hypot(a.x - b.x, a.z - b.z); if (k < (Math.min(a.lejos, b.lejos) < CERCA ? 540 : 3200)) { a.est = b.est = 'carga'; a.con = b.id; b.con = a.id; a.t = b.t = 0; this.cuenta('carga', { a, b }); break; } } }
     if (U.some(u => u.fuera)) m.unidades = U.filter(u => !u.fuera); if ((m.prox -= d) <= 0) { m.prox = 25 + this.azar() * 30; for (const tipo of ['hueste', 'flota']) if (m.unidades.filter(u => u.tipo === tipo).length < SALE[tipo].length) { const l = SALE[tipo].filter(c => this.viva(c)); if (l.length) this.sale(tipo, this.de(l)); } }
   }
   choca(a, b) { const T = Math.min(a.lejos, b.lejos) < CERCA ? 75 + this.azar() * 45 : 40; const r = Math.atan2(b.x - a.x, b.z - a.z), x = (a.x + b.x) / 2, z = (a.z + b.z) / 2; for (const [u, o, k] of [[a, b, 0], [b, a, 1]]) { u.est = 'batalla'; u.con = o.id; u.t = 0; u.T = T; u.lado = k; u.frente = { x, z, r }; } this.cuenta('batalla', { a, b, x, z }); }

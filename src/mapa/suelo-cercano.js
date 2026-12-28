@@ -12,7 +12,7 @@ class Manto {
   constructor(lado, n, material, colorea) {
     this.lado = lado; this.n = n; this.paso = lado / n; this.colorea = colorea; const N = (n + 1) ** 2, ix = []; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const a = z * (n + 1) + x, b = a + 1, c = a + n + 1; ix.push(a, c, b, b, c, c + 1); }
     this.h = new Float32Array(N); this.agua = new Uint8Array(N); this.c = new Float32Array(N * 3); const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setIndex(ix);
-    this.m = new THREE.Mesh(g, material); this.m.name = 'Suelo_cercano_' + lado; this.m.receiveShadow = true; this.m.frustumCulled = false; this.m.visible = false; this.centro = new THREE.Vector2(1e9, 0); this.obra = null;
+    this.m = new THREE.Mesh(g, material); this.m.name = 'manto' + lado; this.m.receiveShadow = true; this.m.frustumCulled = false; this.m.visible = false; this.centro = new THREE.Vector2(1e9, 0); this.obra = null;
   }
   /** Avanza la labor `ms` milisegundos. Mientras tanto se sigue viendo el manto anterior. */
   sigue(x, z, ms) {
