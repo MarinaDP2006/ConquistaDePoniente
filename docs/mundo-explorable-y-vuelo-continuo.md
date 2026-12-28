@@ -1,0 +1,106 @@
+# Mundo explorable de Poniente y vuelo continuo de dragones
+
+**Estado:** arquitectura y primera capa de lógica implementadas. Integración con el render 3D, creación de terreno y pruebas de rendimiento pendientes. No declarar el mundo 3D completo hasta superar los criterios de aceptación.
+
+## Objetivo
+
+El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa completo de Poniente sin teletransporte entre escenas ni límites invisibles entre regiones. El mapa de `src/mapa/geografia.js` es la fuente de coordenadas y nombres; no se crea un segundo mapa incompatible.
+
+## Fuente geográfica y escala
+
+- Fuente de juego: `COSTA`, `ISLAS`, `REGIONES` y `NODOS` en `src/mapa/geografia.js`.
+- El sistema usa el mismo plano X/Y del mapa. En el mundo 3D, Y cartográfica se convierte en Z y la altura real se representa en Y.
+- Escala de mundo inicial: 1 unidad cartográfica = 100 metros de juego. Es una escala de diseño para distancias y streaming, no una afirmación de distancias canónicas exactas.
+- Extensión de referencia del mapa: X 0..1000 y Z -60..1900. Las islas y puntos costeros fuera del contorno principal también deben quedar dentro del mundo.
+- Regiones actuales: Norte, Islas del Hierro, Tierras de los Ríos, Valle de Arryn, Tierras del Oeste, Tierras de la Corona, Tierras de la Tormenta, Dominio y Dorne. Rocadragón e islas son territorios insulares, no deben confundirse con regiones continentales.
+- No se inventan ubicaciones canónicas para rellenar huecos. Si falta una localización, se registra como pendiente de fuente.
+
+## Arquitectura por capas
+
+1. **Geografía compartida:** `geografia.js` sigue siendo la autoridad para coordenadas, regiones y nodos.
+2. **Coordenadas 3D:** `mundo-vuelo.js` transforma coordenadas del mapa a mundo, identifica región y calcula celdas de streaming.
+3. **Streaming del terreno:** el renderer carga una ventana alrededor de la cámara/jugador y descarga celdas lejanas. Las celdas comparten bordes, alturas y semillas para evitar costuras.
+4. **Capas de terreno:** costa/agua, elevación, montañas, bosques, nieve, caminos, asentamientos y puntos de interés. La altura y la silueta deben respetar la geografía fuente; el detalle artístico se construye por región.
+5. **Vuelo:** simulación continua independiente del mapa 2D. No usar la curva visual de `calculaRuta(..., 'dragon')` como movimiento físico.
+6. **Interacción:** aterrizaje solo en superficies válidas y suficientemente amplias; despegue con espacio libre; colisión con terreno, edificios y límites físicos del mundo.
+7. **Orientación:** brújula, posición actual, nombre de región, destinos descubiertos y mapa superpuesto.
+8. **Rendimiento:** LOD, frustum/distance culling, instancing, sombras limitadas, texturas comprimidas y carga asíncrona.
+
+## Vuelo: contrato de control
+
+- Entrada normalizada: avance/retroceso, giro, ascenso/descenso y freno.
+- Simulación con delta time limitado y subpasos cuando el delta sea grande. No depender de FPS para la velocidad.
+- Inercia y aceleración; el dragón no cambia de dirección instantáneamente.
+- La altura de vuelo se mide sobre el terreno, no solo sobre el nivel del mar.
+- El dragón puede volar sobre tierra y mar a lo largo de toda la extensión del mapa.
+- Cada dragón tendrá perfil de manejo separado. Los valores iniciales de código son parámetros de jugabilidad ajustables, no afirmaciones zoológicas o canónicas.
+- No asignar Meraxes a un personaje que no sea su jinete canónica. Si Rhaenys no está disponible en el roster, Meraxes permanece sin montura seleccionable.
+
+## Responsabilidades para evitar duplicación
+
+### ChatGPT / rama técnica
+- Geografía de runtime y sistema de coordenadas.
+- Controlador de vuelo, física básica y validación de aterrizaje.
+- Streaming y contrato de chunks para integrar con Three.js.
+- Navegación, rendimiento, pruebas y documentación de integración.
+- Integración final de recursos cuando Claude los entregue.
+
+### Claude / contenido visual y assets
+- Modelos de terreno/biomas por región, materiales, vegetación, arquitectura y landmarks.
+- Modelos y animaciones de dragones/personajes/escenarios según la dirección artística y canon.
+- Entregar assets con escala, pivote, orientación, LODs, materiales y licencia/fuente documentados.
+- No crear un segundo sistema de coordenadas, mapa alternativo, controlador de vuelo ni otro cargador de regiones. Consumir el contrato de `mundo-vuelo.js`.
+
+### Contrato de integración de assets
+- Ejes del mundo: X este-oeste, Y altura, Z norte-sur.
+- Norte cartográfico: Z negativo.
+- Unidades: metros de juego.
+- Origen: esquina superior izquierda del plano cartográfico transformado.
+- Cada chunk debe declarar ID, bounds, LODs, colisionadores, puntos de aterrizaje y referencias de assets.
+- El origen/pivote del dragón debe estar en el centro de masa aproximado; forward local +Z (el adaptador de modelo puede corregirlo una vez, no en cada frame).
+
+## Entregas por fases
+
+### Fase A: contrato y lógica base (esta entrega)
+- Reutilización de la geografía existente.
+- Conversión mapa/mundo, localización de regiones y coordenadas de chunks.
+- Estado de vuelo independiente de FPS.
+- Contrato de streaming y límites de aceptación.
+
+### Fase B: mundo 3D conectado
+- Construcción de terreno y agua por chunks.
+- Continuidad topológica entre chunks y colisiones.
+- Landmarks canónicos y puntos de aterrizaje.
+- Carga/descarga en vuelo sin pantallas de transición.
+
+### Fase C: dragones
+- Tres siluetas y rigs distintos.
+- Control y animación por perfil.
+- Aterrizaje/despegue, colisiones y cámara.
+- Revisión canónica separada: Drogon y Caraxes según serie; Meraxes según libros.
+
+### Fase D: pruebas y rendimiento
+- Recorrido completo desde Más Allá del Muro hasta Dorne.
+- Vuelos de costa a costa, sobre mar e islas.
+- Sin teletransporte, cortes de escena ni agujeros de colisión.
+- Prueba en GPU física, no SwiftShader.
+- Objetivo web: 60 FPS sostenidos en equipo de referencia; presupuesto de 16,67 ms por frame. No certificarlo solo por compilar.
+
+## Criterios de aceptación obligatorios
+
+- [ ] Se puede despegar y aterrizar en ubicaciones permitidas.
+- [ ] Se puede volar desde el extremo norte hasta Dorne y volver.
+- [ ] Se puede volar a Islas del Hierro, Rocadragón, Tarth y otros territorios insulares representados.
+- [ ] El streaming mantiene continuidad y no deja agujeros visibles.
+- [ ] No hay límites invisibles dentro del área jugable.
+- [ ] Colisiones con terreno/edificios funcionan a distintas alturas.
+- [ ] El movimiento es estable con distintos FPS y delta time.
+- [ ] Los tres dragones tienen manejo diferenciado y modelos no intercambiables por simple recolor.
+- [ ] La escena de referencia mantiene 60 FPS en GPU física durante una prueba de 15 minutos.
+- [ ] Todos los landmarks y formas geográficas se revisan contra fuentes; lo incierto queda señalado.
+
+## Estado real de esta entrega
+
+Implementado: contrato de coordenadas, identificación de región, división espacial en chunks y controlador matemático de vuelo independiente del renderer.
+
+No implementado todavía: terreno 3D completo, assets, colisiones físicas reales, integración con el bucle principal, streaming Three.js en runtime, animaciones finales y benchmark de 60 FPS. Esta distinción es deliberada para no presentar una arquitectura como si fuera el juego terminado.
