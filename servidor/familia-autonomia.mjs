@@ -100,7 +100,23 @@ export class FamilyAutonomyRegistry {
     if(!guard.valid) throw new Error('Se ha perdido la asignación de guardia permanente.');
     return { ...next, target:clone(next.target) };
   }
-  snapshots() { return [...this.members.values()].map(b=>({...b,target:clone(b.target)})); }\n  exportState() { return { anchors:this.anchors, members:this.snapshots() }; }\n  restoreState(state) {\n    if(!state || state.anchors?.homeId!==this.anchors.homeId || !Array.isArray(state.members)) throw new TypeError('Estado familiar no válido.');\n    this.members.clear();\n    for(const member of state.members) {\n      if(!member.id || !FAMILY_STATES.includes(member.state) || !point(member.target)) throw new TypeError('Miembro familiar no válido.');\n      this.members.set(member.id,{...member,target:clone(member.target)});\n    }\n    if(this.members.size && !validatePermanentGuard([...this.members.values()],this.anchors).valid) throw new Error('El estado restaurado no conserva la guardia permanente.');\n    return this;\n  }\n  tickAll(signalsById={}) {\n    const out=[];\n    for(const id of this.members.keys()) out.push(this.tick(id,signalsById[id]??{}));\n    return out;\n  }
+  snapshots() { return [...this.members.values()].map(b=>({...b,target:clone(b.target)})); }
+  exportState() { return { anchors:this.anchors, members:this.snapshots() }; }
+  restoreState(state) {
+    if(!state || state.anchors?.homeId!==this.anchors.homeId || !Array.isArray(state.members)) throw new TypeError('Estado familiar no válido.');
+    this.members.clear();
+    for(const member of state.members) {
+      if(!member.id || !FAMILY_STATES.includes(member.state) || !point(member.target)) throw new TypeError('Miembro familiar no válido.');
+      this.members.set(member.id,{...member,target:clone(member.target)});
+    }
+    if(this.members.size && !validatePermanentGuard([...this.members.values()],this.anchors).valid) throw new Error('El estado restaurado no conserva la guardia permanente.');
+    return this;
+  }
+  tickAll(signalsById={}) {
+    const out=[];
+    for(const id of this.members.keys()) out.push(this.tick(id,signalsById[id]??{}));
+    return out;
+  }
   remove(id) {
     const brain=this.members.get(id);
     if(brain?.permanentGuard) throw new Error('No se puede retirar la guardia permanente sin reasignarla primero.');
