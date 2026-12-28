@@ -162,8 +162,8 @@ try{
     guest.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000})
   ]);
   const postTravelChecks=await Promise.allSettled([
-    host.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000}),
-    guest.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000})
+    waitForRemoteState(host,'host tras viaje'),
+    waitForRemoteState(guest,'guest tras viaje')
   ]);
   if(postTravelChecks.some(result=>result.status==='rejected')){
     console.error('[E2E] Diagnóstico tras viaje compartido: '+JSON.stringify({
