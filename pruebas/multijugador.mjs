@@ -30,6 +30,16 @@ try {
   const member=await connect();
   const joined=await message(member,'room:join',{code,name:'Invitada',house:'tully'});
   assert.equal(joined.type,'room:joined');
+  const movement=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('timeout player:state')),2000);
+    const on=e=>{const m=JSON.parse(e.data);if(m.type==='player:state'){clearTimeout(timer);member.removeEventListener('message',on);resolve(m);}};
+    member.addEventListener('message',on);
+  });
+  owner.send(JSON.stringify({type:'player:state',zone:'invernalia',position:{x:12,y:3,z:-8},heading:1.2,mode:'foot'}));
+  const replicated=await movement;
+  assert.equal(replicated.zone,'invernalia');
+  assert.equal(replicated.position.x,12);
+  assert.equal(replicated.mode,'foot');
   const invalid=await message(member,'room:join',{code:'NOEXISTE',name:'Invitada',house:'tully'});
   assert.equal(invalid.code,'ROOM_NOT_FOUND');
 
