@@ -142,3 +142,14 @@ Después de la primera capa procedural se añadieron:
 
 - [Workflow #5: Validación del mundo explorable](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52209110746): completado correctamente. Pasaron las pruebas iniciales de coordenadas/vuelo, terreno/streaming y build. Esta ejecución es anterior a la integración jugable de vuelo, al HUD y a las últimas pruebas de impulso/jinete.
 - [Workflow #23: Validación del mundo explorable](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52209755548): en cola al actualizar este informe. Incluye la versión más reciente de vista de vuelo, controles, HUD, validación de jinetes y streaming prioritario. No se declara aprobada hasta que termine.
+
+
+### Resultado de humo Actions #165 y siguiente diagnóstico
+
+Actions #165 terminó con fallo en la prueba de humo (7 comprobaciones fallidas):
+- La partida completa, las 26 zonas y NPC local registran errores HTTP 404 de recursos.
+- La rueda de órdenes del dragón no completa la comprobación de seis órdenes; la espera de texto agota 30 segundos.
+- Viaje/encargo produce además `e[0] is not iterable` en varias operaciones.
+- La galería sí terminó: 27/27 personajes cargados y artefacto visual subido.
+
+Se instrumentó `pruebas/humo.mjs` para recoger URL exacta y estado de cada respuesta HTTP fallida, además de conservar stack traces de excepciones. El siguiente run debe permitir localizar los 404 concretos; todavía no se han corregido y no se marca el smoke como aprobado.
