@@ -20,6 +20,7 @@ const N = ruidoPeriodico(7), N2 = ruidoPeriodico(31);
 const mezcla = (a, b, t) => a + (b - a) * t, lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const paso = (a, b, x) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+const celdas = (u, v, kx, ky, j = .8) => { let d1 = 9, d2 = 9, id = 0, cx = 0, cy = 0; const x = u * kx, y = v * ky, xi = Math.floor(x), yi = Math.floor(y); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const p = (((xi + a) % kx) + kx) % kx, q = (((yi + b) % ky) + ky) % ky, h = Math.abs(Math.sin(p * 127.1 + q * 311.7) * 43758.5) % 1, h2 = Math.abs(Math.sin(p * 269.5 + q * 183.3) * 43758.5) % 1, dx = xi + a + .5 + (h - .5) * j + (q % 2) * .5 - .25 - x, dy = yi + b + .5 + (h2 - .5) * j - y, d = Math.hypot(dx, dy); if (d < d1) { d2 = d1; d1 = d; id = h; cx = dx; cy = dy; } else if (d < d2) d2 = d; } return [d1, d2, id, cx, cy]; };
 // Cada receta devuelve [altura 0..1, tono (multiplica el color), rugosidad, metal]
 const recetas = {
   lana: (u, v) => { const k = 40, w = Math.sin((u + v) * k * 2 * Math.PI) * .5 + .5, n = N(u, v, 8), f = N2(u, v, 70, 2); return [.35 + .16 * w + .5 * (f - .5) + .2 * n, .8 + .07 * w + .3 * (n - .5) + .22 * (f - .5), .95, 0]; },
@@ -29,6 +30,8 @@ const recetas = {
   gambeson: (u, v) => { const k = 9, a = Math.abs(Math.sin((u + v) * k * Math.PI)), b = Math.abs(Math.sin((u - v) * k * Math.PI)), c = Math.pow(Math.min(a, b), .45), w = Math.sin(u * 400) * Math.sin(v * 400), n = N(u, v, 7); return [c, .62 + .36 * c + .04 * w + (n - .5) * .22, .88, 0]; },
   malla: (u, v) => { const k = 30; const an = (x, y) => { const r = Math.hypot(x, y); return 1 - paso(.09, .2, Math.abs(r - .36)); }; const x = (u * k) % 1 - .5, y = (v * k) % 1 - .5, h = Math.max(an(x, y), .8 * an((u * k + .5) % 1 - .5, (v * k + .5) % 1 - .5)); return [h, .25 + .75 * h, .38, .9]; },
   escamas: (u, v) => escama(u, v, 16, 20),
+  dragon: (u, v) => { const [a, b, id, , cy] = celdas(u, v, 14, 18, .55), g = paso(.02, .22, b - a), n = N(u, v, 50, 3), m = N2(u, v, 5), q = paso(0, .5, 1 - a); return [g * (.45 + .4 * q - cy * .35) + n * .12, (.34 + .5 * g) * (.75 + id * .35) + (m - .5) * .35 + (n - .5) * .16, .5 + (1 - g) * .35 + (n - .5) * .3, 1]; },
+  membrana: (u, v) => { const w = N(u, v, 6, 3), r1 = 1 - Math.abs(N2(u + w * .06, v * .5 % 1, 8, 2) * 2 - 1), r2 = 1 - Math.abs(N(u, v, 20, 2) * 2 - 1), ve = Math.pow(r1, 14), vf = Math.pow(r2, 10), n = N2(u, v, 70, 2); return [ve * .7 + vf * .35 + n * .15, .8 + (w - .5) * .3 - ve * .28 - vf * .12 + (n - .5) * .12, .7, 0]; },
   escamasGrandes: (u, v) => escama(u, v, 9, 11),
   acero: (u, v) => { const n = N(u, v, 6), r = N(u * 1, v, 64, 2), c = Math.pow(N2(u, v, 10, 5), 3); return [.5 + (n - .5) * .35 - c * .3, .84 + (n - .5) * .24 - c * .5, .3 + r * .2 + c * .5, 1]; },
   martillado: (u, v) => { const n = N(u, v, 14, 2), c = N2(u, v, 5); return [n, .8 + (n - .5) * .3 + (c - .5) * .2, .3 + c * .2, 1]; },
@@ -52,9 +55,18 @@ function escama(u, v, ku, kv) {
   return [m, .45 + .55 * paso(0, .35, sombra) + .1 * (id - .5), .42, .35];
 }
 
+// Fotografías CC0 de Poly Haven, neutras de luz: el color lo pone cada castillo. [aspereza, fuerza de la normal]
+const FOTOS = { sillarGris: .95, sillarNegro: .8, sillarArenisca: .95, sillarBlanco: .92, sillarLiso: .62, mamposteria: .95, roca: .95, rocaNegra: .85, estratos: .95, losa: .85, adoquin: .85, tablas: .88, teja: .85, pizarra: .7, paja: 1, encalado: .95, hierba: .98, tierra: .97, arena: .97, gravera: .97 };
+const pendientes = new Set(), cargador = new THREE.TextureLoader();
+/** Espera a que lleguen las fotografías pedidas; así nadie ve un castillo a medio vestir. */
+export const fotosListas = () => Promise.all([...pendientes]);
+function foto(n) {
+  const trae = (f, srgb) => { let fin; const p = new Promise(r => fin = r); pendientes.add(p); const ya = () => { pendientes.delete(p); fin(); }, t = cargador.load(`${import.meta.env.BASE_URL}texturas/${f}.webp`, ya, undefined, ya); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const o = new THREE.DataTexture(new Uint8Array([255, FOTOS[n] * 255, 0, 255]), 1, 1); o.needsUpdate = true; return { map: trae(n, true), normalMap: trae(n + '-n'), roughnessMap: o, metalnessMap: o };
+}
 /** Devuelve {map, normalMap, roughnessMap, metalnessMap} de una materia. */
 export function materia(nombre, { tam = 512, fuerza = 2 } = {}) {
-  const k = nombre + tam; if (cache.has(k)) return cache.get(k);
+  const k = nombre + (FOTOS[nombre] ? '' : tam); if (cache.has(k)) return cache.get(k); if (FOTOS[nombre]) { const r = foto(nombre); cache.set(k, r); return r; }
   const f = recetas[nombre], H = new Float32Array(tam * tam);
   const col = new Uint8Array(tam * tam * 4), orm = new Uint8Array(tam * tam * 4), nor = new Uint8Array(tam * tam * 4);
   for (let y = 0; y < tam; y++) for (let x = 0; x < tam; x++) {
