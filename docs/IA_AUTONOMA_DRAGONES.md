@@ -30,3 +30,12 @@ La selección de puntos es reproducible por semilla. Los eventos de amenaza e in
 ## Integración pendiente
 
 Este módulo está aislado intencionadamente: Claude está trabajando en `servidor/index.mjs`, `src/dragones/companero.js`, `src/mundo/zona.js` y los interiores. La integración en esos archivos se hará después de acordar el contrato y revisar sus cambios, para evitar sobrescribir su trabajo.
+
+
+## Adaptación de las guaridas visuales
+
+La rama de Claude ya produce anclajes visuales mediante `src/dragones/guarida.js`: `homeRoostId`, `dragon`, `centro`, `umbral`, `cama`, `plataforma.p`, `territoryRadius` y `medidas.alto`.
+
+`servidor/adaptador-guaridas.mjs` traduce esos anclajes a puntos XYZ planos sin importar Three.js ni modificar el archivo de Claude. El umbral es la entrada, la plataforma el aterrizaje y la cama el descanso. Los cuatro puntos de patrulla se calculan alrededor del centro de la guarida real y dentro del radio territorial registrado. No se asignan coordenadas canónicas inventadas.
+
+La integración final requiere que el servidor genere/reciba estos anclajes desde la misma definición autoritativa del mapa y no confíe en posiciones enviadas por clientes. El adaptador y su prueba están listos; todavía no está conectado al ciclo de salas de `servidor/index.mjs`.
