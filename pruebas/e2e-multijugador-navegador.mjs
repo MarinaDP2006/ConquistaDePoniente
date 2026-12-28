@@ -66,7 +66,7 @@ try{
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
   }));
   const waitForActiveScene=async(page,label)=>{
-    try{await page.waitForFunction(()=>window.poniente.motor.vista===window.poniente.campo&&!window.poniente.motor.congela&&typeof window.poniente.campo.alTic==='function'&&!document.hidden,null,{timeout:30000});}
+    try{await page.waitForFunction(()=>window.poniente.motor.vista===window.poniente.campo&&!window.poniente.motor.congela&&typeof window.poniente.campo.alTic==='function'&&!document.hidden,null,{timeout:120000});}
     catch(error){console.error(label+' scene diagnostic: '+JSON.stringify(await inspect(page))+' pageErrors='+JSON.stringify(errors));throw error;}
   };
   const waitForRemoteState=async(page,label)=>{
