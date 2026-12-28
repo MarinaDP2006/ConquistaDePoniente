@@ -26,6 +26,8 @@ for (const dragon of ['drogon', 'caraxes', 'meraxes']) {
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
 assert.equal(canLandAt({ x: 0, y: 40, z: 0 }, () => 0, 0, true), false);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0.8, true), false);
+assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true, 80, 0), false, 'no aterriza con demasiada velocidad horizontal');
+assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true, 2, 12), false, 'no aterriza con descenso demasiado rápido');
 
 const normal = createFlightState({ x: 0, y: 120, z: 0 });
 const boost = createFlightState({ x: 0, y: 120, z: 0 });
