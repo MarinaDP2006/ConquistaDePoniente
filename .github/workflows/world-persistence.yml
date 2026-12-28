@@ -1,0 +1,14 @@
+name: Persistencia del estado mundial
+on:
+  pull_request:
+    branches: [main, 'codex/multiplayer-server-foundation']
+jobs:
+  world-persistence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probar persistencia remota del estado mundial
+        run: node pruebas/persistencia-mundo.mjs
