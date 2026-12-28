@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createFamilyBrain, defineFamilyAnchors, FAMILY_STATES, stepFamilyBrain, validatePermanentGuard } from '../servidor/familia-autonomia.mjs';
+import { createFamilyBrain, defineFamilyAnchors, FAMILY_STATES, FamilyAutonomyRegistry, stepFamilyBrain, validatePermanentGuard } from '../servidor/familia-autonomia.mjs';
 const p=(x,y,z)=>({x,y,z});
 const anchors=defineFamilyAnchors({homeId:'dragonstone-household',home:p(0,0,0),permanentGuardId:'guard-1',guardPost:p(4,0,2),evacuation:[p(40,0,40)],escort:[p(2,0,2),p(5,0,5)]});
 const guard=createFamilyBrain({id:'guard-1',role:'household-guard',anchors});
@@ -22,5 +22,5 @@ assert.equal(m.state,'RETURN_HOME');
 m=stepFamilyBrain(m,anchors,{position:anchors.home});
 assert.equal(m.state,'HOME');
 assert.throws(()=>defineFamilyAnchors({homeId:'bad',home:p(0,0,0),permanentGuardId:'',guardPost:p(0,0,0),evacuation:[p(1,0,1)],escort:[p(1,0,1)]}),/guardia permanente/);
-assert.ok(FAMILY_STATES.includes(m.state));
+assert.ok(FAMILY_STATES.includes(m.state));\nconst registry=new FamilyAutonomyRegistry(anchors);\nregistry.register({id:'guard-1',role:'household-guard'});\nregistry.register({id:'family-2'});\nassert.throws(()=>registry.remove('guard-1'),/guardia permanente/);\nassert.equal(registry.tick('guard-1',{follow:{position:p(99,0,99)}}).state,'GUARD');\nassert.equal(registry.snapshots().length,2);
 console.log('IA familiar: seguimiento, evacuación, combate y guardia permanente OK');
