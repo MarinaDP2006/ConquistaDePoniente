@@ -116,8 +116,12 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
     state.velocity.z += (vz - state.velocity.z) * response;
     state.velocity.y += (controls.climb * profile.climbRate - state.velocity.y) * (1 - Math.exp(-2.2 * h));
     const damping = Math.exp(-profile.drag * h);
-    state.velocity.x *= damping;
-    state.velocity.z *= damping;
+    // La resistencia actúa al soltar el avance o frenar; con impulso sostenido
+    // el dragón puede alcanzar su velocidad de crucero configurada.
+    if (controls.forward <= 0 || controls.brake > 0) {
+      state.velocity.x *= damping;
+      state.velocity.z *= damping;
+    }
     state.position.x += state.velocity.x * h;
     state.position.y += state.velocity.y * h;
     state.position.z += state.velocity.z * h;
