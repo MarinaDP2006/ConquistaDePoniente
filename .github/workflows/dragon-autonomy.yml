@@ -12,3 +12,5 @@ jobs:
           node-version: 22
       - name: Probar máquina de estados autónoma
         run: node pruebas/dragon-autonomia.mjs
+      - name: Probar adaptador de guaridas visuales
+        run: node pruebas/adaptador-guaridas.mjs
