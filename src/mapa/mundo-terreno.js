@@ -368,6 +368,8 @@ export class TerrainStreamer {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(build, { timeout: 900 }); else setTimeout(build, 0);
   }
   isClearToLand(x, y, z, radius = 8) {
+    const map = worldToMap({ x, z });
+    for (const node of NODOS) if (node.zona && LUGARES[node.id] && Math.hypot(map.x - node.x, map.y - node.y) * WORLD.metersPerMapUnit < 1400 && !this.landmarks.has(node.id)) return false;
     for (const asset of this.landmarks.values()) {
       const root = asset.objeto.position, lx = x - root.x, lz = z - root.z, ly = y - root.y;
       for (const c of asset.colisiones) {
