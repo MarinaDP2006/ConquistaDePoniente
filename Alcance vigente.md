@@ -5,3 +5,4 @@ Sustituye alcance anterior donde choque. Juego web PC, 10 horas, singleplayer y 
 Actualización directora: con dragón poder moverse por todo el mapa, todo Westeros/Poniente explorable. NPC en cada reino/zona: guardias que defienden, enemigos que atacan, pueblo interactuable según misiones.
 Decisión directora: cambia Meraxes por Syrax de Rhaenyra. Dragones: Drogon, Syrax y Caraxes, cada uno diferente y fiel a serie/libros, habilidades según dragón.
 Adaptar a móvil y ordenador: responsive, controles táctiles en móvil y teclado/ratón en PC, HUD/UI legible en ambas, calidad automática según dispositivo. Render vista: https://conquista-de-poniente-vista.onrender.com
+Actualización compañero/directora: 20 horas, animaciones reales como referencias sandwake/swingverse, muy fluido, descargable en local en ordenador o móvil además de web Render.
