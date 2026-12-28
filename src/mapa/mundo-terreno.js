@@ -49,7 +49,9 @@ const mountainInfluence = (x, y) => {
     for (let i = 0; i < line.length - 1; i++) {
       const d = distanceToSegment([x, y], line[i], line[i + 1]);
       const f = 1 - smooth(d / Math.max(1, width));
-      height = Math.max(height, f * peak);
+      // El tercer valor de MONTES es densidad/número de picos, no altitud.
+      // La altura resultante es una escala de juego aproximada, no una cota canónica.
+      height = Math.max(height, f * (140 + peak * 5));
     }
   }
   return height;
