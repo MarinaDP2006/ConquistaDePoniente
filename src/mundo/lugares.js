@@ -1,6 +1,7 @@
 // Cada lugar con su planta según los libros. x: este, z: sur, metros.
 import * as THREE from 'three';
 import { relieve, cresta, arboleda } from './paisaje.js';
+import { ENTRANAS, monte, cavado } from './entranas.js';
 import { viento } from '../personajes/taller.js';
 import { Dragon } from '../dragones/dragon.js';
 const S = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, L = THREE.MathUtils.lerp, H = Math.hypot, T = 2 * Math.PI, sin = Math.sin, cos = Math.cos;
@@ -20,12 +21,10 @@ function fuente(o, x, y, z, r) {
   mat.onBeforeCompile = sh => { sh.uniforms.tF = viento; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=position.xy;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vF; uniform float tF;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float d=length(vF); vec2 u=vF/max(d,.01); float a=cos(d*7.-tF*5.)*.1/(1.+d*.5); vec2 g=u*a+vec2(sin(vF.y*3.1+tF*1.3),cos(vF.x*2.7-tF*1.1))*.035; normal=normalize(normal+(viewMatrix*vec4(g.x,0.,-g.y,0.)).xyz); }'); };
   mat.customProgramCacheKey = () => 'fuente'; for (const [R, h] of [[r - .3, .52], [1.14, 1.72]]) { const w = new THREE.Mesh(new THREE.CircleGeometry(R, 40), mat); w.rotation.x = -Math.PI / 2; w.position.set(x, y + h, z); w.receiveShadow = true; o.grupo.add(w); }
 }
-/** Bancales donde duermen los dragones: [x, z, hacia dónde mira la boca, cota, fondo, largo de la plaza, medio ancho]. */
-const BANCALES = { drogon: [-72, -146, .12, 37, 27, 46, 19], syrax: [100, -66, 2.95, 17.4, 22, 38, 16], caraxes: [-101, 88, -1.45, 16.5, 20, 38, 18] };
-const bancal = (y, x, z) => { for (const k in BANCALES) { const [cx, cz, r, n, a, b, w] = BANCALES[k], s = sin(r), c = cos(r), u = (x - cx) * c - (z - cz) * s, v = (x - cx) * s + (z - cz) * c, d = H(Math.max(0, Math.abs(u) - w), Math.max(0, v - b, -v - a)); if (d < 24) y = L(y, n, S(d, 24, 0)); } return y; };
-Z.rocadragon = { guaridas: BANCALES, nombre: 'Rocadragón', casa: 'targaryen', bioma: 'volcan', cielo: 'volcan', agua: 0, colorAgua: '#1b2a33', particulas: 'ceniza', playa: 2.6, inicio: [0, 34, Math.PI], gente: [[-7, 8, .5], [8, 12, -.6]],
-  alt(x, z) { const d = H(x, z * .9 + 20), costa = S(d + (relieve(x, z, 70) - .5) * 90, 235, 120); let y = L(-16, 13 + relieve(x, z, 45) * 9, costa); y += 175 * Math.pow(S(H(x + 60, z + 330), 300, 18), 1.7) * (.75 + cresta(x, z, 130) * .45) - 26 * S(H(x + 60, z + 330), 24, 6); y = bancal(llano(y, x, z, 17, 62, 92), x, z); const rampa = S(Math.abs(x + sin(z * .03) * 12), 17, 7) * S(z, 66, 84) * S(z, 235, 190); return L(y, L(17, 2.2, S(z, 72, 170)), rampa); },
-  caminos: [[[[0, 66], [2, 100], [-6, 140], [-2, 190]], 6], [[[0, 60], [0, 0]], 7], [[[0, 6], [0, 6.1]], 24]],
+Z.rocadragon = { entranas: ENTRANAS, sendero: ENTRANAS.sendero, nombre: 'Rocadragón', casa: 'targaryen', bioma: 'volcan', cielo: 'volcan', agua: 0, colorAgua: '#1b2a33', particulas: 'ceniza', playa: 2.6, inicio: [0, 34, Math.PI], gente: [[-7, 8, .5], [8, 12, -.6]],
+  alt(x, z) { return cavado(this.monte(x, z), x, z); },
+  monte(x, z) { const d = H(x, z * .9 + 20), costa = S(d + (relieve(x, z, 70) - .5) * 90, 235, 120); let y = L(-16, 13 + relieve(x, z, 45) * 9, costa); y += 175 * Math.pow(S(H(x + 60, z + 330), 300, 18), 1.7) * (.75 + cresta(x, z, 130) * .45) - 26 * S(H(x + 60, z + 330), 24, 6); y = llano(y, x, z, 17, 62, 92); const rampa = S(Math.abs(x + sin(z * .03) * 12), 17, 7) * S(z, 66, 84) * S(z, 235, 190); return monte(L(y, L(17, 2.2, S(z, 72, 170)), rampa), x, z); },
+  caminos: [[[[0, 66], [2, 100], [-6, 140], [-2, 190]], 6], [ENTRANAS.sendero.map(([x, z]) => [x, z]), 2.6], [[[0, 60], [0, 0]], 7], [[[0, 6], [0, 6.1]], 24]],
   construye(o) {
     const m = 'negra', dr = (id, x, y, z, ry, s, pose = 1) => { const d = new Dragon(id, { piedra: '#43464e', detalle: o.nivel ? .3 : .7 }); d.pose = pose; d.t = x; const e = d.estatua(); e.scale.setScalar(s); e.position.set(x, y, z); e.rotation.y = ry; o.grupo.add(e); };
     anillo(o, m, 60, 9, 11, 3.4, { a0: T / 18, rt: 4.6, salta: [8], ht: 5, techo: 'puas' }); const g = [0, 58]; o.muro(m, sin(-T / 18) * 60, cos(T / 18) * 60, -9, 58, 11, 3.4); o.muro(m, 9, 58, sin(T / 18) * 60, cos(T / 18) * 60, 11, 3.4); o.puerta(m, ...g, 0, 'targaryen', { h: 13, r: 4 });

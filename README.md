@@ -13,7 +13,7 @@ Juego web 3D para PC y móvil, desarrollado con Vite y Three.js.
 Trabajar mediante ramas y pull requests. No escribir directamente en `main`, no duplicar módulos ni reemplazar el trabajo de otro agente sin coordinación.
 
 ## Ejecutar en local
-En Windows, sin terminal: doble clic en `Jugar.cmd`. Para guardarlo en el móvil y jugar sin conexión, y para la guía paso a paso: [Jugar en local](Jugar%20en%20local.md).
+En Windows, sin terminal: doble clic en `Jugar.cmd`.
 
 Requisitos: Node.js 20.19 o posterior y npm.
 

@@ -1,4 +1,5 @@
 // Dirección de escena: portada, elección, zona y todo lo que se abre encima.
+import { autoria } from '../mundo/autoria.js';
 import './estilos/fuentes.css'; import './estilos/tema.css'; import './estilos/casas.css'; import { viste } from './estilos/marcos.js';
 import { multiplayer } from './nucleo/multijugador.js';
 import { Motor } from './nucleo/motor.js'; import { instalaTactil } from './nucleo/tactil.js'; import { ajustes, alCambiar, pon as ajusta } from './nucleo/ajustes.js'; import * as guardado from './nucleo/guardado.js'; import * as E from './nucleo/estado.js';
@@ -121,4 +122,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && aju
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, despierta);
 // ---------------- arranque
 try { motor = new Motor(lienzo); raton = enlazaRaton(lienzo, abrePausa); accede(); ponIdioma().then(irPortada); } catch (e) { console.error(e); raiz.append(h('div.velo.centro', {}, h('div.panel.aviso', {}, h('h1.titulo-corto', {}, 'Falta la tarjeta gráfica'), h('p', {}, 'Tu navegador no permite gráficos 3D. Activa la aceleración por hardware en su configuración y recarga la página.')))); }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('prueba')) window.poniente = { ajustes, ajusta: o => { for (const [k, v] of Object.entries(o)) ajusta(k, v); }, get motor() { return motor; }, get campo() { return campo; }, get vuelo() { return vuelo; }, get salon() { return salon; }, get estado() { return E.estado; }, get modo() { return modo; }, get ocupado() { return ocupado; }, entra, viaja: id => viaja(NODOS.find(n => n.id === id)), nueva: E.nueva, espera, K, get hud() { return hud; } };
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('prueba')) window.poniente = { ajustes, autoria, ajusta: o => { for (const [k, v] of Object.entries(o)) ajusta(k, v); }, get motor() { return motor; }, get campo() { return campo; }, get vuelo() { return vuelo; }, get salon() { return salon; }, get estado() { return E.estado; }, get modo() { return modo; }, get ocupado() { return ocupado; }, entra, viaja: id => viaja(NODOS.find(n => n.id === id)), nueva: E.nueva, espera, K, get hud() { return hud; } };

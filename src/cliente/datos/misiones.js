@@ -132,4 +132,4 @@ export const TAREAS = [
   { nombre: 'Canteros y leñadores', texto: 'Trabajan mejor cuando nadie les tira flechas.', premio: { materiales: 220 }, fases: l => [resistir(l, 'Protege a los canteros', 'bandido', 60)] },
   { nombre: 'Campamento de desertores', texto: 'Se fueron sin despedirse. Se llevaron la despensa.', premio: { comida: 220 }, fases: l => [sigilo(l, 'Acércate sin que te vean', 'bandido'), quemar(l, 'Quema sus almacenes')] },
 ];
-export const VALYRIO = [['Dracarys', 'Fuego de dragón'], ['Sōvēs', 'Vuela'], ['Dohaerās', 'Sirve, obedece'], ['Lykirī', 'Calma'], ['Umbās', 'Espera'], ['Naejot', 'Adelante']];
+export const VALYRIO = [['Dracarys', 'Fuego de dragón'], ['Sōvēs', 'Vuela'], ['Dohaerās', 'Sirve, obedece'], ['Lykirī', 'Calma'], ['Umbās', 'Espera'], ['Naejot', 'Adelante'], ['Angōs', 'Ataca'], ['Rȳbās', 'Escucha']];
