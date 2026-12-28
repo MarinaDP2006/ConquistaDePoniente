@@ -15,7 +15,7 @@ export const DRAGONES = {
   syrax: {
     nombre: 'Syrax', jinete: 'rhaenyra', cuerpo: '#c9a83b', vientre: '#e5c86c', membrana: '#b88e32', cresta: '#f0d47a', ojo: '#d8a82d',
     cuello: 1.08, grosor: .98, largo: 1.02, envergadura: 1.28, tam: .92, metal: .12, fuego: ['#32170a', '#f28a24'],
-    canon: { escala: 'dragona adulta y de gran tamaño, menor que los dragones más antiguos', temperamento: 'acostumbrada a Rhaenyra y a la vida en Rocadragón', rasgos: ['escamas doradas o amarillas', 'silueta robusta y proporcionada', 'vínculo estrecho con Rhaenyra'], fuego: 'fuego de dragón; sin color exclusivo confirmado' },
+    canon: { escala: 'dragona adulta; las fuentes no fijan una escala numérica fiable', temperamento: 'acostumbrada a Rhaenyra y a la vida en Rocadragón', rasgos: ['escamas doradas o amarillas', 'silueta robusta y proporcionada', 'vínculo estrecho con Rhaenyra'], fuego: 'fuego de dragón; sin color exclusivo confirmado' },
     perfil: { pecho: 'robusto y equilibrado', cuello: 'proporcionado', alas: 'amplias y estables' },
     habilidad: { id: 'vuelo_equilibrado', nombre: 'Vuelo equilibrado', descripcion: 'Mejor control en maniobras sostenidas y menor pérdida de velocidad al girar. Es una ventaja de jugabilidad, no una facultad mágica atribuida por el canon.' }
   },
