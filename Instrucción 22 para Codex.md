@@ -4,7 +4,6 @@
 
 ## Despliegue final en Render
 
-Lee antes de tocar nada: README.md, diseno/diseno-juego-poniente.md, el PDF de diseno/ si ya está subido, y tu archivo en ia/. Trabaja en VS Code sobre este repositorio de GitHub. No uses Antigravity. No cambies reglas cerradas sin aprobación de la directora. Trabaja en una rama propia, nunca directo en main, y al terminar deja resumen claro de qué hiciste, qué archivos tocaste, cómo probarlo y qué falta. El juego es solo PC web, render siempre activo, privado un jugador y multijugador online, solo Poniente, 30 horas, conquista por tratos o destrucción.
 
 ## Tu encargo
 Despliegue final en Render desde main, variables, dominio si lo hay, copia de seguridad, registro de errores, instrucciones de actualización y cómo volver atrás si una versión falla.
