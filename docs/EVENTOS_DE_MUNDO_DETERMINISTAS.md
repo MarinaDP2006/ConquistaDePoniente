@@ -19,3 +19,10 @@ Las zonas marcadas como seguras quedan excluidas de eventos hostiles. Cada event
 ## Integración pendiente
 
 El módulo es independiente y no altera los archivos de Claude ni el mapa visual. El servidor de salas debe registrar los datos reales del mapa maestro y llamar a `tick` desde su ciclo de simulación. No se debe considerar funcional en producción hasta que esa integración, persistencia y sincronización estén probadas.
+
+
+## Fachada de simulación
+
+`servidor/simulacion-mundo.mjs` compone el planificador de eventos, los cerebros de dragones y los grupos familiares en una única fachada para el servidor europeo. Expone `tick`, `snapshot`, `exportState` y `restoreState`. La prueba integrada verifica que el estado restaurado continúa con los mismos resultados deterministas.
+
+Esta fachada todavía debe conectarse al ciclo de salas del servidor. No crea un servidor regional nuevo ni modifica el servicio Render.
