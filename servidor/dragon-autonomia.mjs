@@ -76,7 +76,7 @@ export function stepDragonBrain(brain, roost, signals = {}, dt = 0, now = 0) {
     transition('MOUNTED'); return next;
   }
   if (next.mounted && signals.mounted !== true) {
-    next.mounted = false; transition('RETURN_HOME'); next.target = copyPoint(roost.home);
+    next.mounted = false; transition('RETURN_HOME'); next.target = copyPoint(roost.entrance[0]);
     return next;
   }
   if (signals.threat && typeof signals.threat.id === 'string') {
@@ -90,7 +90,7 @@ export function stepDragonBrain(brain, roost, signals = {}, dt = 0, now = 0) {
   }
   if (signals.returnHome === true || signals.lowHealth === true || signals.lowStamina === true) {
     next.threatId = null; next.investigationId = null;
-    transition('RETURN_HOME'); next.target = copyPoint(roost.home); return next;
+    transition('RETURN_HOME'); next.target = copyPoint(roost.entrance[0]); return next;
   }
 
   const arrived = finitePoint(signals.position) && distance(signals.position, next.target) <= (signals.arrivalRadius ?? 5);
