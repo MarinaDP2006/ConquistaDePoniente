@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: auditoria-${{ github.ref }}
+  group: auditoria-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
