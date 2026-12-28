@@ -27,6 +27,11 @@ La única autoridad de coordenadas es `mapToWorld`/`worldToMap` de `src/mapa/mun
 
 `hitos.js` es idéntico en las dos ramas. No espera a las fotografías: las texturas aparecen al cargar. Quien quiera esperarlas en esta rama puede usar `fotosListas()` de `texturas.js`.
 
+## Evidencia visual
+`pruebas/capturas/hitos/` tiene 17 capturas de navegador a 2560×1440: Invernalia, el Muro, Pyke, Nido de Águilas, Aguasdulces, Harrenhal, Roca Casterly, Desembarco del Rey, Rocadragón, Bastión de Tormentas, Tarth, Altojardín, Antigua y Lanza del Sol, más Gran Wyk, Diez Torres y Lannisport para islas y mares. Son la obra de cerca (nivel 0) sobre su propio terreno, no el mapa continuo. Se rehacen con `node pruebas/hitos-capturas.mjs [filtro]`.
+
+Desembarco del Rey cambió al revisarlas: la Fortaleza Roja estaba sobre el agua. Ahora corona la Colina de Aegon, con el Gran Septo en la de Visenya, Pozo Dragón en la de Rhaenys y la ciudad amurallada entre las tres. Las formas y tamaños son una interpretación a escala de juego.
+
 ## Estado de la rama `codex/noche-auditoria-multijugador`
 Comprobado ejecutando sus módulos en el commit `5e73287`, el 28 de diciembre de 2026.
 
