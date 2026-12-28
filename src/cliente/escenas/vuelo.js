@@ -28,14 +28,14 @@ export class VistaVuelo {
     const terrainSegments = ({ baja: 24, media: 40, alta: 56, ultra: 64, auto: 40, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
     this.yawCam = 0;
-    this.pitchCam = .34;
+    this.pitchCam = .6;
     this.distCam = 58;
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
   }
   iniciaCamara(cam) {
     const p = this.telemetria.position, h = this.telemetria.heading;
-    const target = new THREE.Vector3(p.x, p.y + 8, p.z);
+    const target = new THREE.Vector3(p.x, p.y - 15, p.z);
     const offset = new THREE.Vector3(-Math.sin(h) * Math.cos(this.pitchCam), Math.sin(this.pitchCam), -Math.cos(h) * Math.cos(this.pitchCam)).multiplyScalar(this.distCam);
     cam.position.copy(target).add(offset);
     cam.lookAt(target); cam.fov = 68; cam.far = 40000; cam.updateProjectionMatrix();
@@ -47,7 +47,7 @@ export class VistaVuelo {
     const turn = (pulsada('derecha') ? 1 : 0) - (pulsada('izquierda') ? 1 : 0);
     const climb = (pulsada('saltar') ? 1 : 0) - (pulsada('agachar') ? 1 : 0);
     this.mundo.setControls({ forward, turn, climb, brake: pulsada('interactuar') ? 1 : 0, boost: pulsada('correr') ? 1 : 0 });
-    if (pulsada('recentrar')) { this.yawCam = damp(this.yawCam, 0, 4, dt); this.pitchCam = damp(this.pitchCam, .18, 4, dt); }
+    if (pulsada('recentrar')) { this.yawCam = damp(this.yawCam, 0, 4, dt); this.pitchCam = damp(this.pitchCam, .6, 4, dt); }
     if (raton.x || raton.y || raton.rueda) {
       const sensitivity = ajustes.sensibilidad / 100 * .0023;
       this.yawCam -= raton.x * sensitivity;
