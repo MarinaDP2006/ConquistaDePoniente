@@ -27,6 +27,7 @@ const mar = mapToWorld(0, 1000, 0);
 assert.equal(terrainHeightAtWorld(mar.x, mar.z), null, 'el punto oceánico no debe generar tierra');
 
 const { ficha, DISTANCIAS } = await import('../src/mundo/hitos.js');
+for (const node of NODOS.filter(n => n.zona)) assert.ok(ficha(node.id), 'falta landmark para ' + node.id);
 const invernaliaFicha = ficha('invernalia');
 assert.equal(invernaliaFicha.id, 'invernalia', 'el catálogo expone Invernalia como landmark');
 assert.deepEqual(invernaliaFicha.distancias, DISTANCIAS, 'los landmarks comparten umbrales LOD');
