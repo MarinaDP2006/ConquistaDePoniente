@@ -13,7 +13,9 @@
     "prueba": "node pruebas/campana.mjs && node pruebas/humo.mjs",
     "prueba:fases": "node pruebas/fases.mjs",
     "prueba:zonas": "node pruebas/zonas.mjs",
-    "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs"
+    "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs",
+    "prueba:colisiones": "node pruebas/colisiones-movimiento.mjs",
+    "prueba:colisiones-aereas": "node pruebas/colisiones-aereas.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
