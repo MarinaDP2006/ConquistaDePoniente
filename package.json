@@ -12,7 +12,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "prueba": "node pruebas/campana.mjs && node pruebas/humo.mjs",
     "prueba:fases": "node pruebas/fases.mjs",
-    "prueba:zonas": "node pruebas/zonas.mjs"
+    "prueba:zonas": "node pruebas/zonas.mjs",
+    "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
