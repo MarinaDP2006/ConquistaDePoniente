@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Dragon, DRAGONES } from '../dragones/dragon.js';
 import { locationById, mapToWorld, worldToMap, createFlightState, stepDragonFlight, canLandAt, DRAGON_HANDLING } from './mundo-vuelo.js';
-import { TerrainStreamer, terrainHeightAtWorld, landRegionAtMapPoint } from './mundo-terreno.js';
+import { TerrainStreamer, terrainHeightAtWorld, landRegionAtMapPoint, seaNameAtMapPoint } from './mundo-terreno.js';
 
 const clamp = THREE.MathUtils.clamp;
 const groundAt = (x, z) => terrainHeightAtWorld(x, z) ?? -4;
@@ -82,7 +82,7 @@ export class MundoVolable {
       heading: this.state.heading,
       speed: Math.hypot(this.state.velocity.x, this.state.velocity.y, this.state.velocity.z),
       altitudeAGL: this.state.position.y - groundAt(this.state.position.x, this.state.position.z),
-      region: map.y < 296 && landRegionAtMapPoint(map.x, map.y) ? 'mas-alla-del-muro' : landRegionAtMapPoint(map.x, map.y),
+      region: map.y < 296 && landRegionAtMapPoint(map.x, map.y) ? 'mas-alla-del-muro' : (landRegionAtMapPoint(map.x, map.y) ?? seaNameAtMapPoint(map.x, map.y) ?? 'mar-abierto'),
       chunksLoaded: this.streamer.loaded.size,
       chunksPending: this.streamer.pending.length,
       grounded: this.state.grounded,
