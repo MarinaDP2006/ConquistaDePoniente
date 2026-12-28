@@ -138,10 +138,12 @@ export class Taller {
     const M = this.corta(c), mat = await this.material(c), e = mat.userData.escala, mapa = new Map(), pos = [], nor = [], uv = [], pi = [], pw = [], idx = [];
     const circ = [.95, .34, .55, .3, .4, .5];
     for (let i = 0; i < M.q.length; i += 4) {
-      const v = M.q.slice(i, i + 4), z = M.zo[v[0]], a = v.map(k => M.an[k]), max = Math.max(...a), id = [];
+      const v = M.q.slice(i, i + 4), tron = v.some(k => M.zo[k] === TORSO) && v.some(k => M.zo[k] === BRAZO || M.zo[k] === PIERNA), z = tron ? TORSO : M.zo[v[0]], Y0 = this.h.Hips.pos.y, Y1 = this.h.Neck.pos.y,
+        ajeno = k => tron && M.zo[k] !== TORSO, a = v.map(k => ajeno(k) ? Math.atan2(M.pos[k * 3], M.pos[k * 3 + 2] - .01) : M.an[k]), // en la sisa y la ingle manda la medida del tronco
+         max = Math.max(...a), id = [], tras = (z === TORSO || z === CABEZA) && a.reduce((n, x) => n + Math.abs(x), 0) > 6.6 ? 1 : 0; // delantero y espalda se cosen en la línea del hombro
       for (let k = 0; k < 4; k++) {
-        const w = max - a[k] > Math.PI ? 1 : 0, ll = v[k] * 16 + z * 2 + w; let j = mapa.get(ll);
-        if (j === undefined) { j = pos.length / 3; mapa.set(ll, j); const o = v[k] * 3; pos.push(M.pos[o], M.pos[o + 1], M.pos[o + 2]); nor.push(M.n[o], M.n[o + 1], M.n[o + 2]); const tz = z === TORSO || z === CABEZA, km = tz ? paso(.82, .97, M.t[v[k]]) : 0, lv = tz ? M.pos[o + 1] - Math.abs(M.pos[o + 2] - this.h.Neck.pos.z) * km : M.t[v[k]] * (z === PIERNA || z === PIE ? -.43 : -.28); const ua = (a[k] / (2 * Math.PI) + w) * circ[z]; uv.push((km ? ua * (1 - km) + (a[k] > 1.75 ? .475 - M.pos[o] : a[k] < -1.75 ? (w ? .475 : -.475) - M.pos[o] : M.pos[o]) * km : ua) / e, lv / e); for (let s = 0; s < 4; s++) { pi.push(M.pi[v[k] * 4 + s]); pw.push(M.pw[v[k] * 4 + s]); } }
+        const w = max - a[k] > Math.PI ? 1 : 0, ll = v[k] * 32 + tras * 16 + z * 2 + w; let j = mapa.get(ll);
+        if (j === undefined) { j = pos.length / 3; mapa.set(ll, j); const o = v[k] * 3; pos.push(M.pos[o], M.pos[o + 1], M.pos[o + 2]); nor.push(M.n[o], M.n[o + 1], M.n[o + 2]); const tz = z === TORSO || z === CABEZA, km = tz ? paso(.62, .95, ajeno(v[k]) ? (M.pos[o + 1] - Y0) / (Y1 - Y0) : M.t[v[k]]) : 0, lv = tz ? M.pos[o + 1] - (Math.abs(M.pos[o + 2] - this.h.Neck.pos.z) - .13) * km : M.t[v[k]] * (z === PIERNA || z === PIE ? -.43 : -.28); const ua = (a[k] / (2 * Math.PI) + w) * circ[z]; uv.push((km ? ua * (1 - km) + (!tras ? M.pos[o] : (a[k] > 0 || w ? .475 : -.475) - M.pos[o]) * km : ua) / e, lv / e); for (let s = 0; s < 4; s++) { pi.push(M.pi[v[k] * 4 + s]); pw.push(M.pw[v[k] * 4 + s]); } }
         id.push(j);
       }
       idx.push(id[0], id[1], id[2], id[0], id[2], id[3]);

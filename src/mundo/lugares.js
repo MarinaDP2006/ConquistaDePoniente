@@ -1,6 +1,7 @@
 // Cada lugar con su planta según los libros. x: este, z: sur, metros.
 import * as THREE from 'three';
 import { relieve, cresta, arboleda } from './paisaje.js';
+import { viento } from '../personajes/taller.js';
 import { Dragon } from '../dragones/dragon.js';
 const S = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, L = THREE.MathUtils.lerp, H = Math.hypot, T = 2 * Math.PI, sin = Math.sin, cos = Math.cos;
 const meseta = (x, z, { c = [0, 0], r, R, y, fondo, rug = 40, e = 60 }) => L(y, fondo, S(H(x - c[0], z - c[1]) + (relieve(x, z, e) - .5) * rug, r, R));
@@ -10,6 +11,15 @@ const patio = (o, l) => l.forEach(([k, x, z, r]) => k === 'b' ? o.barril(x, z) :
 
 const Z = {};
 // ---------------- ROCADRAGÓN: roca volcánica negra, torres talladas como dragones, el Montedragón humeando ----------------
+// Fuente: brocal hueco con reborde, agua hundida que ondula desde el centro y pila de la que rebosa.
+function fuente(o, x, y, z, r) {
+  const torno = (P, n = 40) => new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), n);
+  o.mete('caliza', torno([[r + .5, -.4], [r + .5, .1], [r + .22, .16], [r + .2, .62], [r + .34, .68], [r + .34, .82], [r + .26, .88], [r - .24, .88], [r - .32, .8], [r - .32, -.1], [0, -.1]]), x, y, z);
+  o.mete('caliza', torno([[.62, -.1], [.5, .3], [.28, .6], [.24, 1.15], [.5, 1.35], [1.25, 1.62], [1.36, 1.74], [1.28, 1.8], [1.1, 1.66], [0, 1.55]], 28), x, y, z);
+  const mat = new THREE.MeshPhysicalMaterial({ color: '#2f6f70', roughness: .06, metalness: 0, clearcoat: .6, transparent: true, opacity: .82 });
+  mat.onBeforeCompile = sh => { sh.uniforms.tF = viento; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=position.xy;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vF; uniform float tF;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float d=length(vF); vec2 u=vF/max(d,.01); float a=cos(d*7.-tF*5.)*.1/(1.+d*.5); vec2 g=u*a+vec2(sin(vF.y*3.1+tF*1.3),cos(vF.x*2.7-tF*1.1))*.035; normal=normalize(normal+(viewMatrix*vec4(g.x,0.,-g.y,0.)).xyz); }'); };
+  mat.customProgramCacheKey = () => 'fuente'; for (const [R, h] of [[r - .3, .52], [1.14, 1.72]]) { const w = new THREE.Mesh(new THREE.CircleGeometry(R, 40), mat); w.rotation.x = -Math.PI / 2; w.position.set(x, y + h, z); w.receiveShadow = true; o.grupo.add(w); }
+}
 Z.rocadragon = { nombre: 'Rocadragón', casa: 'targaryen', bioma: 'volcan', cielo: 'volcan', agua: 0, colorAgua: '#1b2a33', particulas: 'ceniza', playa: 2.6, inicio: [0, 34, Math.PI], gente: [[-7, 8, .5], [8, 12, -.6]],
   alt(x, z) { const d = H(x, z * .9 + 20), costa = S(d + (relieve(x, z, 70) - .5) * 90, 235, 120); let y = L(-16, 13 + relieve(x, z, 45) * 9, costa); y += 175 * Math.pow(S(H(x + 60, z + 330), 300, 18), 1.7) * (.75 + cresta(x, z, 130) * .45) - 26 * S(H(x + 60, z + 330), 24, 6); y = llano(y, x, z, 17, 62, 92); const rampa = S(Math.abs(x + sin(z * .03) * 12), 17, 7) * S(z, 66, 84) * S(z, 235, 190); return L(y, L(17, 2.2, S(z, 72, 170)), rampa); },
   caminos: [[[[0, 66], [2, 100], [-6, 140], [-2, 190]], 6], [[[0, 60], [0, 0]], 7], [[[0, 6], [0, 6.1]], 24]],
@@ -92,7 +102,7 @@ Z.lanzadelsol = { nombre: 'Lanza del Sol', casa: 'martell', bioma: 'desierto', c
     for (const [w, d, h, y] of [[17, 44, 13, 0], [14, 30, 7, 13], [11, 12, 6, 20]]) o.caja(m, w, h + (y ? 0 : 2), d, 40, 13 + y - (y ? 0 : 2), 16, .5); o.almenas4(m, 17, 44, 40, 26, 16, .5); const pr = new THREE.ConeGeometry(12, 16, 4, 1); pr.rotateX(Math.PI / 2); pr.scale(1, .8, 1); o.mete(m, pr, 40 + sin(.5) * 28, 20, 16 + cos(.5) * 28, .5);
     // Ciudad de la Sombra y murallas
     const P = [[-60, -30], [-66, 4], [-61.5, 26], [-58, 45], [-34, 60], [0, 66], [34, 58]]; for (let i = 0; i < P.length - 1; i++) if (i !== 2) o.muro(m, ...P[i], ...P[i + 1], 9, 3); for (const p of P) o.torre(m, ...p, 3.8, 12, { techo: 'cupula', teja: 'arenisca' }); o.puerta(m, -60, 35.5, -1.3, 'martell', { h: 11, r: 3, an: 5 }); for (let i = 0; i < 34; i++) { const a = -2.6 + (i % 17) * .16, r = 88 + Math.floor(i / 17) * 15 + sin(i * 3) * 3, x = sin(a) * r, z = cos(a) * r; if (Math.abs(z - 37) < 10 && x < -60) continue; if (o.alt(x, z) > 3) o.casa('arenisca', x, z, a + sin(i) * .3, 8, 8, 4 + i % 4, { techo: 'almenas' }); }
-    o.casa(m, -34, 6, 1.3, 9, 14, 6, { techo: 'almenas' }); o.casa(m, -28, 48, 2.8, 9, 12, 5, { techo: 'almenas' }); o.cilindro('caliza', 5, 5.2, .9, 0, 12.6, 26); const w = new THREE.Mesh(new THREE.CircleGeometry(4.7, 32), new THREE.MeshPhysicalMaterial({ color: '#2c8f9a', roughness: .04 })); w.rotation.x = -Math.PI / 2; w.position.set(0, 13.52, 26); o.grupo.add(w); for (const [x, z] of [[-9, 14], [20, 14], [-12, 40]]) o.brasero(x, z, false); patio(o, [['k', -44, 30, 1.2], ['b', -40, 20], ['b', -41, 21], ['c', -42, 19, .4], ['c', 16, 42, .2]]); for (let i = 0; i < 6; i++) { const x = -48 + i * 9, z = 50 - Math.abs(i - 3) * 3; o.toldo(x, z, i * .4 + 2.8, ['#b5441c', '#d99a2f', '#7c2418'][i % 3]); } o.barco(126, 50, 1.2, { casa: 'martell', y: .3 });
+    o.casa(m, -34, 6, 1.3, 9, 14, 6, { techo: 'almenas' }); o.casa(m, -28, 48, 2.8, 9, 12, 5, { techo: 'almenas' }); fuente(o, 0, 12.98, 26, 5); for (const [x, z] of [[-9, 14], [20, 14], [-12, 40]]) o.brasero(x, z, false); patio(o, [['k', -44, 30, 1.2], ['b', -40, 20], ['b', -41, 21], ['c', -42, 19, .4], ['c', 16, 42, .2]]); for (let i = 0; i < 6; i++) { const x = -48 + i * 9, z = 50 - Math.abs(i - 3) * 3; o.toldo(x, z, i * .4 + 2.8, ['#b5441c', '#d99a2f', '#7c2418'][i % 3]); } o.barco(126, 50, 1.2, { casa: 'martell', y: .3 });
   }, arboles: [{ tipo: 'palmera', n: 150, esc: [.8, 1.2], donde: (x, z) => (H(x, z) > 74 && x > -150 && Math.abs(z - 38) > 9) }, { tipo: 'palmera', n: 16, esc: [.9, 1.2], donde: (x, z) => H(x, z - 26) < 13 && H(x, z - 26) > 7.5 && z > 20 }, { tipo: 'arbusto', n: 120, esc: [.18, .32], donde: (x, z) => H(x, z) > 74 }] };
 // ---------------- PYKE: torres sobre peñascos batidos por el mar, unidas por puentes colgantes ----------------
 Z.pyke = { nombre: 'Pyke', casa: 'greyjoy', bioma: 'costa', cielo: 'tormenta', agua: 0, colorAgua: '#1a2b30', particulas: 'lluvia', playa: 1.4, inicio: [0, 66, Math.PI], gente: [[-6, 38, .5], [7, 40, -.6]],
