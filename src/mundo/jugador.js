@@ -1,7 +1,7 @@
 // Quien camina: movimiento, cámara 360, aguante, caídas y agua.
 import * as THREE from 'three';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
-import { pulsada, raton } from '../cliente/nucleo/entrada.js';
+import { pulsada, raton, touchAxes } from '../cliente/nucleo/entrada.js';
 import { son } from '../cliente/nucleo/audio.js';
 const am = THREE.MathUtils.damp, cl = THREE.MathUtils.clamp, dif = a => Math.atan2(Math.sin(a), Math.cos(a)), DAÑO = { facil: .5, normal: 1, dificil: 1.6 };
 export const LIMITE = 232;
@@ -18,7 +18,7 @@ export class Jugador {
     if (raton.x || raton.y) this.centra = 0; this.yaw -= raton.x * s; this.pitch = cl(this.pitch + raton.y * s * (ajustes.invertirY ? -1 : 1), -1.05, 1.25); this.dist = cl(this.dist * 1.12 ** raton.rueda, 1.7, 8.5); raton.x = raton.y = raton.rueda = 0;
     if (this.centra) { this.yaw += dif(this.rumbo - this.yaw) * (1 - Math.exp(-7 * dt)); this.pitch = am(this.pitch, .16, 6, dt); if (Math.abs(dif(this.rumbo - this.yaw)) < .01) this.centra = 0; }
     // intención
-    let mx = 0, mz = 0; if (!this.quieto) { mx = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0); mz = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0); } const hay = mx || mz; if (!hay) this.correOn = false;
+    let mx = 0, mz = 0; if (!this.quieto) { mx = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x; mz = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y; } const hay = mx || mz; if (!hay) this.correOn = false;
     const quiere = ajustes.correrFijo ? this.correOn : pulsada('correr'); this.agachado = am(this.agachado, this.agachadoOn ? 1 : 0, 9, dt); if (e.aguante <= 0) this.agotado = true; if (e.aguante > 25) this.agotado = false; this.corre = hay && quiere && !this.agotado && this.suelo !== null; if (this.corre && this.agachadoOn) this.agachadoOn = false;
     this.impulso = Math.max(0, this.impulso - dt); this.enfria = Math.max(0, this.enfria - dt); const agua = (z.d.agua ?? -1e9) - p.y, nada = agua > 1.15; let vm = (this.corre ? 5.6 : this.agachadoOn ? 1.35 : 2.05) * (this.impulso ? 1.2 : 1) * (this.persona.f.enano ? .88 : 1); if (agua > .35) vm *= .5;
     if (nada) { e.aguante -= dt * 15; if (Math.random() < dt * 1.4) son.agua(); if (e.aguante <= 0) return this.muere('El agua no perdona. Ni la armadura.'); } else if (this.corre) e.aguante -= dt * 7.5 * (this.impulso ? .3 : 1); else e.aguante += dt * (hay ? 9 : 16); e.aguante = cl(e.aguante, 0, 100);
