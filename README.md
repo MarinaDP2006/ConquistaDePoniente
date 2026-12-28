@@ -6,8 +6,8 @@ Juego web 3D para PC y móvil, desarrollado con Vite y Three.js.
 
 ## Equipo y reparto
 - **Directora**: prioridades, decisiones de diseño y aceptación final.
-- **Claude**: interfaz, HUD, menús y diseño/implementación visual de los controles táctiles. Coordinar cambios de integración antes de editar el núcleo de entrada.
-- **Codex**: rendimiento, calidad gráfica adaptativa, pruebas automatizadas en móvil y PC, streaming del mundo/terreno y revisión de integración técnica.
+- **Claude**: animaciones, interfaz, HUD, menús y diseño/implementación visual de los controles táctiles. Coordinar cambios de integración antes de editar el núcleo de entrada.
+- **Codex**: audio, rendimiento, calidad gráfica adaptativa, pruebas automatizadas en móvil y PC, streaming del mundo/terreno y revisión de integración técnica.
 - **Muse**: apoyo de diseño, coherencia narrativa/canon y revisión de contenido, coordinado con la directora.
 
 Trabajar mediante ramas y pull requests. No escribir directamente en `main`, no duplicar módulos ni reemplazar el trabajo de otro agente sin coordinación.
