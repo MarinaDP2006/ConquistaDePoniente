@@ -21,6 +21,14 @@ assert.ok(Number.isFinite(terrainHeightAtWorld(invernalia.x, invernalia.z)), 'el
 const mar = mapToWorld(0, 1000, 0);
 assert.equal(terrainHeightAtWorld(mar.x, mar.z), null, 'el punto oceánico no debe generar tierra');
 
+const { hito } = await import('../src/mundo/hitos.js');
+const invernaliaHito = await hito('invernalia');
+assert.ok(invernaliaHito.objeto.isLOD, 'Invernalia se entrega como landmark con LOD');
+assert.ok(invernaliaHito.limites.isBox3, 'el landmark expone bounds para culling');
+assert.ok(invernaliaHito.cuenta[0].tri > 0 && invernaliaHito.cuenta[1].tri > 0, 'el landmark incluye niveles de detalle medibles');
+assert.ok(Array.isArray(invernaliaHito.colisiones), 'el landmark expone colisiones');
+invernaliaHito.suelta();
+
 const chunk = buildTerrainChunk(-1, -4, { segments: 32 });
 assert.equal(chunk.getAttribute('position').count, 33 * 33);
 assert.ok(chunk.index.count > 0, 'el chunk debe contener triángulos de terreno');
