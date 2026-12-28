@@ -6,7 +6,7 @@ import { son } from '../cliente/nucleo/audio.js';
 const am = THREE.MathUtils.damp, cl = THREE.MathUtils.clamp, dif = a => Math.atan2(Math.sin(a), Math.cos(a)), DAÑO = { facil: .5, normal: 1, dificil: 1.6 };
 export const LIMITE = 232;
 export class Jugador {
-  constructor(persona, zona, estado) { this.persona = persona; this.zona = zona; this.e = estado; this.p = persona.raiz.position; this.v = new THREE.Vector3(); this.rumbo = 0; this.yaw = 0; this.pitch = .16; this.dist = 3.9; this.distR = 3.9; this.suelo = true; this.corre = false; this.agachado = 0; this.vibra = 0; this.pie = 0; this.pide = {}; this.enfria = 0; this.impulso = 0; this.agotado = false; this.foco = new THREE.Vector3(); this.muerto = false; this.recorrido = 0; }
+  constructor(persona, zona, estado) { this.persona = persona; this.zona = zona; this.e = estado; this.p = persona.raiz.position; this.v = new THREE.Vector3(); this.rumbo = 0; this.yaw = 0; this.pitch = .16; this.dist = 3.9; this.distR = 3.9; this.suelo = true; this.corre = false; this.agachado = 0; this.vibra = 0; this.pie = 0; this.pide = {}; this.enfria = 0; this.impulso = 0; this.agotado = false; this.foco = new THREE.Vector3(); this.velCamYaw = 0; this.velCamPitch = 0; this.zoomObjetivo = 3.9; this.muerto = false; this.recorrido = 0; }
   coloca(x, z, r) { this.p.set(x, this.zona.suelo(x, z, this.zona.terr.y(x, z) + 1, 1), z); this.rumbo = this.yaw = r; this.v.set(0, 0, 0); this.persona.raiz.rotation.y = r; this.foco.copy(this.p); this.cae0 = this.p.y; }
   terreno() { const z = this.zona, p = this.p; if (p.y > z.terr.y(p.x, p.z) + .15) return 'piedra'; if (z.camino(p.x, p.z) > .5) return 'piedra'; return { nieve: 'nieve', montana: 'nieve', desierto: 'arena' }[z.d.bioma] ?? 'tierra'; }
   accion(a) { if (a === 'saltar') this.pide.salta = .15; if (a === 'agachar') this.agachadoOn = !this.agachadoOn; if (a === 'recentrar') { this.centra = 1; } if (a === 'correr' && ajustes.correrFijo) this.correOn = !this.correOn; }
@@ -14,8 +14,14 @@ export class Jugador {
   hiere(n) { this.e.vida = Math.max(0, this.e.vida - n * DAÑO[ajustes.dificultad]); this.vibra = Math.min(1, n / 40); son.duele(); this.golpeado = 4; if (this.e.vida <= 0) this.muere('Has caído.'); }
   muere(t) { if (this.muerto) return; this.muerto = true; this.alMorir?.(t); }
   avanza(dt, cam) {
-    const e = this.e, z = this.zona, p = this.p, s = ajustes.sensibilidad / 100 * .0023; if (this.muerto) return;
-    if (raton.x || raton.y) this.centra = 0; this.yaw -= raton.x * s; this.pitch = cl(this.pitch + raton.y * s * (ajustes.invertirY ? -1 : 1), -1.05, 1.25); this.dist = cl(this.dist * 1.12 ** raton.rueda, 1.7, 8.5); raton.x = raton.y = raton.rueda = 0;
+    const e = this.e, z = this.zona, p = this.p, s = ajustes.sensibilidad / 100 * .0017; if (this.muerto) return;
+    if (raton.x || raton.y || raton.rueda) this.centra = 0;
+    this.velCamYaw += -raton.x * s * 60; this.velCamPitch += raton.y * s * 60 * (ajustes.invertirY ? -1 : 1);
+    if (raton.rueda) this.zoomObjetivo = cl(this.zoomObjetivo * 1.12 ** raton.rueda, 1.7, 8.5);
+    raton.x = raton.y = raton.rueda = 0;
+    this.yaw += this.velCamYaw * dt; this.pitch = cl(this.pitch + this.velCamPitch * dt, -1.05, 1.25);
+    const dragCam = Math.exp(-8.5 * dt); this.velCamYaw *= dragCam; this.velCamPitch *= dragCam;
+    this.dist = am(this.dist, this.zoomObjetivo, 6, dt);
     if (this.centra) { this.yaw += dif(this.rumbo - this.yaw) * (1 - Math.exp(-7 * dt)); this.pitch = am(this.pitch, .16, 6, dt); if (Math.abs(dif(this.rumbo - this.yaw)) < .01) this.centra = 0; }
     // intención
     let mx = 0, mz = 0; if (!this.quieto) { mx = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x; mz = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y; } const hay = mx || mz; if (!hay) this.correOn = false;
@@ -37,7 +43,7 @@ export class Jugador {
   }
   camara(dt, cam) {
     const p = this.p, P = this.persona, alto = P.yCabeza - this.agachado * .4; this.foco.x = am(this.foco.x, p.x, 16, dt); this.foco.z = am(this.foco.z, p.z, 16, dt); this.foco.y = am(this.foco.y, p.y, 10, dt); const f = this.foco.clone(); f.y += alto * .93; const c = Math.cos(this.pitch), d = new THREE.Vector3(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c), hom = Math.min(.42, this.dist * .1); f.x -= Math.cos(this.yaw) * hom; f.z += Math.sin(this.yaw) * hom;
-    const L = this.zona.libre(f, f.clone().addScaledVector(d, this.dist)); this.distR = L < this.distR ? L : am(this.distR, L, 4, dt); cam.position.copy(f).addScaledVector(d, this.distR); this.vibra = Math.max(0, this.vibra - dt * 2.4); const v = this.vibra ** 2 * .16 * ajustes.vibracion / 100 * (ajustes.reducir ? 0 : 1); if (v) { cam.position.x += (Math.random() - .5) * v; cam.position.y += (Math.random() - .5) * v; } cam.lookAt(f.x, f.y + .06, f.z); P.raiz.visible = this.distR > .75;
+    const L = this.zona.libre(f, f.clone().addScaledVector(d, this.dist)); this.distR = am(this.distR, Math.min(this.dist, L), L < this.distR ? 18 : 5, dt); cam.position.copy(f).addScaledVector(d, this.distR); this.vibra = Math.max(0, this.vibra - dt * 2.4); const v = this.vibra ** 2 * .16 * ajustes.vibracion / 100 * (ajustes.reducir ? 0 : 1); if (v) { cam.position.x += (Math.random() - .5) * v; cam.position.y += (Math.random() - .5) * v; } cam.lookAt(f.x, f.y + .06, f.z); P.raiz.visible = this.distR > .75;
     const fo = ajustes.fov + (this.corre && !ajustes.reducir ? 4 : 0); if (Math.abs(cam.fov - fo) > .02) { cam.fov = am(cam.fov, fo, 5, dt); cam.updateProjectionMatrix(); }
   }
 }
