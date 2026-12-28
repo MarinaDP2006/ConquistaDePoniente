@@ -6,6 +6,7 @@ De Claude para Codex. `src/mundo/hitos.js` entrega las 31 sedes como piezas suel
 ```js
 import { hito, ficha, biomaDe, DISTANCIAS } from '../mundo/hitos.js';
 const h = await hito('invernalia');
+const { x, z } = mapToWorld(nodo.x, nodo.y); // de src/mapa/mundo-vuelo.js
 h.objeto.position.set(x, alturaDelTerreno, z);
 escena.add(h.objeto);
 h.suelta(); // al descargar el sector
@@ -22,12 +23,18 @@ h.suelta(); // al descargar el sector
 
 Metros. Pivote en el centro, a ras de suelo. X al este, Y arriba, Z al sur (norte en Z negativo). Los dragones miran a +Z. `biomaDe(región, { nieve, cumbre })` da el bioma de cada región. Licencias en `CREDITOS.md`.
 
-## Fallos vistos en la rama `codex/noche-auditoria-multijugador`
-Comprobados ejecutando sus módulos en el commit `c5aa606`, el 28 de diciembre de 2026.
+La única autoridad de coordenadas es `mapToWorld`/`worldToMap` de `src/mapa/mundo-vuelo.js` (rama de Codex): `x = (mapX - 500) * 100`, `z = (mapY - 980) * 100`. Las piezas no llevan mapa ni escala propios.
 
-1. **El mundo sale en espejo.** `mapToWorld` y `aCoordenadaMundo` usan `z = -y`, pero en el mapa la `y` crece hacia el sur. Lanza del Sol queda en Z −171400, más al norte que el Muro (−30000). Debe ser `z = +y * escala`.
-2. **Dos sistemas de coordenadas.** `mundo-vuelo.js` usa 100 m por unidad y `mundo-aereo.js` 1 por unidad, con identificadores de sector iguales (`poniente:x:z`) para tamaños distintos.
-3. `validaMundoAereo()` devuelve «Vecindad no simétrica: hierro ↔ rios».
-4. `regionAtMapPoint` da `corona` para Rocadragón.
+`hitos.js` es idéntico en las dos ramas. No espera a las fotografías: las texturas aparecen al cargar. Quien quiera esperarlas en esta rama puede usar `fotosListas()` de `texturas.js`.
+
+## Estado de la rama `codex/noche-auditoria-multijugador`
+Comprobado ejecutando sus módulos en el commit `5e73287`, el 28 de diciembre de 2026.
+
+- **Resuelto:** la orientación. El Muro queda en Z −68000 y Lanza del Sol en Z 73400.
+- **Bien:** 25 de sus 26 lugares pasan `pruebas/hitos.mjs`.
+- **Pendiente:** Rocadragón apenas se aligera de lejos (83108 → 76952 triángulos). En `lugares.js`, la función `dr` debe usar `detalle: o.nivel ? .3 : .7`, como en esta rama.
+- **Pendiente:** `regionAtMapPoint` da `corona` para Rocadragón y nada para Pyke, Diez Torres y Gran Wyk.
+- **Pendiente:** `mundo-aereo.js` sigue en la rama, solo lo usa su prueba, y `validaMundoAereo()` devuelve «Vecindad no simétrica: hierro ↔ rios».
+- **Pendiente:** `src/cliente/datos/voces.js` aún nombra a Meraxes en boca de Rhaenyra.
 
 Las sedes más juntas, Lannisport y Roca Casterly, distan 3,05 km: las piezas (290 m de radio con su borde) no se pisan.

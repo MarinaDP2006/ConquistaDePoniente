@@ -6,7 +6,6 @@ import { Obra, PIEDRAS } from './obra.js';
 import { LUGARES } from './lugares.js';
 import { BIOMAS } from './paisaje.js';
 import './zona.js';
-import { fotosListas } from '../cliente/nucleo/texturas.js';
 
 /** Paisaje de cada región del mapa, para vestir el terreno entre castillos. */
 export const BIOMA_REGION = { norte: 'norte', hierro: 'costa', rios: 'verde', valle: 'verde', occidente: 'verde', corona: 'verde', rocadragon: 'volcan', tormentas: 'costa', dominio: 'dominio', dorne: 'desierto' };
@@ -47,7 +46,7 @@ export const ficha = id => { const d = LUGARES[id]; return d && { id, nombre: d.
 export async function hito(id, { niveles = [0, 1, 2] } = {}) {
   const d = LUGARES[id]; if (!d) throw new Error('No hay lugar «' + id + '»'); const alt = (x, z) => d.alt(x, z), lod = new THREE.LOD(); lod.name = 'hito:' + id; let base; const cuenta = {};
   for (const n of niveles) { const o = n ? new ObraLejana(alt, n) : new Obra(alt); d.construye(o); if (!base || n === 0) base = o; const g = await o.termina(); if (n) g.traverse(m => { m.castShadow = false; if (m.isLight) m.visible = false; }); lod.addLevel(g, n ? DISTANCIAS[n - 1] : 0, .08); cuenta[n] = medida(g); }
-  lod.addLevel(new THREE.Object3D(), DISTANCIAS.at(-1)); await fotosListas(); const limites = new THREE.Box3(); for (const c of base.col) { limites.expandByPoint(new THREE.Vector3(c.x - c.r, c.y0, c.z - c.r)); limites.expandByPoint(new THREE.Vector3(c.x + c.r, c.y1, c.z + c.r)); }
+  lod.addLevel(new THREE.Object3D(), DISTANCIAS.at(-1)); const limites = new THREE.Box3(); for (const c of base.col) { limites.expandByPoint(new THREE.Vector3(c.x - c.r, c.y0, c.z - c.r)); limites.expandByPoint(new THREE.Vector3(c.x + c.r, c.y1, c.z + c.r)); }
   const { radio, borde } = ficha(id); return { ...ficha(id), objeto: lod, limites, colisiones: base.col, aterrizajes: claros(d, base), cuenta, terreno: { altura: alt, radio, borde, mezcla(x, z, h) { const t = THREE.MathUtils.smoothstep(Math.hypot(x, z), radio, radio + borde); return t >= 1 ? h : alt(x, z) * (1 - t) + h * t; } }, suelta() { lod.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); if (o.isInstancedMesh) o.dispose(); }); lod.removeFromParent(); } };
 }
 function medida(g) { let tri = 0, mallas = 0; g.traverse(o => { if (!o.isMesh) return; mallas++; const n = (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; tri += n * (o.isInstancedMesh ? o.count : 1); }); return { tri: Math.round(tri), mallas }; }
