@@ -46,3 +46,6 @@ jobs:
 
       - name: Probar sincronización remota de partidas
         run: npm run prueba:guardado-remoto
+
+      - name: Probar persistencia Supabase
+        run: npm run prueba:supabase
