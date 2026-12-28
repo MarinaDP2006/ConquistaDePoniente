@@ -73,7 +73,7 @@ export function abreMultijugador(){
   const create=el('button','boton fuerte','Crear sala');create.dataset.testid='multiplayer-create';
   const join=el('button','boton','Unirse con código');join.dataset.testid='multiplayer-join';
   const leave=el('button','boton','Salir de sala');leave.disabled=true;
-  const start=el('button','boton fuerte','Iniciar partida');start.dataset.testid='multiplayer-start';start.disabled=true;
+  const start=el('button','boton fuerte','Jugar');start.dataset.testid='multiplayer-start';start.disabled=true;
   const refresh=el('button','boton','Actualizar');
   const close=el('button','boton','Cerrar');
   const base=()=>selected.url;
