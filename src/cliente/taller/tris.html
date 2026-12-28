@@ -1,0 +1,5 @@
+<!doctype html><script type="module">
+import { molde, Copia } from '../../personajes/tropas.js'; const q=new URLSearchParams(location.search);
+for (const id of q.get('ids').split(',')) { const m = new Copia(await molde(id)); const l=[]; m.raiz.traverse(o=>{ if(o.isMesh){ l.push([(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.count??1)|0, o.name||o.type, o.material.name||o.material.type, o.userData.softPass?'soft':'', o.geometry.morphAttributes?.position?.length??0]); } }); l.sort((a,b)=>b[0]-a[0]); console.log(id, l.reduce((a,x)=>a+x[0],0), l.length, JSON.stringify(l.slice(0,14))); }
+document.title='listo';
+</script>

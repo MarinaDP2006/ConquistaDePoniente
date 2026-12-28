@@ -1,6 +1,6 @@
 // Armas, coronas y objetos personales. Origen en la empuñadura; el filo o el asta suben por +Y.
 import * as THREE from 'three';
-import { materia } from '../cliente/nucleo/texturas.js';
+import { materia, imagen, urlEscudo } from '../cliente/nucleo/texturas.js';
 const mt = (tela, color, o = {}) => { const m = ['acero', 'martillado', 'escamas'].includes(tela); return new THREE.MeshStandardMaterial({ ...materia(tela, { tam: 256 }), color, roughness: 1, metalness: m ? 1 : 0, ...o }); };
 const acero = () => mt('acero', '#c9ced4'), oro = () => mt('martillado', '#d9a63e'), cuero = c => mt('cuero', c ?? '#3a2419'), madera = c => mt('cuero', c ?? '#5a3d26', { roughness: .9 });
 const pieza = (g, m, p, r, s) => { const o = new THREE.Mesh(g, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); if (s) o.scale.set(...s); return o; };
@@ -50,3 +50,17 @@ export function corona(tipo, rx = .083, rz = .1) {
 export function broche(color = '#d9a63e', r = .02, piedra) { return grupo(pieza(cil(r, r * 1.08, .008, 20), mt('martillado', color), null, [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(r, r * .16, 6, 20), mt('martillado', color), [0, 0, .003]), pieza(new THREE.SphereGeometry(r * .5, 10, 8), piedra ? new THREE.MeshPhysicalMaterial({ color: piedra, roughness: .08, clearcoat: 1 }) : mt('martillado', color), [0, 0, .004], null, [1, 1, .6])); }
 export function cadena(puntos, { r = .0045, color = '#c9ced4' } = {}) { const c = new THREE.CatmullRomCurve3(puntos), L = c.getLength(), n = Math.max(6, Math.round(L / (r * 3))), g = new THREE.InstancedMesh(new THREE.TorusGeometry(r * 1.2, r * .36, 5, 9), mt('martillado', color), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0); for (let i = 0; i < n; i++) { const t = c.getTangentAt(i / (n - 1)); q.setFromUnitVectors(X, t).multiply(new THREE.Quaternion().setFromAxisAngle(X, i % 2 * 1.57)); m.compose(c.getPointAt(i / (n - 1)), q, new THREE.Vector3(1.35, 1, 1)); g.setMatrixAt(i, m); } return g; }
 export function parche() { const s = pieza(new THREE.SphereGeometry(.021, 18, 10, 0, 6.3, 0, 1.15), mt('cuero', '#1c1614', { side: 2 }), null, [Math.PI / 2, 0, 0], [1, .5, .92]); return s; }
+
+/** Escudo de madera con las armas de la casa (o liso en sus colores si no hay blasón aprobado). */
+export async function escudo(casa, color = '#5a4632') {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 308; const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 256, 308); if (casa) g.drawImage(await imagen(urlEscudo(casa)), 0, 0, 256, 308); else { g.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 0; i < 6; i++) g.fillRect(i * 43, 0, 3, 308); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const f = new THREE.Shape(); f.moveTo(-.23, .28); f.lineTo(.23, .28); f.lineTo(.23, .02); f.quadraticCurveTo(.21, -.2, 0, -.32); f.quadraticCurveTo(-.21, -.2, -.23, .02); f.closePath(); const G = new THREE.ShapeGeometry(f, 14), q = G.attributes.position, u = []; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i); u.push((x + .25) / .5, (y + .32) / .6); q.setZ(i, -x * x * 1.1); } G.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G.computeVertexNormals();
+  return grupo(pieza(G, new THREE.MeshStandardMaterial({ map: t, roughness: .62, side: 2 })), pieza(G.clone(), madera('#4a3625'), [0, 0, -.014], null, [1.04, 1.04, 1]));
+}
+/** Cascos: capelina de ala ancha, casco con nasal o yelmo cerrado. */
+export function yelmo(tipo = 'capelina', color = '#9aa1a8') {
+  const m = Object.assign(mt(tipo === 'blanco' ? 'martillado' : 'acero', color), { side: 2 }), cop = new THREE.SphereGeometry(1, 26, 12, 0, 6.29, 0, 1.62), g = new THREE.Group(); g.add(pieza(cop, m, [0, 0, 0], null, [.106, .125, .125]));
+  if (tipo === 'capelina') g.add(pieza(new THREE.LatheGeometry([[1, 0], [1.3, -.1], [1.62, -.26], [1.64, -.29], [1.3, -.14], [1, -.05]].map(a => new THREE.Vector2(...a)), 30), m, [0, 0, 0], null, [.105, .11, .124]));
+  else { g.add(pieza(new THREE.TorusGeometry(1, .06, 6, 30), m, [0, -.004, 0], [Math.PI / 2, 0, 0], [.107, .126, .1]), pieza(new THREE.BoxGeometry(.018, .085, .008), m, [0, -.045, .124])); if (tipo !== 'nasal') g.add(pieza(new THREE.CylinderGeometry(1, 1.02, .16, 26, 1, true, .62, 5.04), m, [0, -.085, 0], null, [.107, 1, .124])); }
+  return g;
+}

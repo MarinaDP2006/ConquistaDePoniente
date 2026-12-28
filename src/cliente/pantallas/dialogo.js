@@ -9,3 +9,11 @@ export function conversa(persona, { cierre, alCerrar, extra = [], frase, primera
   const pinta = () => { ops.replaceChildren(...PREGUNTAS.map(([k, t]) => boton(t, () => { dicho.add(k); dice(v[k], { quien: 'saluda', quiero: 'explica', lucho: 'niega' }[k]); pinta(); }, { clase: 'respuesta' + (dicho.has(k) ? '.dicha' : '') })), ...extra.map(e => boton(e.t, () => e.f(dice, pinta), { clase: 'respuesta' + (e.clase ? '.' + e.clase : '') })), boton(cierre, alCerrar, { clase: 'respuesta.fin' })); };
   pinta(); if (primera) dice(frase ?? v.llega, 'saluda'); return { nodo: h('section.dialogo', { 'aria-label': 'Conversación con ' + f.nombre }, h('div.quien', {}, h('span.nombre', {}, f.nombre)), voz, ops), dice, pinta };
 }
+/** Escena de misión: frases seguidas y, al final, lo que decides. Con `narra`, no hay nadie delante. */
+export function escena({ persona, nombre, frases, ops, narra, fin = 'Ahora no', puede, falta, alElegir, alCerrar }) {
+  const f = persona && FICHAS[persona.id], voz = h('p.frase', { 'aria-live': 'polite' }), l = h('div.respuestas'); let i = 0;
+  const dice = (hu, t) => { voz.textContent = t; if (!persona) return; persona.ponHumor(hu, 1); persona.di(Math.min(6, 1.1 + t.length * .045)); murmullo(t, f.sexo === 'f' ? 1.75 : 1); }, foco = () => l.querySelector('button')?.focus({ preventScroll: true });
+  const elige = () => { l.replaceChildren(...ops.map(o => { const no = o.pide && !puede(o.pide); return boton([o.t, (o.nota || no) && h('small', {}, no ? `Te falta ${falta(o.pide)}` : o.nota)], () => { if (!o.r) return alElegir(o); dice('serio', o.r); l.replaceChildren(boton('Continuar', () => alElegir(o), { clase: 'respuesta', 'data-seguir': true })); foco(); }, { clase: 'respuesta' + (o.nota || no ? '.doble' : ''), 'aria-disabled': String(!!no), 'data-op': true }); }), boton(fin, alCerrar, { clase: 'respuesta.fin' })); foco(); };
+  const va = () => { dice(...frases[i++]); if (i < frases.length) { l.replaceChildren(boton('Continuar', va, { clase: 'respuesta', 'data-seguir': true })); foco(); } else elige(); };
+  return { nodo: h('section.dialogo', { 'aria-label': nombre ? 'Conversación con ' + nombre : 'Decisión' }, h('div.quien', {}, h('span.nombre', {}, nombre ?? (narra ? 'Tú decides' : ''))), voz, l), voz, ops: l, va };
+}

@@ -1,0 +1,26 @@
+// Juega en 3D misiones enteras con el jugador de pruebas (bot.js). Sin dibujar: comprueba que cada tipo de fase se puede terminar.
+// node pruebas/fases.mjs [filtro]   URL0=http://localhost:5173/ usa un servidor ya abierto
+import { createRequire } from 'module'; import { execSync } from 'child_process'; import { readFileSync } from 'fs'; import { fileURLToPath } from 'url'; import { preview } from 'vite';
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'); process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const v = process.env.URL0 ? null : await preview({ preview: { port: 4188 } }), url = process.env.URL0 ?? 'http://localhost:4188/', bot = readFileSync('pruebas/bot.js', 'utf8'), filtro = process.argv[2];
+/** nombre, casa, persona, misión de salida, cuántas fases como mucho, preparación */
+const P = [
+  ['Prólogo y primera sangre (Ned)', 'stark', 'ned', 'p1', 12], ['Banderizos y mesa de guerra (Jaime)', 'lannister', 'jaime', 'p3', 12], ['Prueba del jinete (Daenerys)', 'targaryen', 'daenerys', 'p3', 6],
+  ['Conquista por trato: Tully (Olenna, no lucha)', 'tyrell', 'olenna', 'p5', 9, { rivalBot: 'tully', viaBot: 'trato' }], ['Conquista por miedo sin dragón: Stark (Yara)', 'greyjoy', 'yara', 'p5', 9, { rivalBot: 'stark', viaBot: 'miedo' }], ['Conquista por miedo con dragón: Lannister (Daemon)', 'targaryen', 'daemon', 'p5', 9, { rivalBot: 'lannister', viaBot: 'miedo' }], ['Asalto a Rocadragón (Robert)', 'baratheon', 'robert', 'p5', 13, { rivalBot: 'targaryen', viaBot: 'asalto' }], ['Asalto al Nido (Oberyn)', 'martell', 'oberyn', 'p5', 12, { rivalBot: 'arryn', viaBot: 'asalto' }],
+  ['La coalición (Doran, no lucha)', 'martell', 'doran', 'p7', 4], ['Cuervos negros (Arya)', 'stark', 'arya', 'p10', 4], ['El traidor (Tyrion)', 'lannister', 'tyrion', 'p12', 5], ['Los Frey (Edmure)', 'tully', 'edmure', 'p15', 5], ['Las puertas de la capital (Loras)', 'tyrell', 'loras', 'p17', 5], ['Fuego bajo la cúpula (Theon)', 'greyjoy', 'theon', 'p18', 4], ['Fortaleza Roja y coronación (Stannis)', 'baratheon', 'stannis', 'p19', 9],
+  ['Alimentar y calmar dragones (Rhaenyra)', 'targaryen', 'rhaenyra', 's0', 4], ['Buscar jinetes (Daenerys)', 'targaryen', 'daenerys', 's2', 3], ['Los desollados (Jon)', 'stark', 'jon', 's4', 3],
+];
+let mal = 0, bien = 0; const tipos = {}, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+for (const [n, casa, per, id, max, extra] of P.filter(x => !filtro || new RegExp(filtro, 'i').test(x[0]))) {
+  const p = await b.newPage({ viewport: { width: 640, height: 360 } }), errs = new Set(), t0 = Date.now(); p.on('pageerror', e => errs.add(e.stack.slice(0, 400))); p.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errs.add(m.text().slice(0, 300)); });
+  await p.addInitScript(a => localStorage.setItem('poniente.ajustes', a), JSON.stringify({ calidad: 'personal', escala: 25, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', fps: '0.3', pausaOculta: false })); const l = [];
+  try {
+    await p.goto(url + '?prueba'); await p.waitForFunction(() => window.poniente && !poniente.ocupado, null, { timeout: 120000 }); await p.addScriptTag({ content: bot });
+    await p.evaluate(([c, q, id, ex]) => { const K = poniente.K, e = poniente.nueva(c, q); if (id !== 'p1') { const n = id[0] === 'p' ? +id.slice(1) : 5; for (let i = 1; i < n; i++) e.hechos['fin-p' + i] = true; Object.assign(e.hechos, { anda: 1, mapa: 1 }); if (n > 5) { e.exp = 260 * (n - 5) + 480; const l = Object.keys(e.reino), k = { p7: 2, p10: 4, p12: 5, p15: 7, p17: 8, p18: 8, p19: 8 }[id] ?? 0; e.rivales = l.slice(0, k); for (const c of e.rivales) K.toma(e, c, 'aliada'); } e.seguida = id; } Object.assign(e, ex); poniente.entra(e); }, [casa, per, id, extra ?? {}]);
+    await p.waitForTimeout(300); await p.waitForFunction(() => !poniente.ocupado && !document.querySelector('.carga'), null, { timeout: 120000 });
+    for (let i = 0; i < max; i++) { const r = await Promise.race([p.evaluate(() => bot.fase()), new Promise((_, no) => setTimeout(() => no(Error('tiempo real agotado')), 400000))]); l.push(`${r.t} ${r.s}s${r.muertes ? ` †${r.muertes}` : ''}`); tipos[r.t] = (tipos[r.t] ?? 0) + 1; if (await p.evaluate(() => poniente.K.hecha(poniente.estado, 'p20'))) break; }
+    if (id === 'p19') { await p.waitForSelector('.epilogo', { timeout: 60000 }); l.push('epílogo'); } if (errs.size) throw Error('errores de consola: ' + [...errs].join(' | ')); const ay = await p.evaluate(() => poniente.estado.ayudas ?? 0); bien++; console.log(`  bien  ${n} (${((Date.now() - t0) / 1000).toFixed(0)} s): ${l.join(', ')}${ay ? `; recursos regalados ${ay} veces` : ''}`);
+  } catch (e) { mal++; console.log(`  MAL   ${n}: ${l.join(', ')}\n        ${e.message.slice(0, 700)} ${[...errs].join(' | ')}`); await p.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/fase_${id}_${per}.png` }).catch(() => {}); }
+  await p.close();
+}
+await b.close(); v?.httpServer.close(); console.log(`${bien} recorridos bien, ${mal} mal. Tipos de fase jugados: ${Object.entries(tipos).map(([a, b]) => a + ' ' + b).join(', ')}`); process.exit(mal ? 1 : 0);

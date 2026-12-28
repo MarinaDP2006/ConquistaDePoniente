@@ -97,7 +97,7 @@ export class Taller {
     const mete = v => { let i = vis.get(v); if (i === undefined) { i = pos.length / 3; vis.set(v, i); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); for (let k = 0; k < 4; k++) { pi.push(d.pi[v * 4 + k]); pw.push(d.pw[v * 4 + k]); } zo.push(d.zona[v]); t.push(d.t[v]); an.push(d.ang[v]); } return i; };
     for (let i = 0; i < Q.length; i += 4) { let n = 0; for (let k = 0; k < 4; k++) n += dentro(Q[i + k]); if (n >= (c.borde ?? 3)) q.push(mete(Q[i]), mete(Q[i + 1]), mete(Q[i + 2]), mete(Q[i + 3])); }
     let M = { pos, pi, pw, zo, t, an, q };
-    for (let s = 0; s < (c.sub ?? 1); s++) M = this.subdivide(M);
+    for (let s = 0; s < (this.tosca ? 0 : c.sub ?? 1); s++) M = this.subdivide(M);
     this.alisa(M, c.alisa ?? 3);
     const n = this.normales(M), g = c.grosor ?? .006, G = typeof g === 'function' ? g : () => g;
     for (let i = 0; i < M.t.length; i++) { const e = G(M.t[i], M.an[i], M.zo[i]); for (let k = 0; k < 3; k++) M.pos[i * 3 + k] += n[i * 3 + k] * e; }
@@ -177,6 +177,7 @@ export class Taller {
   }
   /** Paño colgante: faldas, faldones, capas, cinturones. Ángulo 0 = delante. */
   async pano({ de, a, ang = [-Math.PI, Math.PI], margen = .012, vuelo = 0, pliegues = 0, nP = 9, filas = 26, segs = 72, brazos = 0, tipo = 'falda', cola = 0, sube = 0, ribete, piernas = .8, ...e }) {
+    if (this.tosca) { filas = Math.ceil(filas * .5); segs = Math.ceil(segs * .55); }
     const y0 = de > 3 ? de - 10 : this.y(de), y1 = a > 3 ? a - 10 : this.y(a), mat = await this.material(e), esc = mat.userData.escala, cerrado = ang[1] - ang[0] > 6.2;
     const pos = [], uv = [], pi = [], pw = [], idx = [], caida = [], R = new Float32Array(segs + 1), z0 = this.h.Hips.pos.z, H = this.h, L0 = Math.abs(y0 - y1); let largo = 0;
     for (let f = 0; f <= filas; f++) {
@@ -228,7 +229,7 @@ export class Taller {
 
   /** Emblema de la casa bordado o repujado sobre el pecho o la espalda. */
   async blason({ h = .72, tam = .2, x = 0, tinte = null, atras = false, casa, relieve = .4, metal = 0, grosor = .018, corte = { torso: [-.3, 1.02] } }) {
-    const c = { ...corte, grosor, sub: 1, alisa: 5 }, M = this.corta(c), y0 = this.y(h), t = await emblema(casa ?? this.casa, tinte), pos = [], nor = [], uv = [], pi = [], pw = [], idx = [], mp = new Map();
+    const c = { ...corte, grosor, sub: 1, alisa: this.tosca ? 2 : 5 }, tosca = this.tosca; this.tosca = false; const M = this.corta(c); this.tosca = tosca; const y0 = this.y(h), t = await emblema(casa ?? this.casa, tinte), pos = [], nor = [], uv = [], pi = [], pw = [], idx = [], mp = new Map();
     for (let i = 0; i < M.q.length; i += 4) { const v = M.q.slice(i, i + 4); if (!v.every(k => (atras ? -1 : 1) * M.n[k * 3 + 2] > .15 && Math.abs(M.pos[k * 3] - x) < tam * .75 && Math.abs(M.pos[k * 3 + 1] - y0) < tam * .75)) continue; const id = v.map(k => { let j = mp.get(k); if (j === undefined) { j = pos.length / 3; mp.set(k, j); pos.push(...M.pos.slice(k * 3, k * 3 + 3)); nor.push(...M.n.slice(k * 3, k * 3 + 3)); uv.push(.5 + (atras ? -1 : 1) * (M.pos[k * 3] - x) / tam, .5 + (M.pos[k * 3 + 1] - y0) / tam); pi.push(...M.pi.slice(k * 4, k * 4 + 4)); pw.push(...M.pw.slice(k * 4, k * 4 + 4)); } return j; }); idx.push(id[0], id[1], id[2], id[0], id[2], id[3]); }
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     const mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .25, roughness: metal ? .35 : .7, metalness: metal, bumpMap: t, bumpScale: relieve * 3, polygonOffset: true, polygonOffsetFactor: -2 });
