@@ -51,15 +51,30 @@ export const partidas = () => Object.entries(lee())
 export function guarda(id, estado, mini = null) {
   if (!IDS.has(id) || !validaEstado(estado)) return false;
   const miniatura = typeof mini === 'string' && mini.startsWith('data:image/jpeg;base64,') && mini.length <= 300_000 ? mini : null;
+  const sincroniza = async estado => {
+    try {
+      let token = localStorage.getItem('poniente.remote.token');
+      if (!token) {
+        const sesion = await fetch('/api/session', { method: 'POST' });
+        if (!sesion.ok) return;
+        token = (await sesion.json()).token;
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return;
+        localStorage.setItem('poniente.remote.token', token);
+      }
+      await fetch('/api/save', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify({ estado }) });
+    } catch { /* el guardado local sigue disponible sin conexión */ }
+  };
   const p = lee();
   p[id] = { v: VERSION, fecha: Date.now(), mini: miniatura, estado };
   try {
     localStorage.setItem(CLAVE, JSON.stringify(p));
+    if (id === 'auto') void sincroniza(estado);
     return true;
   } catch {
     p[id].mini = null;
     try {
       localStorage.setItem(CLAVE, JSON.stringify(p));
+      if (id === 'auto') void sincroniza(estado);
       return true;
     } catch {
       return false;
@@ -91,3 +106,16 @@ export const libre = () => {
   for (let i = 1; i <= RANURAS; i++) if (!valida(p['r' + i], 'r' + i)) return 'r' + i;
   return null;
 };
+
+/** Recupera el autoguardado remoto si este navegador no conserva una partida local. */
+export async function recuperaRemota() {
+  try {
+    const token = localStorage.getItem('poniente.remote.token');
+    if (!token || !/^[a-f0-9]{64}$/.test(token)) return false;
+    const r = await fetch('/api/save', { headers: { authorization: 'Bearer ' + token }, cache: 'no-store' });
+    if (!r.ok) return false;
+    const data = await r.json();
+    if (!validaEstado(data.estado)) return false;
+    return guarda('auto', structuredClone(data.estado));
+  } catch { return false; }
+}
