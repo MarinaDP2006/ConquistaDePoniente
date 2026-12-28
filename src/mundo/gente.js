@@ -50,7 +50,7 @@ export class Gente {
   avanza(dt, cam) {
     if (!this.P) return; const c = this.c, j = c.j, m = c.combate, act = m.activo; this.t += dt; this.queja = Math.max(0, (this.queja ?? 0) - dt); this.cuadro = (this.cuadro ?? 0) + 1;
     // empieza o acaba una pelea
-    if (act) { this.paz = 0; if (!this.lio) { this.lio = true; const e = m.enemigos.find(s => s.pie); if (e) { for (const k of this.l) if (k.pueblo && !this.oculto(k) && plano(k.raiz.position, e.q) < 60) this.huye(k, e.q); this.defiende(e); } } }
+    if (act) { this.paz = 0; if (c.habla) this.ui.corta(); /* nadie sigue de charla mientras lo apuñalan */ if (!this.lio) { this.lio = true; const e = m.enemigos.find(s => s.pie); if (e) { for (const k of this.l) if (k.pueblo && !this.oculto(k) && plano(k.raiz.position, e.q) < 60) this.huye(k, e.q); this.defiende(e); } } }
     else if (this.lio && (this.paz += dt) > 2.5) this.calma();
     // la banda
     const vivos = this.banda.filter(k => !k.fuera && k.h); if (vivos.length && !this.batalla && !act && !c.habla) { const p = vivos[0].raiz.position; if (!j.monta && vivos.some(k => plano(k.raiz.position, j.p) < 13)) { this.ui.dice('', DICE.banda(this.nombreB), 4); this.ataca(); } else if (this.t > 150 && !this.tregua && !this.asalto && !j.monta) { const v = this.l.filter(k => k.pueblo && !k.sol && !this.oculto(k)).sort((a, b) => plano(a.raiz.position, p) - plano(b.raiz.position, p))[0]; this.asalto = true; if (v) { this.ui.dice('', DICE.asalto(this.nombreB), 5); this.ataca(this.presa(v)); } } }
