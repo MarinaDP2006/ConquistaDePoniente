@@ -1,45 +1,8 @@
-> ALCANCE VIGENTE: campaña de Poniente, casas y personajes, 20 misiones principales y secundarias, mapa explorable y vuelo de dragón continuo. El alcance vigente prevalece sobre documentos antiguos cuando haya contradicciones.
-
 # Conquista de Poniente
+Juego web y local, PC y móvil, 20 horas, Poniente completo, dragones Drogon/Syrax/Caraxes, multijugador y un jugador.
 
-Juego web 3D para PC y móvil, desarrollado con Vite y Three.js.
+Jugar local: Jugar.cmd en Windows o npm install y npm run dev.
 
-## Equipo y reparto
-- **Directora**: prioridades, decisiones de diseño y aceptación final.
-- **Claude**: animaciones, interfaz, HUD, menús y diseño/implementación visual de los controles táctiles. Coordinar cambios de integración antes de editar el núcleo de entrada.
-- **Codex**: audio, rendimiento, calidad gráfica adaptativa, pruebas automatizadas en móvil y PC, streaming del mundo/terreno y revisión de integración técnica.
-- **Muse**: apoyo de diseño, coherencia narrativa/canon y revisión de contenido, coordinado con la directora.
+Web: https://conquista-de-poniente.onrender.com/
 
-Trabajar mediante ramas y pull requests. No escribir directamente en `main`, no duplicar módulos ni reemplazar el trabajo de otro agente sin coordinación.
-
-## Ejecutar en local
-Requisitos: Node.js 20.19 o posterior y npm.
-
-```bash
-npm ci
-npm run dev
-``
-
-Vite mostrará la dirección local, normalmente `http://localhost:5173`. Para generar la versión de producción:
-
-```bash
-npm run build
-npm run preview
-```
-
-Las texturas, blasones, fuentes y recursos visuales utilizados por el juego están versionados dentro de `src/cliente/public` y los módulos del proyecto. No hay que descargarlos por separado.
-
-## Pruebas
-
-```bash
-npm run prueba
-npm run prueba:fases
-npm run prueba:zonas
-node pruebas/gente.mjs
-npm run prueba:mundo
-```
-
-Las pruebas de navegador pueden requerir Playwright y Chromium. El objetivo de rendimiento es 60 FPS, pero debe medirse en equipos reales; una compilación correcta no demuestra por sí sola que se mantengan 60 FPS.
-
-## Recursos y licencias
-Consultar `CREDITOS.md` para atribuciones y licencias de texturas, blasones, tipografías y dependencias.
+Documentación en documentacion/.

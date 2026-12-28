@@ -1,6 +1,7 @@
 // La campaña sin gráficos: misiones y fases, reino, tratados, recursos, niveles. Todo funciona sobre el estado guardable.
 import { CASAS, ORDEN, RECURSOS, INICIO } from '../datos/casas.js';
 import { PRINCIPAL, SECUNDARIAS, TAREAS } from '../datos/misiones.js';
+import { CRONICAS } from '../datos/cronicas.js';
 import { RIVALES } from '../datos/rivales.js';
 import { LEALES, NODOS } from '../../mapa/geografia.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), val = (f, ...a) => typeof f === 'function' ? f(...a) : f;
@@ -30,14 +31,18 @@ export function mision(e, id) {
   if (!id) return null; const n = +id.slice(1); let m;
   if (id[0] === 'p') { m = PRINCIPAL[n - 1]; if (!m) return null; return { ...m, nombre: val(m.nombre, e), texto: val(m.texto, e), principal: true, num: n, fases: m.fases(e) }; }
   if (id[0] === 's') { m = SECUNDARIAS[e.casa][n]; return m && { id, ...m, fases: m.fases(e) }; }
+  if (id[0] === 'c') { const c = casaCronica(id); m = CRONICAS[c]?.[n % 6]; return m ? { id, cronica: c, ...m } : null; }
   if (id[0] === 't') { const t = e.tareas?.[n]; if (!t) return null; if (t.reb) return { id, tarea: true, nombre: `Rebelión de la casa ${CASAS[t.reb].nombre}`, texto: 'Obedecían. Ya no. Alguien les ha explicado que pueden.', premio: { influencia: 60 }, exp: 60, min: 8, fases: [{ t: 'luchar', l: t.l, txt: 'Sofoca la rebelión', tropa: 'guardia-' + t.reb, oleadas: [4, 4] }, { t: 'elige', l: t.l, txt: 'Decide qué hacer con los rebeldes', pregunta: 'Han soltado las armas. Algunos, por fin, han soltado también las quejas.', ops: [{ t: 'Escuchar qué les falta', r: 'Pan, casi siempre es pan.', ef: { gobierna: t.reb, lealtad: 40, comida: -60 }, pide: { comida: 60 } }, { t: 'Dejar tropas en la plaza', r: 'La plaza queda muy tranquila. Demasiado.', ef: { gobierna: t.reb, lealtad: 22, guarda: true, miedo: 4 } }] }] }; const T = TAREAS[t.k]; return { id, tarea: true, exp: 40, min: 6, ...T, fases: T.fases(t.l, e.casa) }; }
   return null;
 }
+/** Las crónicas van de seis en seis por región: c0 a c5 son de la primera casa del orden, y así. */
+export const casaCronica = id => ORDEN[Math.floor(id.slice(1) / 6)], cronicasDe = c => Array.from({ length: 6 }, (_, i) => 'c' + (ORDEN.indexOf(c) * 6 + i));
+export const perdida = (e, id) => id[0] === 'c' && !hecha(e, id) && e.reino?.[casaCronica(id)]?.est === 'ruina';
 export const hecha = (e, id) => id[0] !== 't' && !!e.hechos['fin-' + id];
-export const abierta = (e, id) => id[0] === 'p' ? id === 'p1' || hecha(e, 'p' + (id.slice(1) - 1)) : hecha(e, 'p2');
+export const abierta = (e, id) => id[0] === 'p' ? id === 'p1' || hecha(e, 'p' + (id.slice(1) - 1)) : id[0] === 'c' ? hecha(e, 'p3') && !perdida(e, id) && (id.slice(1) % 6 === 0 || hecha(e, 'c' + (id.slice(1) - 1))) : hecha(e, 'p2');
 export const indice = (e, id) => e.fase[id] ?? 0;
 export const fase = (e, id = e.seguida) => { const m = mision(e, id); return m && !hecha(e, id) && abierta(e, id) ? m.fases[indice(e, id)] ?? null : null; };
-export const todas = e => [...PRINCIPAL.map(m => m.id), ...SECUNDARIAS[e.casa].map((_, i) => 's' + i), 't0', 't1', 't2'];
+export const todas = e => [...PRINCIPAL.map(m => m.id), ...SECUNDARIAS[e.casa].map((_, i) => 's' + i), ...ORDEN.flatMap(cronicasDe), 't0', 't1', 't2'];
 export const actual = e => PRINCIPAL.find(m => !hecha(e, m.id))?.id ?? null;
 /** ¿Se puede viajar? Tierra propia o ganada, o una cita de una misión abierta. */
 export const cita = (e, z) => todas(e).find(id => fase(e, id)?.l === z) ?? null;

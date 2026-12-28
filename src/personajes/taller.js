@@ -69,6 +69,22 @@ function cubre(c, zona, t, ang, m = 0) {
   return false;
 }
 
+/** Arrugas de la tela y uso del metal: relieve sobre la postura de reposo, así viaja con la prenda. */
+function arrugas(mat, k) {
+  mat.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRep;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRep=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vRep; float rq(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
+float rn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(rq(i),rq(i+vec3(1,0,0)),f.x),mix(rq(i+vec3(0,1,0)),rq(i+vec3(1,1,0)),f.x),f.y),mix(mix(rq(i+vec3(0,0,1)),rq(i+vec3(1,0,1)),f.x),mix(rq(i+vec3(0,1,1)),rq(i+1.),f.x),f.y),f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 aq=vRep+.03*vec3(rn(vRep*9.),0.,rn(vRep*9.+7.)); float arr=${k ? '1.-abs(rn(vec3(aq.x*13.,aq.y*7.+aq.x*6.,aq.z*13.))*2.-1.); arr=arr*arr*.7+.3*rn(vec3(aq.x*26.,aq.y*15.-aq.x*9.,aq.z*26.));' : 'rn(aq*24.);'}
+float uso=rn(aq*6.5)*.6+rn(aq*31.)*.4; diffuseColor.rgb*=${k ? `mix(1.-.3*${k.toFixed(2)},1.06,arr)*mix(.86,1.05,uso)` : 'mix(.7,1.06,smoothstep(.25,.7,uso))'};`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*${k ? 'mix(1.08,.92,arr)' : 'mix(1.5,.85,smoothstep(.3,.75,uso))'},.05,1.);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),ra=cross(py,normal),rb=cross(normal,px); float rd=dot(px,ra); vec3 gr=sign(rd)*(dFdx(arr)*ra+dFdy(arr)*rb); normal=normalize(abs(rd)*normal-gr*${(k ? .0085 * k : .0016).toFixed(5)}+normal*1e-12); }`);
+  };
+  mat.customProgramCacheKey = () => 'arrugas' + k;
+}
+
 export class Taller {
   constructor(pkg, ropa, avatar, casa) {
     this.d = prepararPatron(pkg, ropa); this.pkg = pkg; this.av = avatar; this.P = avatar.positions; this.casa = casa;
@@ -87,7 +103,7 @@ export class Taller {
     m.normalScale.setScalar(fuerza);
     if (['terciopelo', 'lana'].includes(tela) && !hilo) { m.sheen = .35; m.sheenRoughness = .6; m.sheenColor.set(color).lerp(new THREE.Color('#fff'), .25); }
     if (brillo) { m.clearcoat = brillo; m.clearcoatRoughness = .35; }
-    m.userData.escala = escala; return m;
+    m.userData.escala = escala; if (!this.tosca) arrugas(m, metalico || tela.startsWith('escamas') ? 0 : { cuero: .6, gambeson: .45, seda: 1.15, lino: 1.1 }[tela] ?? 1); return m;
   }
 
   /** Extrae la malla de la zona cortada, ya subdividida, alisada y separada de la piel. */
@@ -193,7 +209,7 @@ export class Taller {
         const rr = r + pl + atras; pos.push(Math.sin(an) * rr, y + sube * Math.max(0, Math.cos(an)) * s, z0 + Math.cos(an) * rr); uv.push((an + Math.PI) / (2 * Math.PI) * 1.4 / esc, (largo + (de > 3 ? 0 : 0)) / esc * -1); caida.push(tipo === 'cinto' ? 0 : s);
         if (tipo === 'capa') { const lado = Math.sin(an), k = 1 - paso(0, .35, s); const S = Math.abs(lado) * k * .45, C = paso(.35, .8, s) * .5; pi.push(H.Spine2.i, lado > 0 ? H.LeftShoulder.i : H.RightShoulder.i, H.Hips.i, 0); pw.push(1 - S - C, S, C, 0); }
         else if (tipo === 'cinto') { const sp = y > this.y(.18) ? H.Spine.i : H.Hips.i; pi.push(sp, 0, 0, 0); pw.push(1, 0, 0, 0); }
-        else { const k = paso(H.LeftUpLeg.pos.y + .06, H.LeftLeg.pos.y + .1, y) * 0 + piernas * (1 - paso(H.LeftLeg.pos.y + .05, H.LeftUpLeg.pos.y + .04, y)), x = lim(.5 + .5 * Math.sin(an) * 1.5); const cint = y > this.y(.12) ? 1 : 0; pi.push(cint ? H.Spine.i : H.Hips.i, H.LeftUpLeg.i, H.RightUpLeg.i, 0); pw.push(1 - k, k * x, k * (1 - x), 0); }
+        else { const k = paso(H.LeftUpLeg.pos.y + .06, H.LeftLeg.pos.y + .1, y) * 0 + piernas * (1 - paso(H.LeftUpLeg.pos.y - .13, H.LeftUpLeg.pos.y + .05, y)), x = lim(.5 + .5 * Math.sin(an) * 1.5); const cint = y > this.y(.12) ? 1 : 0, yR = H.LeftLeg.pos.y, c = .8 * (1 - paso(yR - .16, yR + .07, y)); /* por debajo de la rodilla el bajo cuelga de la pantorrilla: al sentarse cae por delante en vez de abrirse */ if (y < yR + .09) { const m = .5 + (x - .5) * .8; pi.push(H.LeftUpLeg.i, H.RightUpLeg.i, H.LeftLeg.i, H.RightLeg.i); pw.push((1 - c) * m, (1 - c) * (1 - m), c * m, c * (1 - m)); continue; } pi.push(cint ? H.Spine.i : H.Hips.i, H.LeftUpLeg.i, H.RightUpLeg.i, 0); pw.push(1 - k, k * x, k * (1 - x), 0); }
       }
     }
     for (let f = 0; f < filas; f++) for (let i = 0; i < segs; i++) { const p = f * (segs + 1) + i, q = p + segs + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
@@ -205,9 +221,9 @@ export class Taller {
     return m;
   }
   ondea(mat, k) {
-    const av = this.av; av.avance ??= { value: 0 };
-    mat.onBeforeCompile = s => { s.uniforms.uT = viento; s.uniforms.uAv = av.avance; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float caida; uniform float uT; uniform float uAv;').replace('#include <skinning_vertex>', `#include <skinning_vertex>\n float cq=caida*caida*${k.toFixed(2)}; transformed.z-=cq*(uAv*.62); transformed.y+=cq*uAv*.2; transformed.x+=cq*(.018+.05*uAv)*sin(uT*2.1+position.y*4.+position.x*5.); transformed.z+=cq*(.02+.07*uAv)*sin(uT*2.7+position.x*7.+position.y*3.);`); };
-    mat.customProgramCacheKey = () => 'ondea' + k;
+    const av = this.av; av.avance ??= { value: 0 }; av.suelo ??= { value: 1 }; const antes = mat.onBeforeCompile, clave = mat.customProgramCacheKey();
+    mat.onBeforeCompile = s => { antes?.call(mat, s); s.uniforms.uT = viento; s.uniforms.uAv = av.avance; s.uniforms.uSu = av.suelo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float caida; uniform float uT; uniform float uAv; uniform float uSu;').replace('#include <skinning_vertex>', `#include <skinning_vertex>\n float cq=caida*caida*${k.toFixed(2)}; transformed.z-=cq*(uAv*.62); transformed.y+=cq*uAv*.2; transformed.x+=cq*(.018+.05*uAv)*sin(uT*2.1+position.y*4.+position.x*5.); transformed.z+=cq*(.02+.07*uAv)*sin(uT*2.7+position.x*7.+position.y*3.); if(uSu>.5&&caida>.2&&transformed.y<.025){ float hu=.025-transformed.y; transformed.y=.012+.012*sin(position.x*31.+position.z*23.); transformed.z-=hu*.75*sign(.02-position.z); transformed.x+=hu*.3*sin(position.x*9.); }`); };
+    mat.customProgramCacheKey = () => 'ondea' + k + clave;
   }
 
   /** Piel, cuello de pelo o barba: mechones plantados sobre una zona. */
