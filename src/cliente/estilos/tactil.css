@@ -42,7 +42,6 @@
   .pausa { grid-template-columns: 1fr; padding: 1.2rem; align-items: start; } .pausa-menu .escudo, .pausa-datos { display: none; } .pausa-menu h2 { font-size: 1.8rem; }
   .dialogo { left: 4vw; right: 4vw; width: auto; top: auto; bottom: 2.5dvh; transform: none; max-height: 76dvh; overflow: auto; } .frase { font-size: var(--t-m); min-height: 0; padding: .7rem .9rem; } .respuesta { min-height: 2.75rem; }
   html[data-casa] .pausa { grid-template-columns: minmax(0, 1fr); } html[data-casa] .pausa-menu { width: 100%; } html[data-casa] .pausa-menu nav { width: 100%; margin: 0; } html[data-casa] .pausa-menu .opcion { width: 100%; min-width: 0; font-size: var(--t-m); min-height: 2.6rem; justify-content: center; }
-  .menu-portada { overflow-y: auto; } .menu-portada .opcion { min-height: 2.6rem; justify-content: center; }
   .destinos { grid-template-columns: 1fr; } .orden { width: 7.4rem; margin: -1.9rem 0 0 -3.7rem; min-height: 3.8rem; } .orden b { font-size: var(--t-m); } .orden span { font-size: .75rem; }
 }
-@media (max-height: 480px) { html[data-casa] .pausa-menu nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; } .menu-portada { padding-block: 1rem !important; gap: .4rem !important; } .menu-portada h1 { font-size: 1.9rem; } .menu-portada nav { display: grid; grid-template-columns: repeat(2, minmax(0, 17rem)); gap: 0 .5rem; justify-content: start; margin: 0; } .menu-portada .opcion { width: 100%; min-width: 0; font-size: var(--t-m); } .dialogo { left: auto; width: 56vw; bottom: 3dvh; } }
+@media (max-height: 480px) { html[data-casa] .pausa-menu nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; } .dialogo { left: auto; width: 56vw; bottom: 3dvh; } }
