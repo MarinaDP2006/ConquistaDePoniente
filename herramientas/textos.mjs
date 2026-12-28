@@ -3,7 +3,7 @@
 import { parseAst } from 'vite'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
 const raiz = fileURLToPath(new URL('../src', import.meta.url));
 /** Parece texto para leer, y no un nombre interno, un color o un estilo. */
-const humano = s => /[A-Za-zÁÉÍÓÚÑáéíóúñü¿¡]{2}/.test(s) && (/[áéíóúñü¿¡]/i.test(s) || /^[A-ZÁÉÍÓÚÑ][a-z]/.test(s.trim()) || /[a-z]{2,}[,.;:]? [a-z]{2,}/i.test(s)) && !/^(\.|#|\/|@|https?:|M\d|url|rgba?|var\()|[{}<>;]|\bvec\d|px|\.js\b|=>/.test(s);
+const humano = s => /[A-Za-zÁÉÍÓÚÑáéíóúñü¿¡]{2}/.test(s) && (/[áéíóúñü¿¡]/i.test(s) || /^[A-ZÁÉÍÓÚÑ][a-z]/.test(s.trim()) || /[a-z]{2,}[,.;:]? [a-z]{2,}/i.test(s)) && !/^(\.|#|\/|@|https?:|M\d|url|rgba?|var\()|[{}<>]|;(?! [a-záéíóúñ¿¡])|\b[\w-]+: ?[^ ;]+;|\bvec\d|px|\.js\b|=>/.test(s);
 export function textos() {
   const m = new Map(), pon = (t, f) => { if (humano(t.replace(/\{\d+\}/g, ''))) { if (!m.has(t)) m.set(t, new Set()); m.get(t).add(f); } };
   for (const e of readdirSync(raiz, { recursive: true })) {
