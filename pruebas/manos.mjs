@@ -12,7 +12,11 @@ for (const id of ids) {
     const q = new P(id); await q.montar({ calidad: 'baja' }); const D = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], c = {}; for (const L of ['Left', 'Right']) for (const d of D) c[L + 'Hand' + d] = 0;
     q.raiz.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; const g = o.geometry, I = g.attributes.skinIndex, W = g.attributes.skinWeight, ix = g.index, r = g.drawRange, n = o.skeleton.bones.map(b => b.name.replace('mixamorig:', '')), de = new Map(), cual = v => { if (!de.has(v)) { let m = 0; for (let k = 1; k < 4; k++) if (W.getComponent(v, k) > W.getComponent(v, m)) m = k; de.set(v, n[I.getComponent(v, m)]); } return de.get(v); };
       for (let i = r.start; i < Math.min(ix.count, r.start + r.count); i += 3) { const h = cual(ix.getX(i)); if (/Hand(Thumb|Index|Middle|Ring|Pinky)[23]/.test(h)) c[h.slice(0, -1)]++; } });
-    const vacias = q.raiz.getObjectByName('body') ? [] : ['cuerpo']; q.quita?.(); return [...vacias, ...Object.entries(c).filter(([, v]) => v < 12).map(([k]) => k)];
+    // los dedos cierran hacia la palma (donde va el pulgar) y lo que se empuña queda dentro del puño
+    const V = q.raiz.position.constructor, w = n => q.h[n].getWorldPosition(new V()), gesto = []; for (const cierra of [false, true]) { q.enGuardia = q.armada = cierra; for (let i = 0; i < 40; i++) q.anima(.05); q.raiz.updateMatrixWorld(true);
+      for (const [L, l] of [['Left', 1], ['Right', -1]]) { const m = w(L + 'Hand'), d = w(L + 'HandMiddle1').sub(m), palma = d.clone().cross(w(L + 'HandIndex1').sub(w(L + 'HandPinky1'))).normalize().multiplyScalar(l); for (const k of D.slice(1)) if (w(`${L}Hand${k}3`).sub(w(`${L}Hand${k}1`)).dot(palma) < .004) gesto.push(`${L}${k} se dobla al revés`);
+        if (cierra && L === 'Right') { const g = new V().setFromMatrixPosition(q.agarre[L]).applyMatrix4(q.h[L + 'Hand'].matrixWorld); for (const k of D.slice(1)) for (const j of [2, 3]) { const x = w(`${L}Hand${k}${j}`).distanceTo(g) / q.talla; if (x > .068) gesto.push(`${k}${j} no abraza (${(x * 100).toFixed(1)} cm)`); } } } }
+    const vacias = q.raiz.getObjectByName('body') ? [] : ['cuerpo']; q.quita?.(); return [...vacias, ...new Set(gesto), ...Object.entries(c).filter(([, v]) => v < 12).map(([k]) => k)];
   }, id).catch(e => ['no monta: ' + e.message.slice(0, 200)]);
   if (falta.length) { mal++; console.log('  MAL  ', id, falta.join(' ')); }
 }

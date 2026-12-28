@@ -80,14 +80,14 @@ export class Persona {
     const m = av.metrics(); this.alto = (m.height - this.baja) * this.talla; this.yCabeza = m.headY - this.baja * this.talla; // headY ya viene con la talla puesta
     if (f.humor) this.ponHumor(f.humor, .6);
     this.anima(0); this.raiz.updateMatrixWorld(true);
-    this.agarre = {}; for (const L of ['Left', 'Right']) { const b = this.h[L + 'Hand'], w = n => this.h[L + n].getWorldPosition(new THREE.Vector3()), d = w('HandMiddle1'), i = w('HandIndex1'), k = w('HandPinky1'), h = w('Hand'), pal = d.clone().sub(h).cross(i.sub(k)).normalize().multiplyScalar(L === 'Left' ? -.032 : .032); h.lerp(d, .92).add(pal); this.agarre[L] = b.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(h, this.raiz.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(1, 1, 1))); }
-    for (const { obj, L, rot } of this.taller.manos ?? []) this.enMano(obj, L, rot);
+    this.agarre = {}; for (const L of ['Left', 'Right']) { const b = this.h[L + 'Hand'], w = n => this.h[L + n].getWorldPosition(new THREE.Vector3()), d = w('HandMiddle1'), i = w('HandIndex1'), k = w('HandPinky1'), h = w('Hand'), pal = d.clone().sub(h).cross(i.sub(k)).normalize().multiplyScalar(L === 'Left' ? .029 : -.029), dorso = h.clone().lerp(d, .92).addScaledVector(pal, -1.1); h.lerp(d, .78).add(pal); (this.agarreEsc ??= {})[L] = b.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(dorso, this.raiz.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(1, 1, 1))); this.agarre[L] = b.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(h, this.raiz.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(1, 1, 1))); }
+    this.lleva = (this.taller.manos ?? []).map(m => m.L[0]).join(''); for (const { obj, L, rot } of this.taller.manos ?? []) this.enMano(obj, L, rot);
     if (f.brilla) for (const l of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.0075, 10, 8), new THREE.MeshBasicMaterial({ color: f.brilla })), e = this.av.proxies.get('eyes').mesh.geometry.attributes.position, c = new THREE.Vector3(); let n = 0, z = -9; for (let i = 0; i < e.count; i++) if (Math.sign(e.getX(i)) === l) { c.x += e.getX(i); c.y += e.getY(i); z = Math.max(z, e.getZ(i)); n++; } this.taller.cuelga(o, 'Head', new THREE.Vector3(c.x / n, c.y / n, z - .003)); }
     volumen(this.raiz);
     return this;
   }
   /** Coloca un objeto en la mano: +Y del objeto, hacia arriba con el brazo colgando. */
-  enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy(this.agarre[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return obj; }
+  enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy((obj.name === 'escudo' ? this.agarreEsc : this.agarre)[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return obj; }
   /** El escudo va siempre derecho: con el brazo caído mira hacia fuera, pegado al muslo; en guardia, al frente. Nunca plano como una bandeja. */
   embraza(w, suelo) {
     if (this.esc === undefined) { this.esc = this.h.LeftHand.children.find(o => o.name === 'escudo') ?? null; if (this.esc) this.escQ = this.esc.quaternion.clone(); } if (!this.esc) return;
@@ -122,8 +122,14 @@ export class Persona {
     if (!r) return; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
   }
   dedos() {
-    this.ejes = []; const w = n => this.h[n].getWorldPosition(new THREE.Vector3());
-    for (const L of ['Left', 'Right']) { const m = w(L + 'Hand'), i = w(L + 'HandIndex1'), k = w(L + 'HandPinky1'), d = w(L + 'HandMiddle1').sub(m).normalize(), an = i.clone().sub(k).normalize(); const eje = an.multiplyScalar(-1).normalize(); for (const D of ['Index', 'Middle', 'Ring', 'Pinky']) for (const j of [1, 2, 3]) this.ejes.push([this.h[`${L}Hand${D}${j}`], eje.clone().applyQuaternion(this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert()), L === 'Left' ? 1 : 1, { Index: .8, Middle: 1, Ring: 1.1, Pinky: 1.2 }[D], L]); }
+    this.ejes = []; const w = n => this.h[n].getWorldPosition(new THREE.Vector3()), giro = this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert();
+    // [hueso, eje, ángulo en reposo, ángulo al empuñar, lado]. La palma está donde apunta el pulgar: los dedos cierran siempre hacia ella.
+    for (const [L, l] of [['Left', 1], ['Right', -1]]) {
+      const m = w(L + 'Hand'), d = w(L + 'HandMiddle1').sub(m).normalize(), an = w(L + 'HandIndex1').sub(w(L + 'HandPinky1')).normalize(), palma = d.clone().cross(an).normalize().multiplyScalar(l), eje = d.clone().cross(palma).normalize().applyQuaternion(giro);
+      for (const [D, q] of [['Index', .8], ['Middle', 1], ['Ring', 1.1], ['Pinky', 1.2]]) for (const j of [1, 2, 3]) this.ejes.push([this.h[`${L}Hand${D}${j}`], eje, q, [1.42, 1.15, .95][j - 1], L]);
+      const p = n => w(`${L}HandThumb${n}`), dir = p(3).sub(p(1)).normalize(), meta = m.addScaledVector(d, .088).addScaledVector(an, .012).addScaledVector(palma, .05).sub(p(1)).normalize(), ep = dir.clone().cross(meta).normalize().applyQuaternion(giro), ang = dir.angleTo(meta);
+      for (const j of [1, 2, 3]) this.ejes.push([this.h[`${L}HandThumb${j}`], ep, 0, [ang * .8, .3, .45][j - 1], L]);
+    }
   }
   gira(n, x, y, z) { const b = this.h[n]; E.set(x, y, z, 'YXZ'); Q.setFromEuler(E); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
 
@@ -179,12 +185,13 @@ export class Persona {
     if (po_) { const w = S(wc, 0, 1), wp = w * (1 - a), tr = po_.tronco ?? [0, 0, 0]; if (po_.P && wp > .01) for (const L of ['Left', 'Right']) { const [x, y, z] = po_.P[L[0]]; this.gira(L + 'UpLeg', x * wp, 0, (L === 'Left' ? 1 : -1) * (ab + (po_.baja > .3 ? .16 * wp : 0))); this.gira(L + 'Leg', y * wp, 0, 0); this.gira(L + 'Foot', z * wp, 0, 0); } H.position.y -= (po_.baja ?? 0) * wp * (this.f.enano ? .7 : 1); this.gira('Spine', .02 + tr[0] * .4 * w, tr[1] * .35 * w + s * .05 * a, tr[2] * .4 * w); this.gira('Spine1', tr[0] * .35 * w + resp * .008, tr[1] * .35 * w + s * .05 * a, tr[2] * .3 * w); this.gira('Spine2', tr[0] * .25 * w + resp * .014, tr[1] * .3 * w + s * .05 * a, tr[2] * .3 * w); }
     const br = (.42 + corre * .5) * (f.brazos ?? 1), G = g && GESTOS[g.g].pose, mz = THREE.MathUtils.lerp;
     for (const [L, q, l] of [['L', s, 1], ['R', -s, -1]]) {
-      const n = l > 0 ? 'Left' : 'Right', ab2 = (f.abre ?? 0) * (1 - corre), po = P[L], na = N.L, k = a * (1 - (po && FIJA[f.pose] ? FIJA[f.pose] * (L === 'R' && f.pose !== 'juntas' ? 1 : 1 - corre) : 0)), ge = G?.[L], v = (i, j) => { let e = mz((po ?? na)[i]?.[j] ?? 0, na[i]?.[j] ?? 0, k); if (po_?.[L]) e = mz(e, po_[L][i]?.[j] ?? 0, wc); if (gu > .001) e = mz(e, GUARDIA[L][i]?.[j] ?? 0, gu * (1 - corre * a * .5)); if (gb) { const A = gb[0]?.[L]?.[i]?.[j] ?? e, B = gb[1]?.[L]?.[i]?.[j] ?? e; e = mz(A, B, gb[2]); } if (bl > .001) e = mz(e, BLOQUEO[L][i]?.[j] ?? 0, bl); if (mo > .001) e = mz(e, RIENDA[L][i]?.[j] ?? 0, mo); if (ti > .001) e = mz(e, SUELO[L][i]?.[j] ?? 0, ti); if (ge) e = mz(e, ge[i]?.[j] ?? 0, gk); /* inercia: ninguna postura, golpe o gesto entra de sopetón */ const B = (this.inercia ??= { L: [], R: [] })[L], n = i * 3 + j; return B[n] = dt && B[n] != null ? amortigua(B[n], e, gb ? 34 : 15, dt) : e; }, oc = Math.sin(t * .8 + l) * .012;
+      const n = l > 0 ? 'Left' : 'Right', ab2 = (f.abre ?? 0) * (1 - corre), po = P[L], na = N.L, k = a * (1 - (po && FIJA[f.pose] ? FIJA[f.pose] * (L === 'R' && f.pose !== 'juntas' ? 1 : 1 - corre) : 0)), ge = G?.[L], v = (i, j) => { let e = mz((po ?? na)[i]?.[j] ?? 0, na[i]?.[j] ?? 0, k); if (po_?.[L]) e = mz(e, po_[L][i]?.[j] ?? 0, wc); if (gu > .001) e = mz(e, (L === 'L' && !this.esc ? LIBRE : GUARDIA[L])[i]?.[j] ?? 0, gu * (1 - corre * a * .5)); if (gb) { const A = gb[0]?.[L]?.[i]?.[j] ?? e, B = gb[1]?.[L]?.[i]?.[j] ?? e; e = mz(A, B, gb[2]); } if (bl > .001) e = mz(e, BLOQUEO[L][i]?.[j] ?? 0, bl); if (mo > .001) e = mz(e, RIENDA[L][i]?.[j] ?? 0, mo); if (ti > .001) e = mz(e, SUELO[L][i]?.[j] ?? 0, ti); if (ge) e = mz(e, ge[i]?.[j] ?? 0, gk); /* inercia: ninguna postura, golpe o gesto entra de sopetón */ const B = (this.inercia ??= { L: [], R: [] })[L], n = i * 3 + j; return B[n] = dt && B[n] != null ? amortigua(B[n], e, gb ? 34 : 15, dt) : e; }, oc = Math.sin(t * .8 + l) * .012;
       this.gira(n + 'Shoulder', 0, 0, l * (resp * .012 - (f.hombros ?? 0)));
       this.brazo(n, l, v(0, 0) - ab2 + q * br * k + corre * .12 * k + oc - aire * .3, v(0, 1), v(0, 2) + ab2 * .35 + corre * .06 * k + aire * .5, v(1, 0) - (.22 * Math.max(0, -q) + corre * 1.3) * k, v(1, 1) - corre * .35 * k, v(1, 2)); this.gira(n + 'Hand', v(2, 0), l * v(2, 1), l * v(2, 2));
     }
     this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
-    for (const [b, e, , q, L] of this.ejes) { const pu = f.puno?.includes(L[0]) || (L === 'Right' && (gu > .3 || this.armada || this.util?.visible)) ? 1.25 : .28 + corre * .5 * a; Q.setFromAxisAngle(e, -pu * q * (L === 'Left' ? 1 : -1) * (L === 'Left' ? 1 : -1)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+    const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') ? 1 : Math.max(gu, gb ? 1 : 0) * .55, Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : 0 }, suelta = .28 + corre * .5 * a;
+    for (const [b, e, q, puno, L] of this.ejes) { Q.setFromAxisAngle(e, L1(suelta * q, puno, cierra[L])); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
     // mirada
     let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a), pt = Math.sin(t * .31) * .04;
     if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
@@ -201,6 +208,7 @@ export class Persona {
   quita() { this.raiz.removeFromParent(); this.taller?.grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.av?.dispose(); this.h = null; }
 }
 
+const LIBRE = [[.16, 0, .46], [-1.02, -.05, 0]]; // sin escudo, el brazo libre equilibra atrás y a un lado: nunca se cruza con el de la espada
 const GUARDIA = { R: [[-.18, 0, .3], [-1.2, -.15, 0], [.05, 0, 0]], L: [[-.42, 0, .22], [-1.25, -.55, 0]] }, BLOQUEO = { R: [[-1.05, 0, .1], [-1.5, -.85, 0], [0, 0, .2]], L: [[-1.05, 0, .12], [-1.45, -.7, 0]] }, SUELO = { R: [[-.2, 0, .9], [-.5, 0, 0]], L: [[-.3, 0, .6], [-.8, 0, 0]] }, RIENDA = { R: [[-.75, 0, .2], [-.75, -.2, 0]], L: [[-.75, 0, .2], [-.75, -.2, 0]] };
 // Cada clave: [momento 0..1, brazos, giro del tronco]. La hoja cae sobre la mitad del recorrido.
 const ESC = new THREE.Quaternion(), ESC_A = new THREE.Quaternion(), CAIDO = new THREE.Quaternion().setFromEuler(new THREE.Euler(.06, 1.32, 0, 'YXZ')), ALFRENTE = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08, .25, 0));
