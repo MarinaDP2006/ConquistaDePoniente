@@ -23,7 +23,10 @@
     "prueba:inicio": "node pruebas/inicio.mjs",
     "prueba:frentes": "node pruebas/frentes.mjs",
     "prueba:mundo-vivo": "node pruebas/mundo-vivo.mjs",
-    "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs"
+    "prueba:mando": "node pruebas/mando.mjs",
+    "prueba:moradas": "node pruebas/moradas.mjs",
+    "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs",
+    "presupuesto:rendimiento": "node pruebas/presupuesto-rendimiento.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
