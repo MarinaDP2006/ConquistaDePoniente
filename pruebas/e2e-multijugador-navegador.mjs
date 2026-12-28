@@ -30,6 +30,7 @@ const openLobby=async(page,name,house)=>{
 const waitForGame=page=>page.waitForFunction(()=>window.poniente?.modo==='juego'&&!!window.poniente?.campo,null,{timeout:120000});
 try{
   await Promise.all([openLobby(host,'Anfitriona','stark'),openLobby(guest,'Invitada','tully')]);
+  console.log('[E2E] Dos clientes han abierto el lobby.');
   await host.locator('[data-testid="multiplayer-create"]').click();
   await host.locator('[data-testid="multiplayer-room-info"]').waitFor();
   await host.waitForFunction(()=>/Sala [A-F0-9]{6}/.test(document.querySelector('[data-testid="multiplayer-room-info"]')?.textContent||''),null,{timeout:15000});
@@ -40,6 +41,7 @@ try{
   await guest.waitForFunction(c=>(document.querySelector('[data-testid="multiplayer-room-info"]')?.textContent||'').includes(c),code);
   await host.locator('[data-testid="multiplayer-start"]').click();
   await Promise.all([waitForGame(host),waitForGame(guest)]);
+  console.log('[E2E] Ambos clientes han cargado la partida.');
   const inspect=page=>page.evaluate(()=>({
     zone:window.poniente.estado.zona,
     room:window.poniente.multiplayer.room,
@@ -76,6 +78,7 @@ try{
     console.error('guest final diagnostic: '+JSON.stringify(await inspect(guest)));
     throw remoteChecks.find(r=>r.status==='rejected').reason;
   }
+  console.log('[E2E] Los dos clientes reciben el estado remoto del otro.');
   for(const [page,label] of [[host,'host'],[guest,'guest']]){
     const state=await inspect(page);
     assert.equal(state.activeScene,true,label+' debe tener la escena de juego activa');
@@ -94,12 +97,14 @@ try{
     return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
   },hostPosition,{timeout:30000});
 
+  console.log('[E2E] Movimiento anfitrión -> invitada replicado.');
   const guestPosition=await guest.evaluate(()=>{window.poniente.campo.j.p.x-=6;window.poniente.campo.j.p.z+=5;return {x:window.poniente.campo.j.p.x,z:window.poniente.campo.j.p.z};});
   await host.waitForFunction(pos=>{
     const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
     return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
   },guestPosition,{timeout:30000});
 
+  console.log('[E2E] Movimiento invitada -> anfitrión replicado.');
   await host.evaluate(()=>window.poniente.viaja('rocacasterly'));
   await Promise.all([
     host.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000}),
@@ -109,6 +114,7 @@ try{
     host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000}),
     guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000})
   ]);
+  console.log('[E2E] Ambos clientes han llegado a Roca Casterly.');
   a=await inspect(host);b=await inspect(guest);
   assert.equal(a.zone,'rocacasterly');
   assert.equal(a.zone,b.zone);
