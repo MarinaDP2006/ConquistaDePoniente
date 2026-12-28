@@ -13,6 +13,7 @@
     "prueba": "node pruebas/humo.mjs",
     "prueba:guardado": "node pruebas/guardado.mjs",
     "prueba:mapa": "node pruebas/mapa.mjs",
+    "prueba:mundo-vuelo": "node pruebas/mundo-vuelo.mjs",
     "prueba:inventario": "node pruebas/inventario.mjs",
     "prueba:rendimiento": "node pruebas/rendimiento.mjs",
     "prueba:personajes": "node pruebas/personajes.mjs",
