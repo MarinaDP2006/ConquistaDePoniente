@@ -60,7 +60,7 @@ export class WorldEventScheduler {
   }
   tick(dt, now=this.elapsed+dt) {
     if(!Number.isFinite(dt)||dt<0||!Number.isFinite(now)) throw new TypeError('Tiempo no válido.');
-    this.elapsed=now;
+    this.elapsed+=dt;
     const created=[];
     let steps=0;
     while(this.elapsed>=this.interval && this.active.size<this.maxActive && steps<3) {
