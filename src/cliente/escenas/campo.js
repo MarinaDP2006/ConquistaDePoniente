@@ -35,6 +35,9 @@ export class Campo {
   noche(si) { const z = this.z.cielo, f = this.escena.fog; if (si === !!this.dia) return; const vi = this.z.obra?.vidrios; if (vi) { if (si) { this.vela = vi.emissiveIntensity; vi.emissiveIntensity = 1; } else vi.emissiveIntensity = this.vela; } if (si) { this.dia = [z.sol.intensity, z.hemi.intensity, this.escena.environmentIntensity, f.color.clone(), ['alto', 'medio', 'bajo', 'nube', 'sol'].map(k => z.mat.uniforms[k].value.clone())]; z.sol.intensity *= .2; z.sol.color.set('#9db8e6'); z.hemi.intensity *= .34; this.escena.environmentIntensity *= .3; f.color.multiplyScalar(.16); for (const k of ['alto', 'medio', 'bajo', 'nube', 'sol']) z.mat.uniforms[k].value.multiplyScalar(.13); } else { [z.sol.intensity, z.hemi.intensity, this.escena.environmentIntensity] = this.dia; z.sol.color.set(z.c.sol); f.color.copy(this.dia[3]); ['alto', 'medio', 'bajo', 'nube', 'sol'].forEach((k, i) => z.mat.uniforms[k].value.copy(this.dia[4][i])); this.dia = null; } }
   actualizaRemotos(dt) {
     this.remoteUpdateCount++;
+    // Lee la instantánea viva del módulo de red en cada tick. Así la escena no
+    // depende de que una notificación llegue durante una transición de escena.
+    this.remoteStates = new Map(multiplayer.remoteSnapshot().map(p => [p.id, p]));
     const vivos = new Set(), sesion = multiplayer.session?.id;
     for (const [id,state] of this.remoteStates) {
       if (state.sessionId !== sesion || state.zone !== this.e.zona || !state.position || ![state.position.x,state.position.y,state.position.z].every(Number.isFinite)) continue;
