@@ -46,6 +46,7 @@ try {
   }));
   await page.keyboard.up('KeyW');
   const displacement = Math.hypot(during.x - before.x, during.z - before.z);
+  await page.screenshot({ path: new URL('vuelo-global.png', out).pathname, fullPage: false });
   console.log('Telemetría vuelo E2E:', JSON.stringify({ before, during, displacement }));
   assert.equal(during.controls.forward, 1, 'W se traduce en avance durante el vuelo');
   assert.ok(during.speed > 25, 'el dragón acelera al mantener avance');
