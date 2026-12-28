@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/mapa/**'
       - 'src/dragones/**'
+      - 'servidor/**'
+      - 'render.yaml'
       - 'src/mundo/**'
       - 'src/cliente/escenas/vuelo.js'
       - 'src/cliente/principal.js'
@@ -21,6 +23,8 @@ on:
     paths:
       - 'src/mapa/**'
       - 'src/dragones/**'
+      - 'servidor/**'
+      - 'render.yaml'
       - 'src/mundo/**'
       - 'src/cliente/escenas/vuelo.js'
       - 'src/cliente/principal.js'
