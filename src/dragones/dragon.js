@@ -3,9 +3,31 @@ import * as THREE from 'three';
 import { materia, ruidoPeriodico } from '../cliente/nucleo/texturas.js';
 
 export const DRAGONES = {
-  drogon: { nombre: 'Drogon', jinete: 'daenerys', cuerpo: '#17151a', vientre: '#3a1215', membrana: '#5a1016', cresta: '#8a1a1c', ojo: '#ff3b1c', cuello: 1, grosor: 1.08, largo: 1, envergadura: 1.4, tam: 2, fuego: ['#1b0606', '#ff2a10'] },
-  meraxes: { nombre: 'Meraxes', jinete: 'rhaenyra', cuerpo: '#b9c0c9', vientre: '#dfe2e6', membrana: '#8f98a6', cresta: '#e6e9ee', ojo: '#ffc531', cuello: 1.05, grosor: .98, largo: 1.05, envergadura: 1.35, tam: 1.8, metal: .75, fuego: ['#ffb347', '#fff2c8'] },
-  caraxes: { nombre: 'Caraxes', jinete: 'daemon', cuerpo: '#8d1c1a', vientre: '#c0502f', membrana: '#5e0f12', cresta: '#3a0a0b', ojo: '#ffd23f', cuello: 1.85, grosor: .72, largo: 1.15, envergadura: 1.3, tam: 1.6, fuego: ['#ff4a12', '#ffd89a'] },
+  // Drogon: en la serie y en los libros, negro con marcas escarlata; el mayor y más indómito de los tres de Daenerys.
+  drogon: {
+    nombre: 'Drogon', jinete: 'daenerys', cuerpo: '#111114', vientre: '#351014', membrana: '#571018', cresta: '#a51d27', ojo: '#d92b22',
+    cuello: 1.02, grosor: 1.12, largo: 1.04, envergadura: 1.48, tam: 1.9, fuego: ['#160707', '#d92319'],
+    canon: { escala: 'mayor de los tres dragones de Daenerys', temperamento: 'salvaje, agresivo y difícil de controlar', rasgos: ['escamas negras', 'vetas escarlata', 'cuernos y placas dorsales rojos', 'ojos rojos'], fuego: 'negro atravesado de rojo' },
+    perfil: { pecho: 'robusto', cuello: 'proporcionado', alas: 'amplias' },
+    habilidad: { id: 'temperamento_salvaje', nombre: 'Temperamento indómito', descripcion: 'Su conducta es más difícil de predecir y requiere mayor vínculo con su jinete.' }
+  },
+  // Meraxes: los libros confirman escamas plateadas y ojos dorados. No fijan un diseño anatómico completo ni un color de fuego.
+  meraxes: {
+    nombre: 'Meraxes', jinete: null, jineteCanon: 'Rhaenys Targaryen', montable: false,
+    cuerpo: '#b9c0c9', vientre: '#dfe2e6', membrana: '#aeb6c1', cresta: '#cbd1d9', ojo: '#d8a82d',
+    cuello: 1, grosor: 1, largo: 1, envergadura: 1.25, tam: 1, metal: .25, fuego: ['#e7d8bd', '#fff4dc'],
+    canon: { escala: 'no fijada con certeza; las fuentes transmiten estimaciones contradictorias', temperamento: 'no descrito con rasgos individuales suficientes', rasgos: ['escamas plateadas', 'ojos dorados'], fuego: 'color no documentado' },
+    perfil: { pecho: 'proporción neutral de producción; no es una afirmación canónica', cuello: 'proporción neutral de producción', alas: 'proporción neutral de producción' },
+    habilidad: { id: 'sin_habilidad_documentada', nombre: 'Sin habilidad exclusiva documentada', descripcion: 'No se le atribuye un poder especial no respaldado por las fuentes. Su jinete canónica es Rhaenys Targaryen.' }
+  },
+  // Caraxes: dragón rojo, grande y esbelto en los libros; la serie acentúa su cuello y cuerpo alargados.
+  caraxes: {
+    nombre: 'Caraxes', jinete: 'daemon', cuerpo: '#8d1c1a', vientre: '#b94b32', membrana: '#5e0f12', cresta: '#3a0a0b', ojo: '#d9a83b',
+    cuello: 1.9, grosor: .72, largo: 1.18, envergadura: 1.22, tam: 1.55, fuego: ['#4b1009', '#ef4a1b'],
+    canon: { escala: 'aproximadamente la mitad del tamaño de Vhagar durante la Danza', temperamento: 'fiero, experimentado y astuto', rasgos: ['rojo', 'cuerpo grande y esbelto', 'cuello y silueta serpentinos en la adaptación televisiva'], fuego: 'sin color exclusivo confirmado' },
+    perfil: { pecho: 'esbelto', cuello: 'muy largo y sinuoso', alas: 'proporcionadas a su cuerpo alargado' },
+    habilidad: { id: 'experiencia_astucia', nombre: 'Experiencia y astucia', descripcion: 'Su comportamiento refleja un dragón veterano y astuto; no se le inventa un elemento mágico exclusivo.' }
+  },
 };
 const lerp = THREE.MathUtils.lerp, S = THREE.MathUtils.smoothstep;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
