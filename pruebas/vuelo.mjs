@@ -16,6 +16,8 @@ await p.waitForSelector('.en-vuelo', { timeout: 15000 }).catch(() => {}); ok(awa
 const gira = async k => { const a = await rumbo(); await p.keyboard.down('KeyW'); await p.keyboard.down(k); await p.waitForFunction(a => Math.abs(Math.sin((poniente.vuelo.telemetria.heading - a) / 2)) > .1, a, { timeout: 30000 }).catch(() => {}); await p.keyboard.up(k); await p.keyboard.up('KeyW'); return dif(await rumbo(), a); };
 ok(await gira('KeyD') < -.1, 'D gira a la derecha'); ok(await gira('KeyA') > .1, 'A gira a la izquierda');
 const y0 = await p.evaluate(() => poniente.vuelo.telemetria.position.y); await p.keyboard.down('Space'); await p.waitForFunction(y => poniente.vuelo.telemetria.position.y > y + 8, y0, { timeout: 30000 }).then(() => ok(true, 'Espacio sube'), () => ok(false, 'Espacio sube')); await p.keyboard.up('Space');
+ok(await p.evaluate(() => { const v = poniente.vuelo, a = v.jinete?.raiz.position, d = v.mundo.dragon.raiz.position; return !!a && a.distanceTo(d) < 6 && a.y > d.y; }), 'quien monta va sentado en su silla');
+await p.mouse.move(240, 135); await p.mouse.down(); await p.waitForFunction(() => poniente.vuelo.fuego.on && poniente.vuelo.aliento < 98, null, { timeout: 30000 }).then(() => ok(true, 'el clic echa fuego y gasta aliento'), () => ok(false, 'el clic echa fuego y gasta aliento')); await p.mouse.up();
 await p.evaluate(() => poniente.entra(poniente.estado)); await listo();
 ok(await p.evaluate(([n, f]) => !poniente.vuelo && poniente.motor.cam.near === n && poniente.motor.cam.far === f, antes), 'de vuelta en tierra, la cámara recupera su alcance');
 ok(!errores.length, 'sin errores ' + errores.join(' | ').slice(0, 300)); console.log(mal ? mal + ' mal' : 'todo bien'); process.exit(mal ? 1 : 0);

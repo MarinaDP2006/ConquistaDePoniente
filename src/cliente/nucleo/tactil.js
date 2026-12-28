@@ -10,11 +10,11 @@ const ESQUEMAS = {
   fight: [['Atacar', 'golpe', 'principal', true], ['Bloquear', 'guardia', '', true], ['Esquivar', 'esquivar', ''], ['Habilidad', 'habilidad', '']],
   command: [['Señalar', 'golpe', 'principal', true], ['Escolta', 'tropa', ''], ['Esquivar', 'esquivar', ''], ['Correr', 'correr', '', true]],
   ride: [['Dracarys', 'golpe', 'principal', true], ['Subir', 'saltar', '', true], ['Bajar', 'agachar', '', true], ['Habilidad', 'habilidad', ''], ['Aterrizar', 'interactuar', '']],
-  dragon: [['Aterrizar', 'montar', 'principal'], ['Subir', 'saltar', '', true], ['Bajar', 'agachar', '', true], ['Impulso', 'correr', '', true], ['Frenar', 'interactuar', '', true]],
+  dragon: [['Dracarys', 'golpe', 'principal', true], ['Subir', 'saltar', '', true], ['Bajar', 'agachar', '', true], ['Impulso', 'correr', '', true], ['Frenar', 'interactuar', '', true]],
   // El barco aún no existe en el juego: el esquema queda listo y nadie lo activa todavía.
   boat: [['Abordar', 'interactuar', 'principal'], ['Remar', 'correr', '', true], ['Virar', 'esquivar', ''], ['Ancla', 'agachar', '']],
 };
-const LADO = { foot: [['Órdenes', 'dragon', 'jinete'], ['Volar', 'montar', 'jinete'], ['Mapa', 'mapa', '']], fight: [], command: [], ride: [], dragon: [], boat: [['Mapa', 'mapa', '']] };
+const LADO = { foot: [['Órdenes', 'dragon', 'jinete'], ['Volar', 'montar', 'jinete'], ['Mapa', 'mapa', '']], fight: [], command: [], ride: [], dragon: [['Aterrizar', 'montar', '']], boat: [['Mapa', 'mapa', '']] };
 const RADIO = 46;
 export function instalaTactil(raiz, contexto) {
   if (!coarse()) return () => {};

@@ -135,7 +135,7 @@ export class Persona {
   anima(dt) {
     if (!this.h) return; const f = this.f.porte ?? {}, t = (this.t += dt), S = THREE.MathUtils.smoothstep, L1 = THREE.MathUtils.lerp, vs = this.vs = dt ? amortigua(this.vs ?? 0, this.vel, 10, dt) : this.vs ?? this.vel;
     // giro del cuerpo: inclina en la curva y, si está parado, obliga a dar pasitos en vez de rotar como una peonza
-    const ry = this.raiz.rotation.y, gy = dt ? THREE.MathUtils.clamp(Math.atan2(Math.sin(ry - (this.ry ?? ry)), Math.cos(ry - (this.ry ?? ry))) / dt, -5, 5) : 0, vg = this.vg = amortigua(this.vg ?? 0, gy, 8, dt); this.ry = ry; const v = this.monta || this.tendido ? vs : Math.max(vs, Math.abs(vg) > .35 ? Math.min(.8, Math.abs(vg) * .3) : 0);
+    const ry = this.raiz.rotation.y, gy = dt ? THREE.MathUtils.clamp(Math.atan2(Math.sin(ry - (this.ryA ?? ry)), Math.cos(ry - (this.ryA ?? ry))) / dt, -5, 5) : 0, vg = this.vg = amortigua(this.vg ?? 0, gy, 8, dt); this.ryA = ry; const v = this.monta || this.tendido ? vs : Math.max(vs, Math.abs(vg) > .35 ? Math.min(.8, Math.abs(vg) * .3) : 0);
     const ladeo = THREE.MathUtils.clamp(vg * vs * .03, -.2, .2), tira = this.tira = amortigua(this.tira ?? 0, THREE.MathUtils.clamp((this.vel - vs) * .07, -.14, .14), 7, dt);
     const and = this.mezclaAndar = amortigua(this.mezclaAndar, v > .15 ? 1 : 0, 9, dt), corre = S(v, 2.4, 4.4);
     this.corre = corre; const zanc = (this.f.enano ? .72 : 1) * L1(Math.min(.8, .34 + .23 * v), 1.5, corre) * (f.zancada ?? 1) * (f.amplitud ?? 1); this.fase += dt * v / zanc * Math.PI; const s = Math.sin(this.fase), c = Math.cos(this.fase), a = and;

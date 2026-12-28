@@ -2,9 +2,15 @@
 import * as THREE from 'three';
 import { pulsada, raton, touchAxes } from '../nucleo/entrada.js';
 import { ajustes } from '../nucleo/ajustes.js';
+import { Persona } from '../../personajes/persona.js';
+import { Fuego } from '../../dragones/dragon.js';
+import { ensilla, sienta } from '../../dragones/companero.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
+import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
 import { materia } from '../nucleo/texturas.js';
+import { Polvo } from '../../dragones/polvo.js';
+import { son } from '../nucleo/audio.js';
 import { Cielo, mar } from '../../mundo/paisaje.js';
 import '../estilos/vuelo.css';
 
@@ -36,12 +42,22 @@ export class VistaVuelo {
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
     vistePais(this.mundo.streamer.material);
     { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .35); water.material = olas.material; olas.geometry.dispose(); waterMaterial.dispose(); this.olas = olas.material; }
+    // Aliento y polvo. El fuego de aquí arriba se ve y alumbra; lo que arde y cae sigue estando en las zonas.
+    const D = this.mundo.dragon; this.fuego = new Fuego(this.escena, D.d.fuego); this.aliento = 100; this.ahogo = false; this.polvo = new Polvo(this.escena); this.riderId = riderId;
     this.yawCam = 0;
     this.pitchCam = .6;
     this.distCam = 58;
     this.velCamYaw = 0; this.velCamPitch = 0; this.zoomObjetivo = 58;
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
+  }
+  /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
+  async sube() { const y = new Persona(this.riderId); await y.montar({ calidad: ajustes.calidad === 'baja' ? 'baja' : 'media' }); this.asiento = ensilla(this.mundo.dragon); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); this.jinete = y; sienta(this.asiento, this.mundo.dragon.raiz, y); }
+  arde(dt) {
+    const D = this.mundo.dragon, a = D.d.aliento, echa = raton.izq && this.aliento > 2 && !this.ahogo; if (this.aliento <= 2) this.ahogo = true; if (this.aliento > 30) this.ahogo = false; this.aliento = clamp(this.aliento + dt * (echa ? -a.gasto : 15), 0, 100); if (echa && !this.echa) son.fuego(); this.echa = echa;
+    D.fauces = damp(D.fauces, echa ? 1 : 0, 9, dt); this.fuego.on = echa && D.fauces > .4; const v = this.mundo.state.velocity, dir = new THREE.Vector3(0, -.22, 1).applyQuaternion(D.raiz.quaternion).normalize(); this.fuego.paso(dt, D.boca(), dir, Math.hypot(v.x, v.y, v.z));
+    const p = D.raiz.position, tierra = terrainHeightAtWorld(p.x, p.z), y = Math.max(tierra ?? -4, -4), h = p.y - y; this.polvo.paso(dt, p.x, y, p.z, h < 16 ? (1 - Math.max(0, h) / 16) * THREE.MathUtils.smoothstep(D.amp ?? 0, .3, .9) : 0, 5 * D.d.tam, tierra == null || tierra <= -4);
+    if (D.amp > .4 && Math.floor(D.fase / 6.28) !== this.gA) { this.gA = Math.floor(D.fase / 6.28); son.aleteo(); }
   }
   iniciaCamara(cam) {
     const p = this.telemetria.position, h = this.telemetria.heading;
@@ -73,6 +89,7 @@ export class VistaVuelo {
     this.velCamYaw *= amortigua; this.velCamPitch *= amortigua;
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.telemetria = this.mundo.update(dt);
+    this.arde(dt); if (this.jinete) { this.jinete.anima(dt); sienta(this.asiento, this.mundo.dragon.raiz, this.jinete); }
     this.alActualizar?.(this.telemetria);
     const p = this.telemetria.position, h = this.telemetria.heading + this.yawCam;
     const cp = Math.cos(this.pitchCam), sp = Math.sin(this.pitchCam);
@@ -98,7 +115,7 @@ export class VistaVuelo {
     return distance <= 12 ? best : null;
   }
   suelta() {
-    this.mundo.dispose(); this.olas.dispose(); this.cielo.env?.dispose(); this.cielo.mat.dispose(); this.cielo.m.geometry.dispose(); this.sol.shadow.map?.dispose();
+    this.jinete?.raiz.removeFromParent(); this.jinete?.quita(); this.polvo.quita(); this.fuego.g?.dispose(); this.fuego.m.material.dispose(); this.fuego.m.removeFromParent(); this.mundo.dispose(); this.olas.dispose(); this.cielo.env?.dispose(); this.cielo.mat.dispose(); this.cielo.m.geometry.dispose(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }
 }

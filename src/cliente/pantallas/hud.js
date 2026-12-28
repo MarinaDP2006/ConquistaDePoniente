@@ -35,7 +35,7 @@ export class Hud {
   }
   /** En el aire: la brújula sigue a la cámara y los mandos son los del dragón; lo de tierra se recoge. */
   vuela(rumbo) {
-    if (!this.aire) { this.aire = true; this.n.classList.add('en-vuelo'); const t = x => nombreTecla(ajustes.teclas[x]), T = [[['adelante', 'izquierda', 'atras', 'derecha'].map(t).join(' '), 'volar'], [t('saltar'), 'subir'], [t('agachar'), 'bajar'], [t('correr'), 'más rápido'], [t('interactuar'), 'frenar'], [t('montar'), 'aterrizar']]; this.mandos.hidden = !ajustes.consejos; this.mandos.replaceChildren(...T.flatMap(([a, b]) => [h('kbd', {}, a), h('span', {}, b)])); }
+    if (!this.aire) { this.aire = true; this.n.classList.add('en-vuelo'); const t = x => nombreTecla(ajustes.teclas[x]), T = [[['adelante', 'izquierda', 'atras', 'derecha'].map(t).join(' '), 'volar'], [t('saltar'), 'subir'], [t('agachar'), 'bajar'], [t('correr'), 'más rápido'], ['Clic', 'fuego'], [t('interactuar'), 'frenar'], [t('montar'), 'aterrizar']]; this.mandos.hidden = !ajustes.consejos; this.mandos.replaceChildren(...T.flatMap(([a, b]) => [h('kbd', {}, a), h('span', {}, b)])); }
     const br = Math.atan2(Math.sin(rumbo), -Math.cos(rumbo)) * 57.2958; for (const n of this.cinta.children) if (n.g != null) { let d = ((n.g - br + 540) % 360) - 180; if (d < -180) d += 360; n.style.opacity = Math.abs(d) < 75 ? 1 - Math.abs(d) / 90 : 0; n.style.transform = `translateX(${d * 2.9}px) translateX(-50%)`; }
   }
   extra(t) { if (this.cu.textContent !== t) { this.cu.textContent = t; this.cu.hidden = !t; } }

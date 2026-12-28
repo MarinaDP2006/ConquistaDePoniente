@@ -98,7 +98,7 @@ async function montarDragon() {
     raiz.append(flightHud);
     const regiones = { 'mas-alla-del-muro': 'Más Allá del Muro', norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
     vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m del suelo'; hud?.vuela(t.heading + vuelo.yawCam); };
-    await motor.prepara(vuelo);
+    await vuelo.sube(); await motor.prepara(vuelo);
     motor.pon(vuelo); quitaTactil?.setMode?.('dragon');
     hud?.aconseja('Vuela bajo y despacio sobre tierra llana, junto a un lugar que conozcas, y podrás aterrizar.', 9);
   } catch (error) {
