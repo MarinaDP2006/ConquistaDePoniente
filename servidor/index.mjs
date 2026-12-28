@@ -36,7 +36,7 @@ const safeId = () => crypto.randomBytes(16).toString('hex');
 const hashSaveToken = token => crypto.createHash('sha256').update(token).digest('hex');
 
 async function supabaseRest(path, { method='GET', body, prefer }={}) {
-  const base = process.env.SUPABASE_URL?.replace(/\\/+$/, '');
+  const base = process.env.SUPABASE_URL?.replace(/\/+$/, '');
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error('El almacenamiento persistente no está configurado.');
   const response = await fetch(base + '/rest/v1/' + path, { method, headers: { apikey:key, 'content-type':'application/json', ...(prefer ? { Prefer:prefer } : {}) }, ...(body === undefined ? {} : { body:JSON.stringify(body) }) });
