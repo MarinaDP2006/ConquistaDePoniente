@@ -30,6 +30,7 @@ export class VistaVuelo {
     this.yawCam = 0;
     this.pitchCam = .6;
     this.distCam = 58;
+    this.velCamYaw = 0; this.velCamPitch = 0; this.zoomObjetivo = 58;
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
   }
@@ -49,12 +50,18 @@ export class VistaVuelo {
     this.mundo.setControls({ forward, turn, climb, brake: pulsada('interactuar') ? 1 : 0, boost: pulsada('correr') ? 1 : 0 });
     if (pulsada('recentrar')) { this.yawCam = damp(this.yawCam, 0, 4, dt); this.pitchCam = damp(this.pitchCam, .6, 4, dt); }
     if (raton.x || raton.y || raton.rueda) {
-      const sensitivity = ajustes.sensibilidad / 100 * .0023;
-      this.yawCam -= raton.x * sensitivity;
-      this.pitchCam = clamp(this.pitchCam + raton.y * sensitivity * (ajustes.invertirY ? -1 : 1), -.3, 1.05);
-      this.distCam = clamp(this.distCam * 1.12 ** raton.rueda, 28, 180);
+      const sensitivity = ajustes.sensibilidad / 100 * .00165;
+      // El dedo aporta velocidad angular, no saltos de cámara por evento.
+      this.velCamYaw += -raton.x * sensitivity * 60;
+      this.velCamPitch += raton.y * sensitivity * 60 * (ajustes.invertirY ? -1 : 1);
+      if (raton.rueda) this.zoomObjetivo = clamp(this.zoomObjetivo * 1.12 ** raton.rueda, 30, 190);
       raton.x = raton.y = raton.rueda = 0;
     }
+    this.yawCam += this.velCamYaw * dt;
+    this.pitchCam = clamp(this.pitchCam + this.velCamPitch * dt, -.32, 1.12);
+    const amortigua = Math.exp(-7.5 * dt);
+    this.velCamYaw *= amortigua; this.velCamPitch *= amortigua;
+    this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.telemetria = this.mundo.update(dt);
     this.alActualizar?.(this.telemetria);
     const p = this.telemetria.position, h = this.telemetria.heading + this.yawCam;
@@ -62,8 +69,8 @@ export class VistaVuelo {
     const offset = new THREE.Vector3(-Math.sin(h) * cp, sp, -Math.cos(h) * cp).multiplyScalar(this.distCam);
     const target = new THREE.Vector3(p.x, p.y + 8, p.z);
     const desired = target.clone().add(offset);
-    cam.position.lerp(desired, 1 - Math.exp(-4.5 * dt));
-    this.foco.lerp(target, 1 - Math.exp(-7 * dt));
+    cam.position.lerp(desired, 1 - Math.exp(-7.2 * dt));
+    this.foco.lerp(target, 1 - Math.exp(-9.5 * dt));
     cam.lookAt(this.foco);
     if (cam.fov !== 68) { cam.fov = damp(cam.fov, 68, 3, dt); cam.updateProjectionMatrix(); }
     this.sol.target.position.set(p.x, 0, p.z);
