@@ -28,8 +28,8 @@ export class VistaVuelo {
     const terrainSegments = ({ baja: 24, media: 40, alta: 56, ultra: 64, auto: 40, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
     this.yawCam = 0;
-    this.pitchCam = .18;
-    this.distCam = 76;
+    this.pitchCam = .34;
+    this.distCam = 58;
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
   }
