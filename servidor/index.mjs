@@ -46,7 +46,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     const data=JSON.stringify(message);
     for (const id of room.players) { const p=players.get(id); if (p && p.socket !== except) send(p.socket,data); }
   };
-  const send = (socket, value) => { if (!socket.destroyed) socket.write(frame(value)); };
+  const send = (socket, value) => { if (!socket.destroyed) socket.write(frame(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value))); };
   const snapshot = room => ({ type:'room:state', room:{ code:room.code, players:[...room.players].map(id=>{ const p=players.get(id); return p && { id:p.id, name:p.name, house:p.house, rider:p.rider, host:p.id===room.host }; }).filter(Boolean) } });
   const leave = player => {
     if (!player?.room) return;
