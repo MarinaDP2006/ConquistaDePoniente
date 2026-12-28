@@ -70,7 +70,8 @@ export class MundoVolable {
   }
   canLand(clearance = true) {
     const p = this.state.position;
-    return canLandAt(p, terrainHeightAtWorld, this.slopeAt(p.x, p.z), clearance);
+    const horizontalSpeed = Math.hypot(this.state.velocity.x, this.state.velocity.z);
+    return canLandAt(p, terrainHeightAtWorld, this.slopeAt(p.x, p.z), clearance, horizontalSpeed, this.state.velocity.y);
   }
   telemetry() {
     const map = worldToMap(this.state.position);
