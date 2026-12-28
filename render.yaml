@@ -1,41 +1,12 @@
 services:
+  # Único servicio de Conquista de Poniente: sirve la web compilada y el WebSocket
+  # del multijugador desde el mismo proceso Node, en la región europea.
   - type: web
-    name: conquista-de-poniente-vista
-    runtime: static
-    branch: main
-    autoDeployTrigger: commit
-    buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
-    envVars:
-      - key: NODE_VERSION
-        value: 22.12.0
-
-  # Servidor US: conserva la región Oregon del servicio existente.
-  - type: web
-    name: conquista-de-poniente-multijugador-566a
-    runtime: node
-    plan: free
-    region: oregon
-    branch: main
-    autoDeployTrigger: commit
-    buildCommand: npm ci && npm run build
-    startCommand: npm start
-    healthCheckPath: /healthz
-    envVars:
-      - key: NODE_VERSION
-        value: 22.12.0
-      - key: SERVER_REGION
-        value: us
-      - key: SAVE_DIR
-        value: /tmp/poniente-saves
-
-  # Servidor europeo independiente.
-  - type: web
-    name: conquista-de-poniente-europa
+    name: conquista-de-poniente
     runtime: node
     plan: free
     region: frankfurt
-    branch: main
+    branch: codex/multiplayer-server-foundation
     autoDeployTrigger: commit
     buildCommand: npm ci && npm run build
     startCommand: npm start
