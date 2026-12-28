@@ -68,7 +68,7 @@ export class Campo {
         this.escena.add(group);this.remoteMeshes.set(id,group);
       }
       group.visible=true;
-      group.position.lerp(new THREE.Vector3(state.position.x,state.position.y,state.position.z),1-Math.exp(-11*dt));
+      group.position.set(state.position.x,state.position.y,state.position.z);
       const heading=Number.isFinite(state.heading)?state.heading:0;
       group.rotation.y+=Math.atan2(Math.sin(heading-group.rotation.y),Math.cos(heading-group.rotation.y))*(1-Math.exp(-10*dt));
       if(mode==='flight'){const flap=Math.sin(performance.now()*.006+id.length)*.42;for(const wing of group.children)if(wing.userData.wing)wing.rotation.x=wing.userData.wing==='left'?flap:-flap;}
