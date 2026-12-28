@@ -178,3 +178,8 @@ Corrección aplicada:
 - La captura se guarda antes de las aserciones para poder inspeccionar la escena incluso si falla otro criterio.
 
 La nueva ejecución es [Actions #50](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52211541422), pendiente. Esto no sustituye el benchmark de 60 FPS en GPU física.
+
+
+### Cobertura geográfica ampliada
+
+Se añadieron aserciones para todos los centros de `ISLAS` y todos los nodos `NODOS`: cada isla debe conservar su región y cada localización debe mantener sus coordenadas al convertir mapa/mundo/mapa. También se comprueba que Pyke, Rocadragón y el Mar del Ocaso se identifiquen correctamente. La ejecución que incluye estas comprobaciones es [Actions #51](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52211623516), pendiente.
