@@ -1,5 +1,5 @@
 /* Mandos táctiles. Miden lo mismo en cualquier casa; el metal, la letra y el corte son los de la tuya. */
-.controles-tactiles { --lado: clamp(3.4rem, 13vmin, 4.6rem); position: fixed; inset: 0; z-index: 25; pointer-events: none !important; touch-action: none; user-select: none; -webkit-user-select: none; font: 700 .82rem/1.05 var(--dato); }
+.controles-tactiles { --lado: calc(clamp(3.4rem, 13vmin, 4.6rem) * var(--tam, 1)); position: fixed; inset: 0; z-index: 25; pointer-events: none !important; touch-action: none; user-select: none; -webkit-user-select: none; font: 700 .82rem/1.05 var(--dato); }
 .controles-tactiles.oculto { display: none; }
 .controles-tactiles > *, .controles-tactiles button { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .palanca { position: absolute; left: max(1.1rem, env(safe-area-inset-left)); bottom: max(1.1rem, env(safe-area-inset-bottom)); width: 8.4rem; height: 8.4rem; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--casa-claro) 60%, transparent); background: radial-gradient(circle, rgba(12, 10, 9, .18) 40%, rgba(12, 10, 9, .5)); opacity: .75; }
@@ -14,6 +14,8 @@
 .controles-tactiles button.pulsado { background: var(--casa-claro); color: #17130f; text-shadow: none; }
 .acciones-lado { position: absolute; right: max(1rem, env(safe-area-inset-right)); top: calc(max(.8rem, env(safe-area-inset-top)) + 3.6rem); display: grid; gap: .45rem; } .acciones-lado button { min-width: 4.6rem; min-height: 2.75rem; padding: 0 .7rem; color: var(--hueso); background: rgba(16, 13, 12, .7); border-right: 3px solid var(--casa-claro); }
 .menu-tactil { position: absolute; right: max(1rem, env(safe-area-inset-right)); top: max(.8rem, env(safe-area-inset-top)); width: 3rem; height: 3rem; display: flex; gap: .4rem; align-items: center; justify-content: center; background: rgba(16, 13, 12, .7); border: 1px solid color-mix(in srgb, var(--casa-claro) 50%, transparent); } .menu-tactil i { width: .28rem; height: 1.2rem; background: var(--hueso); }
+.controles-tactiles > :is(.palanca, .acciones, .acciones-lado) { opacity: var(--ver, 1); }
+.zurdo .palanca { left: auto; right: max(1.1rem, env(safe-area-inset-right)); } .zurdo .acciones { right: auto; left: max(1rem, env(safe-area-inset-left)); scale: -1 1; } .zurdo .acciones button { scale: -1 1; }
 /* HUD con los dedos encima: las teclas sobran, y lo que vive abajo sube */
 @media (pointer: coarse) {
   .hud .mandos, .hud .pista kbd { display: none !important; } .hud .pista { bottom: auto; top: 62%; font-size: var(--t-m); padding: .3em .8em; background: rgba(14, 12, 11, .7); }
@@ -29,8 +31,8 @@
   .avisos { top: 4.6rem; right: 50%; transform: translateX(50%); max-width: 70vw; font-size: var(--t-s); }
 }
 @media (pointer: coarse) and (orientation: portrait) {
-  .hud .arriba { top: calc(max(.7rem, env(safe-area-inset-top)) + 2.6rem); } html[data-casa] .hud .arriba { max-width: 62vw; } html[data-casa] .hud .brujula { left: max(.8rem, env(safe-area-inset-left)); transform: none; width: calc(100vw - 6rem); top: max(.7rem, env(safe-area-inset-top)); }
-  html[data-casa] .hud .estado-propio { inset: auto auto calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) 1.1rem !important; transform: none; width: 8.4rem; } .hud .pista { top: 50%; width: max-content; max-width: 86vw; }
+  .hud .arriba { top: calc(max(.7rem, env(safe-area-inset-top)) + 2.6rem); } html[data-casa] .hud .arriba { max-width: 62vw; } html[data-casa] .hud .objetivo { -webkit-line-clamp: 3; } html[data-casa] .hud .brujula { left: max(.8rem, env(safe-area-inset-left)); transform: none; width: calc(100vw - 6rem); top: max(.7rem, env(safe-area-inset-top)); }
+  html[data-casa] .hud .estado-propio { inset: auto auto calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) 1.1rem !important; transform: none; width: 8.4rem; } html.zurdo[data-casa] .hud .estado-propio { inset: auto 1.1rem calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) auto !important; } .hud .pista { top: 50%; width: max-content; max-width: 86vw; }
   .hud .subtitulo, .hud .consejo { top: 27%; width: 86vw; max-width: 86vw; }
 }
 /* Menús y pantallas en teléfonos: una columna, dedos gordos y nada fuera del cristal */
@@ -39,7 +41,7 @@
   .ajuste { grid-template-columns: 1fr; gap: .35rem; } .pantalla-ajustes .panel { height: 96dvh; } .pestanas { flex-wrap: nowrap; overflow-x: auto; } .pestana { flex: none; min-height: 2.75rem; }
   .pausa { grid-template-columns: 1fr; padding: 1.2rem; align-items: start; } .pausa-menu .escudo, .pausa-datos { display: none; } .pausa-menu h2 { font-size: 1.8rem; }
   .dialogo { left: 4vw; right: 4vw; width: auto; top: auto; bottom: 2.5dvh; transform: none; max-height: 76dvh; overflow: auto; } .frase { font-size: var(--t-m); min-height: 0; padding: .7rem .9rem; } .respuesta { min-height: 2.75rem; }
-  html[data-casa] .pausa { grid-template-columns: minmax(0, 1fr); } html[data-casa] .pausa-menu { width: 100%; } html[data-casa] .pausa-menu nav { width: 100%; margin: 0; } html[data-casa] .pausa-menu .opcion { width: 100%; min-width: 0; min-height: 2.6rem; justify-content: center; }
+  html[data-casa] .pausa { grid-template-columns: minmax(0, 1fr); } html[data-casa] .pausa-menu { width: 100%; } html[data-casa] .pausa-menu nav { width: 100%; margin: 0; } html[data-casa] .pausa-menu .opcion { width: 100%; min-width: 0; font-size: var(--t-m); min-height: 2.6rem; justify-content: center; }
   .menu-portada { overflow-y: auto; } .menu-portada .opcion { min-height: 2.6rem; justify-content: center; }
   .destinos { grid-template-columns: 1fr; } .orden { width: 7.4rem; margin: -1.9rem 0 0 -3.7rem; min-height: 3.8rem; } .orden b { font-size: var(--t-m); } .orden span { font-size: .75rem; }
 }

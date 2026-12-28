@@ -1,6 +1,7 @@
 // Mandos táctiles: joystick a la izquierda, cámara arrastrando cualquier hueco libre y botones según lo que tengas entre manos.
 // Cada dedo es suyo: el puntero se captura al tocar y se suelta al levantar, al cancelar el sistema o al girar el teléfono.
 import { pulsaVirtual, ejecutaVirtual, raton, activa, setTouchAxes } from './entrada.js';
+import { ajustes, alCambiar } from './ajustes.js';
 import '../estilos/tactil.css';
 
 const coarse = () => matchMedia('(pointer: coarse)').matches;
@@ -21,6 +22,7 @@ export function instalaTactil(raiz, contexto) {
   const crea = (tag, clase, texto) => { const n = document.createElement(tag); n.className = clase; if (texto) n.textContent = texto; return n; };
   const root = crea('div', 'controles-tactiles'), stick = crea('div', 'palanca'), knob = crea('i', 'pomo'), actions = crea('div', 'acciones'), lado = crea('div', 'acciones-lado'), menu = crea('button', 'menu-tactil');
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Controles táctiles'); stick.setAttribute('aria-label', 'Moverse'); menu.type = 'button'; menu.setAttribute('aria-label', 'Pausa'); menu.append(crea('i', ''), crea('i', '')); stick.append(knob); root.append(stick, actions, lado, menu); raiz.append(root);
+  const viste = () => { root.style.setProperty('--tam', ajustes.dedosTam / 100); root.style.setProperty('--ver', ajustes.dedosVer / 100); document.documentElement.classList.toggle('zurdo', ajustes.dedosZurdo); }; viste();
   const suelta = new Set(), oye = (n, t, f, o) => { n.addEventListener(t, f, o); return () => n.removeEventListener(t, f, o); }, fuera = [];
   const manda = (a, on) => { if (a === 'golpe') raton.izq = on; else if (a === 'guardia') raton.der = on; else pulsaVirtual(a, on); };
   /** Un gesto = un dedo. Devuelve cómo soltarlo a la fuerza. */
@@ -34,7 +36,7 @@ export function instalaTactil(raiz, contexto) {
   gesto(stick, { baja: e => { const r = stick.getBoundingClientRect(); c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; stick.classList.add('viva'); lleva(e); }, mueve: lleva, sube: () => { setTouchAxes(0, 0); knob.style.transform = ''; stick.classList.remove('viva'); } });
   // --- cámara: todo el lienzo que no tape un mando
   const lienzo = document.getElementById('lienzo'); if (lienzo) { let u = null; lienzo.style.touchAction = 'none'; gesto(lienzo, { baja: e => { u = { x: e.clientX, y: e.clientY }; }, mueve: e => { if (activa.juego) { raton.x += (e.clientX - u.x) * 1.5; raton.y += (e.clientY - u.y) * 1.5; } u = { x: e.clientX, y: e.clientY }; }, sube: () => { u = null; } }); fuera.push(oye(lienzo, 'touchstart', e => e.preventDefault(), { passive: false })); }
-  fuera.push(oye(menu, 'click', () => ejecutaVirtual('escape')));
+  fuera.push(alCambiar(viste), oye(menu, 'click', () => ejecutaVirtual('escape')));
   // --- botones
   const boton = ([t, a, clase, mantiene]) => { const b = crea('button', clase, t); b.type = 'button'; b.dataset.action = a; const f = gesto(b, { baja: () => { b.classList.add('pulsado'); if (a === 'correr') ejecutaVirtual(a); if (mantiene) manda(a, true); else ejecutaVirtual(a); }, sube: () => { b.classList.remove('pulsado'); if (mantiene) manda(a, false); } }); b.libera = () => f(); return b; };
   let mode = 'foot', fijo = false, visto = '';
