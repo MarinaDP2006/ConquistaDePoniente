@@ -34,6 +34,8 @@ try {
   assert.equal(made.type,'room:joined');
   assert.equal(made.session.zone,'invernalia');
   assert.equal(made.you.persona,'ned');
+  const soloStart=await message(owner,'room:start');
+  assert.equal(soloStart.code,'ROOM_NEEDS_PLAYER','una sala vacía no puede iniciar partida');
   const code=made.code;
   const member=await connect();
   const joined=await message(member,'room:join',{code,name:'Invitada',house:'tully'});
