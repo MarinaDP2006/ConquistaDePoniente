@@ -11,7 +11,7 @@ function claros(z, n = 5, R = 9) {
 }
 /** Ronda en el aire alrededor de la repisa o del claro, siempre por encima del monte y de los tejados: el tramo entre dos puntos también está libre. */
 function ronda(z, c, R) {
-  const cima = (x, k) => { let h = Math.max(z.d.agua ?? -1e9, (z.d.monte ?? z.d.alt).call(z.d, x, k)); for (const q of z.obra.cerca(x, k)) if (q.y1 > h) h = q.y1; return h; }, n = 8, f = i => { const a = i / n * Math.PI * 2; let x = c.x + Math.sin(a) * R, k = c.z + Math.cos(a) * R; const m = H(x, k); if (m > 195) { x *= 195 / m; k *= 195 / m; } return [x, k]; };
+  const cima = (x, k) => { let h = Math.max(z.d.agua ?? -1e9, z.d.alt(x, k)); for (const q of z.obra.cerca(x, k)) if (q.y1 > h) h = q.y1; return h; }, n = 8, f = i => { const a = i / n * Math.PI * 2; let x = c.x + Math.sin(a) * R, k = c.z + Math.cos(a) * R; const m = H(x, k); if (m > 195) { x *= 195 / m; k *= 195 / m; } return [x, k]; };
   let y = 0; for (let i = 0; i < n; i++) { const [a, b] = f(i), [d, e] = f(i + 1); for (let t = 0; t < 1; t += .1) for (const l of [-12, 0, 12]) y = Math.max(y, cima(a + (d - a) * t + l, b + (e - b) * t + l)); } return Array.from({ length: n }, (_, i) => { const [x, k] = f(i); return punto({ x, y: y + 22, z: k }); });
 }
 export function autoria(z) {

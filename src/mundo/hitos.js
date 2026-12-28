@@ -31,7 +31,7 @@ class ObraLejana extends Obra {
 /** Claros donde cabe un dragón: llanos, secos y sin paredes encima. */
 function claros(d, obra, radio = 15, max = 4) {
   obra.indexa(); const l = [], mar = d.agua ?? -1e9; for (let x = -190; x <= 190; x += 10) for (let z = -190; z <= 190; z += 10) {
-    const y = (d.monte ?? d.alt).call(d, x, z); if (y < mar + 2.5) continue; let m = 0, techo = false; for (let i = 0; i < 12; i++) { const a = i * .5236, r = i % 2 ? radio : radio * .5, u = x + Math.sin(a) * r, v = z + Math.cos(a) * r; m = Math.max(m, Math.abs(d.alt(u, v) - y) / r); } if (m > INCLINA) continue;
+    const y = d.alt(x, z); if (y < mar + 2.5) continue; let m = 0, techo = false; for (let i = 0; i < 12; i++) { const a = i * .5236, r = i % 2 ? radio : radio * .5, u = x + Math.sin(a) * r, v = z + Math.cos(a) * r; m = Math.max(m, Math.abs(d.alt(u, v) - y) / r); } if (m > INCLINA) continue;
     for (const c of obra.col) if (Math.hypot(c.x - x, c.z - z) < c.r + radio && c.y1 > y + .6) { techo = true; break; } if (!techo) l.push({ x, y, z, radio, pendiente: +m.toFixed(3) });
   }
   l.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); const s = []; for (const p of l) if (s.length < max && s.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 60)) s.push(p); return s;
@@ -44,7 +44,7 @@ export const ficha = id => { const d = LUGARES[id]; return d && { id, nombre: d.
  * `terreno.mezcla(x, z, alturaMundo)` funde el relieve del lugar con el del sector, sin escalón.
  */
 export async function hito(id, { niveles = [0, 1, 2] } = {}) {
-  const d = LUGARES[id]; if (!d) throw new Error('No hay lugar «' + id + '»'); const alt = (x, z) => (d.monte ?? d.alt).call(d, x, z), lod = new THREE.LOD(); lod.name = 'hito:' + id; let base; const cuenta = {};
+  const d = LUGARES[id]; if (!d) throw new Error('No hay lugar «' + id + '»'); const alt = (x, z) => d.alt(x, z), lod = new THREE.LOD(); lod.name = 'hito:' + id; let base; const cuenta = {};
   for (const n of niveles) { const o = n ? new ObraLejana(alt, n) : new Obra(alt); d.construye(o); if (!base || n === 0) base = o; const g = await o.termina(); if (n) g.traverse(m => { m.castShadow = false; if (m.isLight) m.visible = false; }); lod.addLevel(g, n ? DISTANCIAS[n - 1] : 0, .08); cuenta[n] = medida(g); }
   lod.addLevel(new THREE.Object3D(), DISTANCIAS.at(-1)); const limites = new THREE.Box3(); for (const c of base.col) { limites.expandByPoint(new THREE.Vector3(c.x - c.r, c.y0, c.z - c.r)); limites.expandByPoint(new THREE.Vector3(c.x + c.r, c.y1, c.z + c.r)); }
   const { radio, borde } = ficha(id); return { ...ficha(id), objeto: lod, limites, colisiones: base.col, aterrizajes: claros(d, base), cuenta, terreno: { altura: alt, radio, borde, mezcla(x, z, h) { const t = THREE.MathUtils.smoothstep(Math.hypot(x, z), radio, radio + borde); return t >= 1 ? h : alt(x, z) * (1 - t) + h * t; } }, suelta() { lod.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); if (o.isInstancedMesh) o.dispose(); }); lod.removeFromParent(); } };

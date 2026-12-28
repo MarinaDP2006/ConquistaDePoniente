@@ -22,8 +22,9 @@ function fuente(o, x, y, z, r) {
   mat.customProgramCacheKey = () => 'fuente'; for (const [R, h] of [[r - .3, .52], [1.14, 1.72]]) { const w = new THREE.Mesh(new THREE.CircleGeometry(R, 40), mat); w.rotation.x = -Math.PI / 2; w.position.set(x, y + h, z); w.receiveShadow = true; o.grupo.add(w); }
 }
 Z.rocadragon = { entranas: ENTRANAS, sendero: ENTRANAS.sendero, nombre: 'Rocadragón', casa: 'targaryen', bioma: 'volcan', cielo: 'volcan', agua: 0, colorAgua: '#1b2a33', particulas: 'ceniza', playa: 2.6, inicio: [0, 34, Math.PI], gente: [[-7, 8, .5], [8, 12, -.6]],
-  alt(x, z) { return cavado(this.monte(x, z), x, z); },
-  monte(x, z) { const d = H(x, z * .9 + 20), costa = S(d + (relieve(x, z, 70) - .5) * 90, 235, 120); let y = L(-16, 13 + relieve(x, z, 45) * 9, costa); y += 175 * Math.pow(S(H(x + 60, z + 330), 300, 18), 1.7) * (.75 + cresta(x, z, 130) * .45) - 26 * S(H(x + 60, z + 330), 24, 6); y = llano(y, x, z, 17, 62, 92); const rampa = S(Math.abs(x + sin(z * .03) * 12), 17, 7) * S(z, 66, 84) * S(z, 235, 190); return monte(L(y, L(17, 2.2, S(z, 72, 170)), rampa), x, z); },
+  /** Lo que se pisa: la montaña, salvo dentro de la caverna. `alt` sigue siendo lo que se ve por fuera. */
+  pisa(x, z) { return cavado(Z.rocadragon.alt(x, z), x, z); },
+  alt(x, z) { const d = H(x, z * .9 + 20), costa = S(d + (relieve(x, z, 70) - .5) * 90, 235, 120); let y = L(-16, 13 + relieve(x, z, 45) * 9, costa); y += 175 * Math.pow(S(H(x + 60, z + 330), 300, 18), 1.7) * (.75 + cresta(x, z, 130) * .45) - 26 * S(H(x + 60, z + 330), 24, 6); y = llano(y, x, z, 17, 62, 92); const rampa = S(Math.abs(x + sin(z * .03) * 12), 17, 7) * S(z, 66, 84) * S(z, 235, 190); return monte(L(y, L(17, 2.2, S(z, 72, 170)), rampa), x, z); },
   caminos: [[[[0, 66], [2, 100], [-6, 140], [-2, 190]], 6], [ENTRANAS.sendero.map(([x, z]) => [x, z]), 2.6], [[[0, 60], [0, 0]], 7], [[[0, 6], [0, 6.1]], 24]],
   construye(o) {
     const m = 'negra', dr = (id, x, y, z, ry, s, pose = 1) => { const d = new Dragon(id, { piedra: '#43464e', detalle: o.nivel ? .3 : .7 }); d.pose = pose; d.t = x; const e = d.estatua(); e.scale.setScalar(s); e.position.set(x, y, z); e.rotation.y = ry; o.grupo.add(e); };
