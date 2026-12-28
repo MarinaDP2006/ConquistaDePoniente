@@ -140,9 +140,9 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
   return state;
 }
 
-export function canLandAt(position, terrainHeight, slopeRadians = 0, clearance = true, horizontalSpeed = 0, verticalSpeed = 0) {
+export function canLandAt(position, terrainHeight, slopeRadians = 0, clearance = true, horizontalSpeed = 0, verticalSpeed = 0, isClear = () => true) {
   const ground = terrainHeight?.(position.x, position.z);
-  return clearance && Number.isFinite(ground) &&
+  return clearance && isClear(position) && Number.isFinite(ground) &&
     position.y - ground <= 8 && position.y >= ground + WORLD.minAltitude &&
     Math.abs(slopeRadians) <= 0.22 && horizontalSpeed <= 18 && Math.abs(verticalSpeed) <= 8;
 }
