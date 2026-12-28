@@ -27,12 +27,12 @@ const finite = v => Number.isFinite(v) ? v : 0;
 
 export function mapToWorld(mapX, mapY, altitude = 0) {
   const s = WORLD.metersPerMapUnit;
-  return { x: (finite(mapX) - WORLD.mapWidth / 2) * s, y: finite(altitude), z: -finite(mapY) * s };
+  return { x: (finite(mapX) - WORLD.mapWidth / 2) * s, y: finite(altitude), z: (finite(mapY) - WORLD.mapDepth / 2) * s };
 }
 
 export function worldToMap(position) {
   const s = WORLD.metersPerMapUnit;
-  return { x: position.x / s + WORLD.mapWidth / 2, y: -position.z / s };
+  return { x: position.x / s + WORLD.mapWidth / 2, y: position.z / s + WORLD.mapDepth / 2 };
 }
 
 function insidePolygon(x, y, polygon) {
