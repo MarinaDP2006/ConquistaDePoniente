@@ -1,3 +1,35 @@
+const remotePlayers = new Map();
+const remoteListeners = new Set();
+export const multiplayer = {
+  socket:null, id:null, room:null, region:null,
+  attach(socket, region){
+    this.disconnect();
+    this.socket=socket;this.region=region;this.id=null;this.room=null;remotePlayers.clear();
+    socket.addEventListener('message',event=>{
+      let m;try{m=JSON.parse(event.data);}catch{return;}
+      if(m.type==='connected')this.id=m.id;
+      if(m.type==='room:joined')this.room=m.code;
+      if(m.type==='room:left'){this.room=null;remotePlayers.clear();this.notify();}
+      if(m.type==='room:state'){
+        this.room=m.room?.code??this.room;
+        const alive=new Set((m.room?.players??[]).map(p=>p.id));
+        for(const id of remotePlayers.keys())if(!alive.has(id))remotePlayers.delete(id);
+        for(const p of m.room?.players??[])if(p.state)remotePlayers.set(p.id,{id:p.id,name:p.name,house:p.house,rider:p.rider,...p.state});
+        this.notify();
+      }
+      if(m.type==='player:state'&&m.player){
+        remotePlayers.set(m.player,{id:m.player,name:m.name,house:m.house,rider:m.rider,zone:m.zone,position:m.position,heading:m.heading,mode:m.mode,dragon:m.dragon,updatedAt:Date.now()});
+        this.notify();
+      }
+      if(m.type==='player:left'&&m.player){remotePlayers.delete(m.player);this.notify();}
+    });
+    socket.addEventListener('close',()=>{if(this.socket===socket){this.socket=null;this.room=null;this.id=null;remotePlayers.clear();this.notify();}});
+  },
+  sendState(state){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'player:state',...state}));},
+  onRemoteUpdate(fn){remoteListeners.add(fn);fn([...remotePlayers.values()]);return()=>remoteListeners.delete(fn);},
+  notify(){const list=[...remotePlayers.values()];for(const fn of remoteListeners)fn(list);},
+  disconnect(){if(this.socket&&this.socket.readyState<2)this.socket.close();this.socket=null;this.room=null;this.id=null;remotePlayers.clear();this.notify();}
+};
 const SERVERS = [
   { id:'europe', label:'Europa', url:'https://conquista-de-poniente-europa.onrender.com' },
   { id:'us', label:'Estados Unidos', url:'https://conquista-de-poniente-multijugador-566a.onrender.com' }
@@ -57,7 +89,7 @@ export function abreMultijugador(){
   const disconnect=()=>{if(socket&&socket.readyState<2)socket.close();socket=null;};
   const connect=()=>{
     disconnect();inRoom=false;leave.disabled=true;roster.replaceChildren();roomInfo.textContent='Conectando con '+selected.label+'…';status.textContent='Conectando…';syncButtons();
-    try{socket=new WebSocket(wsUrl());}catch{status.textContent='No se pudo abrir la conexión.';return;}
+    try{socket=new WebSocket(wsUrl());multiplayer.attach(socket,selected.id);}catch{status.textContent='No se pudo abrir la conexión.';return;}
     socket.addEventListener('open',()=>{status.textContent='Conectado a '+selected.label+'.';syncButtons();refreshRooms();});
     socket.addEventListener('message',event=>{
       let m;try{m=JSON.parse(event.data);}catch{return;}
@@ -75,7 +107,7 @@ export function abreMultijugador(){
   join.addEventListener('click',()=>send('room:join',{...identity(),code:code.value.trim().toUpperCase()}));
   leave.addEventListener('click',()=>send('room:leave'));
   refresh.addEventListener('click',refreshRooms);
-  close.addEventListener('click',()=>{closed=true;disconnect();overlay.remove();});
+  close.addEventListener('click',()=>{closed=true;if(!inRoom)disconnect();overlay.remove();});
   row.append(create,join,leave,close);
   panel.append(title,status,region,name,house,riderLabel,code,row,roomInfo,roster,roomsTitle,refresh,rooms);
   overlay.append(panel);root.append(overlay);
