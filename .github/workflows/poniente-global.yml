@@ -3,12 +3,14 @@ on:
   push:
     branches:
       - codex/flujo-terreno-sin-picos
+      - codex/shared-session-multiplayer
   pull_request:
     branches:
       - main
 jobs:
   build-and-world-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
@@ -25,6 +27,22 @@ jobs:
         run: npm run prueba:mundo
       - name: Probar salas y servidor multijugador
         run: npm run prueba:multijugador
+
+      - name: Preparar Chromium para E2E gráfico
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Probar dos navegadores en una misma partida y escena
+        run: npm run prueba:multijugador:navegador
+
+      - name: Guardar capturas del multijugador
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-multijugador-capturas
+          path: artifacts/multijugador/
+          if-no-files-found: ignore
 
       - name: Probar sincronización remota de partidas
         run: npm run prueba:guardado-remoto

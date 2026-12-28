@@ -10,6 +10,9 @@ const MAX_TARGARYEN = 20;
 const MAX_RIDERS = 3;
 const MAX_ROOMS = 50;
 const MAX_PLAYERS_PER_ROOM = 32;
+const HOUSE_BASES = { targaryen:'rocadragon', stark:'invernalia', lannister:'rocacasterly', baratheon:'bastion', tyrell:'altojardin', martell:'lanzadelsol', greyjoy:'pyke', arryn:'nido', tully:'aguasdulces' };
+const HOUSE_PEOPLE = { targaryen:['daenerys','rhaenyra','daemon'], stark:['ned','jon','arya'], lannister:['tyrion','jaime','cersei'], baratheon:['robert','stannis','renly'], tyrell:['margaery','olenna','loras'], martell:['oberyn','doran','arianne'], greyjoy:['euron','yara','theon'], arryn:['jonarryn','lysa','robin'], tully:['catelyn','edmure','brynden'] };
+const VALID_ZONES = new Set(['invernalia','castillonegro','puertoblanco','pyke','dieztorres','granwyk','nido','puertasangre','puertogaviota','aguasdulces','harrenhal','vadorubi','rocacasterly','lannisport','colmillodorado','rocadragon','bastion','caboira','tarth','altojardin','antigua','colinacuerno','puertomander','lanzadelsol','campoestrella','pasoprincipe']);
 const MAX_FRAME = 64 * 1024;
 const MAX_SAVE = 512 * 1024;
 const MIME = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2' };
@@ -49,13 +52,13 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     for (const id of room.players) { const p=players.get(id); if (p && p.socket !== except) send(p.socket,data); }
   };
   const send = (socket, value) => { if (!socket.destroyed) socket.write(frame(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value))); };
-  const snapshot = room => ({ type:'room:state', room:{ code:room.code, players:[...room.players].map(id=>{ const p=players.get(id); return p && { id:p.id, name:p.name, house:p.house, rider:p.rider, host:p.id===room.host, state:p.lastState||null }; }).filter(Boolean) } });
+  const snapshot = room => ({ type:'room:state', room:{ code:room.code, host:room.host, session:room.session, players:[...room.players].map(id=>{ const p=players.get(id); return p && { id:p.id, name:p.name, house:p.house, persona:p.persona, rider:p.rider, host:p.id===room.host, state:p.lastState||null }; }).filter(Boolean) } });
   const leave = player => {
     if (!player?.room) return;
     const room=rooms.get(player.room);
     if (room) {
       room.players.delete(player.id);
-      if (room.host===player.id) room.host=room.players.values().next().value || null;
+      if (room.host===player.id) { room.host=room.players.values().next().value || null; if(room.session) room.session.host=room.host; }
       if (!room.players.size) rooms.delete(room.code);
       else { broadcast(room,{type:'player:left',player:player.id}); broadcast(room,snapshot(room)); }
     }
@@ -66,17 +69,21 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
   const count = key => [...players.values()].filter(p=>p.house==='targaryen' && (key!=='rider' || p.rider)).length;
   const join = (player, room, payload) => {
     const house=String(payload.house||'').toLowerCase();
+    const persona=String(payload.persona||HOUSE_PEOPLE[house]?.[0]||'').toLowerCase();
     const rider=payload.rider===true;
+    if (!HOUSE_PEOPLE[house]) return send(player.socket,{type:'error',code:'HOUSE_INVALID',message:'Elige una de las nueve casas de Poniente.'});
+    if (!HOUSE_PEOPLE[house].includes(persona)) return send(player.socket,{type:'error',code:'PERSONA_INVALID',message:'Ese personaje no pertenece a la casa elegida.'});
     if (!validName(payload.name)) return send(player.socket,{type:'error',code:'NAME_INVALID',message:'El nombre debe tener entre 1 y 24 caracteres.'});
     if (!room.players.has(player.id) && room.players.size >= MAX_PLAYERS_PER_ROOM) return send(player.socket,{type:'error',code:'ROOM_FULL',message:'Esta sala ha alcanzado su límite de 32 jugadores.'});
     if (rider && house!=='targaryen') return send(player.socket,{type:'error',code:'RIDER_TARGARYEN_ONLY',message:'Solo un personaje Targaryen puede ocupar una plaza de jinete.'});
     if (house==='targaryen' && count('all')>=MAX_TARGARYEN && player.house!=='targaryen') return send(player.socket,{type:'error',code:'TARGARYEN_LIMIT',message:'Ya hay 20 Targaryen conectados.'});
     if (rider && count('rider')>=MAX_RIDERS && !player.rider) return send(player.socket,{type:'error',code:'RIDER_LIMIT',message:'Ya hay 3 plazas de jinete ocupadas.'});
     leave(player);
-    player.name=payload.name.trim(); player.house=house; player.rider=rider; player.room=room.code;
+    player.name=payload.name.trim(); player.house=house; player.persona=persona; player.rider=rider; player.room=room.code;
     room.players.add(player.id);
-    send(player.socket,{type:'room:joined',code:room.code,you:{id:player.id,rider:player.rider}});
+    send(player.socket,{type:'room:joined',code:room.code,you:{id:player.id,house:player.house,persona:player.persona,rider:player.rider,host:player.id===room.host},session:room.session});
     broadcast(room,snapshot(room));
+    if (room.session?.started) broadcast(room,{type:'session:ready',session:room.session});
   };
   const onMessage = (player, raw) => {
     let m; try { m=JSON.parse(raw); } catch { return send(player.socket,{type:'error',code:'JSON_INVALID',message:'Mensaje no válido.'}); }
@@ -84,7 +91,8 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     if (m.type==='room:create') {
       if (rooms.size >= MAX_ROOMS) return send(player.socket,{type:'error',code:'ROOM_LIMIT',message:'El servidor ha alcanzado el límite de salas activas. Únete a una existente o inténtalo más tarde.'});
       let key=code(); while(rooms.has(key)) key=code();
-      const room={code:key,host:player.id,players:new Set()};
+      const house=String(m.house||'stark').toLowerCase();
+      const room={code:key,host:player.id,players:new Set(),session:{version:1,id:key,seed:key,zone:HOUSE_BASES[house]||'invernalia',started:false,revision:0,host:player.id}};
       rooms.set(key,room); join(player,room,m); if (!room.players.size) rooms.delete(key); return;
     }
     if (m.type==='room:join') {
@@ -92,14 +100,35 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
       if (!room) return send(player.socket,{type:'error',code:'ROOM_NOT_FOUND',message:'La sala no existe o ya se ha cerrado.'});
       join(player,room,m); return;
     }
+    if (m.type==='room:start') {
+      const room=rooms.get(player.room);
+      if (!room) return send(player.socket,{type:'error',code:'ROOM_REQUIRED',message:'Primero debes entrar en una sala.'});
+      if (room.host!==player.id) return send(player.socket,{type:'error',code:'HOST_ONLY',message:'Solo el anfitrión puede iniciar la partida.'});
+      if (room.players.size<2) return send(player.socket,{type:'error',code:'ROOM_NEEDS_PLAYER',message:'Invita al menos a otra persona antes de iniciar.'});
+      if (room.session.started) return send(player.socket,{type:'session:ready',session:room.session});
+      room.session.started=true;
+      room.session.revision=(room.session.revision||0)+1;
+      broadcast(room,{type:'session:ready',session:room.session});
+      return;
+    }
+    if (m.type==='room:travel') {
+      const room=rooms.get(player.room);
+      if (!room?.session?.started) return send(player.socket,{type:'error',code:'SESSION_NOT_STARTED',message:'La partida aún no ha comenzado.'});
+      const zone=String(m.zone||'');
+      if (!VALID_ZONES.has(zone)) return send(player.socket,{type:'error',code:'ZONE_INVALID',message:'Ese destino no es una zona explorable.'});
+      room.session.zone=zone;
+      room.session.revision=(room.session.revision||0)+1;
+      broadcast(room,{type:'session:ready',session:room.session});
+      return;
+    }
     if (m.type==='room:leave') { const room=rooms.get(player.room); leave(player); send(player.socket,{type:'room:left'}); if(room) broadcast(room,snapshot(room)); return; }
     if (m.type==='player:state') {
       const room=rooms.get(player.room);
-      if (!room || !finitePosition(m.position) || typeof m.zone!=='string' || m.zone.length>48) return;
+      if (!room?.session?.started || m.sessionId!==room.session.id || m.zone!==room.session.zone || !finitePosition(m.position)) return;
       const mode=m.mode==='flight'?'flight':'foot';
       const dragon=typeof m.dragon==='string'?m.dragon.slice(0,48):null;
-      player.lastState={zone:m.zone,position:{x:m.position.x,y:m.position.y,z:m.position.z},heading:Number.isFinite(m.heading)?m.heading:0,mode,dragon,updatedAt:Date.now()};
-      broadcast(room,{type:'player:state',player:player.id,name:player.name,house:player.house,rider:player.rider,...player.lastState},player.socket);
+      player.lastState={sessionId:room.session.id,zone:m.zone,position:{x:m.position.x,y:m.position.y,z:m.position.z},heading:Number.isFinite(m.heading)?m.heading:0,mode,dragon,updatedAt:Date.now()};
+      broadcast(room,{type:'player:state',player:player.id,name:player.name,house:player.house,persona:player.persona,rider:player.rider,...player.lastState},player.socket);
       return;
     }
     if (m.type==='ping') send(player.socket,{type:'pong',at:Date.now()});
