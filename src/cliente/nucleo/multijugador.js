@@ -103,7 +103,7 @@ export function abreMultijugador(){
       let m;try{m=JSON.parse(event.data);}catch{return;}
       if(m.type==='connected')status.textContent='Servidor europeo disponible. Puedes crear una sala o unirte a otra.';
       if(m.type==='room:joined'){inRoom=true;roomInfo.textContent='Código de sala: '+m.code+' · compártelo con quienes quieras invitar.';leave.disabled=false;start.disabled=!m.you?.host;status.textContent=m.you?.host?'Sala creada. Cuando estén todos, inicia la partida.':'Has entrado. Esperando a que el anfitrión inicie la partida.';syncButtons();refreshRooms();}
-      if(m.type==='room:state'){showRoster(m.room.players);roomInfo.textContent='Sala '+m.room.code+' · '+m.room.players.length+' jugadores';if(m.room.session?.started)status.textContent='Partida compartida en marcha.';}
+      if(m.type==='room:state'){showRoster(m.room.players);roomInfo.textContent='Sala '+m.room.code+' · '+m.room.players.length+' jugadores · Código: '+m.room.code;if(m.room.session?.started)status.textContent='Partida compartida en marcha.';}
       if(m.type==='room:left'){inRoom=false;roomInfo.textContent='Has salido de la sala.';roster.replaceChildren();leave.disabled=true;syncButtons();refreshRooms();}
       if(m.type==='error'){status.textContent=m.message||'No se pudo completar la acción.';if(m.code==='ROOM_LIMIT'||m.code==='ROOM_FULL')refreshRooms();}
     });
