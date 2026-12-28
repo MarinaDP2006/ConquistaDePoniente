@@ -29,11 +29,11 @@ Arreglado en esta tanda: la llama de los dragones salía desviada, un combate no
 Pasa `humo.mjs` sin nada más corriendo: con la máquina cargada, el caso de los ajustes gráficos se queda sin tiempo.
 
 ## Falta, por orden
-0. Las caras son lo más flojo. Compararlas con las de Codex y quedarse con las mejores. Robin Arryn debe parecer un niño.
+0. Las caras son lo más flojo. Compararlas con las de Codex y quedarse con las mejores.
 1. Unir con el mapa y el vuelo de Codex cuando corrija el espejo norte-sur (`docs/recursos-visuales-y-hitos.md`) y pasar las pruebas de integración.
 2. Terreno y vegetación por región para el mundo continuo, más allá de los 200 m de cada sede.
-3. Repasar personajes, vestimenta y símbolos uno a uno contra el canon con capturas de cerca.
-4. Alto contraste y movimiento reducido: vistos consejo y diario de Arryn y Martell. Falta el resto de casas y pantallas.
+3. Los 27 personajes están vistos de cuerpo entero, ropa y blasón incluidos. Falta contrastar los detalles pequeños (joyas, costuras, armas) con las fichas de las wikis.
+4. Alto contraste y movimiento reducido: visto el consejo en todas las casas menos Baratheon, y pausa y mapa en seis. Falta mirar diálogo, ajustes y tratado.
 5. Medir FPS en una tarjeta gráfica real. Aquí no hay.
 6. Que alguien lo juegue a mano: la dificultad solo la ha probado un jugador automático.
 

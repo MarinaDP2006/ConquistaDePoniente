@@ -48,7 +48,8 @@ export class Persona {
     this.h = {}; this.reposo = {}; for (const b of av.bones) { const n = b.name.replace('mixamorig:', ''); this.h[n] = b; this.reposo[n] = b.matrixWorld.clone(); const w = new THREE.Quaternion(); b.getWorldQuaternion(w); b.userData.w = w.premultiply(this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert()); b.userData.wi = b.userData.w.clone().invert(); }
     this.dedos(); this.baja = 0; this.talla = 1;
     if (f.enano) { const L = this.h.LeftUpLeg.getWorldPosition(new THREE.Vector3()).y; for (const l of ['Left', 'Right']) { this.h[l + 'UpLeg'].scale.setScalar(.66); this.h[l + 'Arm'].scale.setScalar(.8); } this.h.Head.scale.setScalar(f.enano); this.baja = L * .34; this.raiz.scale.setScalar(this.talla = .9); }
-    const m = av.metrics(); this.alto = (m.height - this.baja) * this.talla; this.yCabeza = (m.headY - this.baja) * this.talla;
+    if (f.nino) { this.h.Head.scale.setScalar(1.2); this.raiz.scale.setScalar(this.talla = f.nino); } // proporción infantil: cuerpo pequeño y cabeza grande
+    const m = av.metrics(); this.alto = (m.height - this.baja) * this.talla; this.yCabeza = m.headY - this.baja * this.talla; // headY ya viene con la talla puesta
     if (f.humor) this.ponHumor(f.humor, .6);
     this.anima(0); this.raiz.updateMatrixWorld(true);
     this.agarre = {}; for (const L of ['Left', 'Right']) { const b = this.h[L + 'Hand'], w = n => this.h[L + n].getWorldPosition(new THREE.Vector3()), d = w('HandMiddle1'), i = w('HandIndex1'), k = w('HandPinky1'), h = w('Hand'), pal = d.clone().sub(h).cross(i.sub(k)).normalize().multiplyScalar(L === 'Left' ? -.032 : .032); h.lerp(d, .92).add(pal); this.agarre[L] = b.matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(h, this.raiz.getWorldQuaternion(new THREE.Quaternion()), new THREE.Vector3(1, 1, 1))); }
