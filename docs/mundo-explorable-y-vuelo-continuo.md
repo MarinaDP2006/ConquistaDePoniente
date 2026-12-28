@@ -74,7 +74,7 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - [ ] Continuidad topológica y validación visual de bordes/costas a distintas resoluciones.
 - [ ] Colisiones físicas con terreno, edificios y obstáculos.
 - [ ] Landmarks canónicos y puntos de aterrizaje con assets de calidad.
-- [x] Primera integración de la vista global en el flujo del juego con cámara de seguimiento y controles reasignables (V para montar/aterrizar; WASD, Espacio/C, Mayús, E y R durante el vuelo).
+- [x] Primera integración de la vista global en el flujo del juego con cámara de seguimiento y controles reasignables (V para montar/aterrizar; WASD, Espacio/C, Mayús, E y R durante el vuelo, con HUD de región, velocidad y altura).
 - [ ] Validación de esa integración en navegador, con todas las casas/estados de partida y controles reasignados.
 - [ ] Carga/descarga en vuelo sin pantallas de transición.
 
