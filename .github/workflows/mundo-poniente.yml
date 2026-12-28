@@ -13,6 +13,7 @@ on:
       - 'src/cliente/principal.js'
       - 'src/cliente/nucleo/ajustes.js'
       - 'pruebas/mundo-*.mjs'
+      - 'pruebas/multijugador.mjs'
       - 'pruebas/vuelo-e2e.mjs'
       - 'src/mundo/paisaje.js'
       - 'package.json'
@@ -53,6 +54,8 @@ jobs:
         run: npm run prueba:mundo-vuelo
       - name: Verificar terreno y streaming
         run: npm run prueba:mundo-terreno
+      - name: Verificar salas, WebSocket y guardado remoto
+        run: npm run prueba:multijugador
       - name: Compilar juego web
         run: npm run build
       - name: Instalar Playwright
