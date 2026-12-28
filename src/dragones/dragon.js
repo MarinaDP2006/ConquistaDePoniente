@@ -15,7 +15,7 @@ export const DRAGONES = {
   meraxes: {
     nombre: 'Meraxes', jinete: null, jineteCanon: 'Rhaenys Targaryen', montable: false,
     cuerpo: '#b9c0c9', vientre: '#dfe2e6', membrana: '#aeb6c1', cresta: '#cbd1d9', ojo: '#d8a82d',
-    cuello: 1, grosor: 1, largo: 1, envergadura: 1.25, tam: 1, metal: .25, fuego: ['#e7d8bd', '#fff4dc'],
+    cuello: 1, grosor: 1, largo: 1, envergadura: 1.25, tam: 1, metal: .25, fuego: null,
     canon: { escala: 'no fijada con certeza; las fuentes transmiten estimaciones contradictorias', temperamento: 'no descrito con rasgos individuales suficientes', rasgos: ['escamas plateadas', 'ojos dorados'], fuego: 'color no documentado' },
     perfil: { pecho: 'proporción neutral de producción; no es una afirmación canónica', cuello: 'proporción neutral de producción', alas: 'proporción neutral de producción' },
     habilidad: { id: 'sin_habilidad_documentada', nombre: 'Sin habilidad exclusiva documentada', descripcion: 'No se le atribuye un poder especial no respaldado por las fuentes. Su jinete canónica es Rhaenys Targaryen.' }
