@@ -3,6 +3,7 @@ import {
   WORLD, mapToWorld, worldToMap, chunkAtWorld, chunkId,
 } from '../src/mapa/mundo-vuelo.js';
 import { ISLAS, NODOS } from '../src/mapa/geografia.js';
+import { LUGARES } from '../src/mundo/lugares.js';
 import {
   landRegionAtMapPoint, seaNameAtMapPoint, terrainHeightAtWorld, buildTerrainChunk, TerrainStreamer,
 } from '../src/mapa/mundo-terreno.js';
@@ -18,6 +19,10 @@ for (const node of NODOS) {
   assert.ok(Math.abs(roundTrip.x - node.x) < 1e-8 && Math.abs(roundTrip.y - node.y) < 1e-8, 'coordenadas de ' + node.nombre + ' deben conservarse');
 }
 assert.ok(Number.isFinite(terrainHeightAtWorld(invernalia.x, invernalia.z)), 'el terreno de Invernalia debe tener altura');
+for (const node of NODOS.filter(n => n.zona && LUGARES[n.id])) {
+  const p = mapToWorld(node.x, node.y, 0), local = LUGARES[node.id].alt(0, 0);
+  assert.ok(Math.abs(terrainHeightAtWorld(p.x, p.z) - local) < 1e-8, 'el terreno global debe encajar con la base del landmark ' + node.id);
+}
 const mar = mapToWorld(0, 1000, 0);
 assert.equal(terrainHeightAtWorld(mar.x, mar.z), null, 'el punto oceánico no debe generar tierra');
 
