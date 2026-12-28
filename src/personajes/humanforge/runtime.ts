@@ -111,7 +111,12 @@ export type TextureFormat = 'webp' | 'mobile';
 const TIER_PX: Record<TextureTier, number> = { '512': 512, '1k': 1024, '2k': 2048 };
 const tierFor = (px: number): TextureTier => (px >= 2048 ? '2k' : px >= 1024 ? '1k' : '512');
 
-export const webTextureLoader: HumanTextureLoader = async (url) => new TextureLoader().loadAsync(url);
+export const webTextureLoader: HumanTextureLoader = (url) => new Promise((resolve, reject) => {
+  new TextureLoader().load(url, resolve, undefined, (event) => {
+    const status = event && 'target' in event ? (event.target as XMLHttpRequest | null)?.status : undefined;
+    reject(new Error(`No se pudo cargar textura humana: ${url} (HTTP ${status ?? 'sin estado'})`));
+  });
+});
 
 export interface HumanPackage {
   baseUrl: string;
