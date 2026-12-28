@@ -1,34 +1,44 @@
 const remotePlayers = new Map();
 const remoteListeners = new Set();
+const sessionListeners = new Set();
 export const multiplayer = {
-  socket:null, id:null, room:null, region:null,
+  socket:null, id:null, room:null, region:null, session:null, profile:null,
   attach(socket, region){
     this.disconnect();
     this.socket=socket;this.region=region;this.id=null;this.room=null;remotePlayers.clear();
     socket.addEventListener('message',event=>{
       let m;try{m=JSON.parse(event.data);}catch{return;}
       if(m.type==='connected')this.id=m.id;
-      if(m.type==='room:joined')this.room=m.code;
-      if(m.type==='room:left'){this.room=null;remotePlayers.clear();this.notify();}
+      if(m.type==='room:joined'){this.room=m.code;this.profile=m.you||null;this.setSession(m.session);}
+      if(m.type==='session:ready')this.setSession(m.session);
+      if(m.type==='room:left'){this.room=null;this.session=null;this.profile=null;remotePlayers.clear();this.notify();this.notifySession();}
       if(m.type==='room:state'){
         this.room=m.room?.code??this.room;
+        if(m.room?.session)this.setSession(m.room.session);
         const alive=new Set((m.room?.players??[]).map(p=>p.id));
         for(const id of remotePlayers.keys())if(!alive.has(id))remotePlayers.delete(id);
-        for(const p of m.room?.players??[])if(p.id!==this.id&&p.state)remotePlayers.set(p.id,{id:p.id,name:p.name,house:p.house,rider:p.rider,...p.state});
+        for(const p of m.room?.players??[])if(p.id===this.id)this.profile={id:p.id,house:p.house,persona:p.persona,rider:p.rider,host:p.host};
+        for(const p of m.room?.players??[])if(p.id!==this.id)remotePlayers.set(p.id,{id:p.id,name:p.name,house:p.house,persona:p.persona,rider:p.rider,...(p.state||{})});
         this.notify();
       }
-      if(m.type==='player:state'&&m.player){
-        remotePlayers.set(m.player,{id:m.player,name:m.name,house:m.house,rider:m.rider,zone:m.zone,position:m.position,heading:m.heading,mode:m.mode,dragon:m.dragon,updatedAt:Date.now()});
+      if(m.type==='player:state'&&m.player&&m.sessionId===this.session?.id){
+        remotePlayers.set(m.player,{id:m.player,name:m.name,house:m.house,persona:m.persona,rider:m.rider,sessionId:m.sessionId,zone:m.zone,position:m.position,heading:m.heading,mode:m.mode,dragon:m.dragon,updatedAt:Date.now()});
         this.notify();
       }
       if(m.type==='player:left'&&m.player){remotePlayers.delete(m.player);this.notify();}
     });
     socket.addEventListener('close',()=>{if(this.socket===socket){this.socket=null;this.room=null;this.id=null;remotePlayers.clear();this.notify();}});
   },
-  sendState(state){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'player:state',...state}));},
+  setSession(session){if(!session||session.version!==1||typeof session.id!=='string')return;const changed=this.session?.id!==session.id||this.session?.revision!==session.revision;this.session=session;if(changed)this.notifySession();},
+  onSessionReady(fn){sessionListeners.add(fn);if(this.session?.started)fn(this.session);return()=>sessionListeners.delete(fn);},
+  notifySession(){for(const fn of sessionListeners)fn(this.session);},
+  requestStart(){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'room:start'}));},
+  requestTravel(zone){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'room:travel',zone}));},
+  leaveRoom(){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'room:leave'}));},
+  sendState(state){if(this.socket?.readyState===WebSocket.OPEN&&this.room&&this.session?.started)this.socket.send(JSON.stringify({type:'player:state',sessionId:this.session.id,...state}));},
   onRemoteUpdate(fn){remoteListeners.add(fn);fn([...remotePlayers.values()]);return()=>remoteListeners.delete(fn);},
   notify(){const list=[...remotePlayers.values()];for(const fn of remoteListeners)fn(list);},
-  disconnect(){if(this.socket&&this.socket.readyState<2)this.socket.close();this.socket=null;this.room=null;this.id=null;remotePlayers.clear();this.notify();}
+  disconnect(){if(this.socket&&this.socket.readyState<2)this.socket.close();this.socket=null;this.room=null;this.id=null;this.session=null;this.profile=null;remotePlayers.clear();this.notify();this.notifySession();}
 };
 const SERVER = { id:'europe', label:'Europa', url:location.protocol+'//'+location.host };
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
@@ -59,6 +69,7 @@ export function abreMultijugador(){
   const create=el('button','boton fuerte','Crear sala');
   const join=el('button','boton','Unirse con código');
   const leave=el('button','boton','Salir de sala');leave.disabled=true;
+  const start=el('button','boton fuerte','Iniciar partida');start.disabled=true;
   const refresh=el('button','boton','Actualizar');
   const close=el('button','boton','Cerrar');
   const base=()=>selected.url;
@@ -89,8 +100,8 @@ export function abreMultijugador(){
     socket.addEventListener('message',event=>{
       let m;try{m=JSON.parse(event.data);}catch{return;}
       if(m.type==='connected')status.textContent='Servidor europeo disponible. Puedes crear una sala o unirte a otra.';
-      if(m.type==='room:joined'){inRoom=true;roomInfo.textContent='Código de sala: '+m.code+' · compártelo con quienes quieras invitar.';leave.disabled=false;status.textContent='Has entrado en la sala multijugador.';syncButtons();refreshRooms();}
-      if(m.type==='room:state'){showRoster(m.room.players);roomInfo.textContent='Sala '+m.room.code+' · '+m.room.players.length+' jugadores';}
+      if(m.type==='room:joined'){inRoom=true;roomInfo.textContent='Código de sala: '+m.code+' · compártelo con quienes quieras invitar.';leave.disabled=false;start.disabled=!m.you?.host;status.textContent=m.you?.host?'Sala creada. Cuando estén todos, inicia la partida.':'Has entrado. Esperando a que el anfitrión inicie la partida.';syncButtons();refreshRooms();}
+      if(m.type==='room:state'){showRoster(m.room.players);roomInfo.textContent='Sala '+m.room.code+' · '+m.room.players.length+' jugadores';if(m.room.session?.started)status.textContent='Partida compartida en marcha.';}
       if(m.type==='room:left'){inRoom=false;roomInfo.textContent='Has salido de la sala.';roster.replaceChildren();leave.disabled=true;syncButtons();refreshRooms();}
       if(m.type==='error'){status.textContent=m.message||'No se pudo completar la acción.';if(m.code==='ROOM_LIMIT'||m.code==='ROOM_FULL')refreshRooms();}
     });
@@ -99,10 +110,11 @@ export function abreMultijugador(){
   };
   create.addEventListener('click',()=>send('room:create',identity()));
   join.addEventListener('click',()=>send('room:join',{...identity(),code:code.value.trim().toUpperCase()}));
+  start.addEventListener('click',()=>{start.disabled=true;status.textContent='Preparando la partida compartida…';multiplayer.requestStart();});
   leave.addEventListener('click',()=>send('room:leave'));
   refresh.addEventListener('click',refreshRooms);
   close.addEventListener('click',()=>{closed=true;if(!inRoom)disconnect();overlay.remove();});
-  row.append(create,join,leave,close);
+  row.append(create,join,start,leave,close);
   panel.append(title,status,region,name,house,riderLabel,code,row,roomInfo,roster,roomsTitle,refresh,rooms);
   overlay.append(panel);root.append(overlay);
   connect();
