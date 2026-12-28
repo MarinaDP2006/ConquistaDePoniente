@@ -192,7 +192,8 @@ export class Dragon {
   }
   /** Copia quieta en piedra para las torres con forma de dragón de Rocadragón. */
   estatua() { this.anima(0); this.raiz.updateMatrixWorld(true); const g = new THREE.Group(), v = new THREE.Vector3(); this.cuerpo.traverse(o => { if (!o.isSkinnedMesh) return; const p = o.geometry.attributes.position, n = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); o.applyBoneTransform(i, v); v.toArray(n, i * 3); } const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(n, 3)); h.setAttribute('uv', o.geometry.attributes.uv); h.setIndex(o.geometry.index); h.computeVertexNormals(); const m = new THREE.Mesh(h, this.mat); m.castShadow = m.receiveShadow = true; g.add(m); }); return g; }
-  boca(v = new THREE.Vector3()) { return this.cabeza.localToWorld(v.set(0, 0, 1.3 * this.d.cabeza[2])); }
+  /** El hueco entre las dos mandíbulas, a media lengua: de ahí sale el fuego. Baja con la quijada. */
+  boca(v = new THREE.Vector3()) { const [, hy, hz] = this.d.cabeza; this.cabeza.localToWorld(v.set(0, -.08 * hy, .62 * hz)); return v.lerp(this.mandibula.localToWorld(LENGUA.set(0, -.04 * hy, .5 * hz)), .5); }
 }
 /** Lengua de fuego (Dracarys). La de Drogon es negra de verdad: tapa la luz en vez de sumarla. */
 export class Fuego {
@@ -202,10 +203,10 @@ export class Fuego {
   /** La boca solo suelta llama, humo y ascuas; el recorrido lo hace la gráfica. `suelo`: cota donde la llama se aplasta y se abre. */
   paso(dt, boca, dir, mas = 0, suelo = -1e6) {
     const f = this.f, Q = this.q, A = () => Math.random() - .5; if (this.on) for (this.debe += dt * segun({ baja: 230, media: 460, alta: 760 }) * Math.min(1.5, this.fuerza); this.debe >= 1; this.debe--) {
-      const k = Math.random(), a = 4 * f.ancho * (k > .94 ? 2.4 : 1), v = (18 + Math.random() * 9) * f.vel * this.fuerza * (k > .84 && k < .94 ? .75 : 1) + mas, s = Math.random() * (.8 + v * dt), tam = 1 + (f.ancho - 1) * .6;
+      const k = Math.random(), a = 4 * f.ancho * (k > .94 ? 2.4 : 1), v = (18 + Math.random() * 9) * f.vel * this.fuerza * (k > .84 && k < .94 ? .75 : 1) + mas, s = Math.random() * v * dt, tam = 1 + (f.ancho - 1) * .6;
       Q.nace(k > .94 ? ASCUA : k > .84 ? HUMO : LLAMA, boca.x + dir.x * s, boca.y + dir.y * s, boca.z + dir.z * s, dir.x * v + A() * a, dir.y * v + A() * a, dir.z * v + A() * a, k > .94 ? 1.6 + Math.random() * 1.4 : k > .84 ? 2.6 : 1.15, k > .94 ? .09 : k > .84 ? 3.6 : (2.3 + Math.random() * 1.6) * tam, k > .94 ? this.luz.color : HOLLIN, suelo); }
     Q.paso(dt); this.luz.intensity = THREE.MathUtils.lerp(this.luz.intensity, this.on ? 420 * this.fuerza : 0, .15); this.luz.position.copy(boca).addScaledVector(dir, 5);
   }
   quita() { this.q.quita(); this.luz.removeFromParent(); }
 }
-const HOLLIN = new THREE.Color('#2a2422');
+const LENGUA = new THREE.Vector3(), HOLLIN = new THREE.Color('#2a2422');

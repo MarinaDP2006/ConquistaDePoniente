@@ -1,5 +1,5 @@
 // Los efectos visuales, dentro del juego: que estén en la escena que se juega, que respondan y que se aparten donde el equipo no llega.
-// Uso: node pruebas/efectos.mjs [tierra|vuelo|baja]
+// Uso: node pruebas/efectos.mjs [tierra|vuelo|campina|baja]
 import { createRequire } from 'module'; import { execSync } from 'child_process'; import { preview } from 'vite';
 const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), que = process.argv.slice(2), quiere = n => !que.length || que.includes(n);
 const sv = await preview({ preview: { port: +(process.env.PUERTO ?? 4207), host: '127.0.0.1' }, logLevel: 'error' }), url = sv.resolvedUrls.local[0] + '?prueba', nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -23,6 +23,14 @@ if (quiere('vuelo')) {
   const e = await p.evaluate(async () => { const v = poniente.vuelo, m = poniente.motor, c = m.contacto, s = v.mundo.state, o = {}, mira = k => { c.sigue(k, .016); m.cam.position.x += 2; m.cam.updateMatrixWorld(); c.sigue(k, .016); return c.b.uniforms.mv.value; }; v.fase = 'vuela'; s.velocity.x = 10; s.velocity.y = s.velocity.z = 0; o.lento = mira(v.estela); s.velocity.x = 150; o.rapido = mira(v.estela); o.cerca = c.b.uniforms.cerca.value - v.distCam; v.fase = 'tierra'; o.tierra = mira(v.estela); v.fase = 'vuela'; return o; });
   ok('despacio, todo nítido', e.lento === 0, e.lento); ok('deprisa, el mundo se emborrona', e.rapido > .3, e.rapido); ok('el dragón queda fuera del desenfoque', e.cerca > 8); ok('en tierra, nada', e.tierra === 0);
   await cuadro(p); ok('sin errores', !err.length, err.join('\n')); await p.close();
+}
+if (quiere('campina')) {
+  console.log('Campo abierto y fuego'); const [p, err] = await abre({ calidad: 'media' }); await p.keyboard.press('KeyV'); await p.waitForFunction(() => poniente.vuelo && !poniente.ocupado); await p.evaluate(() => { poniente.motor.congela = true; });
+  // Se siembra en los llanos de las Tierras de la Tormenta, del Dominio y del Norte: en ninguno puede quedar una mesa vacía.
+  const r = await p.evaluate(async () => { const v = poniente.vuelo, C = v.campina, s = v.mundo.state, sal = {}; for (const [n, X, Y] of [['tormentas', 650, 1500], ['dominio', 400, 1480], ['norte', 470, 700], ['rocadragon', 776, 1267]]) { const x = (X - 500) * 100, z = (Y - 980) * 100; Object.assign(s.position, { x, z, y: Math.max(v.cota(x, z), 0) + 120 }); s.velocity.x = s.velocity.y = s.velocity.z = 0; C.c.set(1e9, 0); C.obra = null; for (let i = 0; i < 4000 && (i < 2 || C.obra); i++) { C.avanza({ x, y: 0, z }, 8); if (i % 20 === 19) await new Promise(q => setTimeout(q)); } const q = C.l; sal[n] = { monte: q.roble.count + q.robleC.count + q.pino.count + q.pinoC.count, casas: C.casas.length }; if (C.casas[0]) { const [a, b, c] = C.casas[0]; sal[n].choca = C.toca(a, b + 1, c, 1) && !C.toca(a, b + 40, c, 1); const w = C.casas.map(k => v.cota(k[0], k[2]) - k[1]); sal[n].flota = Math.max(...w.map(Math.abs)); } } return sal; });
+  for (const n of ['tormentas', 'dominio', 'norte']) { ok(n + ': bosque y aldeas a la vista', r[n].monte > 500 && r[n].casas > 8, JSON.stringify(r[n])); ok(n + ': las casas pisan suelo y no se atraviesan', r[n].choca && r[n].flota < 1.2, JSON.stringify(r[n])); } ok('Rocadragón sigue pelada', r.rocadragon.monte === 0 && r.rocadragon.casas === 0, JSON.stringify(r.rocadragon));
+  const f = await p.evaluate(() => [poniente.vuelo.mundo.dragon, ...poniente.vuelo.vida.errantes.map(e => e.d)].map(D => { const V = D.raiz.position.constructor, h = D.d.cabeza[2]; D.fauces = 1; D.anima(.01); D.raiz.updateMatrixWorld(true); const b = D.cabeza.worldToLocal(D.boca()), q = D.cabeza.worldToLocal(D.mandibula.localToWorld(new V(0, 0, h))); return { id: D.id, z: b.z / h, y: b.y, quijada: q.y }; }));
+  ok('los tres dragones escupen el fuego entre las mandíbulas', f.length === 3 && f.every(d => d.z > .3 && d.z < .9 && d.y < 0 && d.y > d.quijada), JSON.stringify(f)); ok('sin errores', !err.length, err[0]); await p.close();
 }
 if (quiere('baja')) {
   console.log('Calidad baja: las alternativas'); const [p, err] = await abre({ calidad: 'baja', pos: false }); await p.evaluate(() => { poniente.motor.congela = true; });

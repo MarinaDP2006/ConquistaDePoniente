@@ -17,6 +17,7 @@ import { Cielo, mar, fondo } from '../../mundo/paisaje.js';
 import { SueloCercano } from '../../mapa/suelo-cercano.js';
 import { Arbolado } from '../../mapa/arbolado.js';
 import { Rocas } from '../../mapa/rocas.js';
+import { Campina, campos, GLSL_CAMPOS } from '../../mapa/campina.js';
 import { VidaMundo, perfil } from '../../mapa/vida-mundo.js';
 import { Frentes } from '../../mapa/frentes.js';
 import { DRAGONES } from '../../dragones/dragon.js';
@@ -29,15 +30,16 @@ const damp = THREE.MathUtils.damp;
 function vistePais(m) {
   const S = materia('hierba'), R = materia('roca'), A = materia('arena'), G = materia('gravera');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tS: { value: S.map }, tR: { value: R.map }, nS: { value: S.normalMap }, nR: { value: R.normalMap }, tA: { value: A.map }, tG: { value: G.map } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPa=position;vNa=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;uniform sampler2D tS,tR,nS,nR,tA,tG;float pe;').replace('#include <color_fragment>', `#include <color_fragment>
+    Object.assign(s.uniforms, { tS: { value: S.map }, tR: { value: R.map }, nS: { value: S.normalMap }, nR: { value: R.normalMap }, tA: { value: A.map }, tG: { value: G.map }, ald: campos.ald, umbral: campos.umbral });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;varying vec2 mu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPa=position;mu=(modelMatrix*vec4(position,1.)).xz;vNa=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;uniform sampler2D tS,tR,nS,nR,tA,tG;float pe;' + GLSL_CAMPOS).replace('#include <color_fragment>', `#include <color_fragment>
       vec2 q=vPa.xz;float g0=texture2D(tS,q*.0002,4.).g*1.4-.4*.3,g1=mix(texture2D(tS,q.yx*.0013+.3,4.).g,texture2D(tG,q*.0021,3.).g,.4),g2=texture2D(tS,q*.011,2.).g,lejos=smoothstep(200.,2600.,length(vViewPosition));
       // cada tierra con su grano: arena en Dorne, gravera en Rocadragón, pasto en lo demás
       float are=smoothstep(.2,.27,diffuseColor.r-diffuseColor.b),gra=(1.-are)*(1.-smoothstep(.075,.1,dot(diffuseColor.rgb,vec3(.33))));vec3 g3=mix(mix(texture2D(tS,q*.07).rgb,texture2D(tA,q*.045).rgb,are),texture2D(tG,q*.06).rgb,gra);g2=mix(g2,mix(texture2D(tG,q*.013).g,texture2D(tA,q*.009).g,are),max(are,gra));
+      diffuseColor.rgb=labra(diffuseColor.rgb,smoothstep(.93,.975,normalize(vNa).y)*smoothstep(-2.,2.,vPa.y));
       float cerca=mix(dot(g3,vec3(.33)),g2,lejos),med=dot(texture2D(tS,q*.0007,8.).rgb,vec3(.33));
       diffuseColor.rgb*=clamp(1.+(g0-med)*1.5+(g1-med)*1.7+(cerca-med)*1.5,.45,1.7);
-      vec3 ro=texture2D(tR,q*.0045).rgb*mix(.7,1.3,texture2D(tR,q*.0006).g)*1.7;pe=smoothstep(.02,.16,1.-normalize(vNa).y+(g1-med)*.08);diffuseColor.rgb=mix(diffuseColor.rgb,ro*mix(vec3(.5),diffuseColor.rgb,.35),pe);`)
+      vec3 ro=texture2D(tR,q*.0045).rgb*mix(.7,1.3,texture2D(tR,q*.0006).g)*1.7;pe=smoothstep(.02,.16,1.-normalize(vNa).y+(g1-med)*.16+(vn(mu*.03)-.5)*.05);diffuseColor.rgb=mix(diffuseColor.rgb,ro*mix(vec3(.5),diffuseColor.rgb,.35),pe);`)
       // material físico: grano en la normal, roca más lisa que el pasto, arena mojada junto al agua y nieve con brillo
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float moja=1.-smoothstep(-3.6,-.6,vPa.y),niv=smoothstep(.55,.8,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));roughnessFactor=mix(mix(.97,.74,pe*(.5+.5*g2)),.6,niv);roughnessFactor=mix(roughnessFactor,.28,moja);diffuseColor.rgb*=mix(1.,.62,moja);`)
@@ -60,7 +62,7 @@ export class VistaVuelo {
     vistePais(this.mundo.streamer.material); const st = this.mundo.streamer; this.suelo = new SueloCercano(this.escena, st.material, { fino: { baja: 16, media: 10.6667 }[perfil()] ?? 8, vias: [st.roads.userData.sharedMaterial, st.hydrography.userData.sharedMaterial] });
     { const v = perfil(), q = ajustes.calidad === 'auto' ? v : ajustes.vegetacion; this.arbolado = new Arbolado(this.escena, { baja: { n: 160, radio: 380 }, media: { n: 420, radio: 560 }, alta: { n: 800, radio: 700 } }[q === 'ultra' ? 'alta' : q] ?? {}); }
     this.fase = 'vuela'; this.viajeroId = viajeroId; this.frentes = new Frentes(estado); this.vida = new VidaMundo(this.escena, this.frentes, dragonId, this.mundo.streamer.landmarks); this.vida.alParte = (t, d) => this.alParte?.(t, d); this.apoyo = this.mundo.dragon.apoyo * this.mundo.dragon.d.tam;
-    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .5, { radio: 210000 }); water.geometry.dispose(); water.geometry = olas.geometry; water.rotation.x = 0; water.frustumCulled = false; water.material = olas.material; waterMaterial.dispose(); this.olas = olas.material; this.agua = water; this.rocas = new Rocas(this.escena); }
+    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .5, { radio: 210000 }); water.geometry.dispose(); water.geometry = olas.geometry; water.rotation.x = 0; water.frustumCulled = false; water.material = olas.material; waterMaterial.dispose(); this.olas = olas.material; this.agua = water; this.rocas = new Rocas(this.escena); this.campina = new Campina(this.escena); this.arbolado.libre = (x, z) => this.campina.libre(x, z); this.campina.alSembrar = () => { this.arbolado.obra = null; this.arbolado.c.set(1e9, 0); }; }
     // Aliento y polvo. El fuego de aquí arriba se ve y alumbra; lo que arde y cae sigue estando en las zonas.
     const D = this.mundo.dragon; this.fuego = new Fuego(this.escena, D.d.fuego); this.aliento = 100; this.ahogo = false; this.polvo = new Polvo(this.escena); this.riderId = riderId;
     this.yawCam = 0;
@@ -74,6 +76,7 @@ export class VistaVuelo {
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
   async sube() {
+    for (const d of this.vida.errantes) { d.carne(); await new Promise(r => setTimeout(r)); }
     const hace = async id => { const y = new Persona(id); await y.montar({ calidad: perfil() === 'baja' ? 'baja' : 'media' }); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); return y; };
     this.jinete = await hace(this.riderId); this.asiento = ensilla(this.mundo.dragon); if (this.viajeroId) this.viajero = await hace(this.viajeroId); this.yo = this.viajero ?? this.jinete; this.sentados(0);
   }
@@ -113,7 +116,7 @@ export class VistaVuelo {
     this.velCamYaw *= amortigua; this.velCamPitch *= amortigua;
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.mueve(dt, { forward, turn, climb });
-    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.rocas.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.2); this.marea(cam); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
+    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.rocas.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.2); this.campina.avanza(ojo, this.mundo.elapsed < 1.5 ? 6 : 1.2, this.arbolado.borde ?? 300); this.marea(cam); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
     this.actualizaRemotos(dt);
     this.alActualizar?.(this.telemetria, dt);
     if (this.fase === 'pie') return this.camaraPie(dt, cam);
@@ -136,7 +139,7 @@ export class VistaVuelo {
   /** Lo que emborrona el desenfoque: nada a pie ni despacio. Todo lo que queda a la altura del dragón, nítido. */
   get estela() { if (this.fase !== 'vuela') return null; const v = this.mundo.state.velocity; return { k: THREE.MathUtils.smoothstep(Math.hypot(v.x, v.y, v.z), 45, 130), cerca: this.distCam + 16 * this.mundo.dragon.d.tam }; }
   /** ¿Choca con algún edificio cargado? */
-  tropieza(x, y, z, r = 6, alto = 6) { if (this.rocas.toca(x, y - alto, z, r)) return this.rocas; for (const a of this.mundo.streamer.landmarks.values()) { const o = a.objeto.position, lx = x - o.x, lz = z - o.z, ly = y - o.y; if (Math.abs(lx) > 330 || Math.abs(lz) > 330) continue; for (const c of a.colisiones) { if (ly + alto < c.y0 || ly - alto > c.y1) continue; if (c.rad != null) { if (Math.hypot(lx - c.x, lz - c.z) < c.rad + r) return c; } else { const dx = lx - c.x, dz = lz - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hx + r && Math.abs(dx * c.s + dz * c.c) < c.hz + r) return c; } } } return null; }
+  tropieza(x, y, z, r = 6, alto = 6) { if (this.rocas.toca(x, y - alto, z, r)) return this.rocas; if (this.campina.toca(x, y - alto, z, r)) return this.campina; for (const a of this.mundo.streamer.landmarks.values()) { const o = a.objeto.position, lx = x - o.x, lz = z - o.z, ly = y - o.y; if (Math.abs(lx) > 330 || Math.abs(lz) > 330) continue; for (const c of a.colisiones) { if (ly + alto < c.y0 || ly - alto > c.y1) continue; if (c.rad != null) { if (Math.hypot(lx - c.x, lz - c.z) < c.rad + r) return c; } else { const dx = lx - c.x, dz = lz - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hx + r && Math.abs(dx * c.s + dz * c.c) < c.hz + r) return c; } } } return null; }
   cota(x, z) { return terrainHeightAtWorld(x, z) ?? -4; }
   /** Claro seco y llano más cercano, sin muros. */
   claro(tope = 260) { const largo = this.mundo.dragon.d.tam * 4.4; // lo que ocupa posado, con las alas plegadas
@@ -177,7 +180,7 @@ export class VistaVuelo {
   suelta() {
     this.offRemote?.();
     this.remotos?.quita();
-    this.vida.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
+    this.vida.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); this.campina.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }
 }

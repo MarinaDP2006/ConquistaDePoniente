@@ -16,7 +16,7 @@ export class Particulas {
       vertexShader: `attribute vec4 o,v,d;attribute vec3 c;uniform float t,e;varying float k,z,q;varying vec3 vc;void main(){float T=t-o.w;k=T/max(v.w,.001);q=d.y;z=d.z;vc=c;if(k<0.||k>=1.||v.w<=0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
         float roce=q<.5?.35:q<1.5?.9:q<2.5?1.1:1.9,sube=q<.5?1.5:q<1.5?2.1:q<2.5?1.4:.12,rev=q<.5?.7:q<1.5?1.1:q<2.5?1.5:.35;vec3 p=o.xyz+v.xyz*(1.-exp(-roce*T))/roce;p.y+=sube*T*T*.5/(1.+T*.5);
         vec3 w=vec3(sin(p.y*.31+z*43.+T*2.1),sin(p.x*.27+z*29.+T*1.7),cos(p.z*.29+z*37.+T*1.9));p+=w*rev*T*.55;if(p.y<d.w){float ch=d.w-p.y;p.xz+=normalize(v.xz+.001)*ch*.5;p.y=d.w+.12+ch*.04;}
-        float s=q<.5?d.x*(.12+pow(k,.8)):q<1.5?d.x*(.35+1.5*k):q<2.5?d.x*(1.-k*.6):d.x*(.3+k);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(s*e*1.1/-m.z,q>1.5&&q<2.5?1.6:0.,e*.62);}`,
+        float s=q<.5?d.x*(.24+pow(k,.8)):q<1.5?d.x*(.35+1.5*k):q<2.5?d.x*(1.-k*.6):d.x*(.3+k);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(s*e*1.1/-m.z,q>1.5&&q<2.5?1.6:0.,e*.62);}`,
       fragmentShader: `uniform vec3 a,b,co;uniform float negro,t,luz;varying float k,z,q;varying vec3 vc;${RUIDO}void main(){vec2 p=gl_PointCoord-.5;float D=length(p)*2.;if(D>1.)discard;
         if(q>1.5&&q<2.5){float f=smoothstep(1.,.0,D);gl_FragColor=vec4(vc*f*f*(3.4*(1.-k))*(.7+.3*sin(t*21.+z*90.)),0.);return;}
         float an=z*6.28+k*(z-.5)*3.;p=mat2(cos(an),-sin(an),sin(an),cos(an))*p;float r=n(p*5.+z*40.+k)*.6+n(p*11.-z*17.)*.4,w=smoothstep(1.,.15,D+(r-.45)*.9);if(w<.01)discard;
