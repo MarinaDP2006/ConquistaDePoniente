@@ -18,6 +18,7 @@
     "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs",
     "start": "node servidor/index.mjs",
     "prueba:multijugador": "node pruebas/multijugador.mjs",
+    "prueba:multijugador:navegador": "node pruebas/e2e-multijugador-navegador.mjs",
     "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs"
   },
   "dependencies": {
