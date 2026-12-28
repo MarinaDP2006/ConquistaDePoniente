@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright';
+import { createServer } from '../servidor/index.mjs';
+
+const artifacts=resolve('artifacts/multijugador');
+await mkdir(artifacts,{recursive:true});
+const saveDir=await mkdtemp(join(tmpdir(),'poniente-browser-mp-'));
+const server=createServer({saveDir,staticDir:resolve('dist')});
+await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const errors=[];
+const contextA=await browser.newContext({viewport:{width:1440,height:900}});
+const contextB=await browser.newContext({viewport:{width:1440,height:900}});
+const host=await contextA.newPage(), guest=await contextB.newPage();
+for(const page of [host,guest]) page.on('pageerror',error=>errors.push(String(error)));
+const openLobby=async(page,name,house)=>{
+  await page.goto(base+'/?prueba=1',{waitUntil:'domcontentloaded'});
+  await page.locator('.menu-portada').waitFor({timeout:30000});
+  await page.locator('.menu-lista button').filter({hasText:'Multijugador'}).click();
+  await page.locator('[data-testid="multiplayer-name"]').fill(name);
+  await page.locator('[data-testid="multiplayer-house"]').selectOption(house);
+};
+const waitForGame=page=>page.waitForFunction(()=>window.poniente?.modo==='juego'&&!!window.poniente?.campo,{timeout:120000});
+try{
+  await Promise.all([openLobby(host,'Anfitriona','stark'),openLobby(guest,'Invitada','tully')]);
+  await host.locator('[data-testid="multiplayer-create"]').click();
+  await host.locator('[data-testid="multiplayer-room-info"]').waitFor();
+  await host.waitForFunction(()=>/Código de sala: [A-F0-9]{6}/.test(document.querySelector('[data-testid="multiplayer-room-info']')?.textContent||''));
+  const info=await host.locator('[data-testid="multiplayer-room-info"]').textContent();
+  const code=info.match(/([A-F0-9]{6})/)[1];
+  await guest.locator('[data-testid="multiplayer-code"]').fill(code);
+  await guest.locator('[data-testid="multiplayer-join"]').click();
+  await guest.waitForFunction(c=>(document.querySelector('[data-testid="multiplayer-room-info']')?.textContent||'').includes(c),code);
+  await host.locator('[data-testid="multiplayer-start"]').click();
+  await Promise.all([waitForGame(host),waitForGame(guest)]);
+  const inspect=page=>page.evaluate(()=>({
+    zone:window.poniente.estado.zona,
+    remoteCount:window.poniente.campo.remoteMeshes.size,
+    visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length,
+    session:window.poniente.campo.remoteStates.size
+  }));
+  await host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000});
+  await guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000});
+  let a=await inspect(host),b=await inspect(guest);
+  assert.equal(a.zone,b.zone,'ambos clientes deben cargar la misma zona');
+  assert.equal(a.zone,'invernalia');
+  assert.ok(a.visible>=1&&b.visible>=1,'ambos canvas deben dibujar al otro jugador');
+
+  await host.evaluate(()=>{window.poniente.campo.j.p.x+=8;window.poniente.campo.j.p.z+=4;});
+  await guest.waitForFunction(()=>{
+    const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
+    const local=window.poniente.campo.j.p;
+    return remote&&Math.hypot(remote.position.x-(local.x-8),remote.position.z-(local.z-4))<3;
+  },{timeout:30000});
+
+  await guest.evaluate(()=>{window.poniente.campo.j.p.x-=6;window.poniente.campo.j.p.z+=5;});
+  await host.waitForFunction(()=>{
+    const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
+    return remote&&Math.hypot(remote.position.x-(window.poniente.campo.j.p.x+6),remote.position.z-(window.poniente.campo.j.p.z-5))<3;
+  },{timeout:30000});
+
+  await host.evaluate(()=>window.poniente.viaja('rocacasterly'));
+  await Promise.all([
+    host.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',{timeout:120000}),
+    guest.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',{timeout:120000})
+  ]);
+  await Promise.all([
+    host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000}),
+    guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),{timeout:30000})
+  ]);
+  a=await inspect(host);b=await inspect(guest);
+  assert.equal(a.zone,'rocacasterly');
+  assert.equal(a.zone,b.zone);
+  await host.screenshot({path:join(artifacts,'anfitrion.png'),fullPage:true});
+  await guest.screenshot({path:join(artifacts,'invitada.png'),fullPage:true});
+  assert.deepEqual(errors,[],'no deben aparecer errores JavaScript en los dos navegadores');
+  console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',screenshots:artifacts},null,2));
+}finally{
+  await browser.close();
+  await new Promise(resolve=>server.close(resolve));
+  await rm(saveDir,{recursive:true,force:true});
+}
