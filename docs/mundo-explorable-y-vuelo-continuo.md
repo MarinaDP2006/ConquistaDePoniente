@@ -34,7 +34,7 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - La altura de vuelo se mide sobre el terreno, no solo sobre el nivel del mar.
 - El dragón puede volar sobre tierra y mar a lo largo de toda la extensión del mapa.
 - Cada dragón tendrá perfil de manejo separado. Los valores iniciales de código son parámetros de jugabilidad ajustables, no afirmaciones zoológicas o canónicas.
-- No asignar Meraxes a un personaje que no sea su jinete canónica. Si Rhaenys no está disponible en el roster, Meraxes permanece sin montura seleccionable.
+- Syrax pertenece a Rhaenyra; el contrato de vuelo debe exigir `rhaenyra` como jinete. Drogon y Caraxes mantienen sus jinetes canónicos.
 
 ## Responsabilidades para evitar duplicación
 
@@ -82,7 +82,7 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - Tres siluetas y rigs distintos.
 - Control y animación por perfil.
 - Aterrizaje/despegue, colisiones y cámara.
-- Revisión canónica separada: Drogon y Caraxes según serie; Meraxes según libros.
+- Revisión canónica separada: Drogon y Caraxes según serie; Syrax según serie y libros.
 
 ### Fase D: pruebas y rendimiento
 - Recorrido completo desde Más Allá del Muro hasta Dorne.
