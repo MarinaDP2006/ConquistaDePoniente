@@ -13,10 +13,11 @@ const sockets=new Set();
 server.on('connection',socket=>{sockets.add(socket);socket.on('close',()=>sockets.delete(socket));});
 await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
 const base='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const launch={headless:true,args:['--no-sandbox','--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-backgrounding-occluded-windows','--disable-background-timer-throttling','--disable-renderer-backgrounding']};
+const browserA=await chromium.launch(launch),browserB=await chromium.launch(launch);
 const errors=[];
-const contextA=await browser.newContext({viewport:{width:1440,height:900}});
-const contextB=await browser.newContext({viewport:{width:1440,height:900}});
+const contextA=await browserA.newContext({viewport:{width:1440,height:900}});
+const contextB=await browserB.newContext({viewport:{width:1440,height:900}});
 const host=await contextA.newPage(), guest=await contextB.newPage();
 for(const page of [host,guest]) page.on('pageerror',error=>errors.push(String(error)));
 const openLobby=async(page,name,house)=>{
@@ -55,6 +56,9 @@ try{
     localPosition:window.poniente.campo.j.p.toArray(),
     activeScene:window.poniente.motor.vista===window.poniente.campo,
     motorFrozen:window.poniente.motor.congela,
+    inside:!!window.poniente.campo.dentro,
+    remoteUpdateCount:window.poniente.campo.remoteUpdateCount,
+    pageErrors:window.poniente.campo.remoteUpdateCount?[]:[] ,
     hasTick:typeof window.poniente.campo.alTic==='function',
     hidden:document.hidden,
     visibility:document.visibilityState,
