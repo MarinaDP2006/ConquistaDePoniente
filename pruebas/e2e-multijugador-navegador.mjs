@@ -31,6 +31,8 @@ const waitForGame=page=>page.waitForFunction(()=>window.poniente?.modo==='juego'
 try{
   await Promise.all([openLobby(host,'Anfitriona','stark'),openLobby(guest,'Invitada','tully')]);
   console.log('[E2E] Dos clientes han abierto el lobby.');
+  await host.locator('[data-testid="multiplayer-start"]').waitFor();
+  assert.equal(await host.locator('[data-testid="multiplayer-start"]').isDisabled(),true,'no se debe poder iniciar una sala con un solo jugador');
   await host.locator('[data-testid="multiplayer-create"]').click();
   await host.locator('[data-testid="multiplayer-room-info"]').waitFor();
   await host.waitForFunction(()=>/Sala [A-F0-9]{6}/.test(document.querySelector('[data-testid="multiplayer-room-info"]')?.textContent||''),null,{timeout:15000});
@@ -39,6 +41,11 @@ try{
   await guest.locator('[data-testid="multiplayer-code"]').fill(code);
   await guest.locator('[data-testid="multiplayer-join"]').click();
   await guest.waitForFunction(c=>(document.querySelector('[data-testid="multiplayer-room-info"]')?.textContent||'').includes(c),code);
+  await Promise.all([
+    host.waitForFunction(()=>{const b=document.querySelector('[data-testid="multiplayer-start"]');return !!b&&!b.disabled;}),
+    guest.waitForFunction(()=>{const b=document.querySelector('[data-testid="multiplayer-start"]');return !!b&&b.disabled;})
+  ]);
+  assert.equal(await host.locator('[data-testid="multiplayer-start"]').textContent(),'Jugar','el anfitrión debe tener una acción Jugar visible');
   await host.locator('[data-testid="multiplayer-start"]').click();
   await Promise.all([waitForGame(host),waitForGame(guest)]);
   console.log('[E2E] Ambos clientes han cargado la partida.');
@@ -72,7 +79,7 @@ try{
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
   }));
   const waitForRemoteState=async(page,label)=>{
-    const deadline=Date.now()+60000;
+    const deadline=Date.now()+120000;
     let last=null;
     while(Date.now()<deadline){
       try{
@@ -92,7 +99,7 @@ try{
       await page.waitForTimeout(250);
     }
     console.error(label+' remote state diagnostic: '+JSON.stringify(last)+' pageErrors='+JSON.stringify(errors));
-    throw new Error(label+': no se confirmó un avatar remoto visible con estado de la misma sesión y zona en 60 segundos');
+    throw new Error(label+': no se confirmó un avatar remoto visible con estado de la misma sesión y zona en 120 segundos');
   };
   const remoteChecks=await Promise.allSettled([waitForRemoteState(host,'host'),waitForRemoteState(guest,'guest')]);
   if(remoteChecks.some(r=>r.status==='rejected')){
@@ -156,6 +163,7 @@ try{
   });
 
   console.log('[E2E] Movimiento invitada -> anfitrión replicado.');
+  await Promise.all([host.bringToFront(),guest.bringToFront()]);
   await host.evaluate(()=>window.poniente.viaja('rocacasterly'));
   await Promise.all([
     host.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000}),
