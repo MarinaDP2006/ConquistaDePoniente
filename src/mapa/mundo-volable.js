@@ -28,7 +28,7 @@ export class MundoVolable {
     const start = mapToWorld(node.x, node.y, 0);
     const altitude = (terrainHeightAtWorld(start.x, start.z) ?? 0) + 85;
     this.state = createFlightState({ ...start, y: altitude, heading });
-    this.controls = { forward: 0, turn: 0, climb: 0, brake: 0 };
+    this.controls = { forward: 0, turn: 0, climb: 0, brake: 0, boost: 0 };
     this.elapsed = 0;
     this.streamer.update(this.state.position, { budget: 9 });
     this.syncDragon();
@@ -39,6 +39,7 @@ export class MundoVolable {
       turn: clamp(Number(next.turn) || 0, -1, 1),
       climb: clamp(Number(next.climb) || 0, -1, 1),
       brake: clamp(Number(next.brake) || 0, 0, 1),
+      boost: clamp(Number(next.boost) || 0, 0, 1),
     };
   }
   syncDragon() {
