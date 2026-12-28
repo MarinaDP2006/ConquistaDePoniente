@@ -54,6 +54,35 @@ export class Zona {
     }
     return p;
   }
+  /** Comprueba el volumen aproximado de un dragón contra los sólidos de la obra. */
+  bloqueadoAereo(p, radio = 4.5, alto = 7) {
+    const puntos = [[0, 0]];
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; puntos.push([Math.cos(a) * radio, Math.sin(a) * radio]); }
+    const baseY = p.y - Math.min(2, alto * .28);
+    for (const [dx, dz] of puntos) {
+      const x = p.x + dx, z = p.z + dz;
+      if (this.obra.dentro(x, z, baseY) || this.obra.dentro(x, z, baseY + alto * .55)) return true;
+    }
+    return false;
+  }
+  /** Desplazamiento aéreo barrido. Evita atravesar muros/torres y permite deslizarse por ellos. */
+  mueveAereo(p, dx, dz, radio = 4.5, alto = 7) {
+    const distancia = Math.hypot(dx, dz);
+    if (!distancia) return p;
+    const pasos = Math.max(1, Math.ceil(distancia / Math.max(.25, Math.min(.8, radio * .16))));
+    const sx = dx / pasos, sz = dz / pasos;
+    for (let i = 0; i < pasos; i++) {
+      const ox = p.x, oz = p.z;
+      p.x = ox + sx; p.z = oz + sz;
+      if (!this.bloqueadoAereo(p, radio, alto)) continue;
+      p.x = ox + sx; p.z = oz;
+      if (this.bloqueadoAereo(p, radio, alto)) { p.x = ox; p.z = oz; }
+      const x = p.x;
+      p.x = ox; p.z = oz + sz;
+      if (this.bloqueadoAereo(p, radio, alto)) { p.x = x; p.z = oz; }
+    }
+    return p;
+  }
   /** Distancia libre de la cámara desde a hacia b. */
   libre(a, b) { const d = b.clone().sub(a), L = d.length(); d.divideScalar(L); const p = new THREE.Vector3(); for (let t = .3; t < L; t += .22) { p.copy(a).addScaledVector(d, t); if (p.y < this.terr.y(p.x, p.z) + .22) return t - .25; for (const c of this.obra.cerca(p.x, p.z)) { if (c.y0 > p.y || c.y1 < p.y) continue; if (c.rad && c.rad < .8) continue; if (c.rad ? Math.hypot(p.x - c.x, p.z - c.z) < c.rad + .18 : (() => { const u = p.x - c.x, w = p.z - c.z; return Math.abs(u * c.c - w * c.s) < c.hx + .18 && Math.abs(u * c.s + w * c.c) < c.hz + .18; })()) return Math.max(.35, t - .25); } } return L; }
   avanza(dt, foco, cam, distSombra) { this.cielo.sigue(foco, distSombra); this.hierba?.sigue(foco); if (this.part) this.part.material.uniforms.c.value.copy(cam.position); if (this.mar) { this.mar.position.x = Math.round(foco.x); this.mar.position.z = Math.round(foco.z); } for (const [i, l] of (this.obra.focos ?? []).entries()) l.intensity = l.userData.b * (.85 + .15 * Math.sin(viento.value * 11 + i * 2) + .1 * Math.sin(viento.value * 23 + i)); }
