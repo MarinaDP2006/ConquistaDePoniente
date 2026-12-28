@@ -1,0 +1,30 @@
+name: E2E multijugador remoto
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'pruebas/e2e-multijugador-remoto.mjs'
+      - '.github/workflows/e2e-multijugador-remoto.yml'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: URL del único servidor europeo
+        required: false
+        default: https://conquista-de-poniente.onrender.com
+        type: string
+jobs:
+  remote-multiplayer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comprobar servidor con dos clientes independientes
+        env:
+          E2E_BASE_URL: ${{ inputs.base_url }}
+        run: node pruebas/e2e-multijugador-remoto.mjs

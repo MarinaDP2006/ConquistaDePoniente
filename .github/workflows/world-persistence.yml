@@ -1,0 +1,25 @@
+name: Persistencia del mundo
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  world-persistence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comprobar si existe la prueba de persistencia mundial
+        id: availability
+        shell: bash
+        run: |
+          if [ -f pruebas/persistencia-mundo.mjs ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::La prueba de persistencia mundial aún no está integrada en esta rama; se omite este workflow hasta que llegue junto con su implementación."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Probar persistencia remota del estado mundial
+        if: steps.availability.outputs.available == 'true'
+        run: node pruebas/persistencia-mundo.mjs

@@ -48,7 +48,7 @@ export class MundoVolable {
     const horizontal = Math.hypot(velocity.x, velocity.z);
     const pitch = -Math.atan2(velocity.y, Math.max(1, horizontal));
     this.dragon.raiz.position.set(position.x, position.y, position.z);
-    this.dragon.raiz.rotation.set(pitch, heading, -bank, 'YXZ');
+    this.dragon.raiz.rotation.set(pitch, heading, bank, 'YXZ');
     this.dragon.raiz.updateMatrixWorld(true);
   }
   update(deltaSeconds) {
@@ -58,7 +58,8 @@ export class MundoVolable {
     stepDragonFlight(this.state, this.controls, this.dragonId, dt, groundAt);
     // Un chunk por frame mantiene acotado el trabajo de generación del mundo.
     this.streamer.update(this.state.position, { budget: 1 });
-    this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, this.controls.forward > .2 ? 1.25 : .72, 2.2, dt);
+    this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, this.state.velocity.y > 5 ? 1.6 : this.state.velocity.y < -10 ? .2 : this.controls.boost > .5 ? 1.3 : Math.hypot(this.state.velocity.x, this.state.velocity.z) < 25 ? 1.5 : .8, 2.2, dt);
+    this.dragon.freno = THREE.MathUtils.damp(this.dragon.freno ?? 0, this.controls.brake > .5 ? 1 : 0, 2.4, dt);
     this.dragon.anima(dt);
     this.syncDragon();
     return this.telemetry();
