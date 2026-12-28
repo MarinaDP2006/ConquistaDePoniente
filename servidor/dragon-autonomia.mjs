@@ -142,3 +142,35 @@ export function dragonBrainSnapshot(brain) {
     threatId: brain.threatId, investigationId: brain.investigationId,
   };
 }
+
+
+/** Registro autoritativo listo para que el servidor de salas lo conecte. */
+export class DragonAutonomyRegistry {
+  constructor() { this.roosts = new Map(); this.brains = new Map(); }
+  registerRoost(input) {
+    const roost = defineDragonRoost(input);
+    this.roosts.set(roost.id, roost);
+    return roost;
+  }
+  spawn({ id, roostId, seed = 1, now = 0 }) {
+    if (this.brains.has(id)) throw new Error('El dragón ya está registrado.');
+    const roost = this.roosts.get(roostId);
+    if (!roost) throw new Error('La guarida no está registrada: ' + roostId);
+    const brain = createDragonBrain({ id, roost, seed, now });
+    this.brains.set(id, brain);
+    return dragonBrainSnapshot(brain);
+  }
+  tick(id, serverSignals, dt, now) {
+    const brain = this.brains.get(id);
+    if (!brain) throw new Error('Dragón no registrado: ' + id);
+    const roost = this.roosts.get(brain.roostId);
+    const next = stepDragonBrain(brain, roost, serverSignals, dt, now);
+    this.brains.set(id, next);
+    return dragonBrainSnapshot(next);
+  }
+  snapshot(id) {
+    const brain = this.brains.get(id);
+    return brain ? dragonBrainSnapshot(brain) : null;
+  }
+  remove(id) { return this.brains.delete(id); }
+}
