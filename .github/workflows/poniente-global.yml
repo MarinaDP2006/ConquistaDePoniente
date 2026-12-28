@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - codex/flujo-terreno-sin-picos
+      - codex/shared-session-multiplayer
   pull_request:
     branches:
       - main
