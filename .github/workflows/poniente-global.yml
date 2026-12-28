@@ -23,3 +23,5 @@ jobs:
         run: npm run build
       - name: Probar vuelo y terreno
         run: npm run prueba:mundo
+      - name: Probar colisiones de movimiento
+        run: npm run prueba:colisiones
