@@ -41,18 +41,27 @@ try {
   assert.equal((await fetch(base+'/api/save')).status,401);
 
   const targaryens=[];
-  for(let i=0;i<3;i++){const s=await connect();targaryens.push(s);const m=await message(s,'room:create',{name:'J'+i,house:'targaryen',rider:true});assert.equal(m.type,'room:joined');}
+  for(let i=0;i<3;i++){const s=await connect();targaryens.push(s);const m=await message(s,'room:join',{code,name:'J'+i,house:'targaryen',rider:true});assert.equal(m.type,'room:joined');}
   const fourthRider=await connect();
-  const riderDenied=await message(fourthRider,'room:create',{name:'J4',house:'targaryen',rider:true});
+  const riderDenied=await message(fourthRider,'room:join',{code,name:'J4',house:'targaryen',rider:true});
   assert.equal(riderDenied.code,'RIDER_LIMIT');
-  for(let i=3;i<20;i++){const s=await connect();targaryens.push(s);const m=await message(s,'room:create',{name:'T'+i,house:'targaryen'});assert.equal(m.type,'room:joined');}
+  for(let i=3;i<20;i++){const s=await connect();targaryens.push(s);const m=await message(s,'room:join',{code,name:'T'+i,house:'targaryen'});assert.equal(m.type,'room:joined');}
   const twentyFirst=await connect();
-  const denied=await message(twentyFirst,'room:create',{name:'T20',house:'targaryen'});
-  assert.equal(denied.code,'TARGARYEN_LIMIT');
+  const deniedTargaryen=await message(twentyFirst,'room:join',{code,name:'T20',house:'targaryen'});
+  assert.equal(deniedTargaryen.code,'TARGARYEN_LIMIT');
+  const secondRoom=await connect();
+  const deniedRoom=await message(secondRoom,'room:create',{name:'Otra sala',house:'stark'});
+  assert.equal(deniedRoom.code,'ROOM_LIMIT');
   const health2=await fetch(base+'/healthz').then(r=>r.json());
+  assert.equal(health2.rooms,1);
   assert.equal(health2.targaryen,20);
   assert.equal(health2.riders,3);
-  console.log('Multijugador: salas, conexión WebSocket, límite 20 Targaryen, 3 jinetes y guardado remoto: correcto.');
+  for(const s of [owner,member,...targaryens]) await message(s,'room:leave');
+  const health3=await fetch(base+'/healthz').then(r=>r.json());
+  assert.equal(health3.rooms,0);
+  const reopened=await message(secondRoom,'room:create',{name:'Nueva sala',house:'stark'});
+  assert.equal(reopened.type,'room:joined');
+  console.log('Multijugador: una sala por servidor, joins, cierre y recreación, límites de 20 Targaryen y 3 jinetes, guardado remoto: correcto.');
 } finally {
   for(const s of sockets) try{s.close();}catch{}
   await new Promise(r=>server.close(r));
