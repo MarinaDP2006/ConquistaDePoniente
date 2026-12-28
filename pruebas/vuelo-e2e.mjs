@@ -110,6 +110,7 @@ try {
       speed: poniente.vuelo.telemetria.speed,
       chunks: poniente.vuelo.telemetria.chunksLoaded,
       landmarks: poniente.vuelo.telemetria.landmarksLoaded,
+      landmarkIds: [...poniente.vuelo.telemetria.landmarkIds],
       position: { ...poniente.vuelo.telemetria.position },
     };
   });
@@ -120,6 +121,9 @@ try {
   assert.equal(end.region, 'dorne', 'la telemetría termina en Dorne');
   assert.ok(displacement > 100000, 'la travesía recorre más de 100 km sin teletransporte');
   assert.ok(end.chunks >= 9, 'se mantienen chunks cargados durante el recorrido largo');
+  await page.waitForFunction(() => { if (!poniente.vuelo) return false; poniente.vuelo.avanza(1 / 60, poniente.motor.cam); return poniente.vuelo.telemetria?.landmarkIds?.includes('lanzadelsol'); }, null, { polling: 100, timeout: 90000 });
+  const dorneLandmarks = await page.evaluate(() => [...poniente.vuelo.telemetria.landmarkIds]);
+  assert.ok(dorneLandmarks.includes('lanzadelsol'), 'Lanza del Sol carga su landmark al llegar a Dorne');
   await page.screenshot({ path: new URL('vuelo-dorne.png', out).pathname, fullPage: false });
 
   await page.keyboard.press('KeyV');
