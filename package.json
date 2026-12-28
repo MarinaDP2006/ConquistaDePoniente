@@ -18,7 +18,8 @@
     "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs",
     "start": "node servidor/index.mjs",
     "prueba:multijugador": "node pruebas/multijugador.mjs",
-    "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs"
+    "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs",
+    "presupuesto:rendimiento": "node pruebas/presupuesto-rendimiento.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
