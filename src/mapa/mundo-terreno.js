@@ -74,26 +74,29 @@ export function terrainHeightAtWorld(x, z) {
   return Math.max(2, 8 + broad + medium + fine + mountains + northernSnow + dorneDry);
 }
 
-function terrainColor(region, height, mapY) {
-  const colors = {
-    norte: new THREE.Color('#697b75'), hierro: new THREE.Color('#65736e'),
-    rios: new THREE.Color('#657b52'), valle: new THREE.Color('#71815b'),
-    occidente: new THREE.Color('#82724f'), corona: new THREE.Color('#82734e'),
-    tormentas: new THREE.Color('#58745a'), dominio: new THREE.Color('#78904e'),
-    dorne: new THREE.Color('#a58a58'), rocadragon: new THREE.Color('#4b4949'),
-    'tierras-sin-region': new THREE.Color('#66766b'),
-  };
-  const color = (colors[region] ?? colors['tierras-sin-region']).clone();
-  if (mapY < 650) color.lerp(new THREE.Color('#c4d0d0'), .24);
-  if (mapY > 1580) color.lerp(new THREE.Color('#c0a16b'), .22);
-  if (height > 90) color.lerp(new THREE.Color('#8d9695'), clamp((height - 90) / 220, 0, .7));
-  return color;
+const REGION_COLORS = Object.freeze({
+  norte: new THREE.Color('#697b75'), hierro: new THREE.Color('#65736e'),
+  rios: new THREE.Color('#657b52'), valle: new THREE.Color('#71815b'),
+  occidente: new THREE.Color('#82724f'), corona: new THREE.Color('#82734e'),
+  tormentas: new THREE.Color('#58745a'), dominio: new THREE.Color('#78904e'),
+  dorne: new THREE.Color('#a58a58'), rocadragon: new THREE.Color('#4b4949'),
+  'tierras-sin-region': new THREE.Color('#66766b'),
+});
+const SNOW_TINT = new THREE.Color('#c4d0d0');
+const DESERT_TINT = new THREE.Color('#c0a16b');
+const MOUNTAIN_TINT = new THREE.Color('#8d9695');
+function terrainColor(region, height, mapY, out) {
+  out.copy(REGION_COLORS[region] ?? REGION_COLORS['tierras-sin-region']);
+  if (mapY < 650) out.lerp(SNOW_TINT, .24);
+  if (mapY > 1580) out.lerp(DESERT_TINT, .22);
+  if (height > 90) out.lerp(MOUNTAIN_TINT, clamp((height - 90) / 220, 0, .7));
+  return out;
 }
 
 export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
   const size = WORLD.chunkSize, step = size / segments;
   const originX = cx * size, originZ = cz * size;
-  const positions = [], colors = [], indices = [];
+  const positions = [], colors = [], indices = [], colorScratch = new THREE.Color();
   const land = new Uint8Array((segments + 1) * (segments + 1));
   const heights = new Float32Array(land.length);
   const index = (x, z) => z * (segments + 1) + x;
@@ -103,7 +106,7 @@ export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
     land[i] = h == null ? 0 : 1; heights[i] = h ?? -4;
     positions.push(wx, heights[i], wz);
     const m = worldToMap({ x: wx, z: wz });
-    const color = terrainColor(landRegionAtMapPoint(m.x, m.y) ?? 'tierras-sin-region', heights[i], m.y);
+    const color = terrainColor(landRegionAtMapPoint(m.x, m.y) ?? 'tierras-sin-region', heights[i], m.y, colorScratch);
     colors.push(color.r, color.g, color.b);
   }
   for (let z = 0; z < segments; z++) for (let x = 0; x < segments; x++) {
