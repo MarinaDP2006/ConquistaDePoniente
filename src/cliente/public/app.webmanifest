@@ -1,0 +1,11 @@
+{
+  "name": "Conquista de Poniente", "short_name": "Poniente", "lang": "es",
+  "description": "Nueve casas, un trono y ninguna intención de compartirlo.",
+  "id": "./", "start_url": "./", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "any",
+  "background_color": "#0f0d0c", "theme_color": "#0f0d0c", "categories": ["games"],
+  "icons": [
+    { "src": "./iconos/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./iconos/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./iconos/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

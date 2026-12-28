@@ -13,6 +13,7 @@
     "prueba": "node pruebas/campana.mjs && node pruebas/humo.mjs",
     "prueba:fases": "node pruebas/fases.mjs",
     "prueba:zonas": "node pruebas/zonas.mjs",
+    "prueba:movil": "node pruebas/movil.mjs",
     "prueba:vuelo": "node pruebas/vuelo.mjs",
     "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs"
   },

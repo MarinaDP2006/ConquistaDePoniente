@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Dragon, Fuego } from './dragon.js';
 import { Polvo } from './polvo.js';
 import { BIOMAS } from '../mundo/paisaje.js';
-import { pulsada, raton } from '../cliente/nucleo/entrada.js';
+import { pulsada, raton, touchAxes } from '../cliente/nucleo/entrada.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { materia } from '../cliente/nucleo/texturas.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), am = THREE.MathUtils.damp, dif = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -33,7 +33,7 @@ export class Companero {
   vuela(dt, jug, cam) {
     if (this.lleva) { this.avanza(dt, jug); if (this.modo === 'posado') { this.desmonta(jug); return; } this.coloca(jug); this.camara(dt, jug, cam); return; }
     if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.coloca(jug); this.camara(dt, jug, cam); this.vy = 10; this.vel = 7; return; } }
-    this.habilita(dt); const p = this.p, D = this.d, F = D.d.vuelo, pica = this.hab > 0 && D.d.habilidad.id === 'embestida', q = !jug.quieto, k = a => q && pulsada(a); jug.yaw += ((k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0)) * 1.15 * dt; const vq = pica ? 62 : k('adelante') || k('correr') ? F.max : k('atras') ? 6 : F.crucero, R = Math.hypot(p.x, p.z); let rum = jug.yaw; jug.borde = Math.max(0, (jug.borde ?? 0) - dt);
+    this.habilita(dt); const p = this.p, D = this.d, F = D.d.vuelo, pica = this.hab > 0 && D.d.habilidad.id === 'embestida', q = !jug.quieto, k = a => q && pulsada(a); jug.yaw += ((k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0) - (q ? touchAxes.x : 0)) * 1.15 * dt; const vq = pica ? 62 : k('adelante') || k('correr') || (q && touchAxes.y < -.35) ? F.max : k('atras') || (q && touchAxes.y > .35) ? 6 : F.crucero, R = Math.hypot(p.x, p.z); let rum = jug.yaw; jug.borde = Math.max(0, (jug.borde ?? 0) - dt);
     if (R > 208) { rum = Math.atan2(-p.x, -p.z); if (R > 222 || Math.abs(dif(rum - jug.yaw)) > 1.6) jug.yaw += dif(rum - jug.yaw) * (1 - Math.exp(-1.6 * dt)); jug.borde = 1.5; }
     this.gira(rum, F.giro, dt); this.vel = am(this.vel, vq, pica ? 4 : F.giro * .75, dt); const sube = (k('saltar') ? F.sube : 0) - (k('agachar') ? F.sube : 0), cabeceo = k('atras') ? 0 : THREE.MathUtils.clamp(-(jug.pitch - .2) * this.vel * 1.15, pica ? -38 : -15, pica ? 30 : 12); this.vy = am(this.vy, sube + cabeceo, pica ? 5 : 2.2, dt);
     const ox = p.x, oz = p.z; p.x += Math.sin(this.rumbo) * this.vel * dt; p.z += Math.cos(this.rumbo) * this.vel * dt; const r1 = Math.hypot(p.x, p.z); if (r1 > 236) { p.x *= 236 / r1; p.z *= 236 / r1; } p.y += this.vy * dt; let min = -1e9; for (const s of [0, 7, 15, 24]) { const x = p.x + Math.sin(this.rumbo) * s, z = p.z + Math.cos(this.rumbo) * s; min = Math.max(min, Math.max(this.nivel(x, z), this.z.suelo(x, z, 1e4, 0)) + this.alt + 1.6 - s * .55); } if (p.y < min) { p.y = am(p.y, min, 4, dt); this.vy = Math.max(this.vy, 0); } const max = this.nivel(p.x, p.z) + 130; if (p.y > max) { p.y = am(p.y, max, 2, dt); this.vy = Math.min(0, this.vy); }
