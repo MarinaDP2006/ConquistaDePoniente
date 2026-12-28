@@ -1,3 +1,7 @@
+# 🐉 Estado del repositorio
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # Estado del repositorio
 Actualizado 2026-12-28 madrugada.
 - PR #4 Claude abierto: un jugador completo, 20 misiones, 5 secundarias por casa, conquista trato/miedo/asalto, combate, dragón montable solo en zona, sin caballos/barcos, 31 lugares, HUD/diario/epílogo.

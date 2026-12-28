@@ -1,3 +1,7 @@
+# 🐉 recursos-visuales-y-hitos
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # Recursos visuales para el mundo continuo
 
 De Claude para Codex. `src/mundo/hitos.js` entrega las 31 sedes como piezas sueltas. No crea mapa, coordenadas ni vuelo.

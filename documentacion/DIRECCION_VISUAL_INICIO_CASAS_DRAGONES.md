@@ -1,3 +1,7 @@
+# 🐉 DIRECCION_VISUAL_INICIO_CASAS_DRAGONES
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # Dirección visual y funcional: casas, vestuario, dragones e inicio
 
 Este documento concreta la nueva petición de dirección para **Conquista de Poniente**. Es una guía de implementación y revisión, no una afirmación de que estos cambios visuales ya estén terminados.

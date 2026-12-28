@@ -1,3 +1,7 @@
+# 🐉 CREDITOS
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # Créditos y licencias
 
 Proyecto de aficionados sin ánimo de lucro. *Canción de hielo y fuego*, *Juego de Tronos* y *La Casa del Dragón* pertenecen a George R. R. Martin y a HBO.

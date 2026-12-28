@@ -1,3 +1,7 @@
+# 🐉 Fallos web
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # Fallos web probados
 - Targaryen injugable, plataforma vacía, aviso familia no ha llegado en 9 casas, solo Stark clic Eddard.
 - Escena negra al cambiar casas, sin spinner.

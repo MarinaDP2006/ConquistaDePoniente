@@ -1,3 +1,7 @@
+# 🐉 PIPELINE_ANIMACIONES_MIXAMO
+
+> Conquista de Poniente — documentación viva del proyecto.
+
 # Pipeline de animaciones con Mixamo
 
 ## Objetivo
