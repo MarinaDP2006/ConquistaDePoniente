@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createDragonBrain, defineDragonRoost, dragonBrainSnapshot, DRAGON_STATES, stepDragonBrain } from '../servidor/dragon-autonomia.mjs';
+import { createDragonBrain, defineDragonRoost, dragonBrainSnapshot, DragonAutonomyRegistry, DRAGON_STATES, stepDragonBrain } from '../servidor/dragon-autonomia.mjs';
 
 const p = (x, y, z) => ({ x, y, z });
 const roost = defineDragonRoost({
@@ -43,4 +43,13 @@ assert.deepEqual(next.target, targetBefore, 'la IA propone objetivos y nunca tel
 assert.deepEqual(before, p(100, 50, 100), 'la posición física queda intacta');
 assert.ok(DRAGON_STATES.includes(next.state));
 assert.equal(dragonBrainSnapshot(next).id, 'dragon-test');
-console.log('IA autónoma de dragones: estados, guaridas, defensa, regreso y no-teletransporte OK');
+const registry = new DragonAutonomyRegistry();
+registry.registerRoost(roost);
+assert.throws(() => registry.spawn({ id:'missing', roostId:'unknown' }), /no está registrada/);
+registry.spawn({ id:'drogon-test', roostId:roost.id, seed:9, now:10 });
+const serverSnapshot = registry.tick('drogon-test', { startPatrol:true }, 1, 11);
+assert.equal(serverSnapshot.state,'ROOST_EXIT');
+assert.equal(registry.snapshot('drogon-test').revision,serverSnapshot.revision);
+assert.equal(registry.remove('drogon-test'),true);
+assert.equal(registry.snapshot('drogon-test'),null);
+console.log('IA autónoma de dragones: estados, guaridas, registro autoritativo, defensa, regreso y no-teletransporte OK');
