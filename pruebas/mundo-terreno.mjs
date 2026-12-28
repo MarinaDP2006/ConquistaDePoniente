@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {
+  WORLD, mapToWorld,
+} from '../src/mapa/mundo-vuelo.js';
+import {
+  landRegionAtMapPoint, terrainHeightAtWorld, buildTerrainChunk, TerrainStreamer,
+} from '../src/mapa/mundo-terreno.js';
+
+const invernalia = mapToWorld(440, 560, 0);
+assert.ok(landRegionAtMapPoint(440, 560), 'Invernalia debe pertenecer a tierra');
+assert.ok(Number.isFinite(terrainHeightAtWorld(invernalia.x, invernalia.z)), 'el terreno de Invernalia debe tener altura');
+const mar = mapToWorld(0, 1000, 0);
+assert.equal(terrainHeightAtWorld(mar.x, mar.z), null, 'el punto oceánico no debe generar tierra');
+
+const chunk = buildTerrainChunk(-1, -4, { segments: 32 });
+assert.equal(chunk.getAttribute('position').count, 33 * 33);
+assert.ok(chunk.index.count > 0, 'el chunk debe contener triángulos de terreno');
+assert.ok(chunk.boundingSphere.radius > 0, 'el chunk debe tener bounds para culling');
+chunk.dispose();
+
+const streamer = new TerrainStreamer({ radius: 1, segments: 16 });
+const loaded = streamer.update(invernalia);
+assert.equal(loaded.length, 9, 'se carga la ventana 3x3 alrededor del dragón');
+const loadedAgain = streamer.update(invernalia);
+assert.deepEqual(new Set(loadedAgain), new Set(loaded), 'no duplica chunks en el mismo sector');
+const next = streamer.update({ x: invernalia.x + WORLD.chunkSize * 2, z: invernalia.z });
+assert.equal(next.length, 9, 'mantiene una ventana 3x3 tras desplazarse');
+assert.ok(streamer.loaded.size === 9, 'descarga chunks fuera de la ventana');
+streamer.dispose();
+
+console.log('Mundo-terreno: geografía, altura, geometría y streaming correctos.');
