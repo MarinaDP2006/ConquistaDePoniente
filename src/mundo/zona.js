@@ -61,7 +61,7 @@ export class Zona {
     const baseY = p.y - Math.min(2, alto * .28);
     for (const [dx, dz] of puntos) {
       const x = p.x + dx, z = p.z + dz;
-      if (this.obra.dentro(x, z, baseY) || this.obra.dentro(x, z, baseY + alto * .55)) return true;
+      if (this.obra.dentro(x, z, baseY) || this.obra.dentro(x, z, baseY + alto * .55) || this.obra.vueloProhibido(x, z, baseY, radio, alto)) return true;
     }
     return false;
   }
