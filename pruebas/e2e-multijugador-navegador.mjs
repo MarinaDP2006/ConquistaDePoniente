@@ -58,7 +58,6 @@ try{
     motorFrozen:window.poniente.motor.congela,
     inside:!!window.poniente.campo.dentro,
     remoteUpdateCount:window.poniente.campo.remoteUpdateCount,
-    pageErrors:window.poniente.campo.remoteUpdateCount?[]:[] ,
     hasTick:typeof window.poniente.campo.alTic==='function',
     hidden:document.hidden,
     visibility:document.visibilityState,
@@ -68,12 +67,12 @@ try{
   }));
   const waitForActiveScene=async(page,label)=>{
     try{await page.waitForFunction(()=>window.poniente.motor.vista===window.poniente.campo&&!window.poniente.motor.congela&&typeof window.poniente.campo.alTic==='function'&&!document.hidden,null,{timeout:30000});}
-    catch(error){console.error(label+' scene diagnostic: '+JSON.stringify(await inspect(page)));throw error;}
+    catch(error){console.error(label+' scene diagnostic: '+JSON.stringify(await inspect(page))+' pageErrors='+JSON.stringify(errors));throw error;}
   };
   const waitForRemoteState=async(page,label)=>{
     try{
       await page.waitForFunction(()=>[...window.poniente.campo.remoteStates.values()].some(p=>p.position&&p.sessionId===window.poniente.multiplayer.session?.id&&p.zone===window.poniente.estado.zona),null,{timeout:30000});
-    }catch(error){console.error(label+' remote state diagnostic: '+JSON.stringify(await inspect(page)));throw error;}
+    }catch(error){console.error(label+' remote state diagnostic: '+JSON.stringify(await inspect(page))+' pageErrors='+JSON.stringify(errors));throw error;}
   };
   await Promise.all([waitForActiveScene(host,'host'),waitForActiveScene(guest,'guest')]);
   const remoteChecks=await Promise.allSettled([waitForRemoteState(host,'host'),waitForRemoteState(guest,'guest')]);
