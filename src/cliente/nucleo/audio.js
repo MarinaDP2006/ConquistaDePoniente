@@ -1,13 +1,13 @@
 // Sonido sintetizado en vivo: viento, mar, lluvia, fuego, pasos, música modal por casa y el rugido de turno.
 import { ajustes, alCambiar } from './ajustes.js';
-let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'targaryen';
+let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'targaryen';\nlet pistaActiva = null, versionPista = 0;\nconst cachePistas = new Map();
 const vol = () => { if (!c) return; for (const [k, a] of [['general', 'volGeneral'], ['musica', 'volMusica'], ['ambiente', 'volAmbiente'], ['efectos', 'volEfectos'], ['interfaz', 'volInterfaz']]) bus[k].gain.setTargetAtTime((ajustes[a] / 100) ** 1.6, c.currentTime, .05); };
 export function despierta() {
   if (c) { if (c.state === 'suspended') c.resume(); return; } const A = window.AudioContext; if (!A) return; c = new A();
   bus.general = c.createGain(); const lim = c.createDynamicsCompressor(); bus.general.connect(lim).connect(c.destination); for (const k of ['musica', 'ambiente', 'efectos', 'interfaz']) (bus[k] = c.createGain()).connect(bus.general);
   const n = c.sampleRate * 4; ruido = c.createBuffer(1, n, c.sampleRate); const d = ruido.getChannelData(0); let b = 0; for (let i = 0; i < n; i++) { b = b * .97 + (Math.random() * 2 - 1) * .03; d[i] = (Math.random() * 2 - 1) * .35 + b * 4; }
   const L = c.sampleRate * 2.6, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); for (let i = 0; i < L; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.6; } bus.eco = c.createConvolver(); bus.eco.buffer = ir; const g = c.createGain(); g.gain.value = .3; bus.eco.connect(g).connect(bus.musica);
-  vol(); musica(casaMus); if (ultimoAmb) ambiente(...ultimoAmb);
+  vol(); if (!pistaActiva) musica(casaMus); if (ultimoAmb) ambiente(...ultimoAmb);
 }
 alCambiar(vol); let ultimoAmb = null;
 const capa = (tipo, f, q, g, lfo, prof) => { const s = c.createBufferSource(), fi = c.createBiquadFilter(), ga = c.createGain(), o = c.createOscillator(), og = c.createGain(); s.buffer = ruido; s.loop = true; s.playbackRate.value = .9 + Math.random() * .2; fi.type = tipo; fi.frequency.value = f; fi.Q.value = q; ga.gain.value = g; o.frequency.value = lfo; og.gain.value = g * prof; o.connect(og).connect(ga.gain); s.connect(fi).connect(ga).connect(bus.ambiente); s.start(0, Math.random() * 3); o.start(); amb.push(s, o); };
@@ -22,10 +22,74 @@ function soplo(f, d, v, sal, tipo = 'bandpass', q = 1, f2, ret = 0) { if (!c || 
 const MODOS = { targaryen: [98, [0, 1, 4, 5, 7, 8, 10], .62], stark: [87.3, [0, 2, 3, 5, 7, 8, 10], .82], lannister: [110, [0, 2, 3, 5, 7, 8, 11], .66], baratheon: [98, [0, 2, 3, 5, 7, 9, 10], .5], tyrell: [130.8, [0, 2, 4, 5, 7, 9, 11], .5], martell: [110, [0, 1, 4, 5, 7, 8, 11], .44], greyjoy: [82.4, [0, 1, 3, 5, 7, 8, 10], .78], arryn: [123.5, [0, 2, 4, 6, 7, 9, 11], .74], tully: [116.5, [0, 2, 4, 5, 7, 9, 10], .58] };
 function cuerda(f, v, ret) { const t = c.currentTime + ret, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.setValueAtTime(f * 9, t); fi.frequency.exponentialRampToValueAtTime(f * 1.6, t + 1.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4); for (const [m, k] of [[1, 1], [2.003, .28]]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'triangle'; o.frequency.value = f * m; q.gain.value = k; o.connect(q).connect(fi); o.start(t); o.stop(t + 2.5); } fi.connect(g); g.connect(bus.musica); g.connect(bus.eco); }
 export function musica(casa) {
-  casaMus = casa; if (!c) return; if (mus?.casa === casa) return; if (mus) { clearInterval(mus.i); mus.g.gain.setTargetAtTime(0, c.currentTime, .6); const v = mus; setTimeout(() => v.o.forEach(o => o.stop()), 3000); }
+  casaMus = casa; if (!c || pistaActiva) return; if (mus?.casa === casa) return; if (mus) { clearInterval(mus.i); mus.g.gain.setTargetAtTime(0, c.currentTime, .6); const v = mus; setTimeout(() => v.o.forEach(o => o.stop()), 3000); }
   const [r, m, p] = MODOS[casa] ?? MODOS.targaryen, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = 520; g.gain.value = 0; g.gain.setTargetAtTime(.055, c.currentTime, 2.5); const o = [r, r * 1.5, r * 2.004].map((f, i) => { const x = c.createOscillator(), h = c.createGain(); x.type = 'sawtooth'; x.frequency.value = f; h.gain.value = [1, .45, .3][i]; x.connect(h).connect(fi); x.start(); return x; }); fi.connect(g); g.connect(bus.musica); g.connect(bus.eco);
   let gr = 4, paso = 0; const i = setInterval(() => { if (c.state !== 'running') return; paso++; const sil = paso % 32 > 23; if (sil && Math.random() < .8) return; if (paso % 8 === 1) cuerda(r * [1, 1, 1.5, 4 / 3][(paso >> 3) % 4], .16, 0); if (Math.random() < (paso % 2 ? .72 : .4)) { gr = Math.max(0, Math.min(13, gr + [-2, -1, -1, 1, 1, 2, 3, -3][Math.random() * 8 | 0])); cuerda(r * 2 * 2 ** ((m[gr % 7] + 12 * (gr / 7 | 0)) / 12), .085, Math.random() * .02); } }, p * 1000); mus = { casa, i, g, o };
 }
+function detieneProcedural(fade = .6) {
+  if (!mus || !c) return;
+  const previous = mus; mus = null; clearInterval(previous.i);
+  const now = c.currentTime, duration = Math.max(0, Number(fade) || 0);
+  previous.g.gain.cancelScheduledValues(now);
+  previous.g.gain.setValueAtTime(previous.g.gain.value, now);
+  previous.g.gain.linearRampToValueAtTime(0, now + duration);
+  setTimeout(() => previous.o.forEach(o => { try { o.stop(); } catch {} }), duration * 1000 + 80);
+}
+
+/**
+ * Reproduce una pista original desde /audio/... con caché y crossfade.
+ * Debe llamarse tras un gesto del usuario para respetar las políticas del navegador.
+ */
+export async function reproducePista(url, { loop = true, fade = 1.2, volumen = 1 } = {}) {
+  if (typeof url !== 'string' || !url.trim()) throw new TypeError('La URL de audio es obligatoria.');
+  despierta(); if (!c) return false;
+  if (c.state === 'suspended') await c.resume();
+  const version = ++versionPista;
+  let buffer = cachePistas.get(url);
+  if (!buffer) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('No se pudo cargar la pista (' + response.status + ').');
+    buffer = await c.decodeAudioData(await response.arrayBuffer());
+    if (version !== versionPista) return false;
+    if (cachePistas.size >= 8) cachePistas.delete(cachePistas.keys().next().value);
+    cachePistas.set(url, buffer);
+  }
+  if (version !== versionPista) return false;
+  const source = c.createBufferSource(), gain = c.createGain();
+  source.buffer = buffer; source.loop = loop;
+  source.connect(gain).connect(bus.musica);
+  const now = c.currentTime, duration = Math.max(0, Number(fade) || 0);
+  const level = Math.max(0, Math.min(1, Number(volumen) || 0));
+  gain.gain.setValueAtTime(0, now);
+  if (duration) gain.gain.linearRampToValueAtTime(level, now + duration);
+  else gain.gain.setValueAtTime(level, now);
+  const previous = pistaActiva;
+  if (previous) {
+    previous.gain.gain.cancelScheduledValues(now);
+    previous.gain.gain.setValueAtTime(previous.gain.gain.value, now);
+    previous.gain.gain.linearRampToValueAtTime(0, now + duration);
+    try { previous.source.stop(now + duration + .04); } catch {}
+  }
+  detieneProcedural(duration);
+  pistaActiva = { url, source, gain };
+  source.onended = () => { if (pistaActiva?.source === source) pistaActiva = null; };
+  source.start(now);
+  return true;
+}
+
+/** Detiene la pista externa y, por defecto, recupera la música procedural por casa. */
+export function detienePista(fade = 1, { fallback = true } = {}) {
+  versionPista++;
+  const previous = pistaActiva; pistaActiva = null;
+  if (!previous || !c) { if (fallback && c) musica(casaMus); return; }
+  const now = c.currentTime, duration = Math.max(0, Number(fade) || 0);
+  previous.gain.gain.cancelScheduledValues(now);
+  previous.gain.gain.setValueAtTime(previous.gain.gain.value, now);
+  previous.gain.gain.linearRampToValueAtTime(0, now + duration);
+  try { previous.source.stop(now + duration + .04); } catch {}
+  if (fallback) setTimeout(() => { if (!pistaActiva && c?.state === 'running') musica(casaMus); }, duration * 1000 + 60);
+}
+
 export const son = {
   pasa: () => nota(620, .06, .05, 'triangle', bus.interfaz), pulsa: () => { nota(330, .16, .1, 'triangle', bus.interfaz, 0, 220); soplo(1800, .07, .1, bus.interfaz, 'highpass'); }, abre: () => soplo(700, .35, .22, bus.interfaz, 'bandpass', .8, 2200), cierra: () => soplo(1900, .28, .2, bus.interfaz, 'bandpass', .8, 500), no: () => nota(150, .25, .14, 'triangle', bus.interfaz, 0, 110),
   jura: () => { for (const [i, k] of [1, 1.5, 2, 3].entries()) nota(196 * k, 2.2, .09, 'triangle', bus.interfaz, i * .12); soplo(5200, .9, .1, bus.interfaz, 'bandpass', 9, 6100); }, logro: () => [1, 1.25, 1.5, 2].forEach((k, i) => nota(392 * k, .7, .07, 'triangle', bus.interfaz, i * .1)),
