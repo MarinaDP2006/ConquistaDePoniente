@@ -1,2 +1,4 @@
+> ALCANCE VIGENTE: 10 horas, singleplayer y multijugador, sin caballos, dragón solo dentro de la zona, viaje rápido, mapa Poniente libros, UI realista, elección casa/personaje individuos, 20 principales y 5 secundarias, sin trajes, símbolos canon y todo fiel al canon. Manda sobre cualquier texto anterior que choque.
+
 # Mapa 2D de Poniente
 Geografía de los libros: Muro e Invernalia norte, Foso Cailin en el Cuello, Islas del Hierro oeste, Valle este, Roca Casterly Occidente, Aguasdulces/Tridente centro, Desembarco y Rocadragón en Bahía del Aguas Negras, Altojardín Dominio, Bastión Tormentas sureste, Lanza del Sol Dorne sur. Ríos Tridente, Aguasnegras, Mander. Caminos Real, Dorado, Rosa, Hueso. Nodos clicables escudo casa, ficha, filtros, zoom/arrastre, viaje rápido solo base/aliadas/desbloqueadas, respawn facción, regiones color casa controladora, rutas caballo/barco/dragón según montura.
