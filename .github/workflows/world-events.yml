@@ -1,7 +1,7 @@
 name: Eventos deterministas del mundo
 on:
   pull_request:
-    branches: [main, 'codex/colisiones-movimiento-terrestre', 'codex/colisiones-aereas-dragones']
+    branches: [main, 'codex/colisiones-movimiento-terrestre', 'codex/colisiones-aereas-dragones', 'codex/multiplayer-server-foundation']
 jobs:
   world-events:
     runs-on: ubuntu-latest
