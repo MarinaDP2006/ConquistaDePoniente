@@ -124,3 +124,15 @@ Commits posteriores en `codex/noche-auditoria-multijugador`:
 - `.github/workflows/mundo-poniente.yml`: workflow para ejecutar ambas pruebas y compilar la web en cambios de mapa.
 
 **Estado real:** esta es una implementación de base, todavía no conectada al bucle jugable, a la cámara ni a los controles del usuario. La malla procedural es terreno base, no el acabado realista final ni una validación de canon. No hay aún colisiones de edificios, navegación aterrizaje/escenas, assets de landmarks, prueba de vuelo de extremo a extremo ni certificación de 60 FPS. Las pruebas nuevas están definidas, pero no se dispone todavía de un resultado de Actions confirmado para estos commits; no se marcan como pasadas.
+
+
+### Integración inicial de vuelo libre en el juego
+
+Después de la primera capa procedural se añadieron:
+- `src/cliente/escenas/vuelo.js`: vista Three.js global con cámara de seguimiento, niebla/horizonte y controles de vuelo.
+- `src/cliente/principal.js`: acción de montar/aterrizar integrada en el flujo de juego.
+- `src/cliente/nucleo/ajustes.js`: nueva tecla reasignable `V` (`montar`).
+- Controles durante vuelo: WASD para avance/giro, Espacio/C para ascenso/descenso, E para frenar y V para intentar aterrizar cerca de una localización con zona jugable.
+- La montura se valida contra el jinete definido en los datos canónicos; no se habilita Meraxes a un personaje no canónico.
+
+**No probado aún en navegador:** montaje real desde partida, movimiento de extremo a extremo, pausa/reanudación durante vuelo, aterrizaje, regreso a las escenas locales, cámara en distintas resoluciones y errores de consola. La integración está en el código, pero no se presenta como flujo validado hasta completar la prueba automatizada/manual.
