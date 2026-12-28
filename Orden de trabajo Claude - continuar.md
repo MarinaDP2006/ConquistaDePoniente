@@ -1,6 +1,6 @@
 # Orden de trabajo para Claude: continuar aquí
 
-Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero este archivo.
+Rama `claude/animaciones-hud-tactil`, creada de nuevo desde `main` después de fusionar el PR 15. Quien retome esto lee primero este archivo.
 
 ## Reparto vigente (actualizado el 28-12-2026)
 - **Claude**: animaciones, interfaz, HUD, menús, identidad visual por casa y diseño/implementación de los controles táctiles. Debe coordinar el contrato con Codex antes de reemplazar módulos del núcleo de entrada. Puede seguir mejorando escenarios, modelos, materiales y recursos visuales.
@@ -9,6 +9,10 @@ Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero est
 - **Regla de integración**: Claude es propietario visual de HUD y controles táctiles; Codex es propietario de rendimiento, calidad adaptativa y pruebas. No mantener dos implementaciones de joysticks ni editar en paralelo los mismos archivos. Acordar primero la API y luego integrar por PR.
 
 ## Hecho
+- **Dragones bajo Montedragón** (`src/mundo/entranas.js`, `src/dragones/guarida.js`): una grieta y una repisa por fuera; por dentro, túnel y caverna con las tres camas. Decisión de la directora: nada de cuevas a la vista en campo abierto, y fuera de Rocadragón los dragones van libres y duermen al raso. Coordenadas, identificadores y contrato para Codex en `docs/autoria-escenas.md` y `docs/guaridas.json`.
+- **Órdenes** Angōs (ataca) y Rȳbās (escucha), además de las seis de antes.
+- **Vida diaria y escolta** (`src/mundo/rutina.js`, `src/personajes/clips.js`): oficios, charlas, gente que se esconde y sale al volver la calma, y escolta en cuña.
+- **Interiores** (`src/mundo/interiores.js`): casas, torres, salones, cripta de Invernalia y cuevas de Rocadragón.
 - **Tres dragones con esqueletos distintos** (`src/dragones/dragon.js`): Drogon, Syrax y Caraxes, según la serie y los libros. Cada uno con su habilidad.
 - **Dragones realistas** (`src/dragones/escultura.js`): cuerpo, músculos y cráneo son una sola superficie, sin costuras. Escamas en relieve de dos tamaños, párpados, ollares, encías, dientes desiguales y alas de borde gastado que dejan pasar el sol. Las proporciones se cambian en `DRAGONES`, con `perfil`, `musculo`, `pata`, `placa` y `ollar`. Para verlos: `/taller/dragones.html?v=cara`, `perfil` o `fuego`.
 - **Escenarios**: piedra, techos y suelos con fotografías CC0, muros en talud, contrafuertes, ventanas y saeteras (`obra.js`, `texturas.js`, `paisaje.js`, `lugares.js`).
@@ -38,6 +42,9 @@ Arreglado en esta tanda: la llama de los dragones salía desviada, un combate no
 Pasa `humo.mjs` sin nada más corriendo: con la máquina cargada, el caso de los ajustes gráficos se queda sin tiempo.
 
 ## Falta, por orden
+- Mixamo: exportar nuestros modelos (guardia, aldeano, noble, marinero) y probar deformaciones. Bloqueado para publicar hasta aclarar la licencia con Adobe.
+- Ejércitos en marcha, barcos con remeros y batallas navales como parte visible del mundo.
+- Repasar uno a uno los puntos de `Fallos web.md` con la web ya desplegada.
 0. Caras: ya se distinguen, pero el pelo corto sigue algo compacto y las capas caen rectas por la espalda. Compararlas con las de Codex y quedarse con las mejores.
 1. Unir con el mapa y el vuelo de Codex (el espejo norte-sur ya está corregido; pendientes en `docs/recursos-visuales-y-hitos.md`) y pasar las pruebas de integración.
 2. Terreno y vegetación por región para el mundo continuo, más allá de los 200 m de cada sede.
