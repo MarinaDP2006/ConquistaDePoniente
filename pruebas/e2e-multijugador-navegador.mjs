@@ -107,8 +107,8 @@ try{
     assert.equal(state.activeScene,true,label+' debe tener la escena de juego activa');
     assert.equal(state.motorFrozen,false,label+' no debe tener el motor congelado');
   }
-  await host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
-  await guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
+  await host.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000});
+  await guest.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000});
   let a=await inspect(host),b=await inspect(guest);
   assert.equal(a.zone,b.zone,'ambos clientes deben cargar la misma zona');
   assert.equal(a.zone,'invernalia');
@@ -162,8 +162,8 @@ try{
     guest.waitForFunction(()=>window.poniente?.modo==='juego'&&window.poniente.estado.zona==='rocacasterly',null,{timeout:120000})
   ]);
   await Promise.all([
-    host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000}),
-    guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000})
+    host.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000}),
+    guest.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000})
   ]);
   console.log('[E2E] Ambos clientes han llegado a Roca Casterly.');
   a=await inspect(host);b=await inspect(guest);
