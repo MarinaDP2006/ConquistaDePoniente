@@ -40,6 +40,7 @@ export const multiplayer = {
   leaveRoom(){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'room:leave'}));},
   sendState(state){if(this.socket?.readyState===WebSocket.OPEN&&this.room&&this.session?.started){this.sentCount++;this.lastStateSent={...state,sessionId:this.session.id};this.socket.send(JSON.stringify({type:'player:state',sessionId:this.session.id,...state}));}},
   onRemoteUpdate(fn){remoteListeners.add(fn);fn([...remotePlayers.values()]);return()=>remoteListeners.delete(fn);},
+  remoteSnapshot(){return [...remotePlayers.values()];},
   notify(){const list=[...remotePlayers.values()];for(const fn of remoteListeners)fn(list);},
   disconnect(){if(this.socket&&this.socket.readyState<2)this.socket.close();this.socket=null;this.room=null;this.id=null;this.session=null;this.profile=null;remotePlayers.clear();this.notify();this.notifySession();}
 };
