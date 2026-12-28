@@ -31,6 +31,7 @@ assert.notDeepEqual(DRAGON_HANDLING.drogon, DRAGON_HANDLING.caraxes, 'Drogon y C
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
 assert.equal(canLandAt({ x: 0, y: 40, z: 0 }, () => 0, 0, true), false);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0.8, true), false);
+assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true, 2, 0, () => false), false, 'no aterriza dentro de un landmark o edificio');
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true, 80, 0), false, 'no aterriza con demasiada velocidad horizontal');
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true, 2, 12), false, 'no aterriza con descenso demasiado rápido');
 
