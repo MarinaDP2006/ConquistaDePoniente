@@ -115,14 +115,14 @@ try{
   assert.ok(a.remoteStates.some(p=>p.sessionId===a.sharedSession.id&&p.zone===a.zone),'el anfitrión debe recibir un estado remoto de su sesión y zona');
   assert.ok(b.remoteStates.some(p=>p.sessionId===b.sharedSession.id&&p.zone===b.zone),'la invitada debe recibir un estado remoto de su sesión y zona');
 
-  const hostPosition=await host.evaluate(()=>{window.poniente.campo.j.p.x+=8;window.poniente.campo.j.p.z+=4;return {x:window.poniente.campo.j.p.x,z:window.poniente.campo.j.p.z};});
+  const hostPosition=await host.evaluate(()=>{const j=window.poniente.campo.j;const x=j.p.x+8,z=j.p.z+4;j.coloca(x,z,j.rumbo);return {x:j.p.x,z:j.p.z};});
   await guest.waitForFunction(pos=>{
     const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
     return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
   },hostPosition,{timeout:30000});
 
   console.log('[E2E] Movimiento anfitrión -> invitada replicado.');
-  const guestPosition=await guest.evaluate(()=>{window.poniente.campo.j.p.x-=6;window.poniente.campo.j.p.z+=5;return {x:window.poniente.campo.j.p.x,z:window.poniente.campo.j.p.z};});
+  const guestPosition=await guest.evaluate(()=>{const j=window.poniente.campo.j;const x=j.p.x-6,z=j.p.z+5;j.coloca(x,z,j.rumbo);return {x:j.p.x,z:j.p.z};});
   await host.waitForFunction(pos=>{
     const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
     return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
