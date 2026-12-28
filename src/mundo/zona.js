@@ -35,6 +35,54 @@ export class Zona {
   suelo(x, z, y, sube = .62) { let h = this.terr.y(x, z); for (const c of this.obra.cerca(x, z)) { if (c.y1 > y + sube || c.y1 <= h) continue; if (c.rad ? Math.hypot(x - c.x, z - c.z) < c.rad : (() => { const a = x - c.x, b = z - c.z; return Math.abs(a * c.c - b * c.s) < c.hx && Math.abs(a * c.s + b * c.c) < c.hz; })()) h = c.y1; } return h; }
   /** Empuja fuera de paredes (círculo contra cajas y cilindros). */
   empuja(p, r = .36, alto = 1.7) { for (let v = 0; v < 2; v++) for (const c of this.obra.cerca(p.x, p.z)) { if (c.y1 <= p.y + .62 || c.y0 >= p.y + alto) continue; if (c.rad) { const a = p.x - c.x, b = p.z - c.z, d = Math.hypot(a, b), R = c.rad + r; if (d < R) { const k = d || 1; p.x = c.x + a / k * R; p.z = c.z + b / k * R; } } else { const a = p.x - c.x, b = p.z - c.z, u = a * c.c - b * c.s, w = a * c.s + b * c.c, cu = THREE.MathUtils.clamp(u, -c.hx, c.hx), cw = THREE.MathUtils.clamp(w, -c.hz, c.hz); let du = u - cu, dw = w - cw, d = Math.hypot(du, dw); if (d >= r) continue; let nu = u, nw = w; if (d > 1e-5) { nu = cu + du / d * r; nw = cw + dw / d * r; } else { const eu = c.hx - Math.abs(u), ew = c.hz - Math.abs(w); if (eu < ew) nu = Math.sign(u || 1) * (c.hx + r); else nw = Math.sign(w || 1) * (c.hz + r); } p.x = c.x + nu * c.c + nw * c.s; p.z = c.z - nu * c.s + nw * c.c; } } }
+  /** Movimiento horizontal con barrido por subpasos: evita atravesar sólidos a alta velocidad. */
+  mueve(p, dx, dz, r = .36, alto = 1.7) {
+    const distancia = Math.hypot(dx, dz);
+    if (!distancia) return p;
+    const pasoMax = Math.max(.08, Math.min(.2, r * .5));
+    const pasos = Math.max(1, Math.ceil(distancia / pasoMax));
+    const sx = dx / pasos, sz = dz / pasos;
+    for (let i = 0; i < pasos; i++) {
+      const x0 = p.x, z0 = p.z;
+      p.x += sx; p.z += sz;
+      this.empuja(p, r, alto);
+      // Si una esquina bloquea el avance diagonal, prueba cada eje por separado.
+      if (Math.hypot(p.x - x0, p.z - z0) < 1e-5) {
+        p.x = x0 + sx; p.z = z0; this.empuja(p, r, alto);
+        if (Math.abs(p.x - x0) < 1e-5) { p.x = x0; p.z = z0 + sz; this.empuja(p, r, alto); }
+      }
+    }
+    return p;
+  }
+  /** Comprueba el volumen aproximado de un dragón contra los sólidos de la obra. */
+  bloqueadoAereo(p, radio = 4.5, alto = 7) {
+    const puntos = [[0, 0]];
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; puntos.push([Math.cos(a) * radio, Math.sin(a) * radio]); }
+    const baseY = p.y - Math.min(2, alto * .28);
+    for (const [dx, dz] of puntos) {
+      const x = p.x + dx, z = p.z + dz;
+      if (this.obra.dentro(x, z, baseY) || this.obra.dentro(x, z, baseY + alto * .55) || this.obra.vueloProhibido(x, z, baseY, radio, alto)) return true;
+    }
+    return false;
+  }
+  /** Desplazamiento aéreo barrido. Evita atravesar muros/torres y permite deslizarse por ellos. */
+  mueveAereo(p, dx, dz, radio = 4.5, alto = 7) {
+    const distancia = Math.hypot(dx, dz);
+    if (!distancia) return p;
+    const pasos = Math.max(1, Math.ceil(distancia / Math.max(.25, Math.min(.8, radio * .16))));
+    const sx = dx / pasos, sz = dz / pasos;
+    for (let i = 0; i < pasos; i++) {
+      const ox = p.x, oz = p.z;
+      p.x = ox + sx; p.z = oz + sz;
+      if (!this.bloqueadoAereo(p, radio, alto)) continue;
+      p.x = ox + sx; p.z = oz;
+      if (this.bloqueadoAereo(p, radio, alto)) { p.x = ox; p.z = oz; }
+      const x = p.x;
+      p.x = ox; p.z = oz + sz;
+      if (this.bloqueadoAereo(p, radio, alto)) { p.x = x; p.z = oz; }
+    }
+    return p;
+  }
   /** Distancia libre de la cámara desde a hacia b. */
   libre(a, b) { const d = b.clone().sub(a), L = d.length(); d.divideScalar(L); const p = new THREE.Vector3(); for (let t = .3; t < L; t += .22) { p.copy(a).addScaledVector(d, t); if (p.y < this.terr.y(p.x, p.z) + .22) return t - .25; for (const c of this.obra.cerca(p.x, p.z)) { if (c.y0 > p.y || c.y1 < p.y) continue; if (c.rad && c.rad < .8) continue; if (c.rad ? Math.hypot(p.x - c.x, p.z - c.z) < c.rad + .18 : (() => { const u = p.x - c.x, w = p.z - c.z; return Math.abs(u * c.c - w * c.s) < c.hx + .18 && Math.abs(u * c.s + w * c.c) < c.hz + .18; })()) return Math.max(.35, t - .25); } } return L; }
   avanza(dt, foco, cam, distSombra) { this.cielo.sigue(foco, distSombra); this.hierba?.sigue(foco); if (this.part) this.part.material.uniforms.c.value.copy(cam.position); if (this.mar) { this.mar.position.x = Math.round(foco.x); this.mar.position.z = Math.round(foco.z); } for (const [i, l] of (this.obra.focos ?? []).entries()) l.intensity = l.userData.b * (.85 + .15 * Math.sin(viento.value * 11 + i * 2) + .1 * Math.sin(viento.value * 23 + i)); }
