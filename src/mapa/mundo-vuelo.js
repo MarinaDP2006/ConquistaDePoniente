@@ -102,11 +102,12 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
     turn: clamp(finite(input?.turn), -1, 1),
     climb: clamp(finite(input?.climb), -1, 1),
     brake: clamp(finite(input?.brake), 0, 1),
+    boost: clamp(finite(input?.boost), 0, 1),
   };
   for (let i = 0; i < steps; i++) {
     state.heading += controls.turn * profile.turnRate * h;
     const targetSpeed = controls.forward >= 0
-      ? controls.forward * profile.maxSpeed * (1 - controls.brake * 0.82)
+      ? controls.forward * profile.maxSpeed * (1 + controls.boost * 0.3) * (1 - controls.brake * 0.82)
       : controls.forward * profile.maxSpeed * 0.35;
     const vx = Math.sin(state.heading) * targetSpeed;
     const vz = Math.cos(state.heading) * targetSpeed;
