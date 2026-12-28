@@ -30,7 +30,8 @@ export class MundoVolable {
     this.state = createFlightState({ ...start, y: altitude, heading });
     this.controls = { forward: 0, turn: 0, climb: 0, brake: 0, boost: 0 };
     this.elapsed = 0;
-    this.streamer.update(this.state.position, { budget: 9 });
+    // Evita un pico de CPU al montar: el terreno se precarga progresivamente.
+    this.streamer.update(this.state.position, { budget: 1 });
     this.syncDragon();
   }
   setControls(next = {}) {
@@ -55,7 +56,8 @@ export class MundoVolable {
     if (!dt) return this.telemetry();
     this.elapsed += dt;
     stepDragonFlight(this.state, this.controls, this.dragonId, dt, groundAt);
-    this.streamer.update(this.state.position, { budget: 2 });
+    // Un chunk por frame mantiene acotado el trabajo de generación del mundo.
+    this.streamer.update(this.state.position, { budget: 1 });
     this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, this.controls.forward > .2 ? 1.25 : .72, 2.2, dt);
     this.dragon.anima(dt);
     this.syncDragon();
