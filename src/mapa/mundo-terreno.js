@@ -4,8 +4,9 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
-import { COSTA, ISLAS, MONTES, RIOS, LAGOS } from './geografia.js';
+import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
+import { arboleda } from '../mundo/paisaje.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -94,6 +95,52 @@ function terrainColor(region, height, mapY, out) {
   return out;
 }
 
+let FOREST_BUCKETS;
+function buildForestBuckets() {
+  if (FOREST_BUCKETS) return FOREST_BUCKETS;
+  const buckets = new Map();
+  BOSQUES.forEach(([cx, cy, rx, ry, count], cluster) => {
+    for (let i = 0; i < count * 5; i++) {
+      const a = hash(cluster * 101 + i * 17, cluster * 13 + i * 29);
+      const b = hash(cluster * 19 + i * 37, cluster * 53 + i * 7);
+      const angle = a * Math.PI * 2, radius = Math.sqrt(b);
+      const mx = cx + Math.cos(angle) * rx * radius;
+      const my = cy + Math.sin(angle) * ry * radius;
+      const p = mapToWorld(mx, my), height = terrainHeightAtWorld(p.x, p.z);
+      if (height == null) continue;
+      const type = my < 650 ? 'pino' : my > 1580 ? 'palmera' : 'roble';
+      const cell = chunkAtWorld(p.x, p.z), id = chunkId(cell.x, cell.z);
+      let byType = buckets.get(id);
+      if (!byType) buckets.set(id, byType = new Map());
+      let sites = byType.get(type);
+      if (!sites) byType.set(type, sites = []);
+      const scale = .82 + hash(cluster * 43 + i * 5, cluster * 71 + i * 11) * .78;
+      sites.push([p.x, height - .35, p.z, scale]);
+    }
+  });
+  FOREST_BUCKETS = buckets;
+  return buckets;
+}
+function buildForestChunk(id, buckets) {
+  const byType = buckets.get(id);
+  if (!byType) return null;
+  const group = new THREE.Group();
+  group.name = 'Bosque_' + id.replaceAll(':', '_');
+  for (const [type, sites] of byType) {
+    if (!sites.length) continue;
+    const trees = arboleda(type, sites);
+    trees.name = 'Arboleda_' + type;
+    group.add(trees);
+  }
+  return group.children.length ? group : null;
+}
+function disposeForest(group) {
+  group.traverse(object => {
+    for (const material of (Array.isArray(object.material) ? object.material : object.material ? [object.material] : [])) material.dispose();
+  });
+  group.removeFromParent();
+}
+
 export function buildHydrography() {
   const group = new THREE.Group();
   group.name = 'Hidrografia_Poniente';
@@ -178,7 +225,7 @@ export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
 
 export class TerrainStreamer {
   constructor({ radius = WORLD.streamRadius, segments = 64 } = {}) {
-    this.radius = radius; this.segments = segments; this.loaded = new Map(); this.pending = []; this.queued = new Set(); this.wanted = new Set();
+    this.radius = radius; this.segments = segments; this.loaded = new Map(); this.forests = new Map(); this.forestBuckets = buildForestBuckets(); this.pending = []; this.queued = new Set(); this.wanted = new Set();
     this.root = new THREE.Group(); this.root.name = 'Poniente_Terrain_Streaming';
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.waterMaterial = new THREE.MeshStandardMaterial({ color: '#29434b', roughness: .34, metalness: .08, transparent: true, opacity: .94 });
@@ -195,6 +242,7 @@ export class TerrainStreamer {
     this.wanted = wanted;
     for (const [id, mesh] of this.loaded) if (!wanted.has(id)) {
       this.root.remove(mesh); mesh.geometry.dispose(); this.loaded.delete(id);
+      const forest = this.forests.get(id); if (forest) { disposeForest(forest); this.forests.delete(id); }
     }
     const priority = [...wanted].sort((a, b) => {
       const [, ax, az] = a.split(':'), [, bx, bz] = b.split(':');
@@ -216,13 +264,16 @@ export class TerrainStreamer {
       const mesh = new THREE.Mesh(geometry, this.material);
       mesh.name = id; mesh.receiveShadow = true; mesh.castShadow = false;
       mesh.userData.chunk = { x, z, id };
-      this.root.add(mesh); this.loaded.set(id, mesh); built++;
+      this.root.add(mesh); this.loaded.set(id, mesh);
+      const forest = buildForestChunk(id, this.forestBuckets);
+      if (forest) { this.root.add(forest); this.forests.set(id, forest); }
+      built++;
     }
     return [...this.loaded.keys()];
   }
   dispose() {
     for (const mesh of this.loaded.values()) { this.root.remove(mesh); mesh.geometry.dispose(); }
-    this.loaded.clear(); this.pending.length = 0; this.queued.clear(); this.wanted.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
+    this.loaded.clear(); for (const forest of this.forests.values()) disposeForest(forest); this.forests.clear(); this.pending.length = 0; this.queued.clear(); this.wanted.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
     this.hydrography.traverse(object => object.geometry?.dispose()); this.hydrography.userData.sharedMaterial.dispose(); this.hydrography.removeFromParent();
     this.root.removeFromParent();
   }
