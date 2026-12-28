@@ -29,7 +29,7 @@ try{
   await Promise.all([openLobby(host,'Anfitriona','stark'),openLobby(guest,'Invitada','tully')]);
   await host.locator('[data-testid="multiplayer-create"]').click();
   await host.locator('[data-testid="multiplayer-room-info"]').waitFor();
-  await host.waitForFunction(()=>/Código de sala: [A-F0-9]{6}/.test(document.querySelector('[data-testid="multiplayer-room-info"]')?.textContent||''),null,{timeout:15000});
+  await host.waitForFunction(()=>/Sala [A-F0-9]{6}/.test(document.querySelector('[data-testid="multiplayer-room-info"]')?.textContent||''),null,{timeout:15000});
   const info=await host.locator('[data-testid="multiplayer-room-info"]').textContent();
   const code=info.match(/([A-F0-9]{6})/)[1];
   await guest.locator('[data-testid="multiplayer-code"]').fill(code);
