@@ -23,7 +23,7 @@ La cueva visual de Rocadragón que aparece en la rama de Claude todavía necesit
 
 ## Autoridad y movimiento
 
-`stepDragonBrain` solo emite un objetivo y cambia el estado. No modifica la posición física. El servidor debe ejecutar el movimiento con el sistema de colisiones, validar el volumen de no-vuelo, comprobar la ruta y emitir snapshots con `revision`. Los clientes solo interpolan el estado recibido. Nunca se debe mover al dragón asignando directamente su posición al objetivo.
+`stepDragonBrain` solo emite un objetivo y cambia el estado. No modifica la posición física. El regreso se dirige primero a `entrance[0]`, después a un punto de `landing[]` y finalmente a `rest[]`; nunca intenta atravesar directamente la pared de la cueva hacia `home`. El servidor debe ejecutar el movimiento con el sistema de colisiones, validar el volumen de no-vuelo, comprobar la ruta y emitir snapshots con `revision`. Los clientes solo interpolan el estado recibido. Nunca se debe mover al dragón asignando directamente su posición al objetivo.
 
 La selección de puntos es reproducible por semilla. Los eventos de amenaza e investigación deben proceder de la simulación autoritativa del servidor, no de mensajes arbitrarios del cliente.
 
