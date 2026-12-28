@@ -29,6 +29,30 @@ const CON_CAPA = {
 };
 const FIJA = { lanza: 1, apoyo: .85, juntas: .7, copa: .6 };
 
+// Ruido barato compartido por piel y pelo.
+const RUIDO = `
+float rh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float rv(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+1.),f.x),f.y); }
+vec3 relieve(vec3 n, vec3 pos, float h, float k){ vec3 dx=dFdx(pos),dy=dFdy(pos),a=cross(dy,n),b=cross(n,dx); float d=dot(dx,a); vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b); return normalize(abs(d)*n-g*k+n*1e-12); }
+`;
+/** Piel: color sin quemar, poros que se apagan de lejos, brillo irregular y luz que se cuela en rojo por el borde de la sombra. */
+function pielSombreada(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
+    .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 q=diffuseColor.rgb; float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=max(vec3(0.),mix(vec3(l),q,1.06))*mix(.74,.9,l); }')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat poroK=1.-smoothstep(.25,1.1,length(fwidth(vMapUv))*900.); float poro=rv(vMapUv*900.)*.6+rv(vMapUv*1700.)*.4; roughnessFactor*=mix(1.,.82+.36*poro,poroK);')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=relieve(normal,-vViewPosition,poro*poroK,.00035);')
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); reflectedLight.directDiffuse/=1.+.75*lu; }');
+}
+/** Pelo: mechones finos a lo largo de la melena (la textura lisa no trae ninguno), raíz más oscura y puntas que se apagan. */
+const peloSombreado = liso => sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+	diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
+	float lejos=1.-smoothstep(.3,1.4,fwidth(vMapUv.x)*330.); float hebra=${liso ? 'mix(.5,rv(vec2(vMapUv.x*330.,vMapUv.y*5.))*.55+rv(vec2(vMapUv.x*140.+3.,vMapUv.y*3.))*.45,max(.35,lejos))' : '.62'}; float mecha=${liso ? 'rv(vec2(vMapUv.x*38.+7.,vMapUv.y*2.2))' : '.6'};
+	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : '.92'};`)
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : ''));
+};
+
 export class Persona {
   constructor(id) {
     this.id = id; this.f = FICHAS[id]; this.raiz = new THREE.Group(); this.raiz.name = id; this.raiz.userData.persona = this;
@@ -65,17 +89,26 @@ export class Persona {
   golpe(tipo) { const g = GOLPES[tipo]; this.gp = { tipo, t: 0, T: g.T, g }; }
   /** Piel real: brillo, sombra de barba, rubor. */
   piel() {
-    const av = this.av, mat = av.skinMat, geo = av.body.geometry, p = av.pkg.base, mh = av.mh, n = mh.length, c = new Float32Array(n * 3).fill(1), s = this.f.sombra ?? (this.f.barba ? .82 : 0), col = new THREE.Color(this.f.barba?.color ?? this.f.cuerpo.hairColor);
-    for (let i = 0; i < n; i++) { const v = mh[i] * 3, k = barbaEn(p[v], p[v + 1], p[v + 2], 'cerrada') * s; const lab = this.f.labios && Math.abs(p[v]) < .027 && p[v + 1] > 1.471 && p[v + 1] < 1.4935 && p[v + 2] > .134; if (lab) { const L = new THREE.Color(this.f.labios); c[i * 3] = L.r * 2.1; c[i * 3 + 1] = L.g * 2.6; c[i * 3 + 2] = L.b * 2.4; } else if (k) { c[i * 3] = 1 - k * (1 - col.r * 1.4 - .16); c[i * 3 + 1] = 1 - k * (1 - col.g * 1.4 - .16); c[i * 3 + 2] = 1 - k * (1 - col.b * 1.4 - .16); } }
-    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .58; mat.needsUpdate = true;
-    // Dispersión bajo la piel aproximada: la sombra propia vira a rojo cálido en vez de a gris.
-    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); reflectedLight.directDiffuse/=1.+.75*lu; }'); };
+    const av = this.av, mat = av.skinMat, geo = av.body.geometry, p = av.pkg.base, mh = av.mh, n = mh.length, c = new Float32Array(n * 3).fill(1), fi = this.f, s = fi.sombra ?? (fi.barba ? .82 : 0), col = new THREE.Color(fi.barba?.color ?? fi.cuerpo.hairColor), S = THREE.MathUtils.smoothstep, joven = 1 - (fi.cuerpo.age ?? .2) * .5;
+    const bola = (a, y, z, A, Y, Z, r) => Math.exp(-((a - A) ** 2 + (y - Y) ** 2 + (z - Z) ** 2) / (r * r));
+    for (let i = 0; i < n; i++) {
+      const v = mh[i] * 3, a = Math.abs(p[v]), y = p[v + 1], z = p[v + 2]; let R = 1, G = 1, B = 1;
+      if (y > 1.4) { // la sangre se nota en mejillas, nariz y orejas; las cuencas y el cuello quedan en penumbra
+        const rubor = Math.min(1, .75 * bola(a, y, z, .042, 1.515, .125, .024) * joven + .6 * bola(a, y, z, 0, 1.522, .165, .016) + .7 * S(a, .068, .08) * +(y > 1.5 && y < 1.6)), cuenca = .8 * bola(a, y, z, .031, 1.562, .125, .016), papada = .35 * S(1.45 - y, 0, .035) * +(z > .02);
+        G = 1 - .2 * rubor; B = 1 - .2 * rubor; const o = 1 - .2 * cuenca - .3 * papada; R *= o; G *= o * (1 - .07 * cuenca); B *= o * (1 - .03 * cuenca);
+      }
+      const k = barbaEn(p[v], y, z, 'cerrada') * s; if (fi.labios && a < .027 && y > 1.471 && y < 1.4935 && z > .134) { const L = new THREE.Color(fi.labios); R = L.r * 2.1; G = L.g * 2.6; B = L.b * 2.4; } else if (k) { R *= 1 - k * (1 - col.r * 1.4 - .16); G *= 1 - k * (1 - col.g * 1.4 - .16); B *= 1 - k * (1 - col.b * 1.4 - .16); }
+      c[i * 3] = R; c[i * 3 + 1] = G; c[i * 3 + 2] = B;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .56; mat.needsUpdate = true;
+    mat.onBeforeCompile = pielSombreada; mat.customProgramCacheKey = () => 'piel-poniente';
+    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente' + liso; m.needsUpdate = true; }
   }
   async barba({ estilo = 'cerrada', color, largo = .02, n = 1500 }) {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
     for (let i = 0; i < ix.length; i += 3) { const v = [mh[ix[i]], mh[ix[i + 1]], mh[ix[i + 2]]]; if (v.some(a => barbaEn(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], estilo) > .1)) tri.push(v); }
     const y0 = this.taller.h.Head.pos.y;
-    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? Math.min(.42, .0065 / largo) : 1) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
+    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? Math.min(.42, .0065 / largo) : .4 + .6 * barbaEn(...c, estilo)) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
     if (!r) return; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
   }
   dedos() {
@@ -147,7 +180,7 @@ const GOLPES = {
   pesado: { T: 1.05, k: [[0, null, 0], [.42, { R: [[-2.75, 0, .35], [-1.7, 0, 0]], L: [[-2.2, 0, .1], [-1.5, -.5, 0]] }, -1], [.6, { R: [[-.8, 0, -.1], [-.15, 0, 0]], L: [[-.7, 0, 0], [-.5, -.4, 0]] }, .7], [.75, { R: [[-.55, 0, -.15], [-.25, 0, 0]], L: [[-.6, 0, 0], [-.5, -.4, 0]] }, .8], [1, null, 0]] },
 };
 const HUMORES = {
-  serio: { browDownLeft: .3, browDownRight: .3, mouthPress: .25 }, sonrisa: { mouthSmile: .55, mouthDimple: .2, eyeSquintLeft: .2, eyeSquintRight: .2 }, burla: { mouthSmile: .35, mouthLeft: .3, browOuterUpRight: .55, eyeSquintLeft: .25, eyeSquintRight: .15 },
+  serio: { browDownLeft: .3, browDownRight: .3, mouthPress: .25 }, sonrisa: { mouthSmile: .55, mouthDimple: .2, eyeSquintLeft: .2, eyeSquintRight: .2 }, burla: { mouthSmile: .32, mouthPress: .3, mouthDimple: .25, browOuterUpRight: .55, eyeSquintLeft: .25, eyeSquintRight: .15 },
   ira: { browDownLeft: 1, browDownRight: 1, noseSneerLeft: .4, noseSneerRight: .4, mouthPress: .4, eyeSquintLeft: .35, eyeSquintRight: .35 }, tristeza: { browInnerUpLeft: .7, browInnerUpRight: .7, mouthFrown: .5, eyeBlinkLeft: .12, eyeBlinkRight: .12 },
   altivez: { browUpLeft: .28, browUpRight: .28, eyeBlinkLeft: .16, eyeBlinkRight: .16, mouthPress: .3, mouthFrown: .12 }, sorpresa: { browUpLeft: .8, browUpRight: .8, eyeWideLeft: .6, eyeWideRight: .6, jawOpen: .2 }, miedo: { browInnerUpLeft: .8, browInnerUpRight: .8, eyeWideLeft: .6, eyeWideRight: .6, mouthStretch: .3 }, risa: { mouthSmile: .95, jawOpen: .25, eyeSquintLeft: .6, eyeSquintRight: .6, mouthUpperUp: .2 }, neutro: {},
 };
@@ -163,7 +196,7 @@ export function barbaEn(x, y, z, estilo) {
   const a = Math.abs(x), S = THREE.MathUtils.smoothstep; if (z < .03 || y < 1.424 || y > 1.553) return 0;
   const labio = a < .025 && y > 1.4685 && y < 1.4965 && z > .134; if (labio) return 0;
   const bigote = S(.036 - a, 0, .008) * S(y, 1.4945, 1.4975) * S(1.5095 - y, 0, .003) * +(z > .115);
-  const techo = 1.4745 + S(a, .02, .06) * .046, menton = S(techo - y, -.004, .011) * +(z > .035 || y > 1.47), perilla = S(.028 - a, 0, .007) * +(y < 1.4695 && y > 1.43 && z > .1);
+  const techo = 1.4745 + S(a, .02, .06) * .046, menton = S(techo - y, -.011, .014) * +(z > .035 || y > 1.47), perilla = S(.028 - a, 0, .007) * +(y < 1.4695 && y > 1.43 && z > .1);
   if (estilo === 'bigote') return bigote; if (estilo === 'perilla') return Math.max(perilla, bigote); if (estilo === 'candado') return Math.max(bigote, S(.038 - a, 0, .008) * +(menton > 0 && z > .09));
   return Math.max(bigote, menton * .96 * (1 - .3 * S(a, .045, .07)));
 }

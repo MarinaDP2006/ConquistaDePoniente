@@ -14,17 +14,17 @@ export const BIOMAS = {
   dominio: { suelo: ['hierba', '#81935a', 5], roca: ['roca', '#a79f8c', 14], camino: ['losa', '#cfc3a6', 4], arboles: 'roble', hierba: '#8fa355', flores: 1 },
   desierto: { suelo: ['arena', '#b98a57', 10], roca: ['estratos', '#b98a62', 22], camino: ['losa', '#d2b58e', 4], arboles: 'palmera', hierba: null },
   costa: { suelo: ['hierba', '#777a60', 5], roca: ['roca', '#6b6b69', 14], camino: ['tierra', '#77705f', 5], arboles: null, hierba: '#7c8559' },
-  volcan: { suelo: ['gravera', '#4f4b4c', 7], roca: ['rocaNegra', '#4a4548', 16], camino: ['losa', '#5b5658', 4], arboles: null, hierba: null },
+  volcan: { suelo: ['gravera', '#605f64', 7], roca: ['rocaNegra', '#626167', 16], camino: ['losa', '#5b5658', 4], arboles: null, hierba: null },
   montana: { suelo: ['nieve', '#646c76', 10], roca: ['roca', '#83868c', 16], camino: ['losa', '#b9bec6', 4], arboles: 'pino', hierba: null, copo: .5 },
 };
 export const CIELOS = {
   ocaso: { alto: '#33426a', medio: '#c17a55', bajo: '#f0a566', sol: '#ffb676', luz: 3.2, amb: .62, alt: .16, az: 2.5, nube: '#7a5563', cub: .5, niebla: '#a47463', den: .0022 },
   gris: { alto: '#66727f', medio: '#a3adb5', bajo: '#c9ced1', sol: '#f3efe6', luz: 1.9, amb: 1.15, alt: .42, az: 0.75, nube: '#7f8890', cub: .82, niebla: '#aeb7bd', den: .0034 },
-  tormenta: { alto: '#2e3844', medio: '#5f6c76', bajo: '#8f9aa0', sol: '#d8e0e8', luz: 1.7, amb: 2.1, alt: .38, az: 0.8, nube: '#333c46', cub: .92, niebla: '#6f7b84', den: .004, lluvia: 1 },
+  tormenta: { alto: '#3c4956', medio: '#7a8891', bajo: '#b4bbba', sol: '#f1ead9', luz: 3.3, amb: 1.75, alt: .4, az: 0.95, nube: '#46515c', cub: .8, niebla: '#8d989e', den: .003, lluvia: 1 },
   claro: { alto: '#2a5fa8', medio: '#8bb6da', bajo: '#dfe8e6', sol: '#fff0d2', luz: 3.7, amb: 0.85, alt: .62, az: 0.85, nube: '#ffffff', cub: .38, niebla: '#b9cfdc', den: .0016 },
   dorado: { alto: '#3a66a0', medio: '#a9b9c4', bajo: '#f4d7a2', sol: '#ffd89c', luz: 3.6, amb: 0.95, alt: .3, az: 0.95, nube: '#ffe9cc', cub: .42, niebla: '#d3c5a8', den: .0019 },
   desierto: { alto: '#2d6cb8', medio: '#9cc0d8', bajo: '#f3dfb8', sol: '#fff0cc', luz: 4.1, amb: 0.8, alt: .75, az: -0.7, nube: '#ffffff', cub: .16, niebla: '#e3cda6', den: .0017 },
-  volcan: { alto: '#39424d', medio: '#7d8186', bajo: '#b59c8c', sol: '#ffe2c6', luz: 2.9, amb: 1.7, alt: .3, az: 0.9, nube: '#43444a', cub: .78, niebla: '#77787c', den: .0029 },
+  volcan: { alto: '#46566a', medio: '#949a9f', bajo: '#d3b49b', sol: '#ffe9d6', luz: 4, amb: 1.6, alt: .34, az: 0.95, nube: '#55565c', cub: .66, niebla: '#94908e', den: .0021 },
 };
 export class Cielo {
   constructor(tipo) {
