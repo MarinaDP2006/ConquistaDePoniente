@@ -1,0 +1,165 @@
+import http from 'node:http';
+import crypto from 'node:crypto';
+import { readFile, mkdir, rename, writeFile } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
+const PORT = Number(process.env.PORT || 10000);
+const MAX_TARGARYEN = 20;
+const MAX_RIDERS = 3;
+const MAX_FRAME = 64 * 1024;
+const MAX_SAVE = 512 * 1024;
+const MIME = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2' };
+
+const json = (res, status, value) => {
+  const body = JSON.stringify(value);
+  res.writeHead(status, { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', 'content-length':Buffer.byteLength(body) });
+  res.end(body);
+};
+const readJson = async req => {
+  const chunks=[]; let size=0;
+  for await (const chunk of req) { size += chunk.length; if (size > MAX_SAVE) throw Object.assign(new Error('El cuerpo supera el límite permitido.'), { status:413 }); chunks.push(chunk); }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch { throw Object.assign(new Error('JSON no válido.'), { status:400 }); }
+};
+const bearer = req => /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1] || null;
+const safeId = () => crypto.randomBytes(16).toString('hex');
+const code = () => crypto.randomBytes(3).toString('hex').toUpperCase();
+const validName = s => typeof s === 'string' && s.trim().length > 0 && s.trim().length <= 24;
+const finitePosition = p => p && typeof p === 'object' && ['x','y','z'].every(k => Number.isFinite(p[k]) && Math.abs(p[k]) <= 100000);
+
+function frame(data, opcode=1) {
+  const body = Buffer.from(data);
+  let head;
+  if (body.length < 126) { head=Buffer.from([0x80|opcode,body.length]); }
+  else if (body.length < 65536) { head=Buffer.alloc(4); head[0]=0x80|opcode; head[1]=126; head.writeUInt16BE(body.length,2); }
+  else { head=Buffer.alloc(10); head[0]=0x80|opcode; head[1]=127; head.writeBigUInt64BE(BigInt(body.length),2); }
+  return Buffer.concat([head,body]);
+}
+
+export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/saves'), staticDir=ROOT }={}) {
+  const players = new Map();
+  const rooms = new Map();
+  const saveRoot = resolve(saveDir);
+  const broadcast = (room, message, except=null) => {
+    const data=JSON.stringify(message);
+    for (const id of room.players) { const p=players.get(id); if (p && p.socket !== except) send(p.socket,data); }
+  };
+  const send = (socket, value) => { if (!socket.destroyed) socket.write(frame(value)); };
+  const snapshot = room => ({ type:'room:state', room:{ code:room.code, players:[...room.players].map(id=>{ const p=players.get(id); return p && { id:p.id, name:p.name, house:p.house, rider:p.rider, host:p.id===room.host }; }).filter(Boolean) } });
+  const leave = player => {
+    if (!player?.room) return;
+    const room=rooms.get(player.room);
+    if (room) {
+      room.players.delete(player.id);
+      if (room.host===player.id) room.host=room.players.values().next().value || null;
+      if (!room.players.size) rooms.delete(room.code);
+      else broadcast(room,snapshot(room));
+    }
+    player.room=null;
+    if (player.house==='targaryen') player.house=null;
+    player.rider=false;
+  };
+  const count = key => [...players.values()].filter(p=>p.house==='targaryen' && (key!=='rider' || p.rider)).length;
+  const join = (player, room, payload) => {
+    const house=String(payload.house||'').toLowerCase();
+    const rider=payload.rider===true;
+    if (!validName(payload.name)) return send(player.socket,{type:'error',code:'NAME_INVALID',message:'El nombre debe tener entre 1 y 24 caracteres.'});
+    if (rider && house!=='targaryen') return send(player.socket,{type:'error',code:'RIDER_TARGARYEN_ONLY',message:'Solo un personaje Targaryen puede ocupar una plaza de jinete.'});
+    if (house==='targaryen' && count('all')>=MAX_TARGARYEN && player.house!=='targaryen') return send(player.socket,{type:'error',code:'TARGARYEN_LIMIT',message:'Ya hay 20 Targaryen conectados.'});
+    if (rider && count('rider')>=MAX_RIDERS && !player.rider) return send(player.socket,{type:'error',code:'RIDER_LIMIT',message:'Ya hay 3 plazas de jinete ocupadas.'});
+    leave(player);
+    player.name=payload.name.trim(); player.house=house; player.rider=rider; player.room=room.code;
+    room.players.add(player.id);
+    send(player.socket,{type:'room:joined',code:room.code,you:{id:player.id,rider:player.rider}});
+    broadcast(room,snapshot(room));
+  };
+  const onMessage = (player, raw) => {
+    let m; try { m=JSON.parse(raw); } catch { return send(player.socket,{type:'error',code:'JSON_INVALID',message:'Mensaje no válido.'}); }
+    if (!m || typeof m.type!=='string') return;
+    if (m.type==='room:create') {
+      let key=code(); while(rooms.has(key)) key=code();
+      const room={code:key,host:player.id,players:new Set()};
+      rooms.set(key,room); join(player,room,m); return;
+    }
+    if (m.type==='room:join') {
+      const room=rooms.get(String(m.code||'').toUpperCase());
+      if (!room) return send(player.socket,{type:'error',code:'ROOM_NOT_FOUND',message:'La sala no existe o ya se ha cerrado.'});
+      join(player,room,m); return;
+    }
+    if (m.type==='room:leave') { const room=rooms.get(player.room); leave(player); send(player.socket,{type:'room:left'}); if(room) broadcast(room,snapshot(room)); return; }
+    if (m.type==='player:state') {
+      const room=rooms.get(player.room);
+      if (!room || !finitePosition(m.position) || typeof m.zone!=='string' || m.zone.length>48) return;
+      broadcast(room,{type:'player:state',player:player.id,zone:m.zone,position:m.position,heading:Number.isFinite(m.heading)?m.heading:0},player.socket);
+      return;
+    }
+    if (m.type==='ping') send(player.socket,{type:'pong',at:Date.now()});
+  };
+  const server=http.createServer(async (req,res)=>{
+    const u=new URL(req.url,'http://localhost');
+    if (req.method==='GET' && u.pathname==='/healthz') return json(res,200,{ok:true,rooms:rooms.size,players:players.size,targaryen:count('all'),riders:count('rider')});
+    if (req.method==='GET' && u.pathname==='/api/rooms') return json(res,200,{rooms:[...rooms.values()].map(r=>({code:r.code,players:r.players.size}))});
+    if (req.method==='POST' && u.pathname==='/api/session') return json(res,201,{token:safeId()+safeId()});
+    if (u.pathname==='/api/save' && (req.method==='PUT' || req.method==='GET')) {
+      const token=bearer(req); if(!token) return json(res,401,{error:'Sesión no válida.'});
+      const file=resolve(saveRoot,crypto.createHash('sha256').update(token).digest('hex')+'.json');
+      if(req.method==='GET') { try { return json(res,200,JSON.parse(await readFile(file,'utf8'))); } catch(e) { if(e.code==='ENOENT') return json(res,404,{error:'No hay partida remota.'}); return json(res,500,{error:'No se pudo leer la partida.'}); } }
+      try {
+        const payload=await readJson(req);
+        if(!payload || typeof payload!=='object' || Array.isArray(payload) || !payload.estado || typeof payload.estado!=='object') return json(res,400,{error:'Formato de partida no válido.'});
+        await mkdir(saveRoot,{recursive:true});
+        const tmp=file+'.'+safeId()+'.tmp';
+        await writeFile(tmp,JSON.stringify({version:1,updatedAt:Date.now(),estado:payload.estado}),{mode:0o600});
+        await rename(tmp,file);
+        return json(res,200,{ok:true,updatedAt:Date.now()});
+      } catch(e) { return json(res,e.status||500,{error:e.message||'No se pudo guardar.'}); }
+    }
+    if (req.method!=='GET' && req.method!=='HEAD') return json(res,404,{error:'Ruta no encontrada.'});
+    let path=decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname);
+    const file=resolve(staticDir,'.'+path);
+    if(file!==staticDir && !file.startsWith(staticDir+sep)) return json(res,403,{error:'Ruta no permitida.'});
+    try {
+      const data=await readFile(file);
+      res.writeHead(200,{'content-type':MIME[extname(file)]||'application/octet-stream','cache-control':extname(file)==='.html'?'no-cache':'public, max-age=86400','content-length':data.length});
+      return res.end(req.method==='HEAD'?undefined:data);
+    } catch { try { const data=await readFile(resolve(staticDir,'index.html')); res.writeHead(200,{'content-type':MIME['.html'],'cache-control':'no-cache'}); return res.end(req.method==='HEAD'?undefined:data); } catch { return json(res,503,{error:'La compilación del juego no está disponible.'}); } }
+  });
+  server.on('upgrade',(req,socket,head)=>{
+    const key=req.headers['sec-websocket-key'];
+    if(new URL(req.url,'http://localhost').pathname!=='/ws' || req.headers.upgrade?.toLowerCase()!=='websocket' || !key) { socket.destroy(); return; }
+    const accept=crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
+    const player={id:safeId(),socket,name:'Viajero',house:null,rider:false,room:null}; players.set(player.id,player);
+    let buffer=Buffer.alloc(0);
+    const parse=chunk=>{
+      buffer=Buffer.concat([buffer,chunk]);
+      while(buffer.length>=2){
+        const a=buffer[0], b=buffer[1], opcode=a&15, masked=!!(b&128); let len=b&127, off=2;
+        if(!masked){socket.destroy();return;}
+        if(len===126){if(buffer.length<4)return;len=buffer.readUInt16BE(2);off=4;}
+        else if(len===127){if(buffer.length<10)return;const big=buffer.readBigUInt64BE(2);if(big>BigInt(MAX_FRAME)){socket.destroy();return;}len=Number(big);off=10;}
+        if(len>MAX_FRAME){socket.destroy();return;}
+        if(buffer.length<off+4+len)return;
+        const mask=buffer.subarray(off,off+4), data=Buffer.from(buffer.subarray(off+4,off+4+len));
+        for(let i=0;i<data.length;i++) data[i]^=mask[i&3];
+        buffer=buffer.subarray(off+4+len);
+        if(opcode===8){socket.end(frame('',8));return;}
+        if(opcode===9){socket.write(frame(data,10));continue;}
+        if(opcode===1) onMessage(player,data.toString('utf8'));
+      }
+    };
+    socket.on('data',parse); socket.on('close',()=>{leave(player);players.delete(player.id);});
+    socket.on('error',()=>{leave(player);players.delete(player.id);});
+    if(head?.length) parse(head);
+    send(socket,{type:'connected',id:player.id,limits:{targaryen:MAX_TARGARYEN,riders:MAX_RIDERS}});
+  });
+  server.on('close',()=>{ for(const p of players.values()) p.socket.destroy(); });
+  return server;
+}
+
+if (process.argv[1]===fileURLToPath(import.meta.url)) {
+  const server=createServer();
+  server.listen(PORT,'0.0.0.0',()=>console.log('Poniente online en puerto '+PORT));
+}
