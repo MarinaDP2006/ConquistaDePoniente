@@ -101,6 +101,12 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 
 ## Estado real de esta entrega
 
-Implementado: contrato de coordenadas, identificación de región, división espacial en chunks y controlador matemático de vuelo independiente del renderer.
+Implementado en esta rama:
+- Contrato de coordenadas mapa/mundo y localización de regiones.
+- División espacial en chunks y controlador matemático de vuelo independiente de FPS.
+- Generador procedural determinista de terreno 3D a partir de la geografía existente, con costa, islas, elevación base, cordilleras de referencia y tintes regionales.
+- Streaming de terreno con ventana móvil, descarga de chunks fuera de rango y presupuesto de dos chunks nuevos por actualización.
+- Clase `MundoVolable` que compone el terreno, el modelo de dragón y el controlador de vuelo en una escena Three.js.
+- Pruebas iniciales para coordenadas, vuelo, generación de geometría y streaming.
 
-No implementado todavía: terreno 3D completo, assets, colisiones físicas reales, integración con el bucle principal, streaming Three.js en runtime, animaciones finales y benchmark de 60 FPS. Esta distinción es deliberada para no presentar una arquitectura como si fuera el juego terminado.
+Pendiente antes de considerar terminado el mundo jugable: integrar `MundoVolable` en el flujo real del juego y sus controles/cámara; construir assets de alta calidad para biomas, ciudades y landmarks; colisiones con edificios y obstáculos; transiciones y aterrizaje conectados con las escenas locales; efectos/animaciones finales por dragón; revisión geográfica detallada y benchmark de 60 FPS en GPU física. La malla procedural es una base de terreno explorable, no sustituye los assets artísticos ni demuestra por sí sola fidelidad visual final.
