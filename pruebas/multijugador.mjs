@@ -21,26 +21,53 @@ const message=(s,type,payload={})=>new Promise((resolve,reject)=>{
   const fn=e=>{const m=JSON.parse(e.data);if(m.type==='error'||m.type===expected){clearTimeout(timer);s.removeEventListener('message',fn);resolve(m);}};
   s.addEventListener('message',fn);s.send(JSON.stringify({type,...payload}));
 });
+const waitFor=(s,predicate,label)=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('timeout '+label)),3000);
+  const fn=e=>{const m=JSON.parse(e.data);if(!predicate(m))return;clearTimeout(timer);s.removeEventListener('message',fn);resolve(m);};
+  s.addEventListener('message',fn);
+});
 try {
   const health=await fetch(base+'/healthz').then(r=>r.json());
   assert.equal(health.ok,true);
   const owner=await connect();
   const made=await message(owner,'room:create',{name:'Host',house:'stark'});
   assert.equal(made.type,'room:joined');
+  assert.equal(made.session.zone,'invernalia');
+  assert.equal(made.you.persona,'ned');
   const code=made.code;
   const member=await connect();
   const joined=await message(member,'room:join',{code,name:'Invitada',house:'tully'});
   assert.equal(joined.type,'room:joined');
+  assert.equal(joined.session.id,made.session.id);
+  assert.equal(joined.you.persona,'catelyn');
+  const hostStarted=waitFor(owner,m=>m.type==='session:ready','host session start');
+  const guestStarted=waitFor(member,m=>m.type==='session:ready','guest session start');
+  owner.send(JSON.stringify({type:'room:start'}));
+  const [hostSession,guestSession]=await Promise.all([hostStarted,guestStarted]);
+  assert.equal(hostSession.session.id,guestSession.session.id);
+  assert.equal(hostSession.session.zone,'invernalia');
+  assert.equal(guestSession.session.started,true);
+  assert.equal(hostSession.session.revision,1);
   const movement=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error('timeout player:state')),2000);
     const on=e=>{const m=JSON.parse(e.data);if(m.type==='player:state'){clearTimeout(timer);member.removeEventListener('message',on);resolve(m);}};
     member.addEventListener('message',on);
   });
-  owner.send(JSON.stringify({type:'player:state',zone:'invernalia',position:{x:12,y:3,z:-8},heading:1.2,mode:'foot'}));
+  owner.send(JSON.stringify({type:'player:state',sessionId:hostSession.session.id,zone:'invernalia',position:{x:12,y:3,z:-8},heading:1.2,mode:'foot'}));
   const replicated=await movement;
   assert.equal(replicated.zone,'invernalia');
   assert.equal(replicated.position.x,12);
   assert.equal(replicated.mode,'foot');
+  assert.equal(replicated.sessionId,hostSession.session.id);
+  assert.equal(replicated.persona,'ned');
+  const hostTravel=waitFor(owner,m=>m.type==='session:ready'&&m.session.revision===2,'host zone transition');
+  const guestTravel=waitFor(member,m=>m.type==='session:ready'&&m.session.revision===2,'guest zone transition');
+  member.send(JSON.stringify({type:'room:travel',zone:'rocacasterly'}));
+  const [hostMoved,guestMoved]=await Promise.all([hostTravel,guestTravel]);
+  assert.equal(hostMoved.session.zone,'rocacasterly');
+  assert.equal(guestMoved.session.id,hostSession.session.id);
+  const badTravel=await message(member,'room:travel',{zone:'zona-inventada'});
+  assert.equal(badTravel.code,'ZONE_INVALID');
   const invalid=await message(member,'room:join',{code:'NOEXISTE',name:'Invitada',house:'tully'});
   assert.equal(invalid.code,'ROOM_NOT_FOUND');
 
@@ -76,7 +103,7 @@ try {
   assert.equal(reopened.type,'room:joined','se puede crear otra sala tras liberar una plaza de sala');
   const health4=await fetch(base+'/healthz').then(r=>r.json());
   assert.equal(health4.rooms,2);
-  console.log('Multijugador: varias salas independientes, joins, cierre y recreación, límites de Targaryen/jinetes, guardado API: correcto.');
+  console.log('Multijugador: sesión compartida, inicio del anfitrión, zona común, viaje sincronizado, replicación de movimiento, varias salas y límites: correcto.');
 } finally {
   for(const s of sockets) try{s.close();}catch{}
   await new Promise(r=>server.close(r));
