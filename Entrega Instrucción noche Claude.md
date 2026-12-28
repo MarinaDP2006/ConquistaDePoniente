@@ -33,6 +33,7 @@ Todas se cambian en Ajustes.
 - **Sin caballos ni barcos.** Entre lugares, viaje rápido por el mapa.
 - **5 lugares nuevos**: Desembarco del Rey, la Fortaleza Roja, Pozo Dragón, Los Gemelos y Fuerte Terror. Son 31.
 - **Consejo de la casa**: mejoras, estado del reino y talentos.
+- **Estilo comparado con las dos webs de referencia**: al llegar se anuncia el lugar, al empezar se ven los mandos y el HUD marca la distancia al objetivo.
 - Guardado automático y manual con toda la campaña. Las partidas de la versión anterior se cargan.
 
 ## Archivos
