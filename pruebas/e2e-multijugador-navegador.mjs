@@ -69,7 +69,12 @@ try{
     }catch(error){console.error(label+' remote state diagnostic: '+JSON.stringify(await inspect(page)));throw error;}
   };
   await Promise.all([waitForActiveScene(host,'host'),waitForActiveScene(guest,'guest')]);
-  await Promise.all([waitForRemoteState(host,'host'),waitForRemoteState(guest,'guest')]);
+  const remoteChecks=await Promise.allSettled([waitForRemoteState(host,'host'),waitForRemoteState(guest,'guest')]);
+  if(remoteChecks.some(r=>r.status==='rejected')){
+    console.error('host final diagnostic: '+JSON.stringify(await inspect(host)));
+    console.error('guest final diagnostic: '+JSON.stringify(await inspect(guest)));
+    throw remoteChecks.find(r=>r.status==='rejected').reason;
+  }
   await host.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
   await guest.waitForFunction(()=>window.poniente.campo.remoteMeshes.size>=1&&[...window.poniente.campo.remoteMeshes.values()].some(g=>g.visible),null,{timeout:30000});
   let a=await inspect(host),b=await inspect(guest);
