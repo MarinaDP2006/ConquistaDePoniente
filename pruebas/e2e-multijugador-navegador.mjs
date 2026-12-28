@@ -49,6 +49,10 @@ try{
     lastStateSent:window.poniente.multiplayer.lastStateSent,
     localPosition:window.poniente.campo.j.p.toArray(),
     activeScene:window.poniente.motor.vista===window.poniente.campo,
+    motorFrozen:window.poniente.motor.congela,
+    hasTick:typeof window.poniente.campo.alTic==='function',
+    hidden:document.hidden,
+    visibility:document.visibilityState,
     remoteStates:[...window.poniente.campo.remoteStates.values()],
     remoteCount:window.poniente.campo.remoteMeshes.size,
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
@@ -95,7 +99,7 @@ try{
   assert.deepEqual(errors,[],'no deben aparecer errores JavaScript en los dos navegadores');
   console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',screenshots:artifacts},null,2));
 }finally{
-  await browser.close();
+  await Promise.all([browserA.close(),browserB.close()]);
   await new Promise(resolve=>server.close(resolve));
   await rm(saveDir,{recursive:true,force:true});
 }
