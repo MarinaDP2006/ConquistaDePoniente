@@ -1,0 +1,16 @@
+name: IA autónoma de dragones
+on:
+  pull_request:
+    branches: [main, 'codex/colisiones-movimiento-terrestre', 'codex/colisiones-aereas-dragones']
+jobs:
+  dragon-autonomy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probar máquina de estados autónoma
+        run: node pruebas/dragon-autonomia.mjs
+      - name: Probar adaptador de guaridas visuales
+        run: node pruebas/adaptador-guaridas.mjs
