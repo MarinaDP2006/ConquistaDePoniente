@@ -15,7 +15,9 @@
     "prueba:mapa": "node pruebas/mapa.mjs",
     "prueba:inventario": "node pruebas/inventario.mjs",
     "prueba:rendimiento": "node pruebas/rendimiento.mjs",
-    "prueba:personajes": "node pruebas/personajes.mjs"
+    "prueba:personajes": "node pruebas/personajes.mjs",
+    "start": "node servidor/index.mjs",
+    "prueba:multijugador": "node pruebas/multijugador.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
