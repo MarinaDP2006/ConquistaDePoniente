@@ -68,6 +68,7 @@ try{
     visibility:document.visibilityState,
     remoteStates:[...window.poniente.campo.remoteStates.values()],
     remoteCount:window.poniente.campo.remoteMeshes.size,
+    remoteMeshPositions:[...window.poniente.campo.remoteMeshes.entries()].map(([id,g])=>({id,visible:g.visible,x:g.position.x,y:g.position.y,z:g.position.z})),
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
   }));
   const waitForRemoteState=async(page,label)=>{
@@ -141,10 +142,16 @@ try{
   });
   await host.waitForFunction(pos=>{
     const state=[...window.poniente.campo.remoteStates.values()].find(p=>p.id!==window.poniente.multiplayer.id&&p.position);
-    const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
-    return state&&Math.hypot(state.position.x-pos.x,state.position.z-pos.z)<0.5&&remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
+    return state&&Math.hypot(state.position.x-pos.x,state.position.z-pos.z)<0.5;
   },guestPosition,{timeout:30000}).catch(async error=>{
-    console.error('guest -> host movement diagnostic: '+JSON.stringify(await inspect(host)));
+    console.error('guest -> host network-state diagnostic: '+JSON.stringify(await inspect(host)));
+    throw error;
+  });
+  await host.waitForFunction(pos=>{
+    const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
+    return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
+  },guestPosition,{timeout:10000}).catch(async error=>{
+    console.error('guest -> host rendered-avatar diagnostic: '+JSON.stringify(await inspect(host)));
     throw error;
   });
 
