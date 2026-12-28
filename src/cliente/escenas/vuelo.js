@@ -5,6 +5,7 @@ import { ajustes } from '../nucleo/ajustes.js';
 import { Persona } from '../../personajes/persona.js';
 import { Fuego } from '../../dragones/dragon.js';
 import { ensilla, sienta } from '../../dragones/companero.js';
+import { multiplayer } from '../nucleo/multijugador.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
@@ -50,6 +51,9 @@ export class VistaVuelo {
     this.velCamYaw = 0; this.velCamPitch = 0; this.zoomObjetivo = 58;
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
+    this.remoteStates = new Map();
+    this.remoteMeshes = new Map();
+    this.offRemote = multiplayer.onRemoteUpdate(list => { this.remoteStates = new Map(list.map(p => [p.id, p])); });
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
   async sube() { const y = new Persona(this.riderId); await y.montar({ calidad: ajustes.calidad === 'baja' ? 'baja' : 'media' }); this.asiento = ensilla(this.mundo.dragon); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); this.jinete = y; sienta(this.asiento, this.mundo.dragon.raiz, y); }
@@ -90,7 +94,8 @@ export class VistaVuelo {
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.telemetria = this.mundo.update(dt);
     this.arde(dt); if (this.jinete) { this.jinete.anima(dt); sienta(this.asiento, this.mundo.dragon.raiz, this.jinete); }
-    this.alActualizar?.(this.telemetria);
+    this.actualizaRemotos(dt);
+    this.alActualizar?.(this.telemetria, dt);
     const p = this.telemetria.position, h = this.telemetria.heading + this.yawCam;
     const cp = Math.cos(this.pitchCam), sp = Math.sin(this.pitchCam);
     const offset = new THREE.Vector3(-Math.sin(h) * cp, sp, -Math.cos(h) * cp).multiplyScalar(this.distCam);
@@ -102,6 +107,29 @@ export class VistaVuelo {
     if (cam.fov !== 68) { cam.fov = damp(cam.fov, 68, 3, dt); cam.updateProjectionMatrix(); }
     this.cielo.sigue(p, 60);
     this.estado.tiempo += dt;
+  }
+  actualizaRemotos(dt) {
+    const vivos = new Set();
+    for (const [id, state] of this.remoteStates) {
+      if (state.mode !== 'flight' || !state.position || ![state.position.x,state.position.y,state.position.z].every(Number.isFinite)) continue;
+      vivos.add(id);
+      let group = this.remoteMeshes.get(id);
+      if (!group) {
+        group = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 7), new THREE.MeshStandardMaterial({ color:0x9a4930, roughness:.82 }));
+        body.scale.set(1.7,.55,.65);
+        const wingGeo = new THREE.BoxGeometry(5.5,.16,2.1);
+        const wingMat = new THREE.MeshStandardMaterial({ color:0x4b3030, roughness:.9, side:THREE.DoubleSide });
+        const left = new THREE.Mesh(wingGeo,wingMat); left.position.set(-4.2,.15,0); left.rotation.z=-.12;
+        const right = new THREE.Mesh(wingGeo,wingMat); right.position.set(4.2,.15,0); right.rotation.z=.12;
+        group.add(body,left,right); this.escena.add(group); this.remoteMeshes.set(id,group);
+      }
+      group.visible = true;
+      const target = new THREE.Vector3(state.position.x,state.position.y,state.position.z);
+      group.position.lerp(target,1-Math.exp(-8*dt));
+      group.rotation.y += Math.atan2(Math.sin((state.heading||0)-group.rotation.y),Math.cos((state.heading||0)-group.rotation.y))*(1-Math.exp(-8*dt));
+    }
+    for (const [id,group] of this.remoteMeshes) if (!vivos.has(id)) group.visible=false;
   }
   lugarAterrizaje() {
     if (!this.mundo.canLand(true)) return null;
@@ -115,6 +143,9 @@ export class VistaVuelo {
     return distance <= 12 ? best : null;
   }
   suelta() {
+    this.offRemote?.();
+    for (const group of this.remoteMeshes.values()) { group.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){ if(Array.isArray(o.material))o.material.forEach(m=>m.dispose()); else o.material.dispose(); } }); }
+    this.remoteMeshes.clear();
     this.jinete?.raiz.removeFromParent(); this.jinete?.quita(); this.polvo.quita(); this.fuego.g?.dispose(); this.fuego.m.material.dispose(); this.fuego.m.removeFromParent(); this.mundo.dispose(); this.olas.dispose(); this.cielo.env?.dispose(); this.cielo.mat.dispose(); this.cielo.m.geometry.dispose(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }

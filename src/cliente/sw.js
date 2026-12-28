@@ -14,7 +14,7 @@ async function todo(di = () => {}) {
 }
 self.addEventListener('message', e => { const p = e.ports[0]; if (e.data === 'guarda') e.waitUntil(todo(x => p.postMessage({ x })).then(() => p.postMessage({ listo: true }), err => p.postMessage({ error: String(err.message) }))); if (e.data === 'estado') e.waitUntil(caches.open(V).then(c => c.match('completo')).then(r => p.postMessage({ completo: !!r, peso: LISTA.reduce((a, x) => a + x[1], 0) }))); });
 self.addEventListener('fetch', e => {
-  const q = e.request; if (q.method !== 'GET' || !q.url.startsWith(raiz)) return; const k = clave(q.url), pagina = q.mode === 'navigate';
+  const q = e.request; if (q.method !== 'GET' || !q.url.startsWith(raiz) || /^\/(api|ws|healthz)\b/.test(new URL(q.url).pathname)) return; /* las salas, siempre en vivo */ const k = clave(q.url), pagina = q.mode === 'navigate';
   e.respondWith((async () => {
     const c = await caches.open(V), g = await c.match(k);
     // La página, primero de la red, para que las novedades lleguen; lo demás lleva la versión puesta y puede salir de aquí.

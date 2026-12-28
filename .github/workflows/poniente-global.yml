@@ -23,3 +23,5 @@ jobs:
         run: npm run build
       - name: Probar vuelo y terreno
         run: npm run prueba:mundo
+      - name: Probar salas y servidor multijugador
+        run: npm run prueba:multijugador
