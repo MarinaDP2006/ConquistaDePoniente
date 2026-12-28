@@ -45,4 +45,14 @@ assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorri
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: 'daemon' }), /Montura no autorizada/, 'Drogon solo acepta a su jinete canónica');
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'meraxes', riderId: 'rhaenys' }), /Montura no autorizada/, 'Meraxes no se habilita hasta incluir a Rhaenys en el roster');
 
+// Recorrido continuo de distancia comparable al eje norte-sur de Poniente, sin teletransporte.
+const norte = mapToWorld(530, 300, 0);
+const travesia = createFlightState({ ...norte, y: 100, heading: Math.PI });
+const chunkInicial = chunkAtWorld(travesia.position.x, travesia.position.z);
+for (let i = 0; i < 33000; i++) stepDragonFlight(travesia, { forward: 1 }, 'drogon', 1 / 60, () => 0);
+const destino = worldToMap(travesia.position);
+const chunkFinal = chunkAtWorld(travesia.position.x, travesia.position.z);
+assert.ok(destino.y > 1650 && destino.y < 1800, 'el vuelo continuo cubre del Norte hasta Dorne');
+assert.notDeepEqual(chunkFinal, chunkInicial, 'la travesía cruza múltiples chunks sin reiniciar la posición');
+
 console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo, aterrizaje y canon de jinetes correctos.');
