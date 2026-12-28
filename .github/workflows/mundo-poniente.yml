@@ -16,6 +16,9 @@ on:
     branches: [codex/noche-auditoria-multijugador]
     paths:
       - 'src/mapa/**'
+      - 'src/cliente/escenas/vuelo.js'
+      - 'src/cliente/principal.js'
+      - 'src/cliente/nucleo/ajustes.js'
       - 'pruebas/mundo-*.mjs'
       - 'package.json'
       - 'package-lock.json'
