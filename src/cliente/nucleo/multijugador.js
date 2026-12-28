@@ -2,7 +2,7 @@ const remotePlayers = new Map();
 const remoteListeners = new Set();
 const sessionListeners = new Set();
 export const multiplayer = {
-  socket:null, id:null, room:null, region:null, session:null, profile:null,
+  socket:null, id:null, room:null, region:null, session:null, profile:null, sentCount:0, receivedCount:0, lastStateSent:null,
   attach(socket, region){
     this.disconnect();
     this.socket=socket;this.region=region;this.id=null;this.room=null;remotePlayers.clear();
@@ -22,6 +22,7 @@ export const multiplayer = {
         this.notify();
       }
       if(m.type==='player:state'&&m.player&&m.sessionId===this.session?.id){
+        this.receivedCount++;
         remotePlayers.set(m.player,{id:m.player,name:m.name,house:m.house,persona:m.persona,rider:m.rider,sessionId:m.sessionId,zone:m.zone,position:m.position,heading:m.heading,mode:m.mode,dragon:m.dragon,updatedAt:Date.now()});
         this.notify();
       }
@@ -35,7 +36,7 @@ export const multiplayer = {
   requestStart(){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'room:start'}));},
   requestTravel(zone){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'room:travel',zone}));},
   leaveRoom(){if(this.socket?.readyState===WebSocket.OPEN&&this.room)this.socket.send(JSON.stringify({type:'room:leave'}));},
-  sendState(state){if(this.socket?.readyState===WebSocket.OPEN&&this.room&&this.session?.started)this.socket.send(JSON.stringify({type:'player:state',sessionId:this.session.id,...state}));},
+  sendState(state){if(this.socket?.readyState===WebSocket.OPEN&&this.room&&this.session?.started){this.sentCount++;this.lastStateSent={...state,sessionId:this.session.id};this.socket.send(JSON.stringify({type:'player:state',sessionId:this.session.id,...state}));}},
   onRemoteUpdate(fn){remoteListeners.add(fn);fn([...remotePlayers.values()]);return()=>remoteListeners.delete(fn);},
   notify(){const list=[...remotePlayers.values()];for(const fn of remoteListeners)fn(list);},
   disconnect(){if(this.socket&&this.socket.readyState<2)this.socket.close();this.socket=null;this.room=null;this.id=null;this.session=null;this.profile=null;remotePlayers.clear();this.notify();this.notifySession();}
