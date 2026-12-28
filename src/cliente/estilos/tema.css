@@ -96,3 +96,54 @@ select { width: 100%; padding: .45em .7em; background: #171412; border: 1px soli
 .ficha { position: absolute; right: 1.8vw; top: 50%; transform: translateY(-50%); width: min(25rem, 31vw); background: var(--panel); border-top: 4px solid var(--casa); padding: var(--e3); display: grid; gap: var(--e2); box-shadow: 0 20px 60px rgba(0, 0, 0, .75); font-size: var(--t-m); max-height: 92vh; overflow: auto; } .ficha:not(.fija) { pointer-events: none; } .ficha header { display: flex; gap: 1rem; align-items: center; } .ficha header img { height: 5rem; } .ficha h2 { font-weight: 400; font-size: 1.85rem; } .ficha header p { color: var(--ceniza); } .ficha .propia { color: var(--acierto); } .ficha .guerra { color: var(--alarma); } .acciones { display: flex; flex-wrap: wrap; gap: .45rem; } .acciones .boton { flex: 1 1 45%; font-size: var(--t-s); } .secreto { font-style: italic; border-left: 3px solid var(--casa); padding-left: .8rem; }
 
 .reducir *, .reducir *::before, .reducir *::after { transition: none !important; animation: none !important; }
+
+/* Identidad visual por casa: cada selección cambia tipografía, material, silueta de panel y acabado, no solo el tinte. */
+:root { --panel-radio: 0; --panel-acabado: none; --panel-borde: var(--hierro); --panel-sombra: 0 24px 70px rgba(0,0,0,.7); --panel-corte: none; }
+.panel, .ficha, .frase { border-color: var(--panel-borde); border-radius: var(--panel-radio); background-image: var(--panel-acabado); box-shadow: var(--panel-sombra); }
+.panel { clip-path: var(--panel-corte); }
+[data-casa="targaryen"] {
+  --titulo: 'Metamorphous', serif; --texto: 'Alegreya', serif; --panel-radio: 0;
+  --panel-acabado: radial-gradient(ellipse at 92% 0%, rgba(168,22,29,.22), transparent 42%), linear-gradient(145deg,#211416,#100d0e 68%);
+  --panel-borde: #702127; --panel-corte: polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%);
+}
+[data-casa="stark"] {
+  --titulo: 'Grenze Gotisch', serif; --texto: 'Alegreya Sans', sans-serif; --panel-radio: .12rem;
+  --panel-acabado: linear-gradient(135deg,rgba(184,207,222,.10),transparent 36%), repeating-linear-gradient(135deg,rgba(220,232,239,.025) 0 1px,transparent 1px 9px),linear-gradient(#1b252c,#0d141a);
+  --panel-borde: #657887; --panel-sombra: 0 22px 65px rgba(0,0,0,.78), inset 0 1px rgba(210,228,240,.12);
+  --panel-corte: polygon(0 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
+}
+[data-casa="lannister"] {
+  --titulo: 'Cinzel Decorative', serif; --texto: 'Alegreya', serif; --panel-radio: 0;
+  --panel-acabado: linear-gradient(90deg,rgba(156,18,32,.18),transparent 22% 78%,rgba(191,147,61,.10)),linear-gradient(#241315,#130d0e);
+  --panel-borde: #b48b3b; --panel-sombra: 0 22px 65px rgba(0,0,0,.8),inset 0 0 0 2px rgba(180,139,59,.18);
+}
+[data-casa="baratheon"] {
+  --titulo: 'Germania One', serif; --texto: 'Alegreya Sans', sans-serif; --panel-radio: .08rem;
+  --panel-acabado: repeating-linear-gradient(165deg,rgba(220,190,115,.035) 0 2px,transparent 2px 12px),linear-gradient(#24221a,#11110d);
+  --panel-borde: #9c7d39; --panel-corte: polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+}
+[data-casa="tyrell"] {
+  --titulo: 'Almendra', serif; --texto: 'Alegreya', serif; --panel-radio: .8rem;
+  --panel-acabado: radial-gradient(ellipse at 50% 0%,rgba(76,132,78,.2),transparent 56%),linear-gradient(145deg,#17251a,#0c1510);
+  --panel-borde: #64864c; --panel-sombra: 0 20px 58px rgba(0,0,0,.68),inset 0 1px rgba(208,220,170,.1);
+}
+[data-casa="martell"] {
+  --titulo: 'Aref Ruqaa', serif; --texto: 'Alegreya', serif; --panel-radio: .25rem;
+  --panel-acabado: repeating-linear-gradient(0deg,rgba(225,158,92,.035) 0 1px,transparent 1px 7px),linear-gradient(135deg,#2b1b10,#17100a);
+  --panel-borde: #a96835; --panel-sombra: 0 20px 58px rgba(0,0,0,.7),inset 0 0 24px rgba(194,108,49,.06);
+}
+[data-casa="greyjoy"] {
+  --titulo: 'New Rocker', serif; --texto: 'Alegreya Sans', sans-serif; --panel-radio: 0;
+  --panel-acabado: repeating-linear-gradient(0deg,rgba(135,164,170,.055) 0 1px,transparent 1px 5px),linear-gradient(180deg,#172124,#0b1114);
+  --panel-borde: #53686a; --panel-corte: polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+}
+[data-casa="arryn"] {
+  --titulo: 'Marcellus', serif; --texto: 'Alegreya', serif; --panel-radio: 1.4rem 1.4rem .2rem .2rem;
+  --panel-acabado: radial-gradient(ellipse at 50% -20%,rgba(127,180,220,.2),transparent 62%),linear-gradient(#182a39,#0b151f);
+  --panel-borde: #739cbd; --panel-sombra: 0 22px 64px rgba(0,0,0,.68),inset 0 1px rgba(220,237,248,.14);
+}
+[data-casa="tully"] {
+  --titulo: 'Uncial Antiqua', serif; --texto: 'Alegreya', serif; --panel-radio: .15rem 1.2rem .15rem 1.2rem;
+  --panel-acabado: repeating-linear-gradient(165deg,rgba(112,151,202,.045) 0 2px,transparent 2px 11px),linear-gradient(145deg,#17243a,#0b111d);
+  --panel-borde: #5279ad; --panel-sombra: 0 22px 62px rgba(0,0,0,.72),inset 0 1px rgba(190,210,239,.1);
+}
