@@ -1,7 +1,7 @@
 services:
   - type: web
     runtime: node
-    name: conquista-de-poniente-preview
+    name: conquista-de-poniente
     plan: starter
     buildCommand: npm ci && npm run build
     startCommand: npm start
@@ -16,6 +16,3 @@ services:
       name: poniente-saves
       mountPath: /var/data
       sizeGB: 1
-
-previews:
-  generation: automatic
