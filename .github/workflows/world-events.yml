@@ -1,0 +1,14 @@
+name: Eventos deterministas del mundo
+on:
+  pull_request:
+    branches: [main, 'codex/colisiones-movimiento-terrestre', 'codex/colisiones-aereas-dragones']
+jobs:
+  world-events:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probar eventos terrestres, navales y dracónicos
+        run: node pruebas/eventos-mundo.mjs
