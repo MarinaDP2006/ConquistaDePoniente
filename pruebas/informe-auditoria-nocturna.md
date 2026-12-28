@@ -112,3 +112,15 @@ La interfaz ya dispone de tipografías, bordes y acabados CSS distintos por casa
 El objetivo de aceptación queda fijado en 60 FPS estables en PC de referencia (16,67 ms por fotograma), con p95 ≤ 16,67 ms y p99 ≤ 25 ms en escenas representativas. Se exige prueba con GPU física, sesión de 5 minutos por escena y una sesión de 15 minutos para detectar degradación/memory leaks. SwiftShader no sirve para certificar la meta: la medición disponible de ~2 FPS es una prueba de renderizado por software y el rendimiento en GPU física sigue sin medirse. Por tanto, el juego **no está certificado ni se declara a 60 FPS**.
 
 Se añadió `docs/objetivo-rendimiento-60fps.md` con los umbrales, condiciones de medición, presupuesto técnico inicial y puerta de aprobación. La optimización real aún está pendiente: reducir draw calls/overdraw, instanciar repetidos, aplicar LOD/culling, optimizar sombras/texturas y liberar recursos entre zonas, midiendo cada cambio en hardware de referencia.
+
+
+## Ampliación: mundo global y vuelo libre (trabajo posterior a Actions #134)
+
+Commits posteriores en `codex/noche-auditoria-multijugador`:
+- `src/mapa/mundo-vuelo.js`: coordenadas mapa/mundo, localización de regiones, chunks y física básica de vuelo independiente de FPS.
+- `src/mapa/mundo-terreno.js`: terreno procedural 3D derivado de costa, islas, regiones y cordilleras; ventana de streaming y descarga de chunks.
+- `src/mapa/mundo-volable.js`: composición de terreno, modelo de dragón y estado de vuelo en una escena Three.js.
+- `pruebas/mundo-vuelo.mjs` y `pruebas/mundo-terreno.mjs`: pruebas de contrato y streaming.
+- `.github/workflows/mundo-poniente.yml`: workflow para ejecutar ambas pruebas y compilar la web en cambios de mapa.
+
+**Estado real:** esta es una implementación de base, todavía no conectada al bucle jugable, a la cámara ni a los controles del usuario. La malla procedural es terreno base, no el acabado realista final ni una validación de canon. No hay aún colisiones de edificios, navegación aterrizaje/escenas, assets de landmarks, prueba de vuelo de extremo a extremo ni certificación de 60 FPS. Las pruebas nuevas están definidas, pero no se dispone todavía de un resultado de Actions confirmado para estos commits; no se marcan como pasadas.
