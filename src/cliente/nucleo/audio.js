@@ -1,6 +1,8 @@
 // Sonido sintetizado en vivo: viento, mar, lluvia, fuego, pasos, música modal por casa y el rugido de turno.
 import { ajustes, alCambiar } from './ajustes.js';
 let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'targaryen';
+let pistaActiva = null, versionPista = 0;
+const cachePistas = new Map();
 const vol = () => { if (!c) return; for (const [k, a] of [['general', 'volGeneral'], ['musica', 'volMusica'], ['ambiente', 'volAmbiente'], ['efectos', 'volEfectos'], ['interfaz', 'volInterfaz']]) bus[k].gain.setTargetAtTime((ajustes[a] / 100) ** 1.6, c.currentTime, .05); };
 export function despierta() {
   if (c) { if (c.state === 'suspended') c.resume(); return; } const A = window.AudioContext; if (!A) return; c = new A();
