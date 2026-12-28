@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { materia, ruidoPeriodico } from '../cliente/nucleo/texturas.js';
 import { esculpe, deCache, visteMaterial, traslucida } from './escultura.js';
+import { volumenAlas } from '../mundo/recorte.js';
 
 /*
  * Fichas sacadas de Wiki of Westeros (serie) y A Wiki of Ice and Fire (libros). Qué es canon y qué no:
@@ -135,7 +136,7 @@ export class Dragon {
     const tm = materia('membrana'); this.mat = piedra ? new THREE.MeshStandardMaterial({ ...materia('roca'), color: piedra, side: THREE.DoubleSide, roughness: 1, metalness: 0 }) : visteMaterial(new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: d.piel ?? 1, metalness: 0, specularIntensity: .55, envMapIntensity: .8 }), materia('dragon', { fuerza: 3 }), d);
     this.matM = piedra ? this.mat : traslucida(new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .78, normalMap: tm.normalMap, map: tm.map, specularIntensity: .35, envMapIntensity: .7 }), d.luzAla ?? 1);
     this.esq = new THREE.Skeleton(bones); this.cuerpo.add(pecho); this.cuerpo.updateMatrixWorld(true); this.esq = new THREE.Skeleton(bones);
-    for (const [o, m] of [[G, this.mat], [mem, this.matM]]) { const s = new THREE.SkinnedMesh(geo(o), m); s.frustumCulled = false; s.castShadow = s.receiveShadow = true; this.cuerpo.add(s); s.bind(this.esq, new THREE.Matrix4()); }
+    for (const [o, m] of [[G, this.mat], [mem, this.matM]]) { const s = new THREE.SkinnedMesh(geo(o), m); volumenAlas(s); s.castShadow = s.receiveShadow = true; this.cuerpo.add(s); s.bind(this.esq, new THREE.Matrix4()); }
     if (!piedra) for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.054 * Math.min(hx, hyy, hz), 24, 18), new THREE.MeshPhysicalMaterial({ map: iris(d.ojo), emissive: '#fff', emissiveMap: iris(d.ojo), emissiveIntensity: .1, roughness: .08, clearcoat: 1 })); o.position.set(s * esc.ojo[0] * hx, esc.ojo[1] * hyy, esc.ojo[2] * hz); o.rotation.y = s > 0 ? -.4 : Math.PI + .4; this.cabeza.add(o); }
     this.cabeza.scale.setScalar(1.3); this.apoyo = 3.1; { const k = this.pose; this.pose = 1; this.anima(0); this.raiz.updateMatrixWorld(true); this.apoyo = -this.cuerpo.worldToLocal(this.patas[0][2].getWorldPosition(V())).y + .22; this.pose = k; }
   }
