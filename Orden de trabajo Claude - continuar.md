@@ -3,8 +3,8 @@
 Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero este archivo.
 
 ## Reparto vigente (actualizado el 28-12-2026)
-- **Claude**: interfaz, HUD, menús, identidad visual por casa y diseño/implementación de los controles táctiles. Debe coordinar el contrato con Codex antes de reemplazar módulos del núcleo de entrada. Puede seguir mejorando escenarios, modelos, materiales y recursos visuales.
-- **Codex**: rendimiento, calidad gráfica adaptativa, pruebas automáticas y de integración en móvil/PC, streaming del mundo y terreno, vuelo global y robustez técnica de NPC/diálogos. También mantiene la arquitectura y los contratos de entrada que necesite la interfaz.
+- **Claude**: animaciones, interfaz, HUD, menús, identidad visual por casa y diseño/implementación de los controles táctiles. Debe coordinar el contrato con Codex antes de reemplazar módulos del núcleo de entrada. Puede seguir mejorando escenarios, modelos, materiales y recursos visuales.
+- **Codex**: audio, rendimiento, calidad gráfica adaptativa, pruebas automáticas y de integración en móvil/PC, streaming del mundo y terreno, vuelo global y robustez técnica de NPC/diálogos. También mantiene la arquitectura y los contratos de entrada que necesite la interfaz.
 - **Muse**: apoyo de diseño, coherencia narrativa/canon y revisión de contenido, siguiendo las prioridades de la directora.
 - **Regla de integración**: Claude es propietario visual de HUD y controles táctiles; Codex es propietario de rendimiento, calidad adaptativa y pruebas. No mantener dos implementaciones de joysticks ni editar en paralelo los mismos archivos. Acordar primero la API y luego integrar por PR.
 
