@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {
+  WORLD, mapToWorld, worldToMap, regionAtMapPoint, chunkAtWorld,
+  visibleChunkIds, createFlightState, stepDragonFlight, canLandAt,
+} from '../src/mapa/mundo-vuelo.js';
+
+const world = mapToWorld(440, 560, 120);
+const map = worldToMap(world);
+assert.ok(Math.abs(map.x - 440) < 1e-9);
+assert.ok(Math.abs(map.y - 560) < 1e-9);
+assert.equal(world.y, 120);
+assert.equal(regionAtMapPoint(440, 560), 'norte');
+assert.equal(regionAtMapPoint(-100, -100), null);
+assert.deepEqual(chunkAtWorld(0, 0), { x: 0, z: 0 });
+assert.equal(visibleChunkIds({ x: 0, z: 0 }, 1).length, 9);
+assert.ok(WORLD.chunkSize > 0);
+
+for (const dragon of ['drogon', 'caraxes', 'meraxes']) {
+  const state = createFlightState({ x: 0, y: 120, z: 0 });
+  for (let i = 0; i < 120; i++) stepDragonFlight(state, { forward: 1, turn: 0.2, climb: 0.25 }, dragon, 1 / 60, () => 0);
+  assert.ok(Number.isFinite(state.position.x) && Number.isFinite(state.position.y) && Number.isFinite(state.position.z));
+  assert.ok(state.position.y > 2);
+}
+assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
+assert.equal(canLandAt({ x: 0, y: 40, z: 0 }, () => 0, 0, true), false);
+assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0.8, true), false);
+
+console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo y aterrizaje correctos.');
