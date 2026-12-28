@@ -8,6 +8,8 @@ import { h, raiz, boton, abre, cierra, cierraTodo, arriba, hayPantalla, alVaciar
 import { CASAS, ORDEN, RECURSOS } from './datos/casas.js'; import { VOCES } from './datos/voces.js'; import { FICHAS } from '../personajes/fichas.js'; import { DRAGONES } from '../dragones/dragon.js';
 import { sinRed } from './pantallas/sin-red.js';
 import { VistaVuelo } from './escenas/vuelo.js';
+import { parte } from '../mapa/frentes.js';
+import { mapToWorld } from '../mapa/mundo-vuelo.js';
 import { Portada } from './escenas/portada.js'; import { menuPortada } from './pantallas/portada.js'; import { ponIdioma, region } from './idiomas/idioma.js'; import { Salon } from './escenas/salon.js'; import { Campo } from './escenas/campo.js'; import { LUGARES } from '../mundo/lugares.js';
 const lienzo = document.getElementById('lienzo'); let motor, modo = '', campo = null, vuelo = null, flightHud = null, quitaTactil = null, hud = null, salon = null, portada = null, ocupado = false, relojAuto = 0;
 /** Mientras no hay casa elegida manda Poniente: piedra, mar y bronce viejo. */
@@ -71,7 +73,7 @@ let oidos = new Set(), tc = 0, multiplayerTick = 0, flightNetTick = 0; function 
   multiplayerTick += dt; if (multiplayerTick >= .1) { multiplayerTick = 0; multiplayer.sendState({ zone:e.zona, position:campo.dentro ? campo.calle.pos : { x:j.p.x, y:j.p.y, z:j.p.z }, heading:j.rumbo, mode:'foot' }); } for (const t of K.pasa(e, dt)) avisa(t); relojAuto += dt; if (+ajustes.autoguardado && relojAuto > ajustes.autoguardado * 60) { relojAuto = 0; setTimeout(autoguarda); } if ((tc += dt) < .3) return; tc = 0; if (!e.hechos.anda && j.recorrido > 25) { e.hechos.anda = true; revisa(); const a = campo.npcs.find(n => !n.enc); if (a) hud.aconseja(`Acércate a ${FICHAS[a.id].nombre} y pulsa ${nombreTecla(ajustes.teclas.interactuar)} para hablar. Los puntos de la brújula son los tuyos.`); }
   for (const n of campo.npcs) if (!campo.habla && !n.enc && !oidos.has(n.id) && !campo.combate.activo && n.raiz.position.distanceTo(j.p) < 5) { oidos.add(n.id); const t = VOCES[n.id]?.zona?.[0] ?? ['serio', '¿Necesitas algo? No todos los días pasa alguien por aquí.']; n.ponHumor?.(t[0], .9); n.di?.(3); murmullo(t[1], FICHAS[n.id]?.sexo === 'f' ? 1.75 : 1); hud.dice(FICHAS[n.id]?.nombre?.split(' ')[0] ?? n.nombre ?? 'Habitante', t[1], 6); }
 }
-function interactua() {
+function interactua() { if (vuelo) { if (!ocupado && !hayPantalla()) entraDesdeVuelo(); return; }
   const q = campo?.cerca?.(); if (!q) return; if (typeof q.usa === 'function') { try { return q.usa(); } catch (error) { console.error('Falló la interacción del objeto:', error); return avisa('No se ha podido usar este objeto.'); } } const e = E.estado, n = q.persona; if (!n?.id) return avisa('No se ha podido identificar a este personaje.'); const voz = VOCES[n.id] ?? {}, l = voz.zona?.length ? voz.zona : [['serio', 'Los caminos están tranquilos. Por ahora.']]; campo.habla = n; pausa(); campo.pausado = false; let i = 0;
   const c = conversa(n, { cierre: 'Despedirse', alCerrar: () => cierra(p), frase: voz.llega ?? l[0], extra: [{ t: '¿Qué se cuenta por aquí?', f: dice => { dice(l[i++ % l.length], 'explica'); } }] }), p = abre(h('div.charla.en-zona', { role: 'dialog', 'aria-label': 'Conversación' }, c.nodo), { nombre: 'charla', alCerrar: () => { finCharla(); if (!e.hablados.includes(n.id)) e.hablados.push(n.id); campo?.encargo.hablado(n.id); } }); corta = () => cierra(p);
 }
@@ -80,34 +82,40 @@ let cierraMapa = null; function mapa() { if (vuelo) return avisa('Aterriza antes
 const sigue = id => { const e = E.estado; e.seguida = id; avisa(`Sigues «${K.mision(e, id).nombre}».`); hud?.refresca(); campo?.encargo.monta(); };
 const consejo = () => { const e = E.estado; e.hechos.consejo = true; pausa(); motor.congela = true; son.abre(); abreConsejo(e, { alCambiar: () => {}, alCerrar: () => { son.cierra(); revisa(); } }); };
 const diario = () => { const e = E.estado; pausa(); motor.congela = true; son.abre(); abreDiario(e, { alSeguir: sigue, alCerrar: () => son.cierra() }); };
+const REGION_AIRE = { 'mas-alla-del-muro': 'Más Allá del Muro', norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
+/** La tecla de montar hace lo que toca: despegar, pedir tierra, bajarse o volver a la silla. */
 async function montarDragon() {
-  if (vuelo) {
-    const destino = vuelo.lugarAterrizaje();
-    if (!destino) return avisa('Para aterrizar, desciende sobre tierra llana y acércate a una localización explorable.');
-    const e = E.estado; e.zona = destino.id; e.pos = null;
-    if (!e.visitados.includes(destino.id)) e.visitados.push(destino.id);
-    entra(e); return;
-  }
-  if (ocupado || !campo) return;
-  const dragon = Object.entries(DRAGONES).find(([, d]) => d.jinete === E.estado.persona);
-  if (!dragon || !campo.dr) return avisa('Este personaje no tiene una montura canónica disponible.');
-  ocupado = true;
+  if (vuelo) { if (ocupado || hayPantalla()) return; const v = vuelo; if (v.fase === 'vuela') { const x = v.aterriza(); if (x) avisa(x); } else if (v.fase === 'tierra') { const x = v.desmonta(); if (x) avisa(x); } else if (v.fase === 'pie') v.cercaDelDragon() ? v.monta() : avisa('Tu dragón te espera donde lo dejaste. Acércate para montar.'); return; }
+  if (ocupado || !campo) return; if (campo.dentro) return avisa('Aquí dentro no cabe un dragón. Sal y llámalo.'); if (campo.combate.activo) return avisa('Con el acero en la mano no se llama a un dragón. Termina la pelea.');
+  const propio = Object.entries(DRAGONES).find(([, d]) => d.jinete === E.estado.persona); if (propio) return alMundo(propio[0]);
+  // Quien no es jinete no manda sobre un dragón: vuela en la silla de quien sí lo es.
+  pausa(); let p; p = abre(h('div.velo.centro.monturas', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Volar con un dragón' }, h('div.panel.aviso', {}, h('h2', {}, 'Volar con un dragón'), h('p', {}, 'Un dragón solo acepta a su jinete, pero en la silla caben dos. Elige con quién subes; el rumbo lo marcas tú.'), h('div.fila', {}, Object.entries(DRAGONES).map(([id, d], i) => boton([h('b', {}, d.nombre), h('span', {}, FICHAS[d.jinete].nombre)], () => { cierra(p); void alMundo(id); }, { clase: 'boton.montura', 'data-dragon': id, ...(i ? {} : { 'data-foco': true }) }))), h('div.fila', {}, boton('Quedarse en tierra', () => cierra(p))))));
+}
+/** De la zona al mapa entero, desde el mismo punto y con el mismo rumbo. */
+async function alMundo(id) {
+  if (ocupado || vuelo || !campo) return; ocupado = true; const e = E.estado, j = campo.j, z = campo.z, mo = j.monta, q = mo ? mo.p : j.p, n = NODOS.find(x => x.id === e.zona), w = mapToWorld(n.x, n.y); anota();
   try {
-    vuelo = new VistaVuelo({ estado: E.estado, dragonId: dragon[0], riderId: E.estado.persona, render: motor.r });
+    const techo = Math.max(z.suelo(q.x, q.z, 1e4, 0), z.terr.y(q.x, q.z)), dragon = DRAGONES[id]; vuelo = new VistaVuelo({ estado: e, dragonId: id, viajeroId: dragon.jinete === e.persona ? null : e.persona, render: motor.r, desde: { x: w.x + q.x, y: mo ? q.y : techo + 22, z: w.z + q.z, rumbo: mo ? mo.rumbo : j.rumbo, vel: mo ? mo.vel : 14, sube: mo ? 2 : 12 } });
     vuelo.iniciaCamara(motor.cam);
-    const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m del suelo');
-    flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura);
-    raiz.append(flightHud);
-    const regiones = { 'mas-alla-del-muro': 'Más Allá del Muro', norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
-    vuelo.alActualizar = (t, dt = 0) => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m del suelo'; hud?.vuela(t.heading + vuelo.yawCam); flightNetTick += dt; if (flightNetTick >= .1) { flightNetTick = 0; multiplayer.sendState({ zone: t.region || 'vuelo', position: t.position, heading: t.heading, mode: 'flight', dragon: dragon[0] }); } };
+    const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m del suelo'), nota = h('p.suceso', { hidden: true });
+    flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura, nota); raiz.append(flightHud); let mira = 0;
+    let modo = '';
+    vuelo.alParte = (t, d) => { const x = parte(t, d, e); if (x && (x.mio || Math.min(d.a?.lejos ?? d.u?.lejos ?? d.gana?.lejos ?? 1e9) < 7000)) avisa(x.txt); };
+    vuelo.alActualizar = (t, dt = 0) => {
+      const f = vuelo.fase, md = f === 'tierra' ? 'posado' : f === 'pie' ? 'campo' : 'dragon'; if (md !== modo) { modo = md; quitaTactil?.setMode?.(md); } region.textContent = REGION_AIRE[t.region] ?? 'Mar abierto'; velocidad.hidden = altura.hidden = f === 'pie' || f === 'tierra'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m del suelo'; hud?.vuela(f === 'pie' ? vuelo.yawCam : t.heading + vuelo.yawCam, f); flightNetTick += dt;
+      if ((mira -= dt) <= 0) { mira = .4; const T = x => nombreTecla(ajustes.teclas[x]), l = vuelo.lugar(), a = vuelo.vida.aviso(t.position); let x = ''; if ((f === 'tierra' || f === 'pie') && vuelo.lugarAterrizaje()) x = `${T('interactuar')}: entrar en ${l.n.nombre}`; else if (f === 'tierra') x = `${T('montar')}: bajar de la silla. ${T('saltar')}: despegar`; else if (f === 'pie') x = vuelo.cercaDelDragon() ? `${T('montar')}: volver a montar` : ''; else if (a && a.d < 9000) x = `${a.tipo === 'asedio' ? 'Asedio' : a.tipo === 'flota' ? 'Combate naval' : 'Batalla'} ${rumboDe(a.x - t.position.x, a.z - t.position.z)}, a ${(a.d / 1000).toFixed(1)} km`; else if (l && l.d < 6000) x = `${l.n.nombre}, a ${(l.d / 1000).toFixed(1)} km`; nota.hidden = !x; nota.textContent = x; }
+      if (flightNetTick >= .1) { flightNetTick = 0; multiplayer.sendState({ zone: t.region || 'vuelo', position: t.position, heading: t.heading, mode: 'flight', dragon: id }); } };
     await vuelo.sube(); await motor.prepara(vuelo);
     motor.pon(vuelo); quitaTactil?.setMode?.('dragon');
-    hud?.aconseja('Vuela bajo y despacio sobre tierra llana, junto a un lugar que conozcas, y podrás aterrizar.', 9);
+    hud?.aconseja(`Todo Poniente está abierto. Baja y pulsa ${nombreTecla(ajustes.teclas.montar)} para posarte donde haya un claro.`, 9);
   } catch (error) {
     console.error(error); flightHud?.remove(); flightHud = null; vuelo?.suelta(); vuelo = null;
     avisa('No se ha podido iniciar el vuelo. La escena local sigue disponible.');
-  } finally { ocupado = false; }
+  } finally { ocupado = false; if (!hayPantalla()) reanuda(); }
 }
+const RUMBOS = ['al norte', 'al nordeste', 'al este', 'al sudeste', 'al sur', 'al sudoeste', 'al oeste', 'al noroeste'], rumboDe = (x, z) => RUMBOS[Math.round(((Math.atan2(x, -z) / (2 * Math.PI) + 1) % 1) * 8) % 8];
+/** Con el dragón en tierra junto a un castillo, entrar en él por donde estás. */
+function entraDesdeVuelo() { const d = vuelo?.lugarAterrizaje(); if (!d) return false; const e = E.estado; e.zona = d.id; e.pos = Math.hypot(d.lx, d.lz) < 205 ? { zona: d.id, x: d.lx, y: LUGARES[d.id].alt(d.lx, d.lz), z: d.lz, r: Math.atan2(-d.lx, -d.lz) } : null; if (!e.visitados.includes(d.id)) e.visitados.push(d.id); entra(e); return true; }
 function rueda(k = 0) { if (campo.dentro) return avisa('Aquí dentro no cabe un dragón. Sal y llámalo.'); if (!campo.drs.length) return avisa(E.estado.casa === 'targaryen' ? 'Tu dragón no está aquí.' : 'Los dragones solo obedecen a los Targaryen. A veces, ni eso.'); if (campo.j.monta) return avisa('Desde la silla mandan las riendas.'); const d = campo.drs[k], otros = campo.drs.map((x, i) => [x, i]).filter(x => x[1] !== k); pausa(); campo.pausado = true; abreRueda(d.d.d.nombre, (o, t) => { hud.valyrio(o, t); murmullo(o, FICHAS[E.estado.persona].sexo === 'f' ? 1.75 : 1); const a = d.ordena(o, campo.j); if (a) avisa(a); else if (!k) campo.encargo.orden(o); if (['Sōvēs', 'Dohaerās'].includes(o)) setTimeout(() => hud?.dice('', `[${d.d.d.nombre} ruge]`, 3), 2700); }, null, otros.map(x => x[0].d.d.nombre), i => rueda(otros[i][1])); }
 function abrePausa() {
   if (modo !== 'juego' || hayPantalla() || !campo || campo.j.muerto) return; const e = E.estado; guardaFoto(); pausa(); motor.congela = true; son.abre(); let p; const op = (t, f) => boton(t, f, { clase: 'opcion' });
@@ -116,7 +124,7 @@ function abrePausa() {
 function muere(t) { const e = E.estado; pausa(); motor.congela = true; const b = LUGARES[E.base()].nombre; abre(h('div.velo.centro.muerte', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Has muerto' }, h('div', {}, h('h2', {}, 'Valar morghulis'), h('p', {}, `${t} Los tuyos te han sacado de allí. Puedes volver a por ello.`), h('div.fila', {}, boton('Volver a intentarlo', () => { e.vida = K.vidaMax(e); e.aguante = 100; e.pos = null; entra(e); }, { clase: 'boton.fuerte', 'data-foco': true }), e.zona !== E.base() && boton(`Despertar en ${b}`, () => { e.vida = K.vidaMax(e); e.aguante = 100; e.pos = null; e.zona = E.base(); entra(e); })))), { escape: false }); }
 alPulsar((a, ev) => {
   if (ocupado) return; const s = arriba(); if (a === 'escape') { if (s) { if (s.escape) { son.cierra(); cierra(s); } } else if (modo === 'juego') abrePausa(); else if (modo === 'seleccion') raiz.querySelector('.seleccion')?.atras(); return; } if (modo !== 'juego' || !campo) return; if (s) { if (s.nombre === a || (s.nombre === 'rueda' && a === 'dragon')) { ev.preventDefault(); cierra(s); } return; }
-  if (['saltar', 'agachar', 'recentrar', 'correr'].includes(a)) campo.j.accion(a); else if (a === 'esquivar') campo.combate.esquiva(); else if (a === 'consejo') consejo(); else if (a === 'tropa') { campo.tropa = campo.tropa === 'ataca' ? 'conmigo' : 'ataca'; son.orden(); hud.dice('', campo.tropa === 'ataca' ? 'Escolta: a por ellos.' : 'Escolta: cerca de mí.', 2); } else if (a === 'interactuar') interactua(); else if (a === 'mapa') mapa(); else if (a === 'diario') diario(); else if (a === 'dragon') rueda(); else if (a === 'montar') void montarDragon(); else if (a === 'habilidad' && campo.j.monta) { const x = campo.j.monta.usaHabilidad(); if (x) hud.dice(x.nombre, x.txt, 3); else son.no(); } else if (a === 'habilidad') { if (campo.j.habilidad()) { const [n, t] = VOCES[E.estado.persona]?.habilidad ?? ['Habilidad', 'Ahora mismo no puedes usar esa habilidad.']; hud.dice(n, t, 4); } else son.no(); }
+  if (vuelo && !['interactuar', 'montar', 'mapa', 'diario'].includes(a)) return; if (['saltar', 'agachar', 'recentrar', 'correr'].includes(a)) campo.j.accion(a); else if (a === 'esquivar') campo.combate.esquiva(); else if (a === 'consejo') consejo(); else if (a === 'tropa') { campo.tropa = campo.tropa === 'ataca' ? 'conmigo' : 'ataca'; son.orden(); hud.dice('', campo.tropa === 'ataca' ? 'Escolta: a por ellos.' : 'Escolta: cerca de mí.', 2); } else if (a === 'interactuar') interactua(); else if (a === 'mapa') mapa(); else if (a === 'diario') diario(); else if (a === 'dragon') rueda(); else if (a === 'montar') void montarDragon(); else if (a === 'habilidad' && campo.j.monta) { const x = campo.j.monta.usaHabilidad(); if (x) hud.dice(x.nombre, x.txt, 3); else son.no(); } else if (a === 'habilidad') { if (campo.j.habilidad()) { const [n, t] = VOCES[E.estado.persona]?.habilidad ?? ['Habilidad', 'Ahora mismo no puedes usar esa habilidad.']; hud.dice(n, t, 4); } else son.no(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && ajustes.pausaOculta) abrePausa(); }); addEventListener('blur', () => { if (ajustes.pausaOculta && document.hidden) abrePausa(); }); addEventListener('beforeunload', () => { if (campo && !campo.j.muerto && ajustes.autoguardado !== '0') guardado.guarda('auto', anota(), miniatura); });
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, despierta);

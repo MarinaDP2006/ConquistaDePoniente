@@ -88,6 +88,11 @@ export class Persona {
   }
   /** Coloca un objeto en la mano: +Y del objeto, hacia arriba con el brazo colgando. */
   enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy(this.agarre[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return obj; }
+  /** El escudo va siempre derecho: con el brazo caído mira hacia fuera, pegado al muslo; en guardia, al frente. Nunca plano como una bandeja. */
+  embraza(w, suelo) {
+    if (this.esc === undefined) { this.esc = this.h.LeftHand.children.find(o => o.name === 'escudo') ?? null; if (this.esc) this.escQ = this.esc.quaternion.clone(); } if (!this.esc) return;
+    ESC.identity(); for (let b = this.h.LeftHand; b && b !== this.raiz; b = b.parent) ESC.premultiply(b.quaternion); ESC.invert().multiply(ESC_A.copy(CAIDO).slerp(ALFRENTE, w)); if (suelo > .01) ESC.slerp(this.escQ, Math.min(1, suelo * 2)); this.esc.quaternion.copy(ESC);
+  }
   /** Al empuñar, lo que colgaba del cinto o de la espalda deja de colgar. Lo que ocupaba la mano, también. */
   guarda(si) { const v = this.taller?.vainas?.[0]; if (v) v.visible = !si; for (const m of this.taller?.manos ?? []) if (m.L === 'Right') m.obj.visible = !si; }
   /** Golpe, bloqueo, impacto o caída. */
@@ -178,6 +183,7 @@ export class Persona {
       this.gira(n + 'Shoulder', 0, 0, l * (resp * .012 - (f.hombros ?? 0)));
       this.brazo(n, l, v(0, 0) - ab2 + q * br * k + corre * .12 * k + oc - aire * .3, v(0, 1), v(0, 2) + ab2 * .35 + corre * .06 * k + aire * .5, v(1, 0) - (.22 * Math.max(0, -q) + corre * 1.3) * k, v(1, 1) - corre * .35 * k, v(1, 2)); this.gira(n + 'Hand', v(2, 0), l * v(2, 1), l * v(2, 2));
     }
+    this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
     for (const [b, e, , q, L] of this.ejes) { const pu = f.puno?.includes(L[0]) || (L === 'Right' && (gu > .3 || this.armada || this.util?.visible)) ? 1.25 : .28 + corre * .5 * a; Q.setFromAxisAngle(e, -pu * q * (L === 'Left' ? 1 : -1) * (L === 'Left' ? 1 : -1)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
     // mirada
     let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a), pt = Math.sin(t * .31) * .04;
@@ -197,6 +203,7 @@ export class Persona {
 
 const GUARDIA = { R: [[-.18, 0, .3], [-1.2, -.15, 0], [.05, 0, 0]], L: [[-.42, 0, .22], [-1.25, -.55, 0]] }, BLOQUEO = { R: [[-1.05, 0, .1], [-1.5, -.85, 0], [0, 0, .2]], L: [[-1.05, 0, .12], [-1.45, -.7, 0]] }, SUELO = { R: [[-.2, 0, .9], [-.5, 0, 0]], L: [[-.3, 0, .6], [-.8, 0, 0]] }, RIENDA = { R: [[-.75, 0, .2], [-.75, -.2, 0]], L: [[-.75, 0, .2], [-.75, -.2, 0]] };
 // Cada clave: [momento 0..1, brazos, giro del tronco]. La hoja cae sobre la mitad del recorrido.
+const ESC = new THREE.Quaternion(), ESC_A = new THREE.Quaternion(), CAIDO = new THREE.Quaternion().setFromEuler(new THREE.Euler(.06, 1.32, 0, 'YXZ')), ALFRENTE = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08, .25, 0));
 const GOLPES = {
   tajo: { T: .56, k: [[0, null, 0], [.3, { R: [[-2.3, 0, .55], [-1.5, 0, 0]] }, -.8], [.52, { R: [[-.95, 0, -.15], [-.3, -.2, 0]] }, .75], [.66, { R: [[-.45, 0, -.25], [-.5, -.5, 0]] }, .85], [1, null, 0]] },
   reves: { T: .54, k: [[0, null, 0], [.3, { R: [[-1.15, 0, -.75], [-1.7, -.6, 0]] }, .85], [.52, { R: [[-1.25, 0, .6], [-.35, 0, 0]] }, -.7], [.68, { R: [[-.8, 0, .95], [-.4, 0, 0]] }, -.8], [1, null, 0]] },

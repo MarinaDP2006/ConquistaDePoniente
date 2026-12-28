@@ -115,7 +115,7 @@ const REGION_COLORS = Object.freeze({
 const SNOW_TINT = new THREE.Color('#c4d0d0');
 const DESERT_TINT = new THREE.Color('#c0a16b');
 const MOUNTAIN_TINT = new THREE.Color('#8d9695');
-function terrainColor(region, height, mapY, out) {
+export function terrainColor(region, height, mapY, out) {
   out.copy(REGION_COLORS[region] ?? REGION_COLORS['tierras-sin-region']);
   if (mapY < 650) out.lerp(SNOW_TINT, .24);
   if (mapY > 1580) out.lerp(DESERT_TINT, .22);
