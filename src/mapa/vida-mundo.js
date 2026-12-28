@@ -14,6 +14,7 @@ import { mapToWorld } from './mundo-vuelo.js';
 import { NODOS } from './geografia.js';
 import { nodo, dueno } from './frentes.js';
 import { Villa, CUANTOS } from './villa.js';
+import { bocaDeGuarida, macizo } from './boca.js';
 const { sin, cos, max, min, abs, hypot: H, atan2, PI } = Math, dif = a => atan2(sin(a), cos(a)), am = THREE.MathUtils.damp, cl = THREE.MathUtils.clamp, azar = (a, b) => a + Math.random() * (b - a), MAR = -4, alto = (x, z) => terrainHeightAtWorld(x, z) ?? MAR;
 export const perfil = () => ajustes.calidad === 'auto' ? ajustes.perfilAuto ?? 'media' : ajustes.calidad === 'personal' ? 'media' : ajustes.calidad;
 const TOPES = { baja: { fig: 14, unid: 2, ve: 900, naves: 1 }, media: { fig: 28, unid: 3, ve: 1500, naves: 2 }, alta: { fig: 44, unid: 4, ve: 2200, naves: 3 }, ultra: { fig: 64, unid: 6, ve: 3000, naves: 4 } }, CLIPS = ['marcha', 'vela', 'pelea', 'cae', 'corre', 'vitorea'];
@@ -96,7 +97,7 @@ class Errante {
 export class VidaMundo {
   constructor(escena, frentes, mio, hitos) { this.hitos = hitos; this.escena = escena; this.f = frentes; this.tope = TOPES[perfil()] ?? TOPES.media; this.vistas = new Map(); this.humos = new Map(); this.errantes = Object.keys(DRAGONES).filter(id => id !== mio).map((id, i) => new Errante(this, id, i)); this.salvas = new Andanada(escena); this.cd = 0; this.sosiego = 0; for (const id of Object.keys(frentes.m.dragones ?? {})) if (id === mio) delete frentes.m.dragones[id]; this.off = frentes.alOir((t, d) => this.alParte?.(t, d)); }
   /** La plaza más cercana tiene vecinos y guardia; al alejarse se recogen. */
-  puebla(ojo) { let c = null, d = this.villa ? 1300 : 1000; for (const [id, h] of this.hitos ?? []) { const q = H(h.objeto.position.x - ojo.x, h.objeto.position.z - ojo.z); if (q < d) { d = q; c = id; } } const casa = c && dueno(this.f.e, c); if (this.villa && (this.villa.id !== c || this.villa.casa !== casa || this.hitos.get(c) !== this.villa.hito)) { this.villa.quita(); this.villa = null; } if (c && !this.villa) this.villa = new Villa(this.escena, c, this.hitos.get(c), casa, CUANTOS[perfil()] ?? 24); }
+  puebla(ojo) { const R = this.hitos?.get('rocadragon'); if (R && !R.boca) { R.objeto.add(R.boca = bocaDeGuarida()); R.colisiones.push(...macizo()); } let c = null, d = this.villa ? 1300 : 1000; for (const [id, h] of this.hitos ?? []) { const q = H(h.objeto.position.x - ojo.x, h.objeto.position.z - ojo.z); if (q < d) { d = q; c = id; } } const casa = c && dueno(this.f.e, c); if (this.villa && (this.villa.id !== c || this.villa.casa !== casa || this.hitos.get(c) !== this.villa.hito)) { this.villa.quita(); this.villa = null; } if (c && !this.villa) this.villa = new Villa(this.escena, c, this.hitos.get(c), casa, CUANTOS[perfil()] ?? 24); }
   avanza(dt, ojo, dragon = ojo, posado = false) {
     // Mientras se iba a pie, quien estaba fuera también ha volado: se le encuentra a la vista, lejos, y viene a mirar.
     if (!this.salio) { this.salio = true; const d = this.errantes.find(e => e.modo === 'ronda'), a = Math.random() * 6.28; if (d && H(d.p.x - ojo.x, d.p.z - ojo.z) > 2600) { d.p.set(ojo.x + sin(a) * 2400, max(MAR, alto(ojo.x + sin(a) * 2400, ojo.z + cos(a) * 2400)) + 260, ojo.z + cos(a) * 2400); d.r = a + PI; d.modo = 'curiosea'; d.t = 0; d.T = 80; } }
