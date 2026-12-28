@@ -37,7 +37,7 @@ function pantallaSeleccion(ini) {
 }
 // ---------------- la zona
 const casaDe = () => CASAS[E.estado.casa];
-const entra = e => { if (!e) return avisa('Esa partida no se puede leer.'); return seguro(async () => { const cambio = E.estado !== e; if (cambio) E.pon(e); limpia(); modo = 'juego'; tema(e.casa); const l = LUGARES[e.zona], av = carga(l.casa === 'trono' ? e.casa : l.casa, l.nombre); await pinta2(); campo = await new Campo(e).carga(motor.r, ganchos, av); campo.j.alMorir = muere; campo.avanza(0, motor.cam); av(.99, 'Abriendo las puertas'); await motor.prepara(campo); motor.pon(campo); ambiente(l.bioma, l.cielo, l.agua != null, true); hud = new Hud(e); campo.alTic = tic; campo.combate.alAviso = aviso; relojAuto = 0; revisa(true); await campo.encargo.monta(); reanuda(); await pinta2(); quitaTactil = instalaTactil(raiz, contexto); abreTelon(); son.abre(); autoguarda(true); hud.llega(l.nombre); if (!e.hechos.anda) hud.aconseja('Gira la cámara con el ratón. Tu casa no se va a mirar sola.', 10); }); };
+const entra = e => { if (!e) return avisa('Esa partida no se puede leer.'); if (multiplayer.room && multiplayer.session?.started && multiplayer.session.zone !== e.zona) { const destino=e.zona; e.zona=multiplayer.session.zone; e.pos=null; multiplayer.requestTravel(destino); return; } return seguro(async () => { const cambio = E.estado !== e; if (cambio) E.pon(e); limpia(); modo = 'juego'; tema(e.casa); const l = LUGARES[e.zona], av = carga(l.casa === 'trono' ? e.casa : l.casa, l.nombre); await pinta2(); campo = await new Campo(e).carga(motor.r, ganchos, av); campo.j.alMorir = muere; campo.avanza(0, motor.cam); av(.99, 'Abriendo las puertas'); await motor.prepara(campo); motor.pon(campo); ambiente(l.bioma, l.cielo, l.agua != null, true); hud = new Hud(e); campo.alTic = tic; campo.combate.alAviso = aviso; relojAuto = 0; revisa(true); await campo.encargo.monta(); reanuda(); await pinta2(); quitaTactil = instalaTactil(raiz, contexto); abreTelon(); son.abre(); autoguarda(true); hud.llega(l.nombre); if (!e.hechos.anda) hud.aconseja('Gira la cámara con el ratón. Tu casa no se va a mirar sola.', 10); }); };
 const anota = () => { const e = E.estado, j = campo?.j; if (j) e.pos = { zona: e.zona, ...(campo.dentro ? campo.calle.pos : j.monta ? j.base : { x: j.p.x, y: j.p.y, z: j.p.z, r: j.rumbo }) }; return e; };
 let miniatura = null; const guardaFoto = () => { try { miniatura = motor.foto(); } catch { miniatura = null; } };
 function autoguarda(ya) { if (ajustes.autoguardado === '0' || !campo) return; guardaFoto(); guardado.guarda('auto', anota(), miniatura); if (!ya) avisa('Partida guardada automáticamente.'); }
@@ -74,7 +74,23 @@ function interactua() {
   const q = campo?.cerca?.(); if (!q) return; if (typeof q.usa === 'function') { try { return q.usa(); } catch (error) { console.error('Falló la interacción del objeto:', error); return avisa('No se ha podido usar este objeto.'); } } const e = E.estado, n = q.persona; if (!n?.id) return avisa('No se ha podido identificar a este personaje.'); const voz = VOCES[n.id] ?? {}, l = voz.zona?.length ? voz.zona : [['serio', 'Los caminos están tranquilos. Por ahora.']]; campo.habla = n; pausa(); campo.pausado = false; let i = 0;
   const c = conversa(n, { cierre: 'Despedirse', alCerrar: () => cierra(p), frase: voz.llega ?? l[0], extra: [{ t: '¿Qué se cuenta por aquí?', f: dice => { dice(l[i++ % l.length], 'explica'); } }] }), p = abre(h('div.charla.en-zona', { role: 'dialog', 'aria-label': 'Conversación' }, c.nodo), { nombre: 'charla', alCerrar: () => { finCharla(); if (!e.hablados.includes(n.id)) e.hablados.push(n.id); campo?.encargo.hablado(n.id); } }); corta = () => cierra(p);
 }
-const viaja = n => { if (campo?.combate.activo) return avisa('En mitad de un combate no se viaja. Se corre, como mucho.'); if (campo?.j.monta) return avisa('Aterriza antes de partir.'); const e = E.estado; e.zona = n.id; e.pos = null; if (!e.visitados.includes(n.id)) e.visitados.push(n.id); entra(e); };
+const viaja = n => { if (!n) return; if (multiplayer.room && multiplayer.session?.started) { multiplayer.requestTravel(n.id); return; } if (campo?.combate.activo) return avisa('En mitad de un combate no se viaja. Se corre, como mucho.'); if (campo?.j.monta) return avisa('Aterriza antes de partir.'); const e = E.estado; e.zona = n.id; e.pos = null; if (!e.visitados.includes(n.id)) e.visitados.push(n.id); entra(e); };
+let multiplayerSession = null;
+multiplayer.onSessionReady(session => {
+  if (!session?.started) return;
+  const profile=multiplayer.profile;
+  if (!profile?.house || !profile?.persona) { console.error('La sala no ha entregado la identidad del jugador.'); return; }
+  if (multiplayerSession?.id !== session.id) {
+    const next=E.nueva(profile.house,profile.persona);
+    next.zona=session.zone;
+  } else {
+    E.estado.zona=session.zone;
+    E.estado.pos=null;
+    if (!E.estado.visitados.includes(session.zone)) E.estado.visitados.push(session.zone);
+  }
+  multiplayerSession={id:session.id,revision:session.revision};
+  void entra(E.estado);
+});
 let cierraMapa = null; function mapa() { if (vuelo) return avisa('Aterriza antes de abrir el mapa de campaña.'); const e = E.estado; e.hechos.mapa = true; pausa(); son.abre(); cierraMapa = abreMapa(e, { reducido: ajustes.reducir, alViajar: viaja, alCerrar: () => { son.cierra(); revisa(); }, alSeguir: sigue, alRival: c => { const r = K.eligeRival(e, c); if (!r) return false; e.seguida = K.actual(e); son.jura(); avisa(`La casa ${CASAS[c].nombre} es la siguiente.`, 'logro'); avanza(r); return true; } }); }
 const sigue = id => { const e = E.estado; e.seguida = id; avisa(`Sigues «${K.mision(e, id).nombre}».`); hud?.refresca(); campo?.encargo.monta(); };
 const consejo = () => { const e = E.estado; e.hechos.consejo = true; pausa(); motor.congela = true; son.abre(); abreConsejo(e, { alCambiar: () => {}, alCerrar: () => { son.cierra(); revisa(); } }); };
