@@ -33,6 +33,9 @@ const recetas = {
   acero: (u, v) => { const n = N(u, v, 6), r = N(u * 1, v, 64, 2), c = Math.pow(N2(u, v, 10, 5), 3); return [.5 + (n - .5) * .35 - c * .3, .84 + (n - .5) * .24 - c * .5, .3 + r * .2 + c * .5, 1]; },
   martillado: (u, v) => { const n = N(u, v, 14, 2), c = N2(u, v, 5); return [n, .8 + (n - .5) * .3 + (c - .5) * .2, .3 + c * .2, 1]; },
   piel: (u, v) => { const n = N(u, v * .25, 60, 3), g = N(u, v, 7); return [n, .5 + .5 * n + (g - .5) * .3, 1, 0]; },
+  // Mapas específicos del dragón: escamas para el cuerpo y membrana rugosa para las alas.
+  dragon: (u, v) => escama(u, v, 18, 24),
+  membrana: (u, v) => { const n = N(u, v * .18, 42, 4), g = N2(u, v, 9, 2); return [n, .62 + .25 * n + .13 * g, .82, 0]; },
   seda: (u, v) => { const n = N(u, v, 4), k = Math.sin(v * 180 * Math.PI); return [.5 + n * .25 + k * .03, .88 + n * .16, .42, .05]; },
   sillar: (u, v) => { const f = 8, y = v * f, fi = Math.floor(y), r = Math.sin(fi * 57.3) * .5 + .5, n = 4, x = u * n + r * .8 + (fi % 2) * .5, ci = Math.floor(x), dx = Math.min(x - ci, 1 - x + ci) * 2, dy = Math.min(y - fi, 1 - y + fi), j = paso(.012, .06, Math.min(dx * .5, dy)), id = Math.abs(Math.sin((((ci % n) + n) % n) * 91.7 + fi * 47.1) * 437.5) % 1, a = N(u, v, 9), b = N2(u, v, 40, 3); return [j * (.6 + id * .2) + b * .22, (.42 + .3 * j) * (.82 + id * .3) + (a - .5) * .34 + (b - .5) * .22, .92, 0]; },
   tablas: (u, v) => { const n = 7, x = u * n, i = Math.floor(x), e = Math.min(x - i, 1 - x + i), j = paso(.01, .05, e), g = N(u * 3 % 1, v * .25 % 1, 48, 3), id = Math.abs(Math.sin(i * 77.7) * 431) % 1; return [j * .7 + g * .3, (.35 + .3 * j) * (.8 + id * .35) + (g - .5) * .5, .85, 0]; },
@@ -55,7 +58,7 @@ function escama(u, v, ku, kv) {
 /** Devuelve {map, normalMap, roughnessMap, metalnessMap} de una materia. */
 export function materia(nombre, { tam = 512, fuerza = 2 } = {}) {
   const k = nombre + tam; if (cache.has(k)) return cache.get(k);
-  const f = recetas[nombre], H = new Float32Array(tam * tam);
+  const f = recetas[nombre]; if (typeof f !== 'function') throw new RangeError(`Materia procedural desconocida: ${nombre}`); const H = new Float32Array(tam * tam);
   const col = new Uint8Array(tam * tam * 4), orm = new Uint8Array(tam * tam * 4), nor = new Uint8Array(tam * tam * 4);
   for (let y = 0; y < tam; y++) for (let x = 0; x < tam; x++) {
     const [h, t, r, m] = f(x / tam, y / tam), i = y * tam + x, c = lim(t) * 255; H[i] = h;
