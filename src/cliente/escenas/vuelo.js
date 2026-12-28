@@ -4,29 +4,38 @@ import { pulsada, raton, touchAxes } from '../nucleo/entrada.js';
 import { ajustes } from '../nucleo/ajustes.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { NODOS } from '../../mapa/geografia.js';
+import { materia } from '../nucleo/texturas.js';
+import { Cielo, mar } from '../../mundo/paisaje.js';
 import '../estilos/vuelo.css';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
+/** Tierra vista desde el aire: manchas de campo a varias escalas y roca en las laderas, sobre el color de cada región. */
+function vistePais(m) {
+  const S = materia('hierba'), R = materia('roca');
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { tS: { value: S.map }, tR: { value: R.map } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPa=position;vNa=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;uniform sampler2D tS,tR;').replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 q=vPa.xz;float g0=texture2D(tS,q*.00021).g,g1=texture2D(tS,q.yx*.0013+.3).g,g2=texture2D(tS,q*.011).g,lejos=smoothstep(200.,2600.,length(vViewPosition));vec3 g3=texture2D(tS,q*.07).rgb;
+      float cerca=mix(dot(g3,vec3(.33)),g2,lejos),med=dot(texture2D(tS,q*.0007,8.).rgb,vec3(.33));
+      diffuseColor.rgb*=clamp(1.+(g0-med)*1.5+(g1-med)*1.7+(cerca-med)*1.5,.45,1.7);
+      vec3 ro=texture2D(tR,q*.0045).rgb*mix(.7,1.3,texture2D(tR,q*.0006).g)*1.7;diffuseColor.rgb=mix(diffuseColor.rgb,ro*mix(vec3(.5),diffuseColor.rgb,.35),smoothstep(.02,.16,1.-normalize(vNa).y+(g1-med)*.08));`);
+  };
+  m.customProgramCacheKey = () => 'pais'; m.needsUpdate = true;
+}
 export class VistaVuelo {
-  constructor({ estado, dragonId, riderId }) {
+  constructor({ estado, dragonId, riderId, render, cielo = 'claro' }) {
     this.estado = estado;
     this.escena = new THREE.Scene();
     this.escena.name = 'Poniente_Mundo_Global';
-    this.escena.background = new THREE.Color('#91a9b5');
-    this.escena.fog = new THREE.Fog('#91a9b5', 7000, 38000);
-    this.sol = new THREE.DirectionalLight('#fff0d6', 2.2);
-    this.sol.position.set(-18000, 26000, 9000);
-    this.sol.castShadow = true;
-    this.sol.shadow.camera.left = -1800;
-    this.sol.shadow.camera.right = 1800;
-    this.sol.shadow.camera.top = 1800;
-    this.sol.shadow.camera.bottom = -1800;
-    this.sol.shadow.camera.near = 10;
-    this.sol.shadow.camera.far = 60000;
-    this.escena.add(this.sol, this.sol.target, new THREE.HemisphereLight('#d5e5ee', '#65594b', 1.25));
+    // El mismo cielo que en tierra: sol, nubes y la luz del aire sobre las escamas.
+    this.cielo = new Cielo(cielo); this.cielo.pon(this.escena, render); this.sol = this.cielo.sol;
+    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000);
     const terrainSegments = ajustes.calidad === 'auto' ? ({ baja: 24, media: 40, alta: 56 }[ajustes.perfilAuto] ?? 32) : ({ baja: 24, media: 40, alta: 56, ultra: 64, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
+    vistePais(this.mundo.streamer.material);
+    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .35); water.material = olas.material; olas.geometry.dispose(); waterMaterial.dispose(); this.olas = olas.material; }
     this.yawCam = 0;
     this.pitchCam = .6;
     this.distCam = 58;
@@ -39,13 +48,14 @@ export class VistaVuelo {
     const target = new THREE.Vector3(p.x, p.y - 15, p.z);
     const offset = new THREE.Vector3(-Math.sin(h) * Math.cos(this.pitchCam), Math.sin(this.pitchCam), -Math.cos(h) * Math.cos(this.pitchCam)).multiplyScalar(this.distCam);
     cam.position.copy(target).add(offset);
-    cam.lookAt(target); cam.fov = 68; cam.far = 40000; cam.updateProjectionMatrix();
+    cam.lookAt(target); cam.fov = 68; cam.near = 2; cam.far = 40000; cam.updateProjectionMatrix();
     this.foco.copy(target);
   }
   avanza(dt, cam) {
-    if (cam.far < 40000) { cam.far = 40000; cam.updateProjectionMatrix(); }
+    if (cam.far < 40000 || cam.near !== 2) { cam.near = 2; cam.far = 40000; cam.updateProjectionMatrix(); }
     const forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y;
-    const turn = (pulsada('derecha') ? 1 : 0) - (pulsada('izquierda') ? 1 : 0) + touchAxes.x;
+    const turn = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x; // positivo = izquierda, como el rumbo
+    this.mundo.dragon.giro = damp(this.mundo.dragon.giro ?? 0, turn * 1.4, 2.5, dt); // la cabeza entra antes en la curva
     const climb = (pulsada('saltar') ? 1 : 0) - (pulsada('agachar') ? 1 : 0);
     this.mundo.setControls({ forward, turn, climb, brake: pulsada('interactuar') ? 1 : 0, boost: pulsada('correr') ? 1 : 0 });
     if (pulsada('recentrar')) { this.yawCam = damp(this.yawCam, 0, 4, dt); this.pitchCam = damp(this.pitchCam, .6, 4, dt); }
@@ -73,8 +83,7 @@ export class VistaVuelo {
     this.foco.lerp(target, 1 - Math.exp(-9.5 * dt));
     cam.lookAt(this.foco);
     if (cam.fov !== 68) { cam.fov = damp(cam.fov, 68, 3, dt); cam.updateProjectionMatrix(); }
-    this.sol.target.position.set(p.x, 0, p.z);
-    this.sol.position.set(p.x - 18000, p.y + 26000, p.z + 9000);
+    this.cielo.sigue(p, 60);
     this.estado.tiempo += dt;
   }
   lugarAterrizaje() {
@@ -89,7 +98,7 @@ export class VistaVuelo {
     return distance <= 12 ? best : null;
   }
   suelta() {
-    this.mundo.dispose();
+    this.mundo.dispose(); this.olas.dispose(); this.cielo.env?.dispose(); this.cielo.mat.dispose(); this.cielo.m.geometry.dispose(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }
 }

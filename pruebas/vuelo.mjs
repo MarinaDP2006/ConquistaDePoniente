@@ -1,0 +1,21 @@
+// Vuelo por todo Poniente en PC: la tecla monta, los mandos van hacia donde dicen y al volver a tierra la cámara queda como estaba.
+import { createRequire } from 'module'; import { execSync } from 'child_process'; import { preview } from 'vite';
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright');
+await preview({ preview: { port: 4191, host: '127.0.0.1' }, logLevel: 'error' });
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errores = []; let mal = 0;
+const ok = (x, t) => { console.log(x ? '  bien ' : '  MAL  ', t); if (!x) mal++; };
+p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
+await p.addInitScript(() => localStorage.setItem('poniente.ajustes', JSON.stringify({ calidad: 'personal', escala: 25, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', pausaOculta: false })));
+const listo = () => p.waitForFunction(() => window.poniente && !poniente.ocupado && !document.querySelector('.carga'), null, { timeout: 60000 }), rumbo = () => p.evaluate(() => poniente.vuelo.telemetria.heading), dif = (a, c) => Math.atan2(Math.sin(a - c), Math.cos(a - c));
+await p.goto('http://127.0.0.1:4191/?prueba'); await listo();
+await p.evaluate(() => poniente.entra(poniente.nueva('targaryen', 'daenerys'))); await listo();
+const antes = await p.evaluate(() => [poniente.motor.cam.near, poniente.motor.cam.far]);
+await p.keyboard.press('KeyV'); await p.waitForFunction(() => poniente.vuelo && !poniente.ocupado, null, { timeout: 30000 }).catch(() => {});
+ok(await p.evaluate(() => !!poniente.vuelo), 'la tecla de montar despega sin pantalla táctil');
+await p.waitForSelector('.en-vuelo', { timeout: 15000 }).catch(() => {}); ok(await p.locator('.en-vuelo .mandos').textContent().then(t => /aterrizar/.test(t) && !/andar/.test(t)), 'los mandos en pantalla son los del vuelo');
+const gira = async k => { const a = await rumbo(); await p.keyboard.down('KeyW'); await p.keyboard.down(k); await p.waitForFunction(a => Math.abs(Math.sin((poniente.vuelo.telemetria.heading - a) / 2)) > .1, a, { timeout: 30000 }).catch(() => {}); await p.keyboard.up(k); await p.keyboard.up('KeyW'); return dif(await rumbo(), a); };
+ok(await gira('KeyD') < -.1, 'D gira a la derecha'); ok(await gira('KeyA') > .1, 'A gira a la izquierda');
+const y0 = await p.evaluate(() => poniente.vuelo.telemetria.position.y); await p.keyboard.down('Space'); await p.waitForFunction(y => poniente.vuelo.telemetria.position.y > y + 8, y0, { timeout: 30000 }).then(() => ok(true, 'Espacio sube'), () => ok(false, 'Espacio sube')); await p.keyboard.up('Space');
+await p.evaluate(() => poniente.entra(poniente.estado)); await listo();
+ok(await p.evaluate(([n, f]) => !poniente.vuelo && poniente.motor.cam.near === n && poniente.motor.cam.far === f, antes), 'de vuelta en tierra, la cámara recupera su alcance');
+ok(!errores.length, 'sin errores ' + errores.join(' | ').slice(0, 300)); console.log(mal ? mal + ' mal' : 'todo bien'); process.exit(mal ? 1 : 0);

@@ -48,7 +48,7 @@ export class MundoVolable {
     const horizontal = Math.hypot(velocity.x, velocity.z);
     const pitch = -Math.atan2(velocity.y, Math.max(1, horizontal));
     this.dragon.raiz.position.set(position.x, position.y, position.z);
-    this.dragon.raiz.rotation.set(pitch, heading, -bank, 'YXZ');
+    this.dragon.raiz.rotation.set(pitch, heading, bank, 'YXZ');
     this.dragon.raiz.updateMatrixWorld(true);
   }
   update(deltaSeconds) {

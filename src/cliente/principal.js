@@ -13,7 +13,7 @@ const CONSEJOS = ['Quien corre sin mirar el aguante acaba andando con cara de ar
 let telon; function carga(casa, titulo) { telon?.remove(); const i = h('i'), t = h('p.paso', { role: 'status' }, ''); telon = h('div.carga', { style: { '--casa': CASAS[casa].color } }, h('img', { src: blason(casa), alt: '' }), h('h2', { style: { 'font-family': `'${CASAS[casa].fuente}'` } }, titulo), h('div.canal', { role: 'progressbar', 'aria-label': 'Cargando' }, i), t, ajustes.consejos && h('p.dicho', {}, CONSEJOS[Math.random() * CONSEJOS.length | 0])); raiz.append(telon); return (k, x) => { i.style.transform = `scaleX(${k})`; if (x) t.textContent = x; }; }
 const abreTelon = () => { const t = telon; telon = null; t?.classList.add('fuera'); setTimeout(() => t?.remove(), ajustes.reducir ? 0 : 650); };
 const espera = ms => new Promise(r => setTimeout(r, ms)), pinta2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-function limpia() { quitaTactil?.(); quitaTactil = null; raiz.querySelectorAll('.menu-portada,.seleccion').forEach(n => n.remove()); cierraTodo(); hud?.quita(); hud = null; activa.juego = false; motor.vista = null; flightHud?.remove(); flightHud = null; vuelo?.suelta(); vuelo = null; for (const v of [campo, salon, portada]) v?.suelta(); campo = salon = portada = null; motor.congela = false; }
+function limpia() { quitaTactil?.(); quitaTactil = null; raiz.querySelectorAll('.menu-portada,.seleccion').forEach(n => n.remove()); cierraTodo(); hud?.quita(); hud = null; activa.juego = false; motor.vista = null; flightHud?.remove(); flightHud = null; if (vuelo) { vuelo.suelta(); vuelo = null; motor.cam.near = .1; motor.aplica('fov'); } for (const v of [campo, salon, portada]) v?.suelta(); campo = salon = portada = null; motor.congela = false; }
 async function seguro(f) { if (ocupado) return; ocupado = true; try { await f(); } catch (e) { console.error(e); telon?.remove(); telon = null; raiz.append(h('div.velo.centro.fallo', { role: 'alertdialog', 'aria-label': 'Error' }, h('div.panel.aviso', {}, h('h2', {}, 'La escena no ha podido cargarse'), h('p', {}, 'Comprueba que tu navegador tiene la aceleración gráfica activada y vuelve a intentarlo.'), h('div.fila', {}, boton('Reintentar', () => location.reload(), { clase: 'boton.fuerte' }))))); } finally { ocupado = false; } }
 // ---------------- portada
 const irPortada = () => seguro(async () => { limpia(); modo = 'portada'; tema('targaryen'); const av = carga('targaryen', 'Rocadragón'); await pinta2(); portada = await new Portada().carga(motor.r, av); portada.avanza(0, motor.cam); av(.95, 'Despertando a Drogon'); await motor.prepara(portada); motor.pon(portada); ambiente('volcan', 'volcan', true, false); menuPortada(); await pinta2(); abreTelon(); });
@@ -88,16 +88,16 @@ async function montarDragon() {
   if (!dragon || !campo.dr) return avisa('Este personaje no tiene una montura canónica disponible.');
   ocupado = true;
   try {
-    vuelo = new VistaVuelo({ estado: E.estado, dragonId: dragon[0], riderId: E.estado.persona });
+    vuelo = new VistaVuelo({ estado: E.estado, dragonId: dragon[0], riderId: E.estado.persona, render: motor.r });
     vuelo.iniciaCamara(motor.cam);
-    const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m');
+    const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m del suelo');
     flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura);
     raiz.append(flightHud);
     const regiones = { 'mas-alla-del-muro': 'Más Allá del Muro', norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
-    vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m AGL'; };
+    vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.altitudeAGL) + ' m del suelo'; hud?.vuela(t.heading + vuelo.yawCam); };
     await motor.prepara(vuelo);
-    motor.pon(vuelo); quitaTactil?.setMode('dragon');
-    hud?.aconseja(`Vuelo libre: W/S avanzar, A/D girar, Espacio/C ascender o descender, ${nombreTecla(ajustes.teclas.correr)} acelerar, E frenar, R recentrar cámara y ${nombreTecla(ajustes.teclas.montar)} aterrizar cerca de una localización.`, 12);
+    motor.pon(vuelo); quitaTactil?.setMode?.('dragon');
+    hud?.aconseja('Vuela bajo y despacio sobre tierra llana, junto a un lugar que conozcas, y podrás aterrizar.', 9);
   } catch (error) {
     console.error(error); flightHud?.remove(); flightHud = null; vuelo?.suelta(); vuelo = null;
     avisa('No se ha podido iniciar el vuelo. La escena local sigue disponible.');
@@ -118,4 +118,4 @@ for (const t of ['pointerdown', 'keydown']) addEventListener(t, despierta);
 // ---------------- arranque
 if (matchMedia('(pointer: coarse) and (hover: none)').matches) raiz.append(h('div.velo.centro', {}, h('div.panel.aviso', {}, h('h1.titulo-corto', {}, 'Conquista de Poniente'), h('p', {}, 'Este juego necesita un ordenador con teclado y ratón. Ábrelo allí y te guardaremos el sitio.'))));
 else { try { motor = new Motor(lienzo); raton = enlazaRaton(lienzo, abrePausa); accede(); irPortada(); } catch (e) { console.error(e); raiz.append(h('div.velo.centro', {}, h('div.panel.aviso', {}, h('h1.titulo-corto', {}, 'Falta la tarjeta gráfica'), h('p', {}, 'Tu navegador no permite gráficos 3D. Activa la aceleración por hardware en su configuración y recarga la página.')))); } }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('prueba')) window.poniente = { ajustes, get motor() { return motor; }, get campo() { return campo; }, get salon() { return salon; }, get estado() { return E.estado; }, get modo() { return modo; }, get ocupado() { return ocupado; }, entra, viaja: id => viaja(NODOS.find(n => n.id === id)), nueva: E.nueva, espera, K, get hud() { return hud; } };
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('prueba')) window.poniente = { ajustes, get motor() { return motor; }, get campo() { return campo; }, get vuelo() { return vuelo; }, get salon() { return salon; }, get estado() { return E.estado; }, get modo() { return modo; }, get ocupado() { return ocupado; }, entra, viaja: id => viaja(NODOS.find(n => n.id === id)), nueva: E.nueva, espera, K, get hud() { return hud; } };
