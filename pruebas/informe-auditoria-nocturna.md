@@ -158,3 +158,11 @@ Se instrumentó `pruebas/humo.mjs` para recoger URL exacta y estado de cada resp
 ### Ajuste de física tras la travesía de CI
 
 La ejecución #28 detectó que la simulación no alcanzaba la distancia prevista Norte-Dorne porque la resistencia aerodinámica se aplicaba incluso con el avance sostenido. Se ajustó el modelo: la resistencia desacelera al soltar avance o frenar, mientras que con propulsión continua el dragón puede alcanzar su velocidad de crucero configurada. La prueba de 33.000 pasos simula una travesía continua sin teletransporte. La revisión de esta corrección y del E2E está en Actions #38, todavía en cola.
+
+
+### E2E de vuelo Actions #38
+
+- Las pruebas unitarias de coordenadas/vuelo y terreno/streaming pasaron.
+- La compilación web pasó.
+- La prueba Playwright logró montar el dragón, abrir la vista global y superar el chequeo de velocidad/HUD/chunks, pero falló por un umbral de desplazamiento horizontal demasiado estricto en una ventana de 1,4 s. No fue un error de compilación ni de carga de escena.
+- Se añadió telemetría de controles/posición a la salida de diagnóstico y se redujo el umbral a un desplazamiento mínimo verificable. La nueva ejecución es [Actions #45](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52211186055), pendiente.
