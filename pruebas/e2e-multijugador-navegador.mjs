@@ -115,6 +115,12 @@ try{
   await host.screenshot({path:join(artifacts,'anfitrion.png'),fullPage:true});
   await guest.screenshot({path:join(artifacts,'invitada.png'),fullPage:true});
   console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',pageErrors:errors,screenshots:artifacts},null,2));
+}catch(error){
+  await Promise.allSettled([
+    host.screenshot({path:join(artifacts,'fallo-anfitrion.png'),fullPage:true}),
+    guest.screenshot({path:join(artifacts,'fallo-invitada.png'),fullPage:true})
+  ]);
+  throw error;
 }finally{
   await Promise.all([browserA.close(),browserB.close()]);
   for(const socket of sockets)socket.destroy();
