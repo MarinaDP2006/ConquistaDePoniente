@@ -15,8 +15,11 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-  const pageErrors = [];
+  const pageErrors = [], consoleErrors = [], failedRequests = [], badResponses = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
+  page.on('response', response => { if (response.status() >= 400) badResponses.push({ status: response.status(), url: response.url() }); });
   await page.addInitScript(() => {
     localStorage.setItem('poniente.ajustes', JSON.stringify({
       calidad: 'baja', escala: 55, sombras: 'no', aa: 'no',
@@ -37,6 +40,7 @@ try {
     };
   });
   console.log('Estado tras entrar en partida:', JSON.stringify(entry));
+  console.log('Diagnóstico navegador:', JSON.stringify({ pageErrors, consoleErrors, failedRequests, badResponses }));
   assert.equal(entry.modo, 'juego', 'la partida debe entrar en modo juego');
   assert.equal(entry.campo, true, 'la escena de juego debe estar cargada: ' + JSON.stringify(entry));
   assert.equal(entry.dragon, true, 'Daenerys debe tener a Drogon disponible: ' + JSON.stringify(entry));
