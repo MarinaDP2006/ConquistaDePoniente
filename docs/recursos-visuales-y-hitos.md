@@ -23,12 +23,11 @@ h.suelta(); // al descargar el sector
 Metros. Pivote en el centro, a ras de suelo. X al este, Y arriba, Z al sur (norte en Z negativo). Los dragones miran a +Z. `biomaDe(región, { nieve, cumbre })` da el bioma de cada región. Licencias en `CREDITOS.md`.
 
 ## Fallos vistos en la rama `codex/noche-auditoria-multijugador`
-Comprobados ejecutando sus módulos el 28 de diciembre de 2026.
+Comprobados ejecutando sus módulos en el commit `c5aa606`, el 28 de diciembre de 2026.
 
 1. **El mundo sale en espejo.** `mapToWorld` y `aCoordenadaMundo` usan `z = -y`, pero en el mapa la `y` crece hacia el sur. Lanza del Sol queda en Z −171400, más al norte que el Muro (−30000). Debe ser `z = +y * escala`.
 2. **Dos sistemas de coordenadas.** `mundo-vuelo.js` usa 100 m por unidad y `mundo-aereo.js` 1 por unidad, con identificadores de sector iguales (`poniente:x:z`) para tamaños distintos.
 3. `validaMundoAereo()` devuelve «Vecindad no simétrica: hierro ↔ rios».
 4. `regionAtMapPoint` da `corona` para Rocadragón.
-5. Drogon llega a unos 194 m/s tras 10 s a fondo, no a los 260 previstos: lo frena el rozamiento.
 
 Las sedes más juntas, Lannisport y Roca Casterly, distan 3,05 km: las piezas (290 m de radio con su borde) no se pisan.

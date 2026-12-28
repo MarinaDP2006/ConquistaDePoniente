@@ -177,7 +177,7 @@ export class Taller {
   }
   /** Paño colgante: faldas, faldones, capas, cinturones. Ángulo 0 = delante. */
   async pano({ de, a, ang = [-Math.PI, Math.PI], margen = .012, vuelo = 0, pliegues = 0, nP = 9, filas = 26, segs = 72, brazos = 0, tipo = 'falda', cola = 0, sube = 0, ribete, piernas = .8, ...e }) {
-    if (this.tosca) { filas = Math.ceil(filas * .5); segs = Math.ceil(segs * .55); }
+    if (tipo === 'capa') this.capa = true; if (this.tosca) { filas = Math.ceil(filas * .5); segs = Math.ceil(segs * .55); }
     const y0 = de > 3 ? de - 10 : this.y(de), y1 = a > 3 ? a - 10 : this.y(a), mat = await this.material(e), esc = mat.userData.escala, cerrado = ang[1] - ang[0] > 6.2;
     const pos = [], uv = [], pi = [], pw = [], idx = [], caida = [], R = new Float32Array(segs + 1), z0 = this.h.Hips.pos.z, H = this.h, L0 = Math.abs(y0 - y1); let largo = 0;
     for (let f = 0; f <= filas; f++) {

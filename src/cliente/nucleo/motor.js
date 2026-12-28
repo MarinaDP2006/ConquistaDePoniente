@@ -9,6 +9,8 @@ import { ajustes, alCambiar } from './ajustes.js';
 import { viento } from '../../personajes/taller.js';
 const DALT = { protanopia: [0, 0, 0, .7, 0, 0, .7, 0, 0], deuteranopia: [0, .7, 0, 0, 0, 0, 0, .7, 0], tritanopia: [0, 0, .7, 0, 0, .7, 0, 0, 0] }, SIM = { protanopia: [.567, .433, 0, .558, .442, 0, 0, .242, .758], deuteranopia: [.625, .375, 0, .7, .3, 0, 0, .3, .7], tritanopia: [.95, .05, 0, 0, .433, .567, 0, .475, .525] };
 const FINAL = { uniforms: { tDiffuse: { value: null }, sim: { value: new THREE.Matrix3() }, cor: { value: new THREE.Matrix3() }, on: { value: 0 }, vin: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D tDiffuse;uniform mat3 sim,cor;uniform float on,vin;varying vec2 u;void main(){vec4 c=texture2D(tDiffuse,u);vec3 e=c.rgb-sim*c.rgb;c.rgb+=on*(cor*e);vec2 q=u-.5;c.rgb*=1.-vin*.42*smoothstep(.12,.62,dot(q,q)*1.4);gl_FragColor=c;}' };
+// El metal al sol brilla, pero no quema la imagen: los reflejos fuertes se comprimen.
+THREE.ShaderChunk.lights_fragment_end += '\n{ float br = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)); reflectedLight.directSpecular /= 1. + 1.5 * br; }';
 export class Motor {
   constructor(lienzo) {
     this.r = new THREE.WebGLRenderer({ canvas: lienzo, powerPreference: 'high-performance', antialias: false, preserveDrawingBuffer: false }); this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = false;

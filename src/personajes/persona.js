@@ -22,6 +22,11 @@ const POSES = {
   lanza: { R: [[-.1, 0, .3], [-1.5, .1, 0]], L: [[.35, 0, .4], [-.6, 0, -1.2]] },
   copa: { R: [[.1, 0, .2], [-1.55, -.35, 0]] },
 };
+// Con capa, las manos se quedan por delante del paño: si no, lo atraviesan.
+const CON_CAPA = {
+  jarra: { R: [[.1, 0, .6], [-1.02, -.1, -1.25], [.3, 0, -.4]] },
+  espalda: { L: [[-.02, 0, .17], [-1.02, -1.02, 0]], R: [[-.02, 0, .17], [-1.12, -.96, 0]] },
+};
 const FIJA = { lanza: 1, apoyo: .85, juntas: .7, copa: .6 };
 
 export class Persona {
@@ -63,7 +68,7 @@ export class Persona {
     for (let i = 0; i < n; i++) { const v = mh[i] * 3, k = barbaEn(p[v], p[v + 1], p[v + 2], 'cerrada') * s; const lab = this.f.labios && Math.abs(p[v]) < .027 && p[v + 1] > 1.471 && p[v + 1] < 1.4935 && p[v + 2] > .134; if (lab) { const L = new THREE.Color(this.f.labios); c[i * 3] = L.r * 2.1; c[i * 3 + 1] = L.g * 2.6; c[i * 3 + 2] = L.b * 2.4; } else if (k) { c[i * 3] = 1 - k * (1 - col.r * 1.4 - .16); c[i * 3 + 1] = 1 - k * (1 - col.g * 1.4 - .16); c[i * 3 + 2] = 1 - k * (1 - col.b * 1.4 - .16); } }
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .58; mat.needsUpdate = true;
     // Dispersión bajo la piel aproximada: la sombra propia vira a rojo cálido en vez de a gris.
-    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); }'); };
+    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); reflectedLight.directDiffuse/=1.+.75*lu; }'); };
   }
   async barba({ estilo = 'cerrada', color, largo = .02, n = 1500 }) {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
@@ -92,7 +97,7 @@ export class Persona {
   anima(dt) {
     if (!this.h) return; const f = this.f.porte ?? {}, t = (this.t += dt), v = this.vel, and = this.mezclaAndar = amortigua(this.mezclaAndar, v > .15 ? 1 : 0, 9, dt), corre = THREE.MathUtils.smoothstep(v, 2.4, 4.4);
     this.corre = corre; const zanc = (this.f.enano ? .72 : 1) * (.78 + corre * .62) * (f.zancada ?? 1); this.fase += dt * v / zanc * Math.PI; const s = Math.sin(this.fase), c = Math.cos(this.fase), a = and;
-    const P = POSES[f.pose ?? 'natural'], N = POSES.natural, resp = Math.sin(t * (f.ritmo ?? 1.5)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
+    const P = (this.taller ?? this.molde?.taller)?.capa && CON_CAPA[f.pose] || POSES[f.pose ?? 'natural'], N = POSES.natural, resp = Math.sin(t * (f.ritmo ?? 1.5)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
     const amp = (.46 + corre * .42) * (f.amplitud ?? 1), rod = .75 + corre * .85, aire = this.aire ?? 0;
     // piernas
     const ab = (f.apertura ?? .05) * (1 - a * .7) - .095;
