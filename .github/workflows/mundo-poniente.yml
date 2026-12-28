@@ -1,0 +1,39 @@
+name: Validación del mundo explorable
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/mapa/**'
+      - 'pruebas/mundo-*.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/mundo-poniente.yml'
+  push:
+    branches: [codex/noche-auditoria-multijugador]
+    paths:
+      - 'src/mapa/**'
+      - 'pruebas/mundo-*.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/mundo-poniente.yml'
+
+jobs:
+  mundo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Verificar coordenadas y vuelo
+        run: npm run prueba:mundo-vuelo
+      - name: Verificar terreno y streaming
+        run: npm run prueba:mundo-terreno
+      - name: Compilar juego web
+        run: npm run build
