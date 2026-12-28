@@ -68,14 +68,24 @@ try{
     visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
   }));
   const waitForRemoteState=async(page,label)=>{
-    try{
-      await page.waitForFunction(()=>{
-        const game=window.poniente, campo=game?.campo;
-        if(!campo || !game?.multiplayer?.session) return false;
-        const states=[...campo.remoteStates.values()];
-        return states.some(p=>p?.position&&p.sessionId&&p.zone) && [...campo.remoteMeshes.values()].some(mesh=>mesh.visible);
-      },null,{timeout:60000});
-    }catch(error){console.error(label+' remote state diagnostic: '+JSON.stringify(await inspect(page))+' pageErrors='+JSON.stringify(errors));throw error;}
+    const deadline=Date.now()+60000;
+    let last=null;
+    while(Date.now()<deadline){
+      try{
+        last=await inspect(page);
+        const matchingState=last.remoteStates.some(p=>
+          p?.position &&
+          p.sessionId===last.sharedSession?.id &&
+          p.zone===last.zone
+        );
+        if(last.activeScene && last.socketState===1 && matchingState && last.visible>0) return last;
+      }catch(error){
+        last={inspectionError:String(error)};
+      }
+      await page.waitForTimeout(250);
+    }
+    console.error(label+' remote state diagnostic: '+JSON.stringify(last)+' pageErrors='+JSON.stringify(errors));
+    throw new Error(label+': no se confirmó un avatar remoto visible con estado de la misma sesión y zona en 60 segundos');
   };
   const remoteChecks=await Promise.allSettled([waitForRemoteState(host,'host'),waitForRemoteState(guest,'guest')]);
   if(remoteChecks.some(r=>r.status==='rejected')){
