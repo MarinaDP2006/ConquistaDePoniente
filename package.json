@@ -15,6 +15,7 @@
     "prueba:mapa": "node pruebas/mapa.mjs",
     "prueba:mundo-vuelo": "node pruebas/mundo-vuelo.mjs",
     "prueba:mundo-terreno": "node pruebas/mundo-terreno.mjs",
+    "prueba:vuelo-e2e": "node pruebas/vuelo-e2e.mjs",
     "prueba:inventario": "node pruebas/inventario.mjs",
     "prueba:rendimiento": "node pruebas/rendimiento.mjs",
     "prueba:personajes": "node pruebas/personajes.mjs",
