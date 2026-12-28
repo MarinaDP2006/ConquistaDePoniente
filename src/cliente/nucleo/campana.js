@@ -34,7 +34,7 @@ export function mision(e, id) {
   return null;
 }
 export const hecha = (e, id) => id[0] !== 't' && !!e.hechos['fin-' + id];
-export const abierta = (e, id) => id[0] === 'p' ? id === 'p1' || hecha(e, 'p' + (id.slice(1) - 1)) : hecha(e, 'p2') || id[0] === 't' && hecha(e, 'p3');
+export const abierta = (e, id) => id[0] === 'p' ? id === 'p1' || hecha(e, 'p' + (id.slice(1) - 1)) : hecha(e, 'p2');
 export const indice = (e, id) => e.fase[id] ?? 0;
 export const fase = (e, id = e.seguida) => { const m = mision(e, id); return m && !hecha(e, id) && abierta(e, id) ? m.fases[indice(e, id)] ?? null : null; };
 export const todas = e => [...PRINCIPAL.map(m => m.id), ...SECUNDARIAS[e.casa].map((_, i) => 's' + i), 't0', 't1', 't2'];
@@ -54,7 +54,7 @@ export function aplica(e, ef = {}) {
   const d = [], g = ef.gobierna && e.reino[ef.gobierna];
   for (const [k, v] of Object.entries(ef)) if (k in RECURSOS) { suma(e, k, v); d.push(`${v > 0 ? '+' : ''}${v} de ${RECURSOS[k].toLowerCase()}`); } else if (k === 'confianza' || k === 'miedo') { e.fama[k] = cl(e.fama[k] + v, -50, 100); d.push(`${v > 0 ? 'Más' : 'Menos'} ${k}`); }
   if (g) { if (ef.lealtad) { g.lealtad = cl(g.lealtad + ef.lealtad, 0, 100); d.push(`${ef.lealtad > 0 ? 'Más' : 'Menos'} lealtad`); } if (ef.renta) g.renta = ef.renta; if (ef.guarda) g.guarda = true; }
-  if (ef.pista) e.pistas[ef.pista] = (e.pistas[ef.pista] ?? 0) + 1; if (ef.conquista) toma(e, ef.conquista, 'conquistada'); if (ef.arrasa) toma(e, ef.arrasa, 'ruina'); if (ef.final) e.final = ef.final; return d;
+  if (ef.pista) e.pistas[ef.pista] = (e.pistas[ef.pista] ?? 0) + 1; if (ef.conquista) toma(e, ef.conquista, 'conquistada'); if (ef.arrasa) toma(e, ef.arrasa, 'ruina'); if (ef.final) e.final = ef.final; if (ef.marca) e.hechos[ef.marca] = true; return d;
 }
 export function toma(e, c, est) { const r = e.reino[c]; r.est = est; r.lealtad = { aliada: 74, vasalla: 38, conquistada: 46, ruina: 0 }[est]; const f = e.fama; if (est === 'aliada') f.confianza = cl(f.confianza + 10, -50, 100); if (est === 'vasalla') f.miedo = cl(f.miedo + 10, -50, 100); if (est === 'conquistada') { f.miedo = cl(f.miedo + 6, -50, 100); suma(e, 'oro', 120); } if (est === 'ruina') { f.miedo = cl(f.miedo + 24, -50, 100); f.confianza = cl(f.confianza - 18, -50, 100); for (const [k, x] of Object.entries(e.reino)) if (k !== c && ['aliada', 'conquistada'].includes(x.est)) x.lealtad = cl(x.lealtad - 8, 0, 100); } e.cronica.push([c, est]); }
 // ---------- niveles

@@ -182,7 +182,7 @@ export class Taller {
     const pos = [], uv = [], pi = [], pw = [], idx = [], caida = [], R = new Float32Array(segs + 1), z0 = this.h.Hips.pos.z, H = this.h, L0 = Math.abs(y0 - y1); let largo = 0;
     for (let f = 0; f <= filas; f++) {
       const s = f / filas, ss = tipo === 'capa' ? Math.pow(s, 1.45) : s, y = y0 + (y1 - y0) * ss, dy = f ? L0 * (ss - (tipo === 'capa' ? Math.pow((f - 1) / filas, 1.45) : (f - 1) / filas)) : 0; largo += dy;
-      const ap = new Float32Array(segs + 1); for (let i = 0; i <= segs; i++) ap[i] = this.apoyo(y, ang[0] + (ang[1] - ang[0]) * i / segs, { brazos, banda: tipo === 'cinto' ? .012 : .03, falda: tipo !== 'capa' }) + margen;
+      const ap = new Float32Array(segs + 1); for (let i = 0; i <= segs; i++) ap[i] = this.apoyo(y, ang[0] + (ang[1] - ang[0]) * i / segs, { brazos, banda: tipo === 'cinto' ? .012 : .03, falda: tipo !== 'capa' }) + margen + (tipo === 'capa' ? .095 * paso(.12, .36, ss) : 0);
       for (let i = 0; i <= segs; i++) {
         const an = ang[0] + (ang[1] - ang[0]) * i / segs; let r = ap[i];
         if (tipo !== 'cinto') { r = f ? Math.max(r, R[i] + dy * vuelo * (tipo === 'capa' ? paso(.1, .5, s) : 1)) : r; }

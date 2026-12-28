@@ -11,7 +11,8 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "prueba": "node pruebas/campana.mjs && node pruebas/humo.mjs",
-    "prueba:fases": "node pruebas/fases.mjs"
+    "prueba:fases": "node pruebas/fases.mjs",
+    "prueba:zonas": "node pruebas/zonas.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",
