@@ -22,3 +22,5 @@ Vite · Three.js · Node · WebSocket · Render · Supabase
 
 ## 📚 Documentación
 Todo en documentacion/: alcance, calidad y canon, fallos, estado, vuelo realista y referencias.
+## 3D de cine
+Procedural Geometry, PBR Textures, Atmospheric Scattering, Gerstner Waves, Volumetric Clouds, GPU Particles, Emissive Bloom, Motion Blur.
