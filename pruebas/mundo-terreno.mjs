@@ -19,11 +19,13 @@ assert.ok(chunk.boundingSphere.radius > 0, 'el chunk debe tener bounds para cull
 chunk.dispose();
 
 const streamer = new TerrainStreamer({ radius: 1, segments: 16 });
-const loaded = streamer.update(invernalia);
-assert.equal(loaded.length, 9, 'se carga la ventana 3x3 alrededor del dragón');
+let loaded = [];
+for (let i = 0; i < 5; i++) loaded = streamer.update(invernalia);
+assert.equal(loaded.length, 9, 'se carga la ventana 3x3 alrededor del dragón sin bloquear un solo frame');
 const loadedAgain = streamer.update(invernalia);
 assert.deepEqual(new Set(loadedAgain), new Set(loaded), 'no duplica chunks en el mismo sector');
-const next = streamer.update({ x: invernalia.x + WORLD.chunkSize * 2, z: invernalia.z });
+let next = [];
+for (let i = 0; i < 3; i++) next = streamer.update({ x: invernalia.x + WORLD.chunkSize * 2, z: invernalia.z });
 assert.equal(next.length, 9, 'mantiene una ventana 3x3 tras desplazarse');
 assert.ok(streamer.loaded.size === 9, 'descarga chunks fuera de la ventana');
 streamer.dispose();
