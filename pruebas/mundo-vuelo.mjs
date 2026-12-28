@@ -52,7 +52,7 @@ assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorri
 
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: 'daemon' }), /Montura no autorizada/, 'Drogon solo acepta a su jinete canónica');
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'syrax', riderId: 'daenerys' }), /Montura no autorizada/, 'Syrax solo acepta a Rhaenyra');
-assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'meraxes', riderId: 'rhaenys' }), /Dragón no reconocido/, 'Meraxes ya no forma parte del roster seleccionable');
+assert.deepEqual(Object.keys(DRAGON_HANDLING).sort(), ['caraxes', 'drogon', 'syrax'], 'el roster final contiene únicamente Drogon, Syrax y Caraxes');
 const syrax = new MundoVolable({ scene: new THREE.Scene(), dragonId: 'syrax', riderId: 'rhaenyra' });
 assert.equal(syrax.dragonId, 'syrax', 'Syrax se monta con Rhaenyra');
 syrax.dispose();
