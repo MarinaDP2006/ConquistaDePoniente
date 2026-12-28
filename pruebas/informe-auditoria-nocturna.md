@@ -136,3 +136,9 @@ Después de la primera capa procedural se añadieron:
 - La montura se valida contra el jinete definido en los datos canónicos; no se habilita Meraxes a un personaje no canónico.
 
 **No probado aún en navegador:** montaje real desde partida, movimiento de extremo a extremo, pausa/reanudación durante vuelo, aterrizaje, regreso a las escenas locales, cámara en distintas resoluciones y errores de consola. La integración está en el código, pero no se presenta como flujo validado hasta completar la prueba automatizada/manual.
+
+
+### CI específico del mundo
+
+- [Workflow #5: Validación del mundo explorable](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52209110746): completado correctamente. Pasaron las pruebas iniciales de coordenadas/vuelo, terreno/streaming y build. Esta ejecución es anterior a la integración jugable de vuelo, al HUD y a las últimas pruebas de impulso/jinete.
+- [Workflow #23: Validación del mundo explorable](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52209755548): en cola al actualizar este informe. Incluye la versión más reciente de vista de vuelo, controles, HUD, validación de jinetes y streaming prioritario. No se declara aprobada hasta que termine.
