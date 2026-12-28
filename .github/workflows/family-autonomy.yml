@@ -1,7 +1,7 @@
 name: IA familiar y guardia permanente
 on:
   pull_request:
-    branches: [main, 'codex/colisiones-movimiento-terrestre', 'codex/colisiones-aereas-dragones']
+    branches: [main, 'codex/colisiones-movimiento-terrestre', 'codex/colisiones-aereas-dragones', 'codex/multiplayer-server-foundation']
 jobs:
   family-autonomy:
     runs-on: ubuntu-latest
