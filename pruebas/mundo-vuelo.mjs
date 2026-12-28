@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { MundoVolable } from '../src/mapa/mundo-volable.js';
+import { DRAGONES } from '../src/dragones/dragon.js';
 import {
   WORLD, DRAGON_HANDLING, mapToWorld, worldToMap, regionAtMapPoint, chunkAtWorld,
   visibleChunkIds, createFlightState, stepDragonFlight, canLandAt,
@@ -28,6 +29,14 @@ for (const dragon of ['drogon', 'syrax', 'caraxes']) {
 assert.notDeepEqual(DRAGON_HANDLING.drogon, DRAGON_HANDLING.syrax, 'Drogon y Syrax tienen manejo diferenciado');
 assert.notDeepEqual(DRAGON_HANDLING.syrax, DRAGON_HANDLING.caraxes, 'Syrax y Caraxes tienen manejo diferenciado');
 assert.notDeepEqual(DRAGON_HANDLING.drogon, DRAGON_HANDLING.caraxes, 'Drogon y Caraxes tienen manejo diferenciado');
+assert.deepEqual(Object.keys(DRAGONES).sort(), ['caraxes', 'drogon', 'syrax'], 'el modelo contiene únicamente los tres dragones definitivos');
+assert.equal(DRAGONES.syrax.jinete, 'rhaenyra');
+assert.equal(DRAGONES.syrax.voz, 'clara', 'Syrax conserva la voz propia del modelo de origen');
+assert.equal(DRAGONES.syrax.habilidad.id, 'guarda', 'Syrax conserva la habilidad Guardiana del modelo de origen');
+assert.equal(DRAGONES.drogon.voz, 'grave');
+assert.equal(DRAGONES.caraxes.voz, 'silbo');
+assert.notEqual(DRAGONES.drogon.habilidad.id, DRAGONES.syrax.habilidad.id);
+assert.notEqual(DRAGONES.syrax.habilidad.id, DRAGONES.caraxes.habilidad.id);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
 assert.equal(canLandAt({ x: 0, y: 40, z: 0 }, () => 0, 0, true), false);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0.8, true), false);
