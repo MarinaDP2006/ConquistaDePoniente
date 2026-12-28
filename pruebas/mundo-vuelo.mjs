@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { MundoVolable } from '../src/mapa/mundo-volable.js';
 import {
   WORLD, mapToWorld, worldToMap, regionAtMapPoint, chunkAtWorld,
   visibleChunkIds, createFlightState, stepDragonFlight, canLandAt,
@@ -25,4 +27,7 @@ assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
 assert.equal(canLandAt({ x: 0, y: 40, z: 0 }, () => 0, 0, true), false);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0.8, true), false);
 
-console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo y aterrizaje correctos.');
+assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: 'daemon' }), /Montura no autorizada/, 'Drogon solo acepta a su jinete canónica');
+assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'meraxes', riderId: 'rhaenys' }), /Montura no autorizada/, 'Meraxes no se habilita hasta incluir a Rhaenys en el roster');
+
+console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo, aterrizaje y canon de jinetes correctos.');
