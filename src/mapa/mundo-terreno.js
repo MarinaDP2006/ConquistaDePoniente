@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS, NODOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
+import { LUGARES } from '../mundo/lugares.js';
 import { hito } from '../mundo/hitos.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -77,6 +78,11 @@ export function landRegionAtMapPoint(x, y) {
   return null;
 }
 
+const LANDMARK_SITES = NODOS.filter(node => node.zona && LUGARES[node.id]).map(node => {
+  const point = mapToWorld(node.x, node.y);
+  return { id: node.id, x: point.x, z: point.z, altura: LUGARES[node.id].alt, radio: 200, borde: 90 };
+});
+
 export function terrainHeightAtWorld(x, z) {
   const { x: mx, y: my } = worldToMap({ x, z });
   const region = landRegionAtMapPoint(mx, my);
@@ -87,7 +93,15 @@ export function terrainHeightAtWorld(x, z) {
   const mountains = mountainInfluence(mx, my);
   const northernSnow = my < 650 ? 12 : 0;
   const dorneDry = my > 1580 ? 2 : 0;
-  return Math.max(2, 8 + broad + medium + fine + mountains + northernSnow + dorneDry);
+  const base = Math.max(2, 8 + broad + medium + fine + mountains + northernSnow + dorneDry);
+  let height = base;
+  for (const site of LANDMARK_SITES) {
+    const dx = x - site.x, dz = z - site.z, distance = Math.hypot(dx, dz);
+    if (distance >= site.radio + site.borde) continue;
+    const local = site.altura(dx, dz), blend = smooth((distance - site.radio) / site.borde);
+    height = local * (1 - blend) + height * blend;
+  }
+  return height;
 }
 
 const REGION_COLORS = Object.freeze({
