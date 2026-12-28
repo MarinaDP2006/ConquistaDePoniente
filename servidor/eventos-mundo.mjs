@@ -1,0 +1,80 @@
+/**
+ * Programador determinista de sucesos del mundo abierto.
+ * Solo usa localizaciones y rutas marítimas registradas por el mapa maestro.
+ * No crea ciudades, castillos, coordenadas ni rutas canónicas por su cuenta.
+ */
+const TYPES = Object.freeze({
+  ground: ['GROUND_PATROL','LAND_SKIRMISH','CARAVAN','VILLAGE_DEFENCE','SIEGE'],
+  naval: ['NAVAL_PATROL','NAVAL_ENGAGEMENT','PORT_BLOCKADE','CONVOY_ESCORT'],
+  dragon: ['DRAGON_PATROL','DRAGON_CIRCLE','DRAGON_INVESTIGATE'],
+});
+const point = p => p && ['x','y','z'].every(k=>Number.isFinite(p[k]));
+const clone = p => ({x:p.x,y:p.y,z:p.z});
+const randomFrom = seed => {
+  let x=(Number(seed)>>>0)||0x9e3779b9;
+  return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};
+};
+const stableId = (seed, index, type) => 'world-'+(seed>>>0).toString(16)+'-'+index.toString(36)+'-'+type.toLowerCase();
+
+export class WorldEventScheduler {
+  constructor({seed=1, interval=90, maxActive=12, cooldown=240}={}) {
+    this.seed=Number(seed)>>>0; this.random=randomFrom(this.seed);
+    this.interval=Math.max(15,interval); this.maxActive=Math.max(1,maxActive);
+    this.cooldown=Math.max(this.interval,cooldown);
+    this.locations=new Map(); this.seaRoutes=new Map(); this.active=new Map();
+    this.lastAt=new Map(); this.index=0; this.elapsed=0;
+  }
+  registerLocation(input) {
+    if(!input || typeof input.id!=='string' || !input.id.trim() || !point(input.position)) throw new TypeError('Localización sin id o coordenadas válidas.');
+    if(!['castle','city','village','port','camp','landmark'].includes(input.kind)) throw new TypeError('Tipo de localización no permitido.');
+    const location=Object.freeze({id:input.id,kind:input.kind,position:Object.freeze(clone(input.position)),region:String(input.region||''),safe:input.safe===true,siegeable:input.siegeable===true});
+    this.locations.set(location.id,location); return location;
+  }
+  registerSeaRoute(input) {
+    if(!input || typeof input.id!=='string' || !input.id.trim() || !Array.isArray(input.waypoints) || input.waypoints.length<2 || input.waypoints.some(p=>!point(p))) throw new TypeError('Ruta marítima incompleta.');
+    const route=Object.freeze({id:input.id,from:String(input.from||''),to:String(input.to||''),waypoints:Object.freeze(input.waypoints.map(p=>Object.freeze(clone(p)))),portIds:Object.freeze([...(input.portIds||[])])});
+    this.seaRoutes.set(route.id,route); return route;
+  }
+  candidates(domain) {
+    if(domain==='ground') return [...this.locations.values()].filter(l=>!l.safe && (l.kind==='camp'||l.kind==='village'||l.kind==='castle'||l.kind==='landmark'));
+    if(domain==='naval') return [...this.seaRoutes.values()].filter(r=>r.waypoints.length>=2);
+    if(domain==='dragon') return [...this.locations.values()].filter(l=>!l.safe && ['castle','landmark','camp'].includes(l.kind));
+    return [];
+  }
+  choose(list) { return list.length ? list[Math.floor(this.random()*list.length)] : null; }
+  emit(domain, now=this.elapsed) {
+    if(this.active.size>=this.maxActive) return null;
+    const candidates=this.candidates(domain);
+    const available=candidates.filter(c=>(now-(this.lastAt.get(domain+':'+c.id)??-Infinity))>=this.cooldown);
+    const target=this.choose(available);
+    if(!target) return null;
+    const types=TYPES[domain]; const type=this.choose(types);
+    if(type==='SIEGE' && (target.kind!=='castle'||!target.siegeable)) return this.emit(domain,now);
+    if(type==='PORT_BLOCKADE' && !target.portIds.length) return this.emit(domain,now);
+    const id=stableId(this.seed,this.index++,type);
+    const event=Object.freeze({id,type,domain,seed:this.seed,createdAt:now,status:'ACTIVE',
+      locationId:domain==='naval'?null:target.id,
+      routeId:domain==='naval'?target.id:null,
+      position:domain==='naval'?null:target.position,
+      route:domain==='naval'?target.waypoints:null,
+      portIds:domain==='naval'?target.portIds:[],
+    });
+    this.active.set(id,event); this.lastAt.set(domain+':'+target.id,now); return event;
+  }
+  tick(dt, now=this.elapsed+dt) {
+    if(!Number.isFinite(dt)||dt<0||!Number.isFinite(now)) throw new TypeError('Tiempo no válido.');
+    this.elapsed=now;
+    const created=[];
+    while(this.elapsed>=this.interval && this.active.size<this.maxActive) {
+      this.elapsed-=this.interval;
+      const domains=['ground','naval','dragon'];
+      const domain=domains[Math.floor(this.random()*domains.length)];
+      const event=this.emit(domain,now);
+      if(event) created.push(event);
+      if(!event && domains.every(d=>!this.candidates(d).length)) break;
+    }
+    return created;
+  }
+  finish(id) { return this.active.delete(id); }
+  snapshot() { return [...this.active.values()]; }
+}
