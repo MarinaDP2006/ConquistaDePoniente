@@ -100,7 +100,7 @@ export class FamilyAutonomyRegistry {
     if(!guard.valid) throw new Error('Se ha perdido la asignación de guardia permanente.');
     return { ...next, target:clone(next.target) };
   }
-  snapshots() { return [...this.members.values()].map(b=>({...b,target:clone(b.target)})); }
+  snapshots() { return [...this.members.values()].map(b=>({...b,target:clone(b.target)})); }\n  tickAll(signalsById={}) {\n    const out=[];\n    for(const id of this.members.keys()) out.push(this.tick(id,signalsById[id]??{}));\n    return out;\n  }
   remove(id) {
     const brain=this.members.get(id);
     if(brain?.permanentGuard) throw new Error('No se puede retirar la guardia permanente sin reasignarla primero.');
