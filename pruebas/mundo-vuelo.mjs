@@ -17,7 +17,7 @@ assert.deepEqual(chunkAtWorld(0, 0), { x: 0, z: 0 });
 assert.equal(visibleChunkIds({ x: 0, z: 0 }, 1).length, 9);
 assert.ok(WORLD.chunkSize > 0);
 
-for (const dragon of ['drogon', 'caraxes', 'meraxes']) {
+for (const dragon of ['drogon', 'syrax', 'caraxes']) {
   const state = createFlightState({ x: 0, y: 120, z: 0 });
   for (let i = 0; i < 120; i++) stepDragonFlight(state, { forward: 1, turn: 0.2, climb: 0.25 }, dragon, 1 / 60, () => 0);
   assert.ok(Number.isFinite(state.position.x) && Number.isFinite(state.position.y) && Number.isFinite(state.position.z));
@@ -45,7 +45,10 @@ assert.ok(Math.abs(hz30.position.x - hz60.position.x) < 1, 'el vuelo mantiene co
 assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorrida no depende de la frecuencia de actualización');
 
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: 'daemon' }), /Montura no autorizada/, 'Drogon solo acepta a su jinete canónica');
-assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'meraxes', riderId: 'rhaenys' }), /Montura no autorizada/, 'Meraxes no se habilita hasta incluir a Rhaenys en el roster');
+assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'syrax', riderId: 'daenerys' }), /Montura no autorizada/, 'Syrax solo acepta a Rhaenyra');
+const syrax = new MundoVolable({ scene: new THREE.Scene(), dragonId: 'syrax', riderId: 'rhaenyra' });
+assert.equal(syrax.dragonId, 'syrax', 'Syrax se monta con Rhaenyra');
+syrax.dispose();
 
 // Recorrido continuo de distancia comparable al eje norte-sur de Poniente, sin teletransporte.
 const norte = mapToWorld(530, 300, 0);
