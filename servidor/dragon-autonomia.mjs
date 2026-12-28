@@ -148,29 +148,43 @@ export function dragonBrainSnapshot(brain) {
 export class DragonAutonomyRegistry {
   constructor() { this.roosts = new Map(); this.brains = new Map(); }
   registerRoost(input) {
-    const roost = defineDragonRoost(input);
-    this.roosts.set(roost.id, roost);
-    return roost;
+    const roost=defineDragonRoost(input); this.roosts.set(roost.id,roost); return roost;
   }
-  spawn({ id, roostId, seed = 1, now = 0 }) {
-    if (this.brains.has(id)) throw new Error('El dragón ya está registrado.');
-    const roost = this.roosts.get(roostId);
-    if (!roost) throw new Error('La guarida no está registrada: ' + roostId);
-    const brain = createDragonBrain({ id, roost, seed, now });
-    this.brains.set(id, brain);
-    return dragonBrainSnapshot(brain);
+  spawn({id,roostId,seed=1,now=0}) {
+    if(this.brains.has(id)) throw new Error('El dragón ya está registrado.');
+    const roost=this.roosts.get(roostId);
+    if(!roost) throw new Error('La guarida no está registrada: '+roostId);
+    const brain=createDragonBrain({id,roost,seed,now});
+    this.brains.set(id,brain); return dragonBrainSnapshot(brain);
   }
-  tick(id, serverSignals, dt, now) {
-    const brain = this.brains.get(id);
-    if (!brain) throw new Error('Dragón no registrado: ' + id);
-    const roost = this.roosts.get(brain.roostId);
-    const next = stepDragonBrain(brain, roost, serverSignals, dt, now);
-    this.brains.set(id, next);
-    return dragonBrainSnapshot(next);
+  tick(id,serverSignals={},dt=0,now=0) {
+    const brain=this.brains.get(id);
+    if(!brain) throw new Error('Dragón no registrado: '+id);
+    const next=stepDragonBrain(brain,this.roosts.get(brain.roostId),serverSignals,dt,now);
+    this.brains.set(id,next); return dragonBrainSnapshot(next);
+  }
+  tickAll(signalsById={},dt=0,now=0) {
+    const out=[];
+    for(const id of this.brains.keys()) out.push(this.tick(id,signalsById[id]??{},dt,now));
+    return out;
   }
   snapshot(id) {
-    const brain = this.brains.get(id);
-    return brain ? dragonBrainSnapshot(brain) : null;
+    const brain=this.brains.get(id);
+    return brain?dragonBrainSnapshot(brain):null;
+  }
+  snapshots() { return [...this.brains.values()].map(dragonBrainSnapshot); }
+  exportState() {
+    return {roosts:[...this.roosts.values()],brains:[...this.brains.values()].map(b=>({...b,target:copyPoint(b.target)}))};
+  }
+  restoreState(state) {
+    if(!state||!Array.isArray(state.roosts)||!Array.isArray(state.brains)) throw new TypeError('Estado de dragones no válido.');
+    this.roosts.clear(); this.brains.clear();
+    for(const roost of state.roosts) this.registerRoost(roost);
+    for(const brain of state.brains) {
+      if(!this.roosts.has(brain.roostId)||!finitePoint(brain.target)||!DRAGON_STATES.includes(brain.state)) throw new TypeError('Cerebro de dragón no válido.');
+      this.brains.set(brain.id,{...brain,target:copyPoint(brain.target)});
+    }
+    return this;
   }
   remove(id) { return this.brains.delete(id); }
 }
