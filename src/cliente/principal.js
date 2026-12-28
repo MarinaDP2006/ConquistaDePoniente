@@ -70,6 +70,7 @@ async function montarDragon() {
   ocupado = true;
   try {
     vuelo = new VistaVuelo({ estado: E.estado, dragonId: dragon[0], riderId: E.estado.persona });
+    vuelo.iniciaCamara(motor.cam);
     const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m');
     flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura);
     raiz.append(flightHud);
