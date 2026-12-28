@@ -1,0 +1,2 @@
+# Instrucción noche para Claude
+Rama propia + PR, no main. Lee Alcance vigente.md, PDF en diseno/, interfaces/interfaz.md, mapa-2d/mapa-poniente.md, casas/casas.md, dragones/dragones-valyrio.md, misiones/misiones.md. Termina singleplayer jugable 10h: UI, elección casa/personaje individuos, mapa libros viaje rápido, zonas 3D, dragón montable solo dentro de zona, sin caballos, 20 principales + 5 secundarias, conquista trato/destrucción, HUD/pausa/ajustes/guardado. Canon símbolos/personajes. Pruebas ejecutadas y capturas en PR.
