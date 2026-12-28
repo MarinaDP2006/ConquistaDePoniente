@@ -78,7 +78,10 @@ try{
           p.sessionId===last.sharedSession?.id &&
           p.zone===last.zone
         );
-        if(last.activeScene && last.socketState===1 && matchingState && last.visible>0) return last;
+        if(last.activeScene && last.socketState===1 && matchingState && last.visible>0){
+          console.log(`[E2E] ${label}: estado remoto confirmado en ${last.zone}; avatar visible=${last.visible}.`);
+          return last;
+        }
       }catch(error){
         last={inspectionError:String(error)};
       }
@@ -94,6 +97,7 @@ try{
     throw remoteChecks.find(r=>r.status==='rejected').reason;
   }
   console.log('[E2E] Los dos clientes reciben el estado remoto del otro.');
+  assert.deepEqual(errors,[],'no debe haber errores JavaScript en ninguno de los dos navegadores');
   for(const [page,label] of [[host,'host'],[guest,'guest']]){
     const state=await inspect(page);
     assert.equal(state.activeScene,true,label+' debe tener la escena de juego activa');
