@@ -53,7 +53,7 @@ try {
   await page.keyboard.press('KeyV');
   await page.waitForFunction(() => poniente.vuelo && poniente.motor.vista === poniente.vuelo && !poniente.ocupado, null, { polling: 100, timeout: 90000 });
   await page.waitForFunction(() => document.querySelector('.hud-vuelo')?.textContent.includes('km/h'), null, { polling: 100, timeout: 30000 });
-  await page.waitForFunction(() => poniente.vuelo?.telemetry().landmarksLoaded > 0, null, { polling: 100, timeout: 90000 });
+  await page.waitForFunction(() => poniente.vuelo?.telemetria?.landmarksLoaded > 0, null, { polling: 100, timeout: 90000 });
 
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
