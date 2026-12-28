@@ -6,8 +6,8 @@ import { terrainHeightAtWorld, terrainColor, landRegionAtMapPoint } from './mund
 import { CAMINOS, RIOS } from './geografia.js';
 import { mapToWorld, worldToMap } from './mundo-vuelo.js';
 // El mismo trazado que dibujan los caminos y los ríos del mapa, en tramos cortos.
-let TRAMOS; const tramos = () => TRAMOS ??= [...CAMINOS.map(([, p]) => [p, 9, 0]), ...RIOS.map(([, p, w]) => [p, Math.max(12, w * 50), 1])].flatMap(([p, r, rio]) => { const c = new THREE.CatmullRomCurve3(p.map(([x, y]) => { const q = mapToWorld(x, y); return new THREE.Vector3(q.x, 0, q.z); })), n = Math.max(24, (p.length - 1) * 16), l = c.getSpacedPoints(n); return l.slice(1).map((b, i) => ({ ax: l[i].x, az: l[i].z, bx: b.x, bz: b.z, r, rio })); });
-const TIERRA = new THREE.Color('#8a7252'), AGUA = new THREE.Color('#2f5a66');
+let TRAMOS; export const tramos = () => TRAMOS ??= [...CAMINOS.map(([, p]) => [p, 9, 0]), ...RIOS.map(([, p, w]) => [p, Math.max(12, w * 50), 1])].flatMap(([p, r, rio]) => { const c = new THREE.CatmullRomCurve3(p.map(([x, y]) => { const q = mapToWorld(x, y); return new THREE.Vector3(q.x, 0, q.z); })), n = Math.max(24, (p.length - 1) * 16), l = c.getSpacedPoints(n); return l.slice(1).map((b, i) => ({ ax: l[i].x, az: l[i].z, bx: b.x, bz: b.z, r, rio })); });
+const TIERRA = new THREE.Color('#7a6c55'), AGUA = new THREE.Color('#2f5a66');
 class Manto {
   constructor(lado, n, material, colorea) {
     this.lado = lado; this.n = n; this.paso = lado / n; this.colorea = colorea; const N = (n + 1) ** 2, ix = []; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const a = z * (n + 1) + x, b = a + 1, c = a + n + 1; ix.push(a, c, b, b, c, c + 1); }
