@@ -1,5 +1,5 @@
 // Joysticks táctiles y acciones contextuales. Cámara por arrastre en el espacio libre.
-import { pulsaVirtual, ejecutaVirtual, raton, activa } from './entrada.js';
+import { pulsaVirtual, ejecutaVirtual, raton, activa, setTouchAxes } from './entrada.js';
 
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 export function instalaTactil(raiz) {
@@ -29,8 +29,8 @@ export function instalaTactil(raiz) {
   menu.addEventListener('pointerdown',e=>{e.preventDefault();ejecutaVirtual('escape')});
   root.append(left,right,actions,menu);raiz.append(root);refresh();
   const max=43;let leftId=null,rightId=null,leftCenter=null,rightLast=null;
-  const clearAxes=()=>{for(const a of ['adelante','atras','izquierda','derecha'])pulsaVirtual(a,false);knob.style.transform='translate(0px,0px)';};
-  const setAxes=(dx,dy)=>{const x=Math.max(-1,Math.min(1,dx/max)),y=Math.max(-1,Math.min(1,dy/max));pulsaVirtual('izquierda',x<-.22);pulsaVirtual('derecha',x>.22);pulsaVirtual('adelante',y<-.22);pulsaVirtual('atras',y>.22);knob.style.transform='translate('+Math.max(-max,Math.min(max,dx))+'px,'+Math.max(-max,Math.min(max,dy))+'px)';};
+  const clearAxes=()=>{setTouchAxes(0,0);knob.style.transform='translate(0px,0px)';};
+  const setAxes=(dx,dy)=>{const length=Math.hypot(dx,dy),scale=length>max?max/length:1,x=dx*scale/max,y=dy*scale/max;setTouchAxes(x,y);knob.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';};
   const leftDown=e=>{if(leftId!==null)return;e.preventDefault();leftId=e.pointerId;left.setPointerCapture(e.pointerId);const r=left.getBoundingClientRect();leftCenter={x:r.left+r.width/2,y:r.top+r.height/2};leftMove(e);};
   const leftMove=e=>{if(e.pointerId!==leftId||!leftCenter)return;setAxes(e.clientX-leftCenter.x,e.clientY-leftCenter.y);};
   const leftUp=e=>{if(e.pointerId!==leftId)return;leftId=null;leftCenter=null;clearAxes();};
