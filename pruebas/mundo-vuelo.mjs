@@ -27,6 +27,21 @@ assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
 assert.equal(canLandAt({ x: 0, y: 40, z: 0 }, () => 0, 0, true), false);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0.8, true), false);
 
+const normal = createFlightState({ x: 0, y: 120, z: 0 });
+const boost = createFlightState({ x: 0, y: 120, z: 0 });
+for (let i = 0; i < 120; i++) {
+  stepDragonFlight(normal, { forward: 1 }, 'drogon', 1 / 60, () => 0);
+  stepDragonFlight(boost, { forward: 1, boost: 1 }, 'drogon', 1 / 60, () => 0);
+}
+assert.ok(Math.hypot(boost.velocity.x, boost.velocity.z) > Math.hypot(normal.velocity.x, normal.velocity.z), 'el impulso aumenta la velocidad máxima');
+
+const hz30 = createFlightState({ x: 0, y: 120, z: 0 });
+const hz60 = createFlightState({ x: 0, y: 120, z: 0 });
+for (let i = 0; i < 30; i++) stepDragonFlight(hz30, { forward: 1, turn: .2, climb: .1 }, 'caraxes', 1 / 30, () => 0);
+for (let i = 0; i < 60; i++) stepDragonFlight(hz60, { forward: 1, turn: .2, climb: .1 }, 'caraxes', 1 / 60, () => 0);
+assert.ok(Math.abs(hz30.position.x - hz60.position.x) < 1, 'el vuelo mantiene comportamiento similar a 30 y 60 FPS');
+assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorrida no depende de la frecuencia de actualización');
+
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: 'daemon' }), /Montura no autorizada/, 'Drogon solo acepta a su jinete canónica');
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'meraxes', riderId: 'rhaenys' }), /Montura no autorizada/, 'Meraxes no se habilita hasta incluir a Rhaenys en el roster');
 
