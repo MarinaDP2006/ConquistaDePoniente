@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    branch: codex/multiplayer-server-foundation
+    branch: main
     autoDeployTrigger: commit
     buildCommand: npm ci && npm run build
     startCommand: npm start
