@@ -1,52 +1,52 @@
-// Joysticks táctiles y acciones contextuales. Cámara por arrastre en el espacio libre.
+// Mandos táctiles: joystick a la izquierda, cámara arrastrando cualquier hueco libre y botones según lo que tengas entre manos.
+// Cada dedo es suyo: el puntero se captura al tocar y se suelta al levantar, al cancelar el sistema o al girar el teléfono.
 import { pulsaVirtual, ejecutaVirtual, raton, activa, setTouchAxes } from './entrada.js';
+import { ajustes, alCambiar } from './ajustes.js';
+import '../estilos/tactil.css';
 
 const coarse = () => matchMedia('(pointer: coarse)').matches;
-export function instalaTactil(raiz) {
+/** [texto, acción, clase, se mantiene]. `golpe` y `guardia` son los dos botones del ratón. */
+const ESQUEMAS = {
+  foot: [['Usar', 'interactuar', 'principal'], ['Correr', 'correr', '', true], ['Saltar', 'saltar', ''], ['Atacar', 'golpe', '', true]],
+  fight: [['Atacar', 'golpe', 'principal', true], ['Bloquear', 'guardia', '', true], ['Esquivar', 'esquivar', ''], ['Habilidad', 'habilidad', '']],
+  command: [['Señalar', 'golpe', 'principal', true], ['Escolta', 'tropa', ''], ['Esquivar', 'esquivar', ''], ['Correr', 'correr', '', true]],
+  ride: [['Dracarys', 'golpe', 'principal', true], ['Subir', 'saltar', '', true], ['Bajar', 'agachar', '', true], ['Habilidad', 'habilidad', ''], ['Aterrizar', 'interactuar', '']],
+  dragon: [['Dracarys', 'golpe', 'principal', true], ['Subir', 'saltar', '', true], ['Bajar', 'agachar', '', true], ['Impulso', 'correr', '', true], ['Frenar', 'interactuar', '', true]],
+  // El barco aún no existe en el juego: el esquema queda listo y nadie lo activa todavía.
+  boat: [['Abordar', 'interactuar', 'principal'], ['Remar', 'correr', '', true], ['Virar', 'esquivar', ''], ['Ancla', 'agachar', '']],
+};
+const LADO = { foot: [['Órdenes', 'dragon', 'jinete'], ['Volar', 'montar', 'jinete'], ['Mapa', 'mapa', '']], fight: [], command: [], ride: [], dragon: [['Aterrizar', 'montar', '']], boat: [['Mapa', 'mapa', '']] };
+const RADIO = 46;
+export function instalaTactil(raiz, contexto) {
   if (!coarse()) return () => {};
-  const root=document.createElement('div');
-  root.className='controles-tactiles';
-  root.setAttribute('aria-label','Controles táctiles');
-  Object.assign(root.style,{position:'fixed',inset:'0',zIndex:'90',pointerEvents:'none',touchAction:'none',userSelect:'none',WebkitUserSelect:'none'});
-  const style=(el,css)=>Object.assign(el.style,css);
-  const base=(side)=>{const b=document.createElement('div');b.className='joystick-base '+side;style(b,{position:'absolute',bottom:'max(22px,env(safe-area-inset-bottom))',width:'142px',height:'142px',borderRadius:'50%',border:'2px solid rgba(236,218,180,.55)',background:'radial-gradient(circle,rgba(210,190,150,.13),rgba(12,13,17,.62))',boxShadow:'0 4px 18px #0008',pointerEvents:'auto',touchAction:'none'});b.style[side]='max(18px,env(safe-area-inset-'+side+'))';return b;};
-  const left=base('left'), knob=document.createElement('div');
-  style(knob,{position:'absolute',width:'62px',height:'62px',left:'40px',top:'40px',borderRadius:'50%',border:'2px solid rgba(255,244,218,.9)',background:'radial-gradient(circle at 35% 30%,#bca77d,#493b31 72%)',boxShadow:'0 3px 12px #0009',pointerEvents:'none'});
-  left.append(knob);
-  const right=base('right'), rightKnob=document.createElement('div');
-  style(rightKnob,{position:'absolute',width:'62px',height:'62px',left:'40px',top:'40px',borderRadius:'50%',border:'2px solid rgba(255,244,218,.65)',background:'rgba(180,160,130,.35)',pointerEvents:'none'});
-  right.append(rightKnob);
-  const actions=document.createElement('div');
-  style(actions,{position:'absolute',right:'max(16px,env(safe-area-inset-right))',bottom:'max(28px,env(safe-area-inset-bottom))',display:'grid',gridTemplateColumns:'repeat(2,minmax(58px,68px))',gap:'9px',pointerEvents:'auto'});
-  const menu=document.createElement('button');menu.type='button';menu.textContent='☰';menu.setAttribute('aria-label','Menú');style(menu,{position:'absolute',top:'max(14px,env(safe-area-inset-top))',right:'max(14px,env(safe-area-inset-right))',width:'48px',height:'48px',borderRadius:'14px',border:'1px solid #d5bd8c',background:'#171412dd',color:'#fff',fontSize:'24px',pointerEvents:'auto',touchAction:'none'});
-  let mode='foot';
-  const btn=(label,action,{hold=false,hidden=false}={})=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.action=action;b.setAttribute('aria-label',label);style(b,{minWidth:'58px',height:'58px',padding:'5px',borderRadius:'17px',border:'1px solid rgba(239,219,177,.8)',background:'linear-gradient(145deg,#514238ee,#171412ee)',color:'#fff',font:'600 12px system-ui',boxShadow:'0 3px 12px #0008',touchAction:'none',display:hidden?'none':'grid',placeItems:'center'});let down=e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}b.style.filter='brightness(1.5)';if(hold)pulsaVirtual(action,true);else ejecutaVirtual(action)};let up=e=>{e.preventDefault();b.style.filter='none';if(hold)pulsaVirtual(action,false)};b.addEventListener('pointerdown',down);for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);return b;};
-  const foot=[btn('Saltar','saltar'),btn('Interactuar','interactuar'),btn('Correr','correr',{hold:true}),btn('Habilidad','habilidad'),btn('Montar','montar')];
-  const flight=[btn('Ascender','saltar',{hold:true}),btn('Descender','agachar',{hold:true}),btn('Impulso','correr',{hold:true}),btn('Frenar','interactuar',{hold:true}),btn('Aterrizar','montar')];
-  const dragon=[btn('Órdenes','dragon')];
-  const all=[...foot,...flight,...dragon]; all.forEach(b=>actions.append(b));
-  const refresh=()=>{const flying=mode==='dragon';for(const b of all)b.style.display=(flying?flight.includes(b)||dragon.includes(b):foot.includes(b))?'grid':'none';left.style.display='block';right.style.display='block';};
-  menu.addEventListener('pointerdown',e=>{e.preventDefault();ejecutaVirtual('escape')});
-  root.append(left,right,actions,menu);raiz.append(root);refresh();
-  const max=43;let leftId=null,rightId=null,leftCenter=null,rightLast=null;
-  const clearAxes=()=>{setTouchAxes(0,0);knob.style.transform='translate(0px,0px)';};
-  const setAxes=(dx,dy)=>{const length=Math.hypot(dx,dy),scale=length>max?max/length:1,x=dx*scale/max,y=dy*scale/max;setTouchAxes(x,y);knob.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';};
-  const leftDown=e=>{if(leftId!==null)return;e.preventDefault();leftId=e.pointerId;left.setPointerCapture(e.pointerId);const r=left.getBoundingClientRect();leftCenter={x:r.left+r.width/2,y:r.top+r.height/2};leftMove(e);};
-  const leftMove=e=>{if(e.pointerId!==leftId||!leftCenter)return;setAxes(e.clientX-leftCenter.x,e.clientY-leftCenter.y);};
-  const leftUp=e=>{if(e.pointerId!==leftId)return;leftId=null;leftCenter=null;clearAxes();};
-  left.addEventListener('pointerdown',leftDown);left.addEventListener('pointermove',leftMove);left.addEventListener('pointerup',leftUp);left.addEventListener('pointercancel',leftUp);left.addEventListener('lostpointercapture',leftUp);
-  // El joystick derecho es una zona de gesto: arrastrar mueve la cámara. No usa botones.
-  const rightDown=e=>{if(rightId!==null)return;e.preventDefault();rightId=e.pointerId;right.setPointerCapture(e.pointerId);rightLast={x:e.clientX,y:e.clientY};};
-  const rightMove=e=>{if(e.pointerId!==rightId||!rightLast||!activa.juego)return;raton.x+=e.clientX-rightLast.x;raton.y+=e.clientY-rightLast.y;rightLast={x:e.clientX,y:e.clientY};};
-  const rightUp=e=>{if(e.pointerId!==rightId)return;rightId=null;rightLast=null;};
-  right.addEventListener('pointerdown',rightDown);right.addEventListener('pointermove',rightMove);right.addEventListener('pointerup',rightUp);right.addEventListener('pointercancel',rightUp);right.addEventListener('lostpointercapture',rightUp);
-  // En vuelo la cámara se controla con el área derecha completa, no con el joystick izquierdo.
-  const canvas=document.getElementById('lienzo');let camId=null,last=null;
-  const camDown=e=>{if(e.target.closest?.('.controles-tactiles')||camId!==null)return;camId=e.pointerId;last={x:e.clientX,y:e.clientY};};
-  const camMove=e=>{if(e.pointerId!==camId||!last||!activa.juego)return;raton.x+=e.clientX-last.x;raton.y+=e.clientY-last.y;last={x:e.clientX,y:e.clientY};};
-  const camUp=e=>{if(e.pointerId===camId){camId=null;last=null;}};
-  canvas?.addEventListener('pointerdown',camDown);canvas?.addEventListener('pointermove',camMove);canvas?.addEventListener('pointerup',camUp);canvas?.addEventListener('pointercancel',camUp);
-  const setMode=m=>{mode=m==='dragon'?'dragon':m==='boat'?'boat':'foot';refresh();};
-  const cleanup=()=>{clearAxes();for(const a of ['correr','saltar','agachar','interactuar'])pulsaVirtual(a,false);root.remove();canvas?.removeEventListener('pointerdown',camDown);canvas?.removeEventListener('pointermove',camMove);canvas?.removeEventListener('pointerup',camUp);canvas?.removeEventListener('pointercancel',camUp);};
-  cleanup.setMode=setMode;cleanup.getMode=()=>mode;return cleanup;
+  const crea = (tag, clase, texto) => { const n = document.createElement(tag); n.className = clase; if (texto) n.textContent = texto; return n; };
+  const root = crea('div', 'controles-tactiles'), stick = crea('div', 'palanca'), knob = crea('i', 'pomo'), actions = crea('div', 'acciones'), lado = crea('div', 'acciones-lado'), menu = crea('button', 'menu-tactil');
+  root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Controles táctiles'); stick.setAttribute('aria-label', 'Moverse'); menu.type = 'button'; menu.setAttribute('aria-label', 'Pausa'); menu.append(crea('i', ''), crea('i', '')); stick.append(knob); root.append(stick, actions, lado, menu); raiz.append(root);
+  const viste = () => { root.style.setProperty('--tam', ajustes.dedosTam / 100); root.style.setProperty('--ver', ajustes.dedosVer / 100); document.documentElement.classList.toggle('zurdo', ajustes.dedosZurdo); }; viste();
+  const suelta = new Set(), oye = (n, t, f, o) => { n.addEventListener(t, f, o); return () => n.removeEventListener(t, f, o); }, fuera = [];
+  const manda = (a, on) => { if (a === 'golpe') raton.izq = on; else if (a === 'guardia') raton.der = on; else pulsaVirtual(a, on); };
+  /** Un gesto = un dedo. Devuelve cómo soltarlo a la fuerza. */
+  const gesto = (n, { baja, mueve, sube }) => {
+    let id = null; const fin = e => { if (id === null || (e && e.pointerId !== id)) return; const q = id; id = null; try { n.releasePointerCapture(q); } catch { /* ya suelto */ } sube?.(); };
+    fuera.push(oye(n, 'pointerdown', e => { if (id !== null || (e.pointerType === 'mouse' && !n.matches('button,.palanca'))) return; e.preventDefault(); e.stopPropagation(); id = e.pointerId; try { n.setPointerCapture(id); } catch { /* puntero ya ido */ } baja?.(e); }), oye(n, 'pointermove', e => { if (e.pointerId === id) mueve?.(e); }));
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) fuera.push(oye(n, t, fin)); suelta.add(fin); return fin;
+  };
+  // --- palanca
+  let c = null; const lleva = e => { const x = e.clientX - c.x, y = e.clientY - c.y, l = Math.hypot(x, y), k = l > RADIO ? RADIO / l : 1, m = Math.min(1, l / RADIO), q = m < .14 ? 0 : (m - .14) / .86 / (m || 1); setTouchAxes(x * k / RADIO * q, y * k / RADIO * q); knob.style.transform = `translate(${x * k}px,${y * k}px)`; };
+  gesto(stick, { baja: e => { const r = stick.getBoundingClientRect(); c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; stick.classList.add('viva'); lleva(e); }, mueve: lleva, sube: () => { setTouchAxes(0, 0); knob.style.transform = ''; stick.classList.remove('viva'); } });
+  // --- cámara: todo el lienzo que no tape un mando
+  const lienzo = document.getElementById('lienzo'); if (lienzo) { let u = null; lienzo.style.touchAction = 'none'; gesto(lienzo, { baja: e => { u = { x: e.clientX, y: e.clientY }; }, mueve: e => { if (activa.juego) { raton.x += (e.clientX - u.x) * 1.5; raton.y += (e.clientY - u.y) * 1.5; } u = { x: e.clientX, y: e.clientY }; }, sube: () => { u = null; } }); fuera.push(oye(lienzo, 'touchstart', e => e.preventDefault(), { passive: false })); }
+  fuera.push(alCambiar(viste), oye(menu, 'click', () => ejecutaVirtual('escape')));
+  // --- botones
+  const boton = ([t, a, clase, mantiene]) => { const b = crea('button', clase, t); b.type = 'button'; b.dataset.action = a; const f = gesto(b, { baja: () => { b.classList.add('pulsado'); if (a === 'correr') ejecutaVirtual(a); if (mantiene) manda(a, true); else ejecutaVirtual(a); }, sube: () => { b.classList.remove('pulsado'); if (mantiene) manda(a, false); } }); b.libera = () => f(); return b; };
+  let mode = 'foot', fijo = false, visto = '';
+  const pinta = () => { const jin = !!contexto?.()?.jinete, k = mode + jin; if (k === visto) return; visto = k; for (const b of root.querySelectorAll('.acciones button,.acciones-lado button')) { b.libera(); suelta.delete(b.libera); } root.dataset.modo = mode; actions.replaceChildren(...ESQUEMAS[mode].map(boton)); lado.replaceChildren(...LADO[mode].filter(x => x[2] !== 'jinete' || jin).map(boton)); };
+  const setMode = m => { fijo = m === 'dragon' || m === 'boat'; mode = ESQUEMAS[m] ? m : 'foot'; pinta(); };
+  // El contexto cambia pocas veces por minuto: se mira cuatro veces por segundo y solo se redibuja si cambia.
+  const todo = () => { for (const f of suelta) f(); };
+  const mira = () => { const x = contexto?.(); if (activa.juego === root.classList.contains('oculto')) { root.classList.toggle('oculto', !activa.juego); todo(); } if (!fijo && x?.modo) mode = x.modo; pinta(); }, reloj = setInterval(mira, 250); mira();
+  let orienta = innerWidth > innerHeight;
+  fuera.push(oye(window, 'resize', () => { const o = innerWidth > innerHeight; if (o !== orienta) { orienta = o; todo(); } }), oye(window, 'blur', todo), oye(document, 'visibilitychange', () => document.hidden && todo()), oye(root, 'contextmenu', e => e.preventDefault()));
+  const cleanup = () => { clearInterval(reloj); todo(); for (const f of fuera) f(); if (lienzo) lienzo.style.touchAction = ''; root.remove(); };
+  cleanup.setMode = setMode; cleanup.getMode = () => mode; return cleanup;
 }

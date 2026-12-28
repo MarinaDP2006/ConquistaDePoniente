@@ -12,6 +12,11 @@ const rosa = (x, y, r) => `<g transform='translate(${x} ${y})'>${[0, 72, 144, 21
 const remache = (x, y, r = 3.4) => `<circle cx='${x}' cy='${y + .8}' r='${r}' fill='#0b0a09'/><circle cx='${x}' cy='${y}' r='${r}' fill='#8d8779'/><circle cx='${x - .9}' cy='${y - 1}' r='${r * .4}' fill='#dcd6c6'/>`;
 
 export const MARCOS = {
+  // sin casa: piedra clara, y un filo de bronce gastado
+  poniente: {
+    tela: materia({ f: '.035 .05', oct: 5, semilla: 11, color: '#26333b', alto: 2.4, el: 56, luz: '#dfe8ec' }),
+    marco: marco(`<path d='M4 32V12L12 4H32' fill='none' stroke='#0c1317' stroke-width='6'/><path d='M4 32V12L12 4H32' fill='none' stroke='#9a8458' stroke-width='2.400'/><path d='M10 32V15L15 10H32' fill='none' stroke='#9a8458' stroke-opacity='.45'/>`, `<path d='M0 4H32' stroke='#0c1317' stroke-width='6'/><path d='M0 4H32' stroke='#9a8458' stroke-width='2.400'/><path d='M0 10H32' stroke='#9a8458' stroke-opacity='.45'/>`),
+  },
   targaryen: {
     tela: materia({ f: '.009 .021', color: '#1c1518', alto: 9, el: 40, tipo: 'turbulence', luz: '#cdbfc4', extra: vetas('.006 .011', '#ff4a1e', '.85 .3 .04 0 0 0 0 0', 8) }),
     marco: marco(`<path d='M2 30L2 14 0 0 14 2 30 2 24 8 12 8 8 12 8 24z' fill='#0a0809'/><path d='M10 32V11H32' fill='none' stroke='#a8161d' stroke-width='1.6'/><path d='M0 0L17 6 6 17z' fill='#c4262a'/>`, `<path d='M0 2L4 8 9 1 15 8 20 3 26 8 32 2V9H0z' fill='#0a0809'/><path d='M0 11H32' stroke='#a8161d' stroke-width='1.6'/>`),
