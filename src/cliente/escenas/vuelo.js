@@ -25,7 +25,7 @@ export class VistaVuelo {
     this.sol.shadow.camera.near = 10;
     this.sol.shadow.camera.far = 60000;
     this.escena.add(this.sol, this.sol.target, new THREE.HemisphereLight('#d5e5ee', '#65594b', 1.25));
-    const terrainSegments = ({ baja: 24, media: 40, alta: 56, ultra: 64, auto: 40, personal: 40 })[ajustes.calidad] ?? 40;
+    const terrainSegments = ajustes.calidad === 'auto' ? ({ baja: 24, media: 40, alta: 56 }[ajustes.perfilAuto] ?? 32) : ({ baja: 24, media: 40, alta: 56, ultra: 64, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
     this.yawCam = 0;
     this.pitchCam = .6;
