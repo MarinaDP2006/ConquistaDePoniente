@@ -36,7 +36,7 @@ try {
 
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(1400);
+  await page.waitForFunction(() => poniente.vuelo?.mundo.controls.forward === 1 && poniente.vuelo.telemetria.speed > 25, null, { timeout: 20000 });
   const during = await page.evaluate(() => ({
     ...poniente.vuelo.telemetria.position,
     speed: poniente.vuelo.telemetria.speed,
