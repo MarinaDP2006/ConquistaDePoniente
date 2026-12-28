@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  WORLD, mapToWorld,
+  WORLD, mapToWorld, chunkAtWorld, chunkId,
 } from '../src/mapa/mundo-vuelo.js';
 import {
   landRegionAtMapPoint, terrainHeightAtWorld, buildTerrainChunk, TerrainStreamer,
@@ -17,6 +17,12 @@ assert.equal(chunk.getAttribute('position').count, 33 * 33);
 assert.ok(chunk.index.count > 0, 'el chunk debe contener triángulos de terreno');
 assert.ok(chunk.boundingSphere.radius > 0, 'el chunk debe tener bounds para culling');
 chunk.dispose();
+
+const center = chunkAtWorld(invernalia.x, invernalia.z);
+const priorityStreamer = new TerrainStreamer({ radius: 2, segments: 8 });
+const firstChunk = priorityStreamer.update(invernalia, { budget: 1 });
+assert.ok(firstChunk.includes(chunkId(center.x, center.z)), 'el primer chunk generado debe rodear al jugador');
+priorityStreamer.dispose();
 
 const streamer = new TerrainStreamer({ radius: 1, segments: 16 });
 let loaded = [];
