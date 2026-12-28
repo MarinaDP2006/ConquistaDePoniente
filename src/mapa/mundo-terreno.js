@@ -165,9 +165,15 @@ function buildForestChunk(id, buckets) {
   return group.children.length ? group : null;
 }
 function disposeForest(group) {
+  const geometries = new Set(), materials = new Set();
   group.traverse(object => {
-    for (const material of (Array.isArray(object.material) ? object.material : object.material ? [object.material] : [])) material.dispose();
+    if (object.geometry) geometries.add(object.geometry);
+    for (const material of (Array.isArray(object.material) ? object.material : object.material ? [object.material] : [])) materials.add(material);
   });
+  // Cada chunk crea geometrías propias de troncos y copas. Las texturas de hoja
+  // y los mapas de materiales se comparten y no deben destruirse aquí.
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
   group.removeFromParent();
 }
 
