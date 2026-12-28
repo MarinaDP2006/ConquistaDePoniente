@@ -6,6 +6,7 @@ import { Persona } from '../../personajes/persona.js';
 import { Fuego } from '../../dragones/dragon.js';
 import { ensilla, sienta } from '../../dragones/companero.js';
 import { multiplayer } from '../nucleo/multijugador.js';
+import { Remotos } from '../../personajes/remoto.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
@@ -62,7 +63,6 @@ export class VistaVuelo {
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
     this.remoteStates = new Map();
-    this.remoteMeshes = new Map();
     this.offRemote = multiplayer.onRemoteUpdate(list => { this.remoteStates = new Map(list.map(p => [p.id, p])); });
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
@@ -160,35 +160,12 @@ export class VistaVuelo {
   sitio(id) { const n = NODOS.find(n => n.id === id); return mapToWorld(n.x, n.y); }
   /** El lugar explorable más cercano, con la distancia en metros. */
   lugar() { const p = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.state.position; let m = null, d = 1e9; for (const n of NODOS) { if (!n.zona) continue; const q = mapToWorld(n.x, n.y), k = Math.hypot(q.x - p.x, q.z - p.z); if (k < d) { d = k; m = { n, d: k, lx: p.x - q.x, lz: p.z - q.z }; } } return m; }
-  actualizaRemotos(dt) {
-    const vivos = new Set();
-    for (const [id, state] of this.remoteStates) {
-      if (state.mode !== 'flight' || !state.position || ![state.position.x,state.position.y,state.position.z].every(Number.isFinite)) continue;
-      vivos.add(id);
-      let group = this.remoteMeshes.get(id);
-      if (!group) {
-        group = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 7), new THREE.MeshStandardMaterial({ color:0x9a4930, roughness:.82 }));
-        body.scale.set(1.7,.55,.65);
-        const wingGeo = new THREE.BoxGeometry(5.5,.16,2.1);
-        const wingMat = new THREE.MeshStandardMaterial({ color:0x4b3030, roughness:.9, side:THREE.DoubleSide });
-        const left = new THREE.Mesh(wingGeo,wingMat); left.position.set(-4.2,.15,0); left.rotation.z=-.12;
-        const right = new THREE.Mesh(wingGeo,wingMat); right.position.set(4.2,.15,0); right.rotation.z=.12;
-        group.add(body,left,right); this.escena.add(group); this.remoteMeshes.set(id,group);
-      }
-      group.visible = true;
-      const target = new THREE.Vector3(state.position.x,state.position.y,state.position.z);
-      group.position.lerp(target,1-Math.exp(-8*dt));
-      group.rotation.y += Math.atan2(Math.sin((state.heading||0)-group.rotation.y),Math.cos((state.heading||0)-group.rotation.y))*(1-Math.exp(-8*dt));
-    }
-    for (const [id,group] of this.remoteMeshes) if (!vivos.has(id)) group.visible=false;
-  }
+  actualizaRemotos(dt) { this.remotos ??= new Remotos(this.escena, s => s.mode === 'flight'); this.remotos.paso(dt, this.remoteStates); }
   /** Si está en tierra junto a un lugar con recinto, cuál. */
   lugarAterrizaje() { if (this.fase !== 'tierra' && this.fase !== 'pie') return null; const l = this.lugar(); return l && l.d < 900 ? { ...l.n, lx: l.lx, lz: l.lz } : null; }
   suelta() {
     this.offRemote?.();
-    for (const group of this.remoteMeshes.values()) { group.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){ if(Array.isArray(o.material))o.material.forEach(m=>m.dispose()); else o.material.dispose(); } }); }
-    this.remoteMeshes.clear();
+    this.remotos?.quita();
     this.vida.quita(); this.suelo.quita(); this.arbolado.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.g?.dispose(); this.fuego.m.material.dispose(); this.fuego.m.removeFromParent(); this.mundo.dispose(); this.olas.dispose(); this.cielo.env?.dispose(); this.cielo.mat.dispose(); this.cielo.m.geometry.dispose(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }

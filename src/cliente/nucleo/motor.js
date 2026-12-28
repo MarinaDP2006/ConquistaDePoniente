@@ -9,13 +9,12 @@ import { Contacto } from './contacto.js';
 import { ajustes, alCambiar } from './ajustes.js';
 import { viento } from '../../personajes/taller.js';
 const detectaPerfil = renderer => {
-  const nav = navigator, memoria = nav.deviceMemory ?? 4, nucleos = nav.hardwareConcurrency ?? 4, movil = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(nav.userAgent);
+  const nav = navigator, memoria = nav.deviceMemory ?? 4, nucleos = nav.hardwareConcurrency ?? 4;
   let gpu = '';
   try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch { /* el navegador puede ocultar el modelo de GPU */ }
   const debil = /swiftshader|llvmpipe|mali-4|mali-t|adreno 3|adreno 4|powervr|intel\(r\) hd/i.test(gpu);
   const potente = /geforce rtx|radeon rx|arc a[357]|apple m[234]/i.test(gpu);
   if (debil || memoria <= 3 || nucleos <= 4) return 'baja';
-  if (movil) return memoria >= 8 && potente ? 'media' : 'baja';
   if (potente && memoria >= 8 && nucleos >= 8) return 'alta';
   return 'media';
 };

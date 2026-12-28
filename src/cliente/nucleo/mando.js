@@ -1,4 +1,4 @@
-// Mando de consola en PC. Habla el mismo idioma que el táctil: palanca a touchAxes, cámara al ratón y botones a las acciones de siempre. No hay un segundo sistema de entrada.
+// Mando de consola en PC. Palanca a touchAxes, cámara al ratón y botones a las acciones de siempre. No hay un segundo sistema de entrada.
 import { activa, ejecutaVirtual, nombreTecla, pulsaVirtual, raton, setTouchAxes } from './entrada.js';
 import { ajustes } from './ajustes.js';
 import { arriba } from '../pantallas/ui.js';

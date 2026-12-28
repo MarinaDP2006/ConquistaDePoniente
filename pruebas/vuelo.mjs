@@ -11,7 +11,7 @@ await p.goto('http://127.0.0.1:4191/?prueba'); await listo();
 await p.evaluate(() => poniente.entra(poniente.nueva('targaryen', 'daenerys'))); await listo();
 const antes = await p.evaluate(() => [poniente.motor.cam.near, poniente.motor.cam.far]);
 await p.keyboard.press('KeyV'); await p.waitForFunction(() => poniente.vuelo && !poniente.ocupado, null, { timeout: 30000 }).catch(() => {});
-ok(await p.evaluate(() => !!poniente.vuelo), 'la tecla de montar despega sin pantalla táctil');
+ok(await p.evaluate(() => !!poniente.vuelo), 'la tecla de montar despega');
 await p.waitForSelector('.en-vuelo', { timeout: 15000 }).catch(() => {}); ok(await p.locator('.en-vuelo .mandos').textContent().then(t => /aterrizar/.test(t) && !/andar/.test(t)), 'los mandos en pantalla son los del vuelo');
 const gira = async k => { const a = await rumbo(); await p.keyboard.down('KeyW'); await p.keyboard.down(k); await p.waitForFunction(a => Math.abs(Math.sin((poniente.vuelo.telemetria.heading - a) / 2)) > .1, a, { timeout: 30000 }).catch(() => {}); await p.keyboard.up(k); await p.keyboard.up('KeyW'); return dif(await rumbo(), a); };
 ok(await gira('KeyD') < -.1, 'D gira a la derecha'); ok(await gira('KeyA') > .1, 'A gira a la izquierda');

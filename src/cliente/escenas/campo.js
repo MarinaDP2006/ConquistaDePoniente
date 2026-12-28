@@ -15,6 +15,7 @@ import { OCIO } from '../../mundo/rutina.js';
 import { recluta } from '../../personajes/tropas.js';
 import { ajustes } from '../nucleo/ajustes.js';
 import { multiplayer } from '../nucleo/multijugador.js';
+import { Remotos } from '../../personajes/remoto.js';
 import { raton } from '../nucleo/entrada.js';
 import { nivel, GANADA } from '../nucleo/campana.js';
 import { son } from '../nucleo/audio.js';
@@ -24,7 +25,7 @@ import { Frentes, parte } from '../../mapa/frentes.js';
 import { Gente } from '../../mundo/gente.js';
 const S = Math.sin, C = Math.cos, V = new THREE.Vector3(), dif = a => Math.atan2(S(a), C(a));
 export class Campo {
-  constructor(estado) { this.e = estado; this.npcs = []; this.cosas = []; this.vecinos = []; this.drs = []; this.habla = null; this.tropa = 'ataca'; this.remoteStates = new Map(); this.remoteMeshes = new Map(); }
+  constructor(estado) { this.e = estado; this.npcs = []; this.cosas = []; this.vecinos = []; this.drs = []; this.habla = null; this.tropa = 'ataca'; this.remoteStates = new Map(); }
   get nivel() { return nivel(this.e); }
   async carga(r, ui, avance) {
     const e = this.e, z = this.z = new Zona(e.zona); this.ui = ui; z.abre = (id, d, o) => { z.guaridas = (id === 'rocadragon' ? levanta : posaderos)(z, o, Object.keys(DRAGONES)); z.claros = z.guaridas.flatMap(g => [{ centro: [g.centro.x, g.centro.z, g.medidas.ancho * 1.4] }, { centro: [g.plataforma.p.x, g.plataforma.p.z, g.plataforma.r] }]); o.indexa(); return abrePuertas(id, d, o); }; await z.carga(r, { ...ajustes }, avance); this.escena = z.escena; this.sol = z.cielo.sol; this.offRemote = multiplayer.onRemoteUpdate(list => { this.remoteStates = new Map(list.map(p => [p.id, p])); }); const [ix, iz, ir] = z.d.inicio, gente = [e.persona, ...CASAS[e.casa].orden.filter(p => p !== e.persona)]; const enCasa = z.d.casa === e.casa, sede = CASAS[e.casa].base === e.zona;
@@ -36,28 +37,8 @@ export class Campo {
   }
   quema(b, dir, dt, k = {}) { const { alcance = 1, cono = 1, dano = 1 } = k; this.combate.quema(b, dir, dt, k); this.gente.quema(b, dir); for (const o of this.combate.objetivos) { if (o.roto || !o.arde) continue; V.copy(o.p); V.y += o.alto * .6; V.sub(b); const L = V.length(); if (L < 62 * alcance && V.divideScalar(L).dot(dir) > 1 - (L < 18 ? .2 : .055) * cono) o.arde(dt * dano); } }
   noche(si) { const z = this.z.cielo, f = this.escena.fog; if (si === !!this.dia) return; const vi = this.z.obra?.vidrios; if (vi) { if (si) { this.vela = vi.emissiveIntensity; vi.emissiveIntensity = 1; } else vi.emissiveIntensity = this.vela; } if (si) { this.dia = [z.sol.intensity, z.hemi.intensity, this.escena.environmentIntensity, f.color.clone(), ['alto', 'medio', 'bajo', 'nube', 'sol'].map(k => z.mat.uniforms[k].value.clone())]; z.sol.intensity *= .2; z.sol.color.set('#9db8e6'); z.hemi.intensity *= .34; this.escena.environmentIntensity *= .3; f.color.multiplyScalar(.16); for (const k of ['alto', 'medio', 'bajo', 'nube', 'sol']) z.mat.uniforms[k].value.multiplyScalar(.13); } else { [z.sol.intensity, z.hemi.intensity, this.escena.environmentIntensity] = this.dia; z.sol.color.set(z.c.sol); f.color.copy(this.dia[3]); ['alto', 'medio', 'bajo', 'nube', 'sol'].forEach((k, i) => z.mat.uniforms[k].value.copy(this.dia[4][i])); this.dia = null; } }
-  actualizaRemotos(dt) {
-    const vivos = new Set();
-    for (const [id,state] of this.remoteStates) {
-      if (state.mode !== 'foot' || state.zone !== this.e.zona || !state.position || ![state.position.x,state.position.y,state.position.z].every(Number.isFinite)) continue;
-      vivos.add(id);
-      let group=this.remoteMeshes.get(id);
-      if(!group){
-        group=new THREE.Group();
-        const color=CASAS[state.house]?.color||'#8a8a8a';
-        const material=new THREE.MeshStandardMaterial({color,roughness:.88});
-        const body=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,1.05,9),material);body.position.y=.78;
-        const head=new THREE.Mesh(new THREE.SphereGeometry(.23,9,7),new THREE.MeshStandardMaterial({color:0xc9a98b,roughness:.95}));head.position.y=1.48;
-        const cloak=new THREE.Mesh(new THREE.BoxGeometry(.62,.85,.16),new THREE.MeshStandardMaterial({color:0x242329,roughness:1}));cloak.position.set(0,.82,-.19);
-        group.add(body,head,cloak);this.escena.add(group);this.remoteMeshes.set(id,group);
-      }
-      group.visible=true;
-      group.position.lerp(new THREE.Vector3(state.position.x,state.position.y,state.position.z),1-Math.exp(-11*dt));
-      const heading=Number.isFinite(state.heading)?state.heading:0;
-      group.rotation.y+=Math.atan2(Math.sin(heading-group.rotation.y),Math.cos(heading-group.rotation.y))*(1-Math.exp(-10*dt));
-    }
-    for(const [id,group] of this.remoteMeshes)if(!vivos.has(id))group.visible=false;
-  }
+  /** Quien vuela por el mundo abierto se ve desde allí; aquí, solo quien pisa esta misma zona. */
+  actualizaRemotos(dt) { this.remotos ??= new Remotos(this.z.escena, s => s.mode === 'foot' && s.zone === this.e.zona); this.remotos.paso(dt, this.remoteStates); }
   /** Lo que tienes al alcance de la tecla de interactuar. */
   cerca() {
     const j = this.j, p = j.p; if (j.monta) return j.monta.lleva ? null : { txt: 'Aterrizar', usa: () => { const a = j.monta.aterriza(j); if (a) this.encargo.ui.avisa(a); } }; let m = null, d = 2.7; const lucha = this.combate.activo;
@@ -90,5 +71,5 @@ export class Campo {
     this.gente.avanza(dt, cam); this.hueste?.avanza(dt); this.frentes.tic(dt);
     this.combate.avanza(dt); if (this.combate.activo) for (const d of this.drs) if (j.monta !== d && d.p.distanceTo(j.p) < 90) d.alarma(); this.encargo.tic(dt); for (const d of this.drs) if (j.monta !== d) d.avanza(dt, j); this.z.avanza(dt, j.p, cam, 55); this.alTic?.(dt, cam);
   }
-  suelta() { this.offRemote?.(); if (this.dentro) { this.npcs = this.calle.npcs; this.vecinos = this.calle.vecinos; this.cierra(this.dentro); this.dentro = null; } for(const group of this.remoteMeshes.values()){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});} this.remoteMeshes.clear(); this.gente?.quita(); this.hueste?.quita(); this.encargo?.limpia(); this.combate?.suelta(); for (const p of [this.yo, ...this.npcs, ...this.vecinos]) if (p?.h) p.quita(); const z = this.z; this.escena = null; z.suelta(); }
+  suelta() { this.offRemote?.(); if (this.dentro) { this.npcs = this.calle.npcs; this.vecinos = this.calle.vecinos; this.cierra(this.dentro); this.dentro = null; } this.remotos?.quita(); this.gente?.quita(); this.hueste?.quita(); this.encargo?.limpia(); this.combate?.suelta(); for (const p of [this.yo, ...this.npcs, ...this.vecinos]) if (p?.h) p.quita(); const z = this.z; this.escena = null; z.suelta(); }
 }
