@@ -60,4 +60,20 @@ const chunkFinal = chunkAtWorld(travesia.position.x, travesia.position.z);
 assert.ok(destino.y > 1650 && destino.y < 1800, 'el vuelo continuo cubre del Norte hasta Dorne');
 assert.notDeepEqual(chunkFinal, chunkInicial, 'la travesía cruza múltiples chunks sin reiniciar la posición');
 
+// Travesía independiente entre dos territorios insulares: Pyke -> Tarth.
+// La posición solo cambia mediante la física; no hay salto ni teletransporte.
+const pyke = mapToWorld(237, 1090, 0);
+const tarth = mapToWorld(850, 1466, 0);
+const islandDx = tarth.x - pyke.x, islandDz = tarth.z - pyke.z;
+const islandDistance = Math.hypot(islandDx, islandDz);
+const islandHeading = Math.atan2(islandDx, islandDz);
+const islandFlight = createFlightState({ x: pyke.x, y: 180, z: pyke.z, heading: islandHeading });
+const islandStart = { ...islandFlight.position };
+const islandSteps = Math.ceil(islandDistance / DRAGON_HANDLING.syrax.maxSpeed * 60) + 360;
+for (let i = 0; i < islandSteps; i++) stepDragonFlight(islandFlight, { forward: 1 }, 'syrax', 1 / 60, () => 0);
+const islandRemaining = Math.hypot(tarth.x - islandFlight.position.x, tarth.z - islandFlight.position.z);
+assert.ok(Math.hypot(islandFlight.position.x - islandStart.x, islandFlight.position.z - islandStart.z) > islandDistance * .95, 'el vuelo recorre físicamente la distancia entre islas');
+assert.ok(islandRemaining < 2500, 'Syrax alcanza la zona de Tarth sin teletransporte');
+assert.notDeepEqual(chunkAtWorld(islandFlight.position.x, islandFlight.position.z), chunkAtWorld(islandStart.x, islandStart.z), 'el vuelo insular atraviesa varios chunks');
+
 console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo, aterrizaje y canon de jinetes correctos.');
