@@ -6,7 +6,8 @@ export const setTouchAxes = (x, y) => { touchAxes.x = Math.max(-1, Math.min(1, N
 export const pulsaVirtual = (a, on) => { if (on) virtual.add(a); else virtual.delete(a); };
 export const ejecutaVirtual = a => { for (const f of oyen) f(a, { preventDefault() {}, virtual: true }); };
 export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false, izq: false, der: false };
-export const activa = { juego: false };
+export const activa = { juego: false, mando: false };
+for (const t of ['keydown', 'mousedown']) addEventListener(t, e => { if (e.isTrusted || t === 'keydown') activa.mando = false; }, true);
 const accion = c => Object.keys(ajustes.teclas).find(a => ajustes.teclas[a] === c);
 const oyen = new Set(); export const alPulsar = f => { oyen.add(f); return () => oyen.delete(f); };
 const escribe = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox';

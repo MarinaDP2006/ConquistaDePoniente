@@ -51,7 +51,7 @@ export class VistaVuelo {
     if (desde) { const s = this.mundo.state; Object.assign(s.position, { x: desde.x, y: desde.y, z: desde.z }); s.heading = desde.rumbo ?? 0; const v = desde.vel ?? 12; s.velocity.x = Math.sin(s.heading) * v; s.velocity.z = Math.cos(s.heading) * v; s.velocity.y = desde.sube ?? 8; this.mundo.syncDragon(); }
     vistePais(this.mundo.streamer.material); const st = this.mundo.streamer; this.suelo = new SueloCercano(this.escena, st.material, { fino: { baja: 16, media: 10.6667 }[perfil()] ?? 8, vias: [st.roads.userData.sharedMaterial, st.hydrography.userData.sharedMaterial] });
     { const v = perfil(), q = ajustes.calidad === 'auto' ? v : ajustes.vegetacion; this.arbolado = new Arbolado(this.escena, { baja: { n: 160, radio: 380 }, media: { n: 420, radio: 560 }, alta: { n: 800, radio: 700 } }[q === 'ultra' ? 'alta' : q] ?? {}); }
-    this.fase = 'vuela'; this.viajeroId = viajeroId; this.frentes = new Frentes(estado); this.vida = new VidaMundo(this.escena, this.frentes, dragonId); this.vida.alParte = (t, d) => this.alParte?.(t, d); this.apoyo = this.mundo.dragon.apoyo * this.mundo.dragon.d.tam;
+    this.fase = 'vuela'; this.viajeroId = viajeroId; this.frentes = new Frentes(estado); this.vida = new VidaMundo(this.escena, this.frentes, dragonId, this.mundo.streamer.landmarks); this.vida.alParte = (t, d) => this.alParte?.(t, d); this.apoyo = this.mundo.dragon.apoyo * this.mundo.dragon.d.tam;
     { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .35); water.material = olas.material; olas.geometry.dispose(); waterMaterial.dispose(); this.olas = olas.material; }
     // Aliento y polvo. El fuego de aquí arriba se ve y alumbra; lo que arde y cae sigue estando en las zonas.
     const D = this.mundo.dragon; this.fuego = new Fuego(this.escena, D.d.fuego); this.aliento = 100; this.ahogo = false; this.polvo = new Polvo(this.escena); this.riderId = riderId;
@@ -106,7 +106,7 @@ export class VistaVuelo {
     this.velCamYaw *= amortigua; this.velCamPitch *= amortigua;
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.mueve(dt, { forward, turn, climb });
-    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.vida.avanza(dt, ojo);
+    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
     this.actualizaRemotos(dt);
     this.alActualizar?.(this.telemetria, dt);
     if (this.fase === 'pie') return this.camaraPie(dt, cam);
@@ -138,7 +138,7 @@ export class VistaVuelo {
   monta() { const y = this.yo; y.monta = true; y.vel = 0; this.fase = 'tierra'; this.yawCam = 0; this.pitchCam = .35; }
   cercaDelDragon() { return this.fase === 'pie' && this.yo.raiz.position.distanceTo(this.mundo.dragon.raiz.position) < 9 * this.mundo.dragon.d.tam; }
   mueve(dt, { forward, turn, climb }) {
-    const M = this.mundo, s = M.state, p = s.position, D = M.dragon, ap = this.apoyo, g = this.cota(p.x, p.z), h = p.y - g; if (this.fase === 'vuela') {
+    const M = this.mundo, s = M.state, p = s.position, D = M.dragon, ap = this.apoyo, g = this.cota(p.x, p.z), h = p.y - g; if (this.fase !== 'tierra' && this.fase !== 'pie') D.duerme = damp(D.duerme ?? 0, 0, 5, dt); if (this.fase === 'vuela') {
       // cerca del suelo se vuela a otra marcha, y una ladera delante hace que el dragón tire hacia arriba solo
       const f = THREE.MathUtils.lerp(.3, 1, THREE.MathUtils.smoothstep(h, 40, 420)), v = Math.hypot(s.velocity.x, s.velocity.z), ad = Math.max(...[.6, 1.2, 2].map(k => this.cota(p.x + s.velocity.x * k, p.z + s.velocity.z * k))), falta = ad + ap + 8 - p.y, ox = p.x, oy = p.y, oz = p.z; M.setControls({ forward: forward > 0 ? forward * f : forward, turn, climb: falta > 0 ? Math.max(climb, clamp(falta / 25, .15, 1)) : climb, brake: pulsada('interactuar') ? 1 : 0, boost: pulsada('correr') ? 1 : 0 }); M.update(dt); if (falta > 60 && v > 60) { const q = Math.exp(-1.6 * dt); s.velocity.x *= q; s.velocity.z *= q; }
       const piso = this.cota(p.x, p.z) + ap; if (p.y < piso) { p.y = piso; s.velocity.y = Math.max(0, s.velocity.y); } if (this.tropieza((p.x + ox) / 2, (p.y + oy) / 2, (p.z + oz) / 2) || this.tropieza(p.x, p.y, p.z)) { p.x = ox; p.z = oz; p.y = Math.max(p.y, oy) + 16 * dt; s.velocity.x *= .3; s.velocity.z *= .3; s.velocity.y = 12; } M.syncDragon();

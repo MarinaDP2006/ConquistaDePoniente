@@ -1,7 +1,7 @@
 // Sombra de contacto: oscurece rincones y apoyos a partir de la profundidad ya dibujada, a media resolución y sin repetir la escena.
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-const VS = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', PROF = 'uniform highp sampler2D tD;uniform mat4 pi;vec3 vista(vec2 q){vec4 p=pi*vec4(vec3(q,texture2D(tD,q).r)*2.-1.,1.);return p.xyz/p.w;}';
+const VS = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', PROF = 'uniform highp sampler2D tD;uniform mat4 pi;vec3 vista(vec2 q){vec2 T=vec2(textureSize(tD,0));q=(floor(clamp(q,0.,.99999)*T+.001)+.5)/T;/* al centro del punto: en la frontera el redondeo pinta rayas */vec4 p=pi*vec4(vec3(q,texture2D(tD,q).r)*2.-1.,1.);return p.xyz/p.w;}';
 const mat = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false });
 export class Contacto extends Pass {
   constructor(cam) {
