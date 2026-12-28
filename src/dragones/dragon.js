@@ -33,7 +33,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export class Dragon {
   constructor(id, { piedra = null, detalle = 1 } = {}) {
-    const d = this.d = DRAGONES[id]; this.id = id; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); this.raiz.scale.setScalar(d.tam); this.t = Math.random() * 9; this.pose = 0; this.fase = 0; this.batir = 1; this.fauces = 0;
+    const d = DRAGONES[id]; if (!d) throw new RangeError('Dragón no reconocido: ' + String(id) + '. Disponibles: ' + Object.keys(DRAGONES).join(', ')); this.d = d; this.id = id; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); this.raiz.scale.setScalar(d.tam); this.t = Math.random() * 9; this.pose = 0; this.fase = 0; this.batir = 1; this.fauces = 0;
     const g = d.grosor, NC = 7, NT = 9, cu = 5.2 * d.cuello, co = 9.5 * d.largo, bones = [], nodo = (n, p, padre) => { const b = new THREE.Bone(); b.name = n; b.userData.abs = p.clone(); if (padre) { b.position.copy(p).sub(padre.userData.abs); padre.add(b); } else b.position.copy(p); bones.push(b); b.userData.i = bones.length - 1; return b; };
     const pecho = this.pecho = nodo('pecho', V(0, 0, 1.2)), cadera = this.cadera = nodo('cadera', V(0, -.05, -1.6), pecho); this.cola = []; this.cuello = [];
     let p = cadera; for (let i = 0; i < NT; i++) { p = nodo('cola' + i, V(0, -.05, -2.4 - co * i / NT), p); this.cola.push(p); } p = pecho; for (let i = 0; i < NC; i++) { p = nodo('cue' + i, V(0, .1, 2 + cu * i / NC), p); this.cuello.push(p); }
