@@ -37,7 +37,8 @@ export class WorldEventScheduler {
     if(domain==='dragon') return [...this.locations.values()].filter(l=>!l.safe && ['castle','landmark','camp'].includes(l.kind));
     return [];
   }
-  random() { let x=this.rngState>>>0; x^=x<<13; x^=x>>>17; x^=x<<5; this.rngState=x>>>0; return this.rngState/4294967296; }\n  choose(list) { return list.length ? list[Math.floor(this.random()*list.length)] : null; }
+  random() { let x=this.rngState>>>0; x^=x<<13; x^=x>>>17; x^=x<<5; this.rngState=x>>>0; return this.rngState/4294967296; }
+  choose(list) { return list.length ? list[Math.floor(this.random()*list.length)] : null; }
   emit(domain, now=this.elapsed) {
     if(this.active.size>=this.maxActive || !TYPES[domain]) return null;
     const type=this.choose(TYPES[domain]);
@@ -72,6 +73,12 @@ export class WorldEventScheduler {
     }
     return created;
   }
-  exportState() { return { seed:this.seed, rngState:this.rngState, interval:this.interval, maxActive:this.maxActive, cooldown:this.cooldown, elapsed:this.elapsed, index:this.index, lastAt:[...this.lastAt], active:[...this.active.values()] }; }\n  restoreState(state) {\n    if(!state || !Number.isInteger(state.seed) || !Number.isInteger(state.rngState) || !Array.isArray(state.active) || !Array.isArray(state.lastAt)) throw new TypeError('Estado de eventos no válido.');\n    this.seed=state.seed>>>0; this.rngState=state.rngState>>>0; this.interval=Math.max(15,Number(state.interval)||90); this.maxActive=Math.max(1,Number(state.maxActive)||12); this.cooldown=Math.max(this.interval,Number(state.cooldown)||240); this.elapsed=Math.max(0,Number(state.elapsed)||0); this.index=Math.max(0,Number(state.index)||0);\n    this.lastAt=new Map(state.lastAt); this.active=new Map(state.active.map(e=>[e.id,Object.freeze(e)])); return this;\n  }\n  finish(id) { return this.active.delete(id); }
+  exportState() { return { seed:this.seed, rngState:this.rngState, interval:this.interval, maxActive:this.maxActive, cooldown:this.cooldown, elapsed:this.elapsed, index:this.index, lastAt:[...this.lastAt], active:[...this.active.values()] }; }
+  restoreState(state) {
+    if(!state || !Number.isInteger(state.seed) || !Number.isInteger(state.rngState) || !Array.isArray(state.active) || !Array.isArray(state.lastAt)) throw new TypeError('Estado de eventos no válido.');
+    this.seed=state.seed>>>0; this.rngState=state.rngState>>>0; this.interval=Math.max(15,Number(state.interval)||90); this.maxActive=Math.max(1,Number(state.maxActive)||12); this.cooldown=Math.max(this.interval,Number(state.cooldown)||240); this.elapsed=Math.max(0,Number(state.elapsed)||0); this.index=Math.max(0,Number(state.index)||0);
+    this.lastAt=new Map(state.lastAt); this.active=new Map(state.active.map(e=>[e.id,Object.freeze(e)])); return this;
+  }
+  finish(id) { return this.active.delete(id); }
   snapshot() { return [...this.active.values()]; }
 }
