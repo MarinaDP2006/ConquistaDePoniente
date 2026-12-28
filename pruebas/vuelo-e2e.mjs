@@ -30,6 +30,7 @@ try {
   await page.waitForFunction(() => window.poniente && !poniente.ocupado, null, { polling: 100, timeout: 90000 });
   const entry = await page.evaluate(async () => {
     const partida = poniente.nueva('targaryen', 'daenerys');
+    partida.zona = 'castillonegro';
     await poniente.entra(partida);
     return {
       modo: poniente.modo,
@@ -56,32 +57,70 @@ try {
   await page.waitForFunction(() => { if (!poniente.vuelo) return false; poniente.vuelo.avanza(1 / 60, poniente.motor.cam); return poniente.vuelo.telemetria?.landmarksLoaded > 0; }, null, { polling: 100, timeout: 90000 });
   await page.screenshot({ path: new URL('vuelo-rocadragon-landmark.png', out).pathname, fullPage: false });
 
+  await page.evaluate(() => {
+    poniente.vuelo.mundo.state.heading = Math.PI;
+    poniente.vuelo.mundo.syncDragon();
+    poniente.vuelo.telemetria = poniente.vuelo.mundo.telemetry();
+  });
   const landmarksBefore = await page.evaluate(() => poniente.vuelo.telemetria.landmarksLoaded);
-  assert.ok(landmarksBefore > 0, 'se ha cargado un landmark cercano antes del recorrido');
+  assert.ok(landmarksBefore > 0, 'se ha cargado el landmark del Muro antes del recorrido');
+  await page.screenshot({ path: new URL('vuelo-muro-landmark.png', out).pathname, fullPage: false });
+
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
-  const during = await page.evaluate(() => {
-    // Avanza el controlador con delta fijo para que SwiftShader no convierta la E2E en una prueba de velocidad del runner.
-    for (let i = 0; i < 120; i++) poniente.vuelo.avanza(1 / 60, poniente.motor.cam);
+  const beyond = await page.evaluate(() => {
+    for (let i = 0; i < 1200; i++) poniente.vuelo.avanza(1 / 60, poniente.motor.cam);
+    poniente.motor.r.render(poniente.vuelo.escena, poniente.motor.cam);
+    return { ...poniente.vuelo.telemetria, position: { ...poniente.vuelo.telemetria.position } };
+  });
+  await page.keyboard.up('KeyW');
+  assert.ok(beyond.map.y < 296, 'el vuelo cruza físicamente Más Allá del Muro');
+  assert.equal(beyond.region, 'mas-alla-del-muro', 'la telemetría identifica Más Allá del Muro');
+  await page.screenshot({ path: new URL('vuelo-mas-alla-del-muro.png', out).pathname, fullPage: false });
+
+  const turn = await page.evaluate(() => {
+    const map = poniente.vuelo.telemetria.map, dx = (840 - map.x) * 100, dz = (1714 - map.y) * 100;
+    const target = Math.atan2(dx, dz), current = poniente.vuelo.telemetria.heading;
+    const delta = ((target - current + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    return { key: delta >= 0 ? 'KeyD' : 'KeyA', frames: Math.ceil(Math.abs(delta) / .72 * 60) + 2, target };
+  });
+  await page.keyboard.down(turn.key);
+  await page.evaluate(frames => { for (let i = 0; i < frames; i++) poniente.vuelo.avanza(1 / 60, poniente.motor.cam); }, turn.frames);
+  await page.keyboard.up(turn.key);
+  const alignment = await page.evaluate(target => {
+    const current = poniente.vuelo.telemetria.heading;
+    return Math.abs(((target - current + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI);
+  }, turn.target);
+  assert.ok(alignment < .08, 'el giro al sur se completa con controles de vuelo');
+
+  await page.keyboard.down('KeyW');
+  const end = await page.evaluate(async () => {
+    const map = poniente.vuelo.telemetria.map;
+    const distance = Math.hypot((840 - map.x) * 100, (1714 - map.y) * 100);
+    const steps = Math.ceil(distance / 260 * 60) + 600;
+    for (let i = 0; i < steps; i += 200) {
+      const batch = Math.min(200, steps - i);
+      for (let j = 0; j < batch; j++) poniente.vuelo.avanza(1 / 60, poniente.motor.cam);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
     poniente.motor.r.render(poniente.vuelo.escena, poniente.motor.cam);
     return {
-      ...poniente.vuelo.telemetria.position,
+      map: { ...poniente.vuelo.telemetria.map },
+      region: poniente.vuelo.telemetria.region,
       speed: poniente.vuelo.telemetria.speed,
       chunks: poniente.vuelo.telemetria.chunksLoaded,
       landmarks: poniente.vuelo.telemetria.landmarksLoaded,
-      region: poniente.vuelo.telemetria.region,
-      controls: { ...poniente.vuelo.mundo.controls },
+      position: { ...poniente.vuelo.telemetria.position },
     };
   });
   await page.keyboard.up('KeyW');
-  const displacement = Math.hypot(during.x - before.x, during.z - before.z);
-  await page.screenshot({ path: new URL('vuelo-mar-abierto.png', out).pathname, fullPage: false });
-  console.log('Telemetría vuelo E2E:', JSON.stringify({ before, during, displacement }));
-  assert.equal(during.controls.forward, 1, 'W se traduce en avance durante el vuelo');
-  assert.ok(during.speed > 25, 'el dragón acelera al mantener avance');
-  assert.ok(displacement > 5, 'el dragón se desplaza por el mundo');
-  assert.ok(during.chunks >= 9, 'se han cargado chunks alrededor del jugador');
-  assert.ok(await page.locator('.hud-vuelo').count() === 1, 'se muestra la telemetría de vuelo');
+  const displacement = Math.hypot(end.position.x - before.x, end.position.z - before.z);
+  console.log('Travesía E2E Más Allá del Muro -> Dorne:', JSON.stringify({ before, beyond: beyond.map, end, displacement, turn }));
+  assert.ok(end.map.y > 1650, 'el vuelo continuo llega al sur de Poniente');
+  assert.equal(end.region, 'dorne', 'la telemetría termina en Dorne');
+  assert.ok(displacement > 100000, 'la travesía recorre más de 100 km sin teletransporte');
+  assert.ok(end.chunks >= 9, 'se mantienen chunks cargados durante el recorrido largo');
+  await page.screenshot({ path: new URL('vuelo-dorne.png', out).pathname, fullPage: false });
 
   await page.keyboard.press('KeyV');
   await page.waitForTimeout(250);
