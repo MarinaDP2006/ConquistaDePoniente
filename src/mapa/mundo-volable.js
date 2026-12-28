@@ -71,7 +71,7 @@ export class MundoVolable {
   canLand(clearance = true) {
     const p = this.state.position;
     const horizontalSpeed = Math.hypot(this.state.velocity.x, this.state.velocity.z);
-    return canLandAt(p, terrainHeightAtWorld, this.slopeAt(p.x, p.z), clearance, horizontalSpeed, this.state.velocity.y);
+    return canLandAt(p, terrainHeightAtWorld, this.slopeAt(p.x, p.z), clearance, horizontalSpeed, this.state.velocity.y, point => this.streamer.isClearToLand(point.x, point.y, point.z));
   }
   telemetry() {
     const map = worldToMap(this.state.position);
@@ -85,6 +85,8 @@ export class MundoVolable {
       region: map.y < 296 && landRegionAtMapPoint(map.x, map.y) ? 'mas-alla-del-muro' : (landRegionAtMapPoint(map.x, map.y) ?? seaNameAtMapPoint(map.x, map.y) ?? 'mar-abierto'),
       chunksLoaded: this.streamer.loaded.size,
       chunksPending: this.streamer.pending.length,
+      landmarksLoaded: this.streamer.landmarks.size,
+      landmarksPending: this.streamer.landmarkPending.size,
       grounded: this.state.grounded,
     };
   }
