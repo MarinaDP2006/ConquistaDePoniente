@@ -1,5 +1,11 @@
 name: E2E multijugador remoto
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'pruebas/e2e-multijugador-remoto.mjs'
+      - '.github/workflows/e2e-multijugador-remoto.yml'
   workflow_dispatch:
     inputs:
       base_url:
