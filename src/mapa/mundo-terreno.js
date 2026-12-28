@@ -4,9 +4,10 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
-import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS } from './geografia.js';
+import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS, NODOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
+import { hito } from '../mundo/hitos.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -277,7 +278,7 @@ export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
 
 export class TerrainStreamer {
   constructor({ radius = WORLD.streamRadius, segments = 64 } = {}) {
-    this.radius = radius; this.segments = segments; this.loaded = new Map(); this.forests = new Map(); this.forestBuckets = buildForestBuckets(); this.pending = []; this.queued = new Set(); this.wanted = new Set();
+    this.radius = radius; this.segments = segments; this.loaded = new Map(); this.forests = new Map(); this.forestBuckets = buildForestBuckets(); this.pending = []; this.queued = new Set(); this.wanted = new Set(); this.landmarks = new Map(); this.landmarkPending = new Map(); this.landmarkBuildActive = false; this.disposed = false;
     this.root = new THREE.Group(); this.root.name = 'Poniente_Terrain_Streaming';
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.waterMaterial = new THREE.MeshStandardMaterial({ color: '#29434b', roughness: .34, metalness: .08, transparent: true, opacity: .94 });
@@ -286,6 +287,7 @@ export class TerrainStreamer {
     this.root.add(water); this.water = water;
     this.hydrography = buildHydrography(); this.root.add(this.hydrography);
     this.roads = buildRoadNetwork(); this.root.add(this.roads);
+    this.landmarkRoot = new THREE.Group(); this.landmarkRoot.name = 'Hitos_Poniente'; this.root.add(this.landmarkRoot);
   }
   update(position, { budget = 2 } = {}) {
     const center = chunkAtWorld(position.x, position.z), wanted = new Set();
@@ -322,9 +324,49 @@ export class TerrainStreamer {
       if (forest) { this.root.add(forest); this.forests.set(id, forest); }
       built++;
     }
+    this.updateLandmarks(position);
     return [...this.loaded.keys()];
   }
+  updateLandmarks(position) {
+    if (typeof document === 'undefined' || this.disposed) return;
+    const map = worldToMap(position), near = NODOS.filter(node => node.zona).map(node => {
+      const p = mapToWorld(node.x, node.y), cell = chunkAtWorld(p.x, p.z), chunk = chunkId(cell.x, cell.z);
+      return { node, p, chunk, distance: Math.hypot(p.x - position.x, p.z - position.z) };
+    }).filter(item => item.distance <= 12000 && this.wanted.has(item.chunk)).sort((a, b) => a.distance - b.distance);
+    const desired = new Set(near.map(item => item.node.id));
+    for (const [id, asset] of this.landmarks) if (!desired.has(id)) { asset.suelta(); this.landmarks.delete(id); }
+    for (const [id, token] of this.landmarkPending) if (!desired.has(id)) { token.cancelled = true; this.landmarkPending.delete(id); }
+    if (this.landmarkBuildActive) return;
+    const next = near.find(item => !this.landmarks.has(item.node.id) && !this.landmarkPending.has(item.node.id));
+    if (!next) return;
+    const token = { cancelled: false, chunk: next.chunk }; this.landmarkPending.set(next.node.id, token); this.landmarkBuildActive = true;
+    const build = () => {
+      if (token.cancelled || this.disposed) { this.landmarkPending.delete(next.node.id); this.landmarkBuildActive = false; return; }
+      hito(next.node.id).then(asset => {
+        this.landmarkBuildActive = false; this.landmarkPending.delete(next.node.id);
+        if (token.cancelled || this.disposed || !this.wanted.has(token.chunk)) { asset.suelta(); return; }
+        const ground = terrainHeightAtWorld(next.p.x, next.p.z) ?? 0, localGround = asset.terreno.altura(0, 0) ?? 0;
+        asset.objeto.position.set(next.p.x, ground - localGround, next.p.z);
+        asset.objeto.userData.landmark = { id: next.node.id, nombre: next.node.nombre, chunk: next.chunk };
+        this.landmarkRoot.add(asset.objeto); this.landmarks.set(next.node.id, asset);
+      }).catch(error => { this.landmarkPending.delete(next.node.id); this.landmarkBuildActive = false; console.error('No se pudo construir el landmark ' + next.node.id, error); });
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(build, { timeout: 900 }); else setTimeout(build, 0);
+  }
+  isClearToLand(x, y, z, radius = 8) {
+    for (const asset of this.landmarks.values()) {
+      const root = asset.objeto.position, lx = x - root.x, lz = z - root.z, ly = y - root.y;
+      for (const c of asset.colisiones) {
+        if (ly + 8 < c.y0 || ly - 8 > c.y1) continue;
+        if (c.rad != null) { if (Math.hypot(lx - c.x, lz - c.z) < c.rad + radius) return false; }
+        else { const dx = lx - c.x, dz = lz - c.z, a = dx * c.c - dz * c.s, b = dx * c.s + dz * c.c; if (Math.abs(a) < c.hx + radius && Math.abs(b) < c.hz + radius) return false; }
+      }
+    }
+    return true;
+  }
   dispose() {
+    this.disposed = true; for (const token of this.landmarkPending.values()) token.cancelled = true; this.landmarkPending.clear();
+    for (const asset of this.landmarks.values()) asset.suelta(); this.landmarks.clear(); this.landmarkRoot.removeFromParent();
     for (const mesh of this.loaded.values()) { this.root.remove(mesh); mesh.geometry.dispose(); }
     this.loaded.clear(); for (const forest of this.forests.values()) disposeForest(forest); this.forests.clear(); this.pending.length = 0; this.queued.clear(); this.wanted.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
     this.hydrography.traverse(object => object.geometry?.dispose()); this.hydrography.userData.sharedMaterial.dispose(); this.hydrography.removeFromParent();
