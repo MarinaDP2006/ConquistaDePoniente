@@ -21,7 +21,7 @@ import { Encargo } from './encargo.js';
 import { Gente } from '../../mundo/gente.js';
 const S = Math.sin, C = Math.cos, V = new THREE.Vector3(), dif = a => Math.atan2(S(a), C(a));
 export class Campo {
-  constructor(estado) { this.e = estado; this.npcs = []; this.cosas = []; this.vecinos = []; this.drs = []; this.habla = null; this.tropa = 'ataca'; this.remoteStates = new Map(); this.remoteMeshes = new Map(); }
+  constructor(estado) { this.e = estado; this.npcs = []; this.cosas = []; this.vecinos = []; this.drs = []; this.habla = null; this.tropa = 'ataca'; this.remoteStates = new Map(); this.remoteMeshes = new Map(); this.remoteUpdateCount=0; }
   get nivel() { return nivel(this.e); }
   async carga(r, ui, avance) {
     const e = this.e, z = this.z = new Zona(e.zona); this.ui = ui; z.abre = (id, d, o) => { const suyo = Object.keys(DRAGONES).find(k => DRAGONES[k].jinete === e.persona); z.guaridas = id === 'rocadragon' ? levanta(z, o, Object.keys(DRAGONES)) : suyo ? [posadero(z, o, suyo)].filter(Boolean) : []; z.claros = z.guaridas.flatMap(g => [{ centro: [g.centro.x, g.centro.z, g.medidas.ancho * 1.4] }, { centro: [g.plataforma.p.x, g.plataforma.p.z, g.plataforma.r] }]); o.indexa(); return abrePuertas(id, d, o); }; await z.carga(r, { ...ajustes }, avance); this.escena = z.escena; this.sol = z.cielo.sol; this.offRemote = multiplayer.onRemoteUpdate(list => { this.remoteStates = new Map(list.map(p => [p.id, p])); }); const [ix, iz, ir] = z.d.inicio, gente = [e.persona, ...CASAS[e.casa].orden.filter(p => p !== e.persona)]; const enCasa = z.d.casa === e.casa, sede = CASAS[e.casa].base === e.zona;
@@ -34,6 +34,7 @@ export class Campo {
   quema(b, dir, dt, k = {}) { const { alcance = 1, cono = 1, dano = 1 } = k; this.combate.quema(b, dir, dt, k); this.gente.quema(b, dir); for (const o of this.combate.objetivos) { if (o.roto || !o.arde) continue; V.copy(o.p); V.y += o.alto * .6; V.sub(b); const L = V.length(); if (L < 62 * alcance && V.divideScalar(L).dot(dir) > 1 - (L < 18 ? .2 : .055) * cono) o.arde(dt * dano); } }
   noche(si) { const z = this.z.cielo, f = this.escena.fog; if (si === !!this.dia) return; const vi = this.z.obra?.vidrios; if (vi) { if (si) { this.vela = vi.emissiveIntensity; vi.emissiveIntensity = 1; } else vi.emissiveIntensity = this.vela; } if (si) { this.dia = [z.sol.intensity, z.hemi.intensity, this.escena.environmentIntensity, f.color.clone(), ['alto', 'medio', 'bajo', 'nube', 'sol'].map(k => z.mat.uniforms[k].value.clone())]; z.sol.intensity *= .2; z.sol.color.set('#9db8e6'); z.hemi.intensity *= .34; this.escena.environmentIntensity *= .3; f.color.multiplyScalar(.16); for (const k of ['alto', 'medio', 'bajo', 'nube', 'sol']) z.mat.uniforms[k].value.multiplyScalar(.13); } else { [z.sol.intensity, z.hemi.intensity, this.escena.environmentIntensity] = this.dia; z.sol.color.set(z.c.sol); f.color.copy(this.dia[3]); ['alto', 'medio', 'bajo', 'nube', 'sol'].forEach((k, i) => z.mat.uniforms[k].value.copy(this.dia[4][i])); this.dia = null; } }
   actualizaRemotos(dt) {
+    this.remoteUpdateCount++;
     const vivos = new Set(), sesion = multiplayer.session?.id;
     for (const [id,state] of this.remoteStates) {
       if (state.sessionId !== sesion || state.zone !== this.e.zona || !state.position || ![state.position.x,state.position.y,state.position.z].every(Number.isFinite)) continue;
