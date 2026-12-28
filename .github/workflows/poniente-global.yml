@@ -1,0 +1,25 @@
+name: Validación del mundo global
+on:
+  push:
+    branches:
+      - codex/integracion-main-vuelo-dialogos
+  pull_request:
+    branches:
+      - main
+jobs:
+  build-and-world-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Compilar web
+        run: npm run build
+      - name: Probar vuelo y terreno
+        run: npm run prueba:mundo
