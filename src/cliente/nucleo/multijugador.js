@@ -30,23 +30,19 @@ export const multiplayer = {
   notify(){const list=[...remotePlayers.values()];for(const fn of remoteListeners)fn(list);},
   disconnect(){if(this.socket&&this.socket.readyState<2)this.socket.close();this.socket=null;this.room=null;this.id=null;remotePlayers.clear();this.notify();}
 };
-const SERVERS = [
-  { id:'europe', label:'Europa', url:'https://conquista-de-poniente-europa.onrender.com' },
-  { id:'us', label:'Estados Unidos', url:'https://conquista-de-poniente-multijugador-566a.onrender.com' }
-];
+const SERVER = { id:'europe', label:'Europa', url:location.protocol+'//'+location.host };
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
 
 export function abreMultijugador(){
   const root=document.getElementById('ui');
   if(!root)return;
-  let socket=null, selected=SERVERS[0], inRoom=false, closed=false;
+  let socket=null, selected=SERVER, inRoom=false, closed=false;
   const overlay=el('div','velo centro');
   const panel=el('section','panel aviso');
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Multijugador');
   const title=el('h2','','Salas de Poniente');
   const status=el('p','','Selecciona la región a la que quieres conectarte.');
-  const region=el('select');region.setAttribute('aria-label','Servidor regional');
-  for(const s of SERVERS){const o=el('option','',s.label);o.value=s.id;region.append(o);}
+  const region=el('p','', 'Servidor único europeo · '+SERVER.label);
   const name=el('input');name.type='text';name.maxLength=24;name.value='Viajero';name.placeholder='Nombre visible';name.setAttribute('aria-label','Nombre visible');
   const house=el('select');house.setAttribute('aria-label','Casa');
   for(const [id,label] of [['stark','Stark'],['targaryen','Targaryen'],['lannister','Lannister'],['baratheon','Baratheon'],['tyrell','Tyrell'],['martell','Martell'],['greyjoy','Greyjoy'],['arryn','Arryn'],['tully','Tully']]){const o=el('option','',label);o.value=id;house.append(o);}
@@ -88,13 +84,13 @@ export function abreMultijugador(){
   };
   const disconnect=()=>{if(socket&&socket.readyState<2)socket.close();socket=null;};
   const connect=()=>{
-    disconnect();inRoom=false;leave.disabled=true;roster.replaceChildren();roomInfo.textContent='Conectando con '+selected.label+'…';status.textContent='Conectando…';syncButtons();
+    disconnect();inRoom=false;leave.disabled=true;roster.replaceChildren();roomInfo.textContent='Conectando con el servidor europeo…';status.textContent='Conectando…';syncButtons();
     try{socket=new WebSocket(wsUrl());multiplayer.attach(socket,selected.id);}catch{status.textContent='No se pudo abrir la conexión.';return;}
-    socket.addEventListener('open',()=>{status.textContent='Conectado a '+selected.label+'.';syncButtons();refreshRooms();});
+    socket.addEventListener('open',()=>{status.textContent='Conectado al servidor europeo.';syncButtons();refreshRooms();});
     socket.addEventListener('message',event=>{
       let m;try{m=JSON.parse(event.data);}catch{return;}
-      if(m.type==='connected')status.textContent='Servidor '+selected.label+' disponible. Máximo una sala en esta región.';
-      if(m.type==='room:joined'){inRoom=true;roomInfo.textContent='Código de sala: '+m.code+' · compártelo con quienes quieras invitar.';leave.disabled=false;status.textContent='Has entrado en la sala de '+selected.label+'.';syncButtons();refreshRooms();}
+      if(m.type==='connected')status.textContent='Servidor europeo disponible. Hay una única sala compartida.';
+      if(m.type==='room:joined'){inRoom=true;roomInfo.textContent='Código de sala: '+m.code+' · compártelo con quienes quieras invitar.';leave.disabled=false;status.textContent='Has entrado en la sala multijugador.';syncButtons();refreshRooms();}
       if(m.type==='room:state'){showRoster(m.room.players);roomInfo.textContent='Sala '+m.room.code+' · '+m.room.players.length+' jugadores';}
       if(m.type==='room:left'){inRoom=false;roomInfo.textContent='Has salido de la sala.';roster.replaceChildren();leave.disabled=true;syncButtons();refreshRooms();}
       if(m.type==='error'){status.textContent=m.message||'No se pudo completar la acción.';if(m.code==='ROOM_LIMIT')refreshRooms();}
@@ -102,7 +98,6 @@ export function abreMultijugador(){
     socket.addEventListener('close',()=>{if(!closed){status.textContent='Conexión cerrada. Comprueba el estado del servidor.';inRoom=false;syncButtons();}});
     socket.addEventListener('error',()=>{status.textContent='No se pudo conectar. El servidor puede estar aún sin desplegar.';});
   };
-  region.addEventListener('change',()=>{selected=SERVERS.find(s=>s.id===region.value)||SERVERS[0];connect();});
   create.addEventListener('click',()=>send('room:create',identity()));
   join.addEventListener('click',()=>send('room:join',{...identity(),code:code.value.trim().toUpperCase()}));
   leave.addEventListener('click',()=>send('room:leave'));
