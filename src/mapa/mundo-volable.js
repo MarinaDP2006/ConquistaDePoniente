@@ -3,7 +3,7 @@
  * al cliente; esta clase concentra terreno, dragón, física y telemetría.
  */
 import * as THREE from 'three';
-import { Dragon } from '../dragones/dragon.js';
+import { Dragon, DRAGONES } from '../dragones/dragon.js';
 import { locationById, mapToWorld, worldToMap, createFlightState, stepDragonFlight, canLandAt, DRAGON_HANDLING, regionAtMapPoint } from './mundo-vuelo.js';
 import { TerrainStreamer, terrainHeightAtWorld } from './mundo-terreno.js';
 
@@ -11,9 +11,10 @@ const clamp = THREE.MathUtils.clamp;
 const groundAt = (x, z) => terrainHeightAtWorld(x, z) ?? -4;
 
 export class MundoVolable {
-  constructor({ scene, dragonId = 'drogon', startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
+  constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
     if (!scene?.isScene) throw new TypeError('MundoVolable necesita una THREE.Scene');
-    if (!DRAGON_HANDLING[dragonId]) throw new RangeError('Dragón no reconocido: ' + dragonId);
+    if (!DRAGON_HANDLING[dragonId] || !DRAGONES[dragonId]) throw new RangeError('Dragón no reconocido: ' + dragonId);
+    if (!DRAGONES[dragonId].jinete || DRAGONES[dragonId].jinete !== riderId) throw new Error('Montura no autorizada por canon: ' + dragonId + ' requiere a ' + (DRAGONES[dragonId].jineteCanon ?? DRAGONES[dragonId].jinete ?? 'un jinete canónico'));
     const node = locationById(startLocation);
     if (!node) throw new RangeError('Lugar inicial no reconocido: ' + startLocation);
     this.scene = scene;
