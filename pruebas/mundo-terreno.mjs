@@ -45,6 +45,7 @@ assert.ok(firstChunk.includes(chunkId(center.x, center.z)), 'el primer chunk gen
 priorityStreamer.dispose();
 
 const streamer = new TerrainStreamer({ radius: 1, segments: 16 });
+assert.equal(streamer.isClearToLand(invernalia.x, terrainHeightAtWorld(invernalia.x, invernalia.z) + 4, invernalia.z), false, 'el aterrizaje espera a que el landmark cercano esté cargado');
 const hydro = streamer.root.getObjectByName('Hidrografia_Poniente');
 assert.ok(hydro && hydro.children.length >= 10, 'el mundo incluye ríos y lagos cartográficos');
 const roads = streamer.root.getObjectByName('Caminos_Poniente');
