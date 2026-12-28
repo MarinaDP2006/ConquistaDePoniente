@@ -41,7 +41,7 @@ export function abreMultijugador(){
   const panel=el('section','panel aviso');
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Multijugador');
   const title=el('h2','','Salas de Poniente');
-  const status=el('p','','Selecciona la región a la que quieres conectarte.');
+  const status=el('p','','Conectando al servidor europeo de Poniente…');
   const region=el('p','', 'Servidor único europeo · '+SERVER.label);
   const name=el('input');name.type='text';name.maxLength=24;name.value='Viajero';name.placeholder='Nombre visible';name.setAttribute('aria-label','Nombre visible');
   const house=el('select');house.setAttribute('aria-label','Casa');
@@ -53,7 +53,7 @@ export function abreMultijugador(){
   const code=el('input');code.type='text';code.maxLength=6;code.placeholder='Código de sala';code.setAttribute('aria-label','Código de sala');
   const roomInfo=el('p','','Aún no estás en una sala.');
   const roster=el('ul');
-  const roomsTitle=el('h3','','Sala activa en esta región');
+  const roomsTitle=el('h3','','Sala activa en el servidor europeo');
   const rooms=el('ul');
   const row=el('div','fila');
   const create=el('button','boton fuerte','Crear única sala');
@@ -77,7 +77,7 @@ export function abreMultijugador(){
         const enter=el('button','boton','Usar este código');enter.type='button';enter.addEventListener('click',()=>{code.value=active.code;});
         li.append(enter);rooms.append(li);create.disabled=true;
       }else{
-        rooms.append(el('li','','No hay ninguna sala abierta. Puedes crear la única sala de esta región.'));
+        rooms.append(el('li','','No hay ninguna sala abierta. Puedes crear una sala nueva.'));
         create.disabled=socket?.readyState!==WebSocket.OPEN||inRoom;
       }
     }catch{rooms.replaceChildren(el('li','','No se pudo consultar este servidor. Puede estar iniciándose o no estar desplegado.'));create.disabled=true;}
