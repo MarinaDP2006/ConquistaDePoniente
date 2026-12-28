@@ -143,7 +143,13 @@ export class TerrainStreamer {
     for (const [id, mesh] of this.loaded) if (!wanted.has(id)) {
       this.root.remove(mesh); mesh.geometry.dispose(); this.loaded.delete(id);
     }
-    for (const id of wanted) if (!this.loaded.has(id) && !this.queued.has(id)) {
+    const priority = [...wanted].sort((a, b) => {
+      const [, ax, az] = a.split(':'), [, bx, bz] = b.split(':');
+      const da = Math.hypot(Number(ax) - center.x, Number(az) - center.z);
+      const db = Math.hypot(Number(bx) - center.x, Number(bz) - center.z);
+      return da - db;
+    });
+    for (const id of priority) if (!this.loaded.has(id) && !this.queued.has(id)) {
       this.pending.push(id); this.queued.add(id);
     }
     // Limita el trabajo de generación por frame para proteger el presupuesto de 16,67 ms.
