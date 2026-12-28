@@ -1,0 +1,156 @@
+/**
+ * Terreno global de Poniente. Geometría procedural determinista derivada del
+ * polígono cartográfico compartido. Los chunks se regeneran idénticos en sus
+ * bordes para que el streaming no produzca saltos de altura.
+ */
+import * as THREE from 'three';
+import { COSTA, ISLAS, REGIONES, MONTES } from './geografia.js';
+import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, worldToMap } from './mundo-vuelo.js';
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const hash = (x, z) => {
+  let n = Math.imul(Math.floor(x) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.floor(z) ^ 0xc2b2ae35, 0x27d4eb2f);
+  n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
+  n = Math.imul(n ^ (n >>> 12), 0x297a2d39);
+  return ((n ^ (n >>> 15)) >>> 0) / 4294967295;
+};
+const noise = (x, z, scale) => {
+  const gx = x / scale, gz = z / scale, ix = Math.floor(gx), iz = Math.floor(gz);
+  const fx = smooth(gx - ix), fz = smooth(gz - iz);
+  const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a, b, fx), THREE.MathUtils.lerp(c, d, fx), fz) * 2 - 1;
+};
+const pointInPolygon = (x, y, poly) => {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (((yi > y) !== (yj > y)) && x < (xj - xi) * (y - yi) / ((yj - yi) || Number.EPSILON) + xi) inside = !inside;
+  }
+  return inside;
+};
+const islandAt = (x, y) => {
+  for (const [region, cx, cy, rx, ry, seed] of ISLAS) {
+    const dx = (x - cx) / rx, dy = (y - cy) / ry, angle = Math.atan2(dy, dx);
+    const edge = 0.78 + hash(seed * 11 + Math.cos(angle) * 7, seed * 17 + Math.sin(angle) * 7) * 0.42;
+    if (dx * dx + dy * dy <= edge * edge) return region;
+  }
+  return null;
+};
+const distanceToSegment = (p, a, b) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+  const t = l ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l, 0, 1) : 0;
+  return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+};
+const mountainInfluence = (x, y) => {
+  let height = 0;
+  for (const [line, width, peak] of MONTES) {
+    for (let i = 0; i < line.length - 1; i++) {
+      const d = distanceToSegment([x, y], line[i], line[i + 1]);
+      const f = 1 - smooth(d / Math.max(1, width));
+      height = Math.max(height, f * peak);
+    }
+  }
+  return height;
+};
+
+export function landRegionAtMapPoint(x, y) {
+  if (pointInPolygon(x, y, COSTA)) return regionAtMapPoint(x, y) ?? 'tierras-sin-region';
+  const island = islandAt(x, y);
+  return island ? (island === 'rocadragon' ? 'rocadragon' : island) : null;
+}
+
+export function terrainHeightAtWorld(x, z) {
+  const { x: mx, y: my } = worldToMap({ x, z });
+  const region = landRegionAtMapPoint(mx, my);
+  if (!region) return null;
+  const broad = noise(mx, my, 110) * 22;
+  const medium = noise(mx, my, 34) * 7;
+  const fine = noise(mx, my, 9) * 1.6;
+  const mountains = mountainInfluence(mx, my);
+  const northernSnow = my < 650 ? 12 : 0;
+  const dorneDry = my > 1580 ? 2 : 0;
+  return Math.max(2, 8 + broad + medium + fine + mountains + northernSnow + dorneDry);
+}
+
+function terrainColor(region, height, mapY) {
+  const colors = {
+    norte: new THREE.Color('#697b75'), hierro: new THREE.Color('#65736e'),
+    rios: new THREE.Color('#657b52'), valle: new THREE.Color('#71815b'),
+    occidente: new THREE.Color('#82724f'), corona: new THREE.Color('#82734e'),
+    tormentas: new THREE.Color('#58745a'), dominio: new THREE.Color('#78904e'),
+    dorne: new THREE.Color('#a58a58'), rocadragon: new THREE.Color('#4b4949'),
+    'tierras-sin-region': new THREE.Color('#66766b'),
+  };
+  const color = (colors[region] ?? colors['tierras-sin-region']).clone();
+  if (mapY < 650) color.lerp(new THREE.Color('#c4d0d0'), .24);
+  if (mapY > 1580) color.lerp(new THREE.Color('#c0a16b'), .22);
+  if (height > 90) color.lerp(new THREE.Color('#8d9695'), clamp((height - 90) / 220, 0, .7));
+  return color;
+}
+
+export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
+  const size = WORLD.chunkSize, step = size / segments;
+  const originX = cx * size, originZ = cz * size;
+  const positions = [], colors = [], indices = [];
+  const land = new Uint8Array((segments + 1) * (segments + 1));
+  const heights = new Float32Array(land.length);
+  const index = (x, z) => z * (segments + 1) + x;
+  for (let z = 0; z <= segments; z++) for (let x = 0; x <= segments; x++) {
+    const wx = originX + x * step, wz = originZ + z * step;
+    const h = terrainHeightAtWorld(wx, wz), i = index(x, z);
+    land[i] = h == null ? 0 : 1; heights[i] = h ?? -4;
+    positions.push(wx, heights[i], wz);
+    const m = worldToMap({ x: wx, z: wz });
+    const color = terrainColor(landRegionAtMapPoint(m.x, m.y) ?? 'tierras-sin-region', heights[i], m.y);
+    colors.push(color.r, color.g, color.b);
+  }
+  for (let z = 0; z < segments; z++) for (let x = 0; x < segments; x++) {
+    const a = index(x, z), b = index(x + 1, z), c = index(x, z + 1), d = index(x + 1, z + 1);
+    // Solo se crean triángulos completamente dentro de tierra: el mar queda abierto.
+    if (land[a] && land[b] && land[c]) indices.push(a, c, b);
+    if (land[b] && land[c] && land[d]) indices.push(b, c, d);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices); geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+  return geometry;
+}
+
+export class TerrainStreamer {
+  constructor({ radius = WORLD.streamRadius, segments = 64 } = {}) {
+    this.radius = radius; this.segments = segments; this.loaded = new Map();
+    this.root = new THREE.Group(); this.root.name = 'Poniente_Terrain_Streaming';
+    this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    this.waterMaterial = new THREE.MeshStandardMaterial({ color: '#29434b', roughness: .34, metalness: .08, transparent: true, opacity: .94 });
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(360000, 360000), this.waterMaterial);
+    water.rotation.x = -Math.PI / 2; water.position.y = -4; water.receiveShadow = true; water.name = 'Mar_de_Poniente';
+    this.root.add(water); this.water = water;
+  }
+  update(position) {
+    const center = chunkAtWorld(position.x, position.z), wanted = new Set();
+    for (let z = center.z - this.radius; z <= center.z + this.radius; z++) {
+      for (let x = center.x - this.radius; x <= center.x + this.radius; x++) {
+        const id = chunkId(x, z); wanted.add(id);
+        if (!this.loaded.has(id)) {
+          const geometry = buildTerrainChunk(x, z, { segments: this.segments });
+          const mesh = new THREE.Mesh(geometry, this.material);
+          mesh.name = id; mesh.receiveShadow = true; mesh.castShadow = false;
+          mesh.userData.chunk = { x, z, id };
+          this.root.add(mesh); this.loaded.set(id, mesh);
+        }
+      }
+    }
+    for (const [id, mesh] of this.loaded) if (!wanted.has(id)) {
+      this.root.remove(mesh); mesh.geometry.dispose(); this.loaded.delete(id);
+    }
+    return [...this.loaded.keys()];
+  }
+  dispose() {
+    for (const mesh of this.loaded.values()) { this.root.remove(mesh); mesh.geometry.dispose(); }
+    this.loaded.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
+    this.root.removeFromParent();
+  }
+}
