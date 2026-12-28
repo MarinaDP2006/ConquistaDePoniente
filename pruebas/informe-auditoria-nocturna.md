@@ -1,6 +1,6 @@
 # Auditoría nocturna: resultados verificados
 
-Fecha: 2026-12-28 (UTC)
+Fecha: 2026-12-28 (UTC), actualización tras Actions #134
 Rama de trabajo: `codex/noche-auditoria-multijugador`
 Base del PR: `main`
 Estado: auditoría parcial; no aprobar ni fusionar.
@@ -16,10 +16,11 @@ Estado: auditoría parcial; no aprobar ni fusionar.
 - Hasta 20 Targaryen conectados y hasta 3 jinetes.
 
 ## Evidencia visual real de CI
-Ejecución: [Actions #113](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52193189510)
-Artefacto: [galeria-visual-poniente.zip](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52193189510/artifacts/18008373709)
+Ejecución actual: [Actions #134](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52205479825)
+Galería: [galeria-visual-poniente.zip](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52205479825/artifacts/18014168024)
+PDF maestro adjunto al run: [documento-diseno-poniente.zip](https://github.com/MarinaDP2006/ConquistaDePoniente/actions/runs/52205479825/artifacts/18013704340)
 
-El ZIP contiene exactamente 10 PNG: nueve láminas de casas y una captura del mapa.
+La galería contiene 10 PNG: nueve láminas de casas y una captura del mapa. Se inspeccionaron visualmente el mapa y la lámina Arryn.
 
 ### Resultado de las nueve casas
 | Casa | Resultado |
@@ -34,13 +35,13 @@ El ZIP contiene exactamente 10 PNG: nueve láminas de casas y una captura del ma
 | Arryn | 0/3, lámina gris vacía |
 | Tully | 3/3 |
 
-Total: 24/27 rostros visibles. Arryn no supera la auditoría. El log de CI identifica Jon Arryn, Lysa y Robin como fallidos durante la carga de modelo/texturas; el error todavía aparece como `[object Event]`. No se da por resuelto.
+Total de carga: 27/27 modelos renderizados en Actions #134; Arryn ya no falla al cargar tras corregir el SVG. Esto solo certifica que las mallas se muestran, no que sus rostros/vestimentas sean una reproducción canónica aprobada. La lámina Arryn inspeccionada mantiene un acabado estilizado y los tres personajes comparten una armadura azul muy parecida, por lo que la fidelidad de vestuario y diferenciación no supera todavía la auditoría artística.
 
 ### Mapa
-La captura muestra el mapa vertical de Poniente desde el Norte hasta Dorne, con rótulos, nodos y filtros visibles. La zona más allá del Muro queda parcialmente cortada por el encuadre. Es una mejora frente a la captura anterior, que solo mostraba el Norte, pero debe revisarse el encuadre superior antes de aprobarla como captura definitiva.
+La captura muestra Poniente desde Más allá del Muro hasta Dorne, con rótulos, nodos y filtros visibles. El encuadre geográfico ya incluye los extremos, pero la composición deja márgenes negros excesivos y el mapa ocupa una parte relativamente pequeña del lienzo. Requiere ajuste de escala/encuadre para una presentación de calidad.
 
 ### Canon visual
-Las capturas permiten revisar caras y ropa de ocho casas, pero no certifican fidelidad de todos los rasgos/atuendos a cada referencia canónica. Arryn sigue sin imagen. La revisión de los nueve blasones no se considera cerrada solo por las comprobaciones estructurales.
+Las capturas de las nueve casas permiten verificar que 27 modelos cargan. No certifican fidelidad de todos los rasgos/atuendos a referencias canónicas. En la lámina Arryn se observan prendas azules casi uniformes y un acabado de personaje estilizado, no el realismo artesanal de referencia. La revisión de los nueve blasones tampoco se considera cerrada solo por las comprobaciones estructurales.
 
 ## Pruebas ejecutadas en Actions #113
 - Instalación `npm ci`: correcta.
@@ -53,8 +54,14 @@ Las capturas permiten revisar caras y ropa de ocho casas, pero no certifican fid
 - Galería: fallida por Arryn.
 - Subida del artefacto: correcta.
 
-### Fallos de humo
-Nido, Puerta de la Sangre y Puerto Gaviota rechazaron la carga 3D con el aviso de aceleración gráfica. La consola registró tres eventos de error. Las pruebas de partida completa (15), dragón/controles (11), NPC local (3) y viaje/encargo (6) sí pasaron. No se marca el CI global en verde.
+### Fallos de humo en Actions #134
+- Partida completa: errores de recursos HTTP 404 en consola.
+- Dragón/teclas/muerte: errores HTTP 404.
+- Las tres zonas previamente problemáticas (Nido, Puerta de la Sangre y Puerto Gaviota) pasan ahora la carga 3D aislada.
+- Prueba global de las 26 zonas: vuelve a marcar error por respuestas HTTP 404.
+- Viaje/encargo: además de 404, aparece `e[0] is not iterable`.
+
+El script todavía no identifica en el resumen la URL exacta de cada 404; hace falta instrumentar la captura de fallos de red para localizar y corregir los recursos. No se marca el CI global en verde.
 
 ## Rendimiento medido
 Chromium SwiftShader (renderizado por software, no GPU real):
@@ -84,3 +91,18 @@ No se ha desplegado. El Blueprint actual solo define hosting estático y no pued
 
 ## Conclusión
 La auditoría demuestra build y pruebas base correctas, 24/27 rostros visibles y una captura del mapa mejorada. No demuestra el cumplimiento completo del encargo: Arryn, tres zonas 3D, fidelidad canónica visual completa, rendimiento en GPU real, multijugador/salas/límites, guardado remoto y preview Render siguen abiertos.
+
+
+## Revisión del PDF maestro y canon visual
+El PDF maestro de 26 páginas se ha extraído y leído desde el artefacto de Actions #134. Define 30 horas, nueve casas, 27 personajes, cuatro cadenas secundarias por casa, modo privado y online, mapa 2D y zonas 3D. Su contenido original todavía propone caballo/barco, mientras que la instrucción posterior del usuario veta los caballos; prevalece la instrucción posterior. El PDF también exige vestimenta variable por conjuntos, pero la instrucción posterior solicita vestimenta canónica fija; prevalece la instrucción posterior.
+
+Se añadió `docs/direccion-artistica-y-canon.md` como estándar de referencias, límites de canon, identidad visual por casa y criterios de aprobación. Se confirmó que el código actual ya deja Meraxes sin jinete asignado y documenta a Rhaenys como jinete canónica; no debe asignarse a Rhaenyra. La plantilla actual de 27 personajes no incluye a Rhaenys, por lo que Meraxes permanece no montable hasta resolver ese alcance.
+
+La interfaz ya dispone de tipografías, bordes y acabados CSS distintos por casa, más allá del color. Aun así, la captura actual no demuestra nueve composiciones completas verdaderamente diferentes; falta auditoría de pantallas reales por casa y un trabajo visual más profundo.
+
+## Acciones #134
+- Guardado, rutas, inventario, multijugador, build y medición SwiftShader: pasos correctos.
+- Galería: 27/27 modelos cargados.
+- PDF maestro adjuntado como artefacto.
+- Prueba de humo: fallida por 404 y un error de itinerabilidad en viaje/encargo.
+- Rendimiento SwiftShader: 2 FPS, 159 draw calls, 143 geometrías, 98 texturas, pixel ratio 0,7, canvas 896×503, navegación 753,8 ms. Es una medición por software y no representa GPU física.
