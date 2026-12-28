@@ -52,7 +52,7 @@ alVaciar(() => { if (modo === 'juego') { cierraMapa = null; reanuda(); } });
 /** Cuenta lo que ha cambiado tras cumplir una fase y monta la siguiente. */
 function avanza(r) {
   if (!r || !campo) return; const e = E.estado, m = r.mision; if (r.cambios?.length) avisa(r.cambios.join(', ') + '.');
-  if (r.fin) { son.logro(); const pr = K.lista(r.premio); avisa(`${m.nombre}: cumplida.${pr ? ` Ganas ${pr}.` : ''}`, 'logro'); if (r.subio) avisa(`Subes al nivel ${r.subio}. Reparte tu punto en el consejo, con ${nombreTecla(ajustes.teclas.consejo)}.`, 'logro'); }
+  if (r.fin) { son.logro(); const pr = K.lista(r.premio); avisa(`${m.nombre}: cumplida.${pr ? ` Ganas ${pr}.` : ''}`, 'logro'); if (r.subio) avisa(`Subes al nivel ${r.subio}. Reparte tu punto en el consejo, con ${rotulo('consejo')}.`, 'logro'); }
   revisa(true); campo.encargo.monta(); setTimeout(() => autoguarda(true)); if (r.fin && K.hecha(e, 'p20') && !e.hechos.epilogo) { e.hechos.epilogo = true; setTimeout(() => { if (!campo) return; pausa(); motor.congela = true; musica(e.casa); abreEpilogo(e, { alMenu: () => { autoguarda(true); irPortada(); } }); }, 1200); }
 }
 /** Fases que se cumplen mirando el estado: abrir el mapa, construir, elegir rival. */
