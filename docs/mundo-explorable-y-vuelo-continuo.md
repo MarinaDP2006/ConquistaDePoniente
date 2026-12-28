@@ -74,7 +74,7 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - [ ] Continuidad topológica y validación visual de bordes/costas a distintas resoluciones.
 - [ ] Colisiones físicas con terreno, edificios y obstáculos.
 - [ ] Landmarks canónicos y puntos de aterrizaje con assets de calidad.
-- [x] Primera integración de la vista global en el flujo del juego con cámara de seguimiento y controles reasignables (V para montar/aterrizar; WASD, Espacio/C y E durante el vuelo).
+- [x] Primera integración de la vista global en el flujo del juego con cámara de seguimiento y controles reasignables (V para montar/aterrizar; WASD, Espacio/C, Mayús, E y R durante el vuelo).
 - [ ] Validación de esa integración en navegador, con todas las casas/estados de partida y controles reasignados.
 - [ ] Carga/descarga en vuelo sin pantallas de transición.
 
@@ -112,6 +112,6 @@ Implementado en esta rama:
 - Generador procedural determinista de terreno 3D a partir de la geografía existente, con costa, islas, elevación base, cordilleras de referencia y tintes regionales.
 - Streaming de terreno con ventana móvil, descarga de chunks fuera de rango y presupuesto de dos chunks nuevos por actualización.
 - Clase `MundoVolable` que compone el terreno, el modelo de dragón y el controlador de vuelo en una escena Three.js.
-- Pruebas iniciales para coordenadas, vuelo, generación de geometría y streaming.
+- Pruebas iniciales para coordenadas, vuelo a distintos FPS, impulso, validación de jinete, generación de geometría y streaming.
 
 Pendiente antes de considerar terminado el mundo jugable: validar en navegador la integración de `VistaVuelo` y `MundoVolable`; construir assets de alta calidad para biomas, ciudades y landmarks; colisiones con edificios y obstáculos; aterrizajes seguros y transiciones probadas con las escenas locales; efectos/animaciones finales por dragón; revisión geográfica detallada y benchmark de 60 FPS en GPU física. La malla procedural es una base de terreno explorable, no sustituye los assets artísticos ni demuestra por sí sola fidelidad visual final.
