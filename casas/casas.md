@@ -1,2 +1,4 @@
+> ALCANCE VIGENTE: 10 horas, singleplayer y multijugador, sin caballos, dragón solo dentro de la zona, viaje rápido, mapa Poniente libros, UI realista, elección casa/personaje individuos, 20 principales y 5 secundarias, sin trajes, símbolos canon y todo fiel al canon. Manda sobre cualquier texto anterior que choque.
+
 # Casas
 Targaryen dragón tricéfalo rojo/negro Rocadragón; Stark huargo gris/blanco Invernalia; Lannister león dorado/carmesí Roca Casterly; Baratheon venado coronado negro/dorado Bastión Tormentas; Tyrell rosa dorada/verde Altojardín; Martell sol y lanza Lanza del Sol; Greyjoy kraken dorado/negro Pyke; Arryn halcón y luna Nido de Águilas; Tully trucha Aguasdulces. Cada casa nombre, símbolo real, colores, lema, base, tipografía propia, fondo miembros al seleccionarla, vestimentas exactas, personaje fijo.
