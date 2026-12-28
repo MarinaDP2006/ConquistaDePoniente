@@ -4,7 +4,7 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
-import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES } from './geografia.js';
+import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
 
@@ -56,6 +56,17 @@ const mountainInfluence = (x, y) => {
   }
   return height;
 };
+
+export function seaNameAtMapPoint(x, y) {
+  let nearest = null, score = Infinity;
+  for (const [name, cx, cy, angle, radius] of MARES) {
+    const dx = x - cx, dy = y - cy;
+    const d = Math.hypot(dx * Math.cos(angle) - dy * Math.sin(angle), dx * Math.sin(angle) + dy * Math.cos(angle));
+    const normalized = d / Math.max(1, radius * 4.2);
+    if (normalized <= 1 && normalized < score) { score = normalized; nearest = name; }
+  }
+  return nearest;
+}
 
 export function landRegionAtMapPoint(x, y) {
   if (pointInPolygon(x, y, COSTA)) return regionAtMapPoint(x, y) ?? 'tierras-sin-region';
