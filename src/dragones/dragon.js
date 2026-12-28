@@ -6,7 +6,7 @@ export const DRAGONES = {
   // Drogon: en la serie y en los libros, negro con marcas escarlata; el mayor y más indómito de los tres de Daenerys.
   drogon: {
     nombre: 'Drogon', jinete: 'daenerys', cuerpo: '#111114', vientre: '#351014', membrana: '#571018', cresta: '#a51d27', ojo: '#d92b22',
-    cuello: 1.02, grosor: 1.12, largo: 1.04, envergadura: 1.48, tam: 1.9, fuego: ['#160707', '#d92319'],
+    cuello: 1.02, grosor: 1.12, largo: 1.04, envergadura: 1.48, tam: 1, fuego: ['#160707', '#d92319'],
     canon: { escala: 'mayor de los tres dragones de Daenerys', temperamento: 'salvaje, agresivo y difícil de controlar', rasgos: ['escamas negras', 'vetas escarlata', 'cuernos y placas dorsales rojos', 'ojos rojos'], fuego: 'negro atravesado de rojo' },
     perfil: { pecho: 'robusto', cuello: 'proporcionado', alas: 'amplias' },
     habilidad: { id: 'temperamento_salvaje', nombre: 'Temperamento indómito', descripcion: 'Su conducta es más difícil de predecir y requiere mayor vínculo con su jinete.' }
@@ -23,7 +23,7 @@ export const DRAGONES = {
   // Caraxes: dragón rojo, grande y esbelto en los libros; la serie acentúa su cuello y cuerpo alargados.
   caraxes: {
     nombre: 'Caraxes', jinete: 'daemon', cuerpo: '#8d1c1a', vientre: '#b94b32', membrana: '#5e0f12', cresta: '#3a0a0b', ojo: '#d9a83b',
-    cuello: 1.9, grosor: .72, largo: 1.18, envergadura: 1.22, tam: 1.55, fuego: ['#4b1009', '#ef4a1b'],
+    cuello: 1.9, grosor: .72, largo: 1.18, envergadura: 1.22, tam: 1, fuego: ['#4b1009', '#ef4a1b'],
     canon: { escala: 'aproximadamente la mitad del tamaño de Vhagar durante la Danza', temperamento: 'fiero, experimentado y astuto', rasgos: ['rojo', 'cuerpo grande y esbelto', 'cuello y silueta serpentinos en la adaptación televisiva'], fuego: 'sin color exclusivo confirmado' },
     perfil: { pecho: 'esbelto', cuello: 'muy largo y sinuoso', alas: 'proporcionadas a su cuerpo alargado' },
     habilidad: { id: 'experiencia_astucia', nombre: 'Experiencia y astucia', descripcion: 'Su comportamiento refleja un dragón veterano y astuto; no se le inventa un elemento mágico exclusivo.' }
