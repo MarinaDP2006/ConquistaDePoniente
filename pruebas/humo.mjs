@@ -23,13 +23,21 @@ const casos = {
     await u.ev(() => { const c = poniente.campo; c.j.p.y += 45; c.j.suelo = false; c.j.cae0 = c.j.p.y; }); await u.simula(5); u.ok(await u.p.locator('.muerte').count() === 1, 'una caída mata'); await u.pulsa('Escape'); u.ok(await u.p.locator('.muerte').count() === 1, 'Escape no salta la muerte'); await u.clic('.muerte button'); await u.p.waitForTimeout(300); await u.listo(); u.ok(await u.ev(() => poniente.estado.vida === 100 && poniente.estado.zona === 'rocadragon'), 'reaparece en su sede');
   },
   'Las 26 zonas 3D': async u => {
-    await u.juega('stark', 'jon');
     const ids = Object.keys(LUGARES);
     let maxGeo = 0, maxTex = 0;
-    for (const id of ids) {
+    for (const [i, id] of ids.entries()) {
       try {
+        // Cada zona se valida en una sesión limpia para no confundir fugas de memoria
+        // o recursos de la zona anterior con un fallo propio de esta localización.
+        if (i > 0) { await u.p.reload(); await u.listo(); }
+        await u.juega('stark', 'jon');
         await u.ev(id => poniente.viaja(id), id);
-        await u.p.waitForFunction(id => window.poniente?.campo?.z?.id === id && !poniente.ocupado, id, { timeout: 60000 });
+        await u.p.waitForFunction(id =>
+          (window.poniente?.campo?.z?.id === id && !poniente.ocupado) ||
+          !!document.querySelector('[role="alertdialog"][aria-label="Error"]'),
+          id, { timeout: 30000 });
+        const errorCarga = await u.p.locator('[role="alertdialog"][aria-label="Error"] p').textContent().catch(() => null);
+        if (errorCarga) throw new Error('la aplicación rechazó la carga: ' + errorCarga);
         const info = await u.ev(() => ({
           npcs: poniente.campo.npcs.length,
           geometries: poniente.motor.r.info.memory.geometries,
@@ -38,11 +46,13 @@ const casos = {
         u.ok(info.npcs === 2, id + ' presenta dos personajes locales');
         maxGeo = Math.max(maxGeo, info.geometries);
         maxTex = Math.max(maxTex, info.textures);
+        console.log('ZONA OK ' + id + ' geometrías=' + info.geometries + ' texturas=' + info.textures);
       } catch (e) {
         u.ok(false, id + ' carga correctamente: ' + e.message.split('\\n')[0]);
+        console.error('ZONA ERROR ' + id + ': ' + e.stack);
       }
     }
-    console.log('Zonas 3D: ' + ids.length + ' visitadas; máximo geometrías=' + maxGeo + ', texturas=' + maxTex);
+    console.log('Zonas 3D: ' + ids.length + ' inspeccionadas de forma aislada; máximo geometrías=' + maxGeo + ', texturas=' + maxTex);
   },
   'NPC de casa local': async u => {
     await u.juega('stark', 'jon');
