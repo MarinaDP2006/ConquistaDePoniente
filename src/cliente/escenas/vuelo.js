@@ -1,6 +1,6 @@
 // Vista global de vuelo: cámara de seguimiento, entrada y aterrizaje en nodos con zona jugable.
 import * as THREE from 'three';
-import { pulsada, raton } from '../nucleo/entrada.js';
+import { pulsada, raton, touchAxes } from '../nucleo/entrada.js';
 import { ajustes } from '../nucleo/ajustes.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { NODOS } from '../../mapa/geografia.js';
@@ -43,8 +43,8 @@ export class VistaVuelo {
   }
   avanza(dt, cam) {
     if (cam.far < 40000) { cam.far = 40000; cam.updateProjectionMatrix(); }
-    const forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0);
-    const turn = (pulsada('derecha') ? 1 : 0) - (pulsada('izquierda') ? 1 : 0);
+    const forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y;
+    const turn = (pulsada('derecha') ? 1 : 0) - (pulsada('izquierda') ? 1 : 0) + touchAxes.x;
     const climb = (pulsada('saltar') ? 1 : 0) - (pulsada('agachar') ? 1 : 0);
     this.mundo.setControls({ forward, turn, climb, brake: pulsada('interactuar') ? 1 : 0, boost: pulsada('correr') ? 1 : 0 });
     if (pulsada('recentrar')) { this.yawCam = damp(this.yawCam, 0, 4, dt); this.pitchCam = damp(this.pitchCam, .6, 4, dt); }
