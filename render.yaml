@@ -1,16 +1,21 @@
 services:
   - type: web
-    runtime: static
-    name: conquista-de-poniente
+    runtime: node
+    name: conquista-de-poniente-preview
+    plan: starter
     buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: false
     envVars:
       - key: NODE_VERSION
         value: 22.12.0
-    headers:
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-      - path: /humanos/*
-        name: Cache-Control
-        value: public, max-age=86400
+      - key: SAVE_DIR
+        value: /var/data/saves
+    disk:
+      name: poniente-saves
+      mountPath: /var/data
+      sizeGB: 1
+
+previews:
+  generation: automatic
