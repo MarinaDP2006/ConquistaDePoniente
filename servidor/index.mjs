@@ -48,7 +48,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     for (const id of room.players) { const p=players.get(id); if (p && p.socket !== except) send(p.socket,data); }
   };
   const send = (socket, value) => { if (!socket.destroyed) socket.write(frame(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value))); };
-  const snapshot = room => ({ type:'room:state', room:{ code:room.code, players:[...room.players].map(id=>{ const p=players.get(id); return p && { id:p.id, name:p.name, house:p.house, rider:p.rider, host:p.id===room.host }; }).filter(Boolean) } });
+  const snapshot = room => ({ type:'room:state', room:{ code:room.code, players:[...room.players].map(id=>{ const p=players.get(id); return p && { id:p.id, name:p.name, house:p.house, rider:p.rider, host:p.id===room.host, state:p.lastState||null }; }).filter(Boolean) } });
   const leave = player => {
     if (!player?.room) return;
     const room=rooms.get(player.room);
@@ -56,9 +56,9 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
       room.players.delete(player.id);
       if (room.host===player.id) room.host=room.players.values().next().value || null;
       if (!room.players.size) rooms.delete(room.code);
-      else broadcast(room,snapshot(room));
+      else { broadcast(room,{type:'player:left',player:player.id}); broadcast(room,snapshot(room)); }
     }
-    player.room=null;
+    player.room=null; player.lastState=null;
     if (player.house==='targaryen') player.house=null;
     player.rider=false;
   };
@@ -94,7 +94,10 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     if (m.type==='player:state') {
       const room=rooms.get(player.room);
       if (!room || !finitePosition(m.position) || typeof m.zone!=='string' || m.zone.length>48) return;
-      broadcast(room,{type:'player:state',player:player.id,zone:m.zone,position:m.position,heading:Number.isFinite(m.heading)?m.heading:0},player.socket);
+      const mode=m.mode==='flight'?'flight':'foot';
+      const dragon=typeof m.dragon==='string'?m.dragon.slice(0,48):null;
+      player.lastState={zone:m.zone,position:{x:m.position.x,y:m.position.y,z:m.position.z},heading:Number.isFinite(m.heading)?m.heading:0,mode,dragon,updatedAt:Date.now()};
+      broadcast(room,{type:'player:state',player:player.id,name:player.name,house:player.house,rider:player.rider,...player.lastState},player.socket);
       return;
     }
     if (m.type==='ping') send(player.socket,{type:'pong',at:Date.now()});
