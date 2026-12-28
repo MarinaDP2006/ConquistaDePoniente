@@ -97,7 +97,7 @@ export function stepDragonBrain(brain, roost, signals = {}, dt = 0, now = 0) {
   if (next.state === 'DEFEND' || next.state === 'INVESTIGATE') {
     if (signals.clear === true || arrived && now - next.stateSince >= 3) {
       next.threatId = null; next.investigationId = null;
-      transition('RETURN_HOME'); next.target = copyPoint(roost.home);
+      transition('RETURN_HOME'); next.target = copyPoint(roost.entrance[0]);
     }
     return next;
   }
