@@ -9,6 +9,8 @@ const artifacts=resolve('artifacts/multijugador');
 await mkdir(artifacts,{recursive:true});
 const saveDir=await mkdtemp(join(tmpdir(),'poniente-browser-mp-'));
 const server=createServer({saveDir,staticDir:resolve('dist')});
+const sockets=new Set();
+server.on('connection',socket=>{sockets.add(socket);socket.on('close',()=>sockets.delete(socket));});
 await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
 const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
@@ -105,6 +107,7 @@ try{
   console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',screenshots:artifacts},null,2));
 }finally{
   await Promise.all([browserA.close(),browserB.close()]);
+  for(const socket of sockets)socket.destroy();
   await new Promise(resolve=>server.close(resolve));
   await rm(saveDir,{recursive:true,force:true});
 }
