@@ -80,6 +80,7 @@ export class MundoVolable {
       map,
       heading: this.state.heading,
       speed: Math.hypot(this.state.velocity.x, this.state.velocity.y, this.state.velocity.z),
+      altitudeAGL: this.state.position.y - groundAt(this.state.position.x, this.state.position.z),
       region: map.y < 296 && landRegionAtMapPoint(map.x, map.y) ? 'mas-alla-del-muro' : landRegionAtMapPoint(map.x, map.y),
       chunksLoaded: this.streamer.loaded.size,
       chunksPending: this.streamer.pending.length,
