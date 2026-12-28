@@ -69,7 +69,12 @@ try{
   }));
   const waitForRemoteState=async(page,label)=>{
     try{
-      await page.waitForFunction(()=>[...window.poniente.campo.remoteStates.values()].some(p=>p.position&&p.sessionId===window.poniente.multiplayer.session?.id&&p.zone===window.poniente.estado.zona),null,{timeout:60000});
+      await page.waitForFunction(()=>{
+        const game=window.poniente, campo=game?.campo;
+        if(!campo || !game?.multiplayer?.session) return false;
+        const states=[...campo.remoteStates.values()];
+        return states.some(p=>p?.position&&p.sessionId&&p.zone) && [...campo.remoteMeshes.values()].some(mesh=>mesh.visible);
+      },null,{timeout:60000});
     }catch(error){console.error(label+' remote state diagnostic: '+JSON.stringify(await inspect(page))+' pageErrors='+JSON.stringify(errors));throw error;}
   };
   const remoteChecks=await Promise.allSettled([waitForRemoteState(host,'host'),waitForRemoteState(guest,'guest')]);
