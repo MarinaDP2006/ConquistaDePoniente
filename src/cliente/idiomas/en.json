@@ -4049,5 +4049,20 @@
 "Salas activas en el servidor europeo": "Open rooms on the European server",
 "Crear sala": "Create room",
 "No hay salas abiertas todavía. Puedes crear una nueva.": "No open rooms yet. You can create a new one.",
-"Servidor europeo disponible. Puedes crear una sala o unirte a otra.": "European server available. You can create a room or join another one."
+"Servidor europeo disponible. Puedes crear una sala o unirte a otra.": "European server available. You can create a room or join another one.",
+"Pacto con los jinetes de Rocadragón: {0}.": "Pact with the riders of Dragonstone: {0}.",
+"Pacto con los jinetes de Rocadragón.": "Pact with the riders of Dragonstone.",
+"Pactar con los jinetes": "Make a pact with the riders",
+"Precio: {0}.": "Price: {0}.",
+"{0} de oro": "{0} gold",
+"{0} de influencia": "{0} influence",
+"No te alcanza. Puedes deberles un favor: volarás igual, pero se sabrá y fiarán menos de ti.": "You can't afford it. You can owe them a favour: you will still fly, but word will get out and people will trust you less.",
+"Deber un favor": "Owe a favour",
+"Rocadragón está de tu lado. Basta un cuervo para que un jinete venga a buscarte.": "Dragonstone is on your side. One raven is enough for a rider to come and fetch you.",
+"Enviar un cuervo": "Send a raven",
+"Ya no queda señor en Rocadragón, pero quedan jinetes. Uno te debe la vida y acude si lo llamas.": "Dragonstone has no lord left, but it has riders. One owes you their life and will come if you call.",
+"Llamar al jinete": "Call the rider",
+"Estás en guerra con la casa Targaryen. Una tregua de vuelo cuesta oro, y se paga por adelantado.": "You are at war with House Targaryen. A flying truce costs gold, paid in advance.",
+"Pagar la tregua": "Pay for the truce",
+"Tu casa no tiene dragones. Rocadragón sí, y sus jinetes aceptan llevar a quien sepa pedirlo.": "Your house has no dragons. Dragonstone does, and its riders will carry those who know how to ask."
 }

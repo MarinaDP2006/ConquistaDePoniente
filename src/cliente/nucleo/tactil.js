@@ -12,13 +12,10 @@ const ESQUEMAS = {
   command: [['Señalar', 'golpe', 'principal', true], ['Escolta', 'tropa', ''], ['Esquivar', 'esquivar', ''], ['Correr', 'correr', '', true]],
   ride: [['Dracarys', 'golpe', 'principal', true], ['Subir', 'saltar', '', true], ['Bajar', 'agachar', '', true], ['Habilidad', 'habilidad', ''], ['Aterrizar', 'interactuar', '']],
   dragon: [['Dracarys', 'golpe', 'principal', true], ['Subir', 'saltar', '', true], ['Bajar', 'agachar', '', true], ['Impulso', 'correr', '', true], ['Frenar', 'interactuar', '', true]],
-  // En el mapa entero: el dragón posado y quien se ha bajado de la silla.
-  posado: [['Despegar', 'saltar', 'principal', true], ['Dracarys', 'golpe', '', true], ['Entrar', 'interactuar', '']],
-  campo: [['Entrar', 'interactuar', 'principal'], ['Correr', 'correr', '', true]],
   // El barco aún no existe en el juego: el esquema queda listo y nadie lo activa todavía.
   boat: [['Abordar', 'interactuar', 'principal'], ['Remar', 'correr', '', true], ['Virar', 'esquivar', ''], ['Ancla', 'agachar', '']],
 };
-const LADO = { foot: [['Órdenes', 'dragon', 'jinete'], ['Volar', 'montar', ''], ['Mapa', 'mapa', '']], fight: [], command: [], ride: [], dragon: [['Aterrizar', 'montar', '']], posado: [['Bajar', 'montar', '']], campo: [['Montar', 'montar', '']], boat: [['Mapa', 'mapa', '']] };
+const LADO = { foot: [['Órdenes', 'dragon', 'jinete'], ['Volar', 'montar', 'jinete'], ['Mapa', 'mapa', '']], fight: [], command: [], ride: [], dragon: [['Aterrizar', 'montar', '']], boat: [['Mapa', 'mapa', '']] };
 const RADIO = 46;
 export function instalaTactil(raiz, contexto) {
   if (!coarse()) return () => {};
@@ -44,7 +41,7 @@ export function instalaTactil(raiz, contexto) {
   const boton = ([t, a, clase, mantiene]) => { const b = crea('button', clase, t); b.type = 'button'; b.dataset.action = a; const f = gesto(b, { baja: () => { b.classList.add('pulsado'); if (a === 'correr') ejecutaVirtual(a); if (mantiene) manda(a, true); else ejecutaVirtual(a); }, sube: () => { b.classList.remove('pulsado'); if (mantiene) manda(a, false); } }); b.libera = () => f(); return b; };
   let mode = 'foot', fijo = false, visto = '';
   const pinta = () => { const jin = !!contexto?.()?.jinete, k = mode + jin; if (k === visto) return; visto = k; for (const b of root.querySelectorAll('.acciones button,.acciones-lado button')) { b.libera(); suelta.delete(b.libera); } root.dataset.modo = mode; actions.replaceChildren(...ESQUEMAS[mode].map(boton)); lado.replaceChildren(...LADO[mode].filter(x => x[2] !== 'jinete' || jin).map(boton)); };
-  const setMode = m => { fijo = m === 'dragon' || m === 'boat' || m === 'posado' || m === 'campo'; mode = ESQUEMAS[m] ? m : 'foot'; pinta(); };
+  const setMode = m => { fijo = m === 'dragon' || m === 'boat'; mode = ESQUEMAS[m] ? m : 'foot'; pinta(); };
   // El contexto cambia pocas veces por minuto: se mira cuatro veces por segundo y solo se redibuja si cambia.
   const todo = () => { for (const f of suelta) f(); };
   const mira = () => { const x = contexto?.(); if (activa.juego === root.classList.contains('oculto')) { root.classList.toggle('oculto', !activa.juego); todo(); } if (!fijo && x?.modo) mode = x.modo; pinta(); }, reloj = setInterval(mira, 250); mira();
