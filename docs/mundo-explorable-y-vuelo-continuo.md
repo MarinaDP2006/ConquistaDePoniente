@@ -1,6 +1,6 @@
 # Mundo explorable de Poniente y vuelo continuo de dragones
 
-**Estado:** base procedural de terreno, streaming y controlador de vuelo integrados. La E2E inicial en navegador pasó en CI #64 y #65 (montaje, HUD, movimiento, streaming y rechazo de aterrizaje prematuro), con captura adjunta. La simulación también prueba una travesía continua Norte-Dorne y otra Pyke-Tarth. Siguen pendientes la E2E de recorrido completo en navegador, colisiones, aterrizajes reales, landmarks artísticos y benchmark en GPU física. No declarar el mundo 3D completo hasta superar todos los criterios.
+**Estado:** base procedural, streaming, vuelo y primera integración de landmarks con LOD integrados. La E2E de navegador pasó en CI #83: monta Drogon, carga al menos un landmark cercano, muestra HUD, mueve al jugador, actualiza chunks y rechaza el aterrizaje prematuro. La simulación prueba travesías Norte-Dorne y Pyke-Tarth. Siguen pendientes la E2E de recorrido completo en navegador, capturas de todas las regiones, revisión artística, validación de colisiones/aterrizajes en cada landmark y benchmark en GPU física. No declarar el mundo 3D completo hasta superar todos los criterios.
 
 ## Objetivo
 
