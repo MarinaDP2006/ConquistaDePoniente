@@ -74,7 +74,7 @@ async function montarDragon() {
     const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m');
     flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura);
     raiz.append(flightHud);
-    const regiones = { norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
+    const regiones = { 'mas-alla-del-muro': 'Más Allá del Muro', norte: 'El Norte', hierro: 'Islas del Hierro', rios: 'Tierras de los Ríos', valle: 'Valle de Arryn', occidente: 'Tierras del Oeste', corona: 'Tierras de la Corona', tormentas: 'Tierras de la Tormenta', dominio: 'El Dominio', dorne: 'Dorne', rocadragon: 'Rocadragón', 'tierras-sin-region': 'Tierras sin señor' };
     vuelo.alActualizar = t => { region.textContent = regiones[t.region] ?? 'Mar abierto'; velocidad.textContent = Math.round(t.speed * 3.6) + ' km/h'; altura.textContent = Math.round(t.position.y) + ' m'; };
     await motor.prepara(vuelo);
     motor.pon(vuelo);
