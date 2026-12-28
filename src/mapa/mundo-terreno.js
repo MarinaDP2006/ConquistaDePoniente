@@ -282,7 +282,7 @@ export class TerrainStreamer {
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.waterMaterial = new THREE.MeshStandardMaterial({ color: '#29434b', roughness: .34, metalness: .08, transparent: true, opacity: .94 });
     const water = new THREE.Mesh(new THREE.PlaneGeometry(440000, 440000), this.waterMaterial);
-    water.rotation.x = -Math.PI / 2; water.position.y = -4; water.receiveShadow = true; water.name = 'Mar_de_Poniente';
+    water.rotation.x = -Math.PI / 2; water.position.y = -4; water.receiveShadow = false; water.name = 'Mar_de_Poniente';
     this.root.add(water); this.water = water;
     this.hydrography = buildHydrography(); this.root.add(this.hydrography);
     this.roads = buildRoadNetwork(); this.root.add(this.roads);
