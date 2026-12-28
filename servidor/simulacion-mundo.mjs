@@ -36,6 +36,22 @@ export class WorldSimulation {
     return {dragons:this.dragons.snapshots(),families,events:this.events.snapshot()};
   }
   exportState() {
-    return {events:this.events.exportState(),dragons:this.dragons.snapshots(),families:Object.fromEntries([...this.families].map(([id,g])=>[id,g.snapshots()]))};
+    return {
+      events:this.events.exportState(),
+      dragons:this.dragons.exportState(),
+      families:Object.fromEntries([...this.families].map(([id,g])=>[id,g.exportState()])),
+    };
+  }
+  restoreState(state) {
+    if(!state?.events || !state?.dragons || !state?.families || typeof state.families!=='object') throw new TypeError('Estado de simulación no válido.');
+    this.events.restoreState(state.events);
+    this.dragons.restoreState(state.dragons);
+    this.families.clear();
+    for(const [id,groupState] of Object.entries(state.families)) {
+      const group=new FamilyAutonomyRegistry(groupState.anchors);
+      group.restoreState(groupState);
+      this.families.set(id,group);
+    }
+    return this;
   }
 }
