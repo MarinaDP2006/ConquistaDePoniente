@@ -2,12 +2,14 @@ const remotePlayers = new Map();
 const remoteListeners = new Set();
 const sessionListeners = new Set();
 export const multiplayer = {
-  socket:null, id:null, room:null, region:null, session:null, profile:null, sentCount:0, receivedCount:0, lastStateSent:null,
+  socket:null, id:null, room:null, region:null, session:null, profile:null, sentCount:0, receivedCount:0, lastStateSent:null, messageCount:0, incomingPlayerStateCount:0, lastIncomingPlayerState:null,
   attach(socket, region){
     this.disconnect();
     this.socket=socket;this.region=region;this.id=null;this.room=null;remotePlayers.clear();
     socket.addEventListener('message',event=>{
       let m;try{m=JSON.parse(event.data);}catch{return;}
+      this.messageCount++;
+      if(m.type==='player:state'){this.incomingPlayerStateCount++;this.lastIncomingPlayerState=m;}
       if(m.type==='connected')this.id=m.id;
       if(m.type==='room:joined'){this.room=m.code;this.profile=m.you||null;this.setSession(m.session);}
       if(m.type==='session:ready')this.setSession(m.session);
