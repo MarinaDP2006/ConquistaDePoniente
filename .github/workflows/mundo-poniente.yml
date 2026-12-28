@@ -43,3 +43,16 @@ jobs:
         run: npm run prueba:mundo-terreno
       - name: Compilar juego web
         run: npm run build
+      - name: Instalar Playwright
+        run: npm install --no-save playwright
+      - name: Instalar Chromium
+        run: npx playwright install chromium
+      - name: Prueba de vuelo en navegador
+        run: npm run prueba:vuelo-e2e
+      - name: Guardar captura del vuelo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vista-vuelo-global
+          path: pruebas/capturas-mapa/vuelo-global.png
+          if-no-files-found: ignore
