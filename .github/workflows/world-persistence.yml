@@ -2,6 +2,10 @@ name: Persistencia del mundo
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'pruebas/persistencia-mundo.mjs'
+      - 'servidor/persistencia-mundo.mjs'
+      - 'supabase/migrations/**'
 jobs:
   world-persistence:
     runs-on: ubuntu-latest
