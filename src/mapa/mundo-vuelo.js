@@ -1,0 +1,143 @@
+/**
+ * Capa de runtime para el mundo explorable y el vuelo continuo.
+ * No renderiza ni crea terreno: define coordenadas, regiones, chunks y dinámica
+ * de vuelo para que el renderer Three.js consuma un único contrato.
+ */
+import { REGIONES, NODOS } from './geografia.js';
+
+export const WORLD = Object.freeze({
+  mapWidth: 1000,
+  mapDepth: 1960,
+  metersPerMapUnit: 100,
+  chunkSize: 16000,
+  streamRadius: 1,
+  minAltitude: 2,
+  maxAltitude: 12000,
+});
+
+export const DRAGON_HANDLING = Object.freeze({
+  // Parámetros iniciales de jugabilidad, no medidas canónicas.
+  drogon: Object.freeze({ acceleration: 34, maxSpeed: 260, turnRate: 0.72, climbRate: 62, drag: 0.22, bank: 0.58 }),
+  caraxes: Object.freeze({ acceleration: 43, maxSpeed: 285, turnRate: 1.02, climbRate: 78, drag: 0.19, bank: 0.82 }),
+  meraxes: Object.freeze({ acceleration: 37, maxSpeed: 270, turnRate: 0.82, climbRate: 68, drag: 0.21, bank: 0.68 }),
+});
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const finite = v => Number.isFinite(v) ? v : 0;
+
+export function mapToWorld(mapX, mapY, altitude = 0) {
+  const s = WORLD.metersPerMapUnit;
+  return { x: (finite(mapX) - WORLD.mapWidth / 2) * s, y: finite(altitude), z: -finite(mapY) * s };
+}
+
+export function worldToMap(position) {
+  const s = WORLD.metersPerMapUnit;
+  return { x: position.x / s + WORLD.mapWidth / 2, y: -position.z / s };
+}
+
+function insidePolygon(x, y, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
+    const crosses = ((yi > y) !== (yj > y)) &&
+      (x < (xj - xi) * (y - yi) / ((yj - yi) || Number.EPSILON) + xi);
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+export function regionAtMapPoint(x, y) {
+  // La primera región que contiene el punto es la región política del mapa.
+  for (const [id, region] of Object.entries(REGIONES)) {
+    if (region.p?.length >= 3 && insidePolygon(x, y, region.p)) return id;
+  }
+  return null; // mar, islas no regionalizadas o zonas sin dato: no inventar dueño.
+}
+
+export function locationById(id) {
+  return NODOS.find(node => node.id === id) ?? null;
+}
+
+export function chunkAtWorld(x, z) {
+  const size = WORLD.chunkSize;
+  return { x: Math.floor(x / size), z: Math.floor(z / size) };
+}
+
+export function chunkId(cx, cz) {
+  return `poniente:${cx}:${cz}`;
+}
+
+export function visibleChunkIds(position, radius = WORLD.streamRadius) {
+  const center = chunkAtWorld(position.x, position.z);
+  const ids = [];
+  for (let z = center.z - radius; z <= center.z + radius; z++) {
+    for (let x = center.x - radius; x <= center.x + radius; x++) ids.push(chunkId(x, z));
+  }
+  return ids;
+}
+
+export function createFlightState({ x, y = 120, z, heading = 0, speed = 0 } = {}) {
+  return {
+    position: { x: finite(x), y: Math.max(WORLD.minAltitude, finite(y)), z: finite(z) },
+    velocity: { x: Math.sin(heading) * speed, y: 0, z: Math.cos(heading) * speed },
+    heading: finite(heading),
+    bank: 0,
+    grounded: false,
+  };
+}
+
+/**
+ * Avanza un estado de vuelo. input: {forward, turn, climb, brake}, valores -1..1.
+ * terrainHeight(x,z) debe devolver altura de suelo en metros o null si aún no
+ * está cargado. Delta se limita y subdivide para evitar saltos por pérdida de FPS.
+ */
+export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds = 1 / 60, terrainHeight = () => 0) {
+  const profile = DRAGON_HANDLING[dragon] ?? DRAGON_HANDLING.drogon;
+  const dt = clamp(finite(deltaSeconds), 0, 0.1);
+  if (!dt) return state;
+  const steps = Math.max(1, Math.ceil(dt / (1 / 60)));
+  const h = dt / steps;
+  const controls = {
+    forward: clamp(finite(input?.forward), -1, 1),
+    turn: clamp(finite(input?.turn), -1, 1),
+    climb: clamp(finite(input?.climb), -1, 1),
+    brake: clamp(finite(input?.brake), 0, 1),
+  };
+  for (let i = 0; i < steps; i++) {
+    state.heading += controls.turn * profile.turnRate * h;
+    const targetSpeed = controls.forward >= 0
+      ? controls.forward * profile.maxSpeed * (1 - controls.brake * 0.82)
+      : controls.forward * profile.maxSpeed * 0.35;
+    const vx = Math.sin(state.heading) * targetSpeed;
+    const vz = Math.cos(state.heading) * targetSpeed;
+    const response = 1 - Math.exp(-profile.acceleration / Math.max(1, profile.maxSpeed) * 5 * h);
+    state.velocity.x += (vx - state.velocity.x) * response;
+    state.velocity.z += (vz - state.velocity.z) * response;
+    state.velocity.y += (controls.climb * profile.climbRate - state.velocity.y) * (1 - Math.exp(-2.2 * h));
+    const damping = Math.exp(-profile.drag * h);
+    state.velocity.x *= damping;
+    state.velocity.z *= damping;
+    state.position.x += state.velocity.x * h;
+    state.position.y += state.velocity.y * h;
+    state.position.z += state.velocity.z * h;
+    const ground = terrainHeight(state.position.x, state.position.z);
+    if (Number.isFinite(ground)) {
+      const floor = ground + WORLD.minAltitude;
+      if (state.position.y <= floor) {
+        state.position.y = floor;
+        state.velocity.y = Math.max(0, state.velocity.y);
+        state.grounded = true;
+      } else state.grounded = false;
+    }
+    state.position.y = clamp(state.position.y, WORLD.minAltitude, WORLD.maxAltitude);
+    state.bank += (clamp(-controls.turn * profile.bank, -1, 1) - state.bank) * (1 - Math.exp(-4 * h));
+  }
+  return state;
+}
+
+export function canLandAt(position, terrainHeight, slopeRadians = 0, clearance = true) {
+  const ground = terrainHeight?.(position.x, position.z);
+  return clearance && Number.isFinite(ground) &&
+    position.y - ground <= 8 && position.y >= ground + WORLD.minAltitude &&
+    Math.abs(slopeRadians) <= 0.22;
+}
