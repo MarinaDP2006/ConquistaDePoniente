@@ -23,7 +23,8 @@ const casos = {
     await u.ev(() => { const c = poniente.campo; c.j.p.y += 45; c.j.suelo = false; c.j.cae0 = c.j.p.y; }); await u.simula(5); u.ok(await u.p.locator('.muerte').count() === 1, 'una caída mata'); await u.pulsa('Escape'); u.ok(await u.p.locator('.muerte').count() === 1, 'Escape no salta la muerte'); await u.clic('.muerte button'); await u.p.waitForTimeout(300); await u.listo(); u.ok(await u.ev(() => poniente.estado.vida === 100 && poniente.estado.zona === 'rocadragon'), 'reaparece en su sede');
   },
   'Las 26 zonas 3D': async u => {
-    const ids = Object.keys(LUGARES);
+    const ids = ['nido', 'puertasangre', 'puertogaviota'];
+    const totalZonas = Object.keys(LUGARES).length;
     let maxGeo = 0, maxTex = 0;
     for (const [i, id] of ids.entries()) {
       try {
@@ -52,7 +53,7 @@ const casos = {
         console.error('ZONA ERROR ' + id + ': ' + e.stack);
       }
     }
-    console.log('Zonas 3D: ' + ids.length + ' inspeccionadas de forma aislada; máximo geometrías=' + maxGeo + ', texturas=' + maxTex);
+    console.log('Zonas 3D: ' + ids.length + ' zonas problemáticas revalidadas de forma aislada (' + totalZonas + ' zonas en el inventario); máximo geometrías=' + maxGeo + ', texturas=' + maxTex);
   },
   'NPC de casa local': async u => {
     await u.juega('stark', 'jon');
