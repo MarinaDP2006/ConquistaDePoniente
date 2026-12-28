@@ -61,6 +61,21 @@ export class WorldEventScheduler {
     });
     this.active.set(id,event); this.lastAt.set(domain+':'+target.id,now); return event;
   }
+  tick(dt, now=this.elapsed+dt) {
+    if(!Number.isFinite(dt)||dt<0||!Number.isFinite(now)) throw new TypeError('Tiempo no válido.');
+    this.elapsed=now;
+    const created=[];
+    let steps=0;
+    while(this.elapsed>=this.interval && this.active.size<this.maxActive && steps<3) {
+      steps++; this.elapsed-=this.interval;
+      const domains=['ground','naval','dragon'];
+      const domain=domains[Math.floor(this.random()*domains.length)];
+      const event=this.emit(domain,now);
+      if(event) created.push(event);
+      if(!event && domains.every(d=>!this.candidates(d).length)) break;
+    }
+    return created;
+  }
   finish(id) { return this.active.delete(id); }
   snapshot() { return [...this.active.values()]; }
 }
