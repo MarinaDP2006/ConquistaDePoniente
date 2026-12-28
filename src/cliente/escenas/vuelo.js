@@ -32,6 +32,14 @@ export class VistaVuelo {
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
   }
+  iniciaCamara(cam) {
+    const p = this.telemetria.position, h = this.telemetria.heading;
+    const target = new THREE.Vector3(p.x, p.y + 8, p.z);
+    const offset = new THREE.Vector3(-Math.sin(h) * Math.cos(this.pitchCam), Math.sin(this.pitchCam), -Math.cos(h) * Math.cos(this.pitchCam)).multiplyScalar(this.distCam);
+    cam.position.copy(target).add(offset);
+    cam.lookAt(target); cam.fov = 68; cam.far = 40000; cam.updateProjectionMatrix();
+    this.foco.copy(target);
+  }
   avanza(dt, cam) {
     if (cam.far < 40000) { cam.far = 40000; cam.updateProjectionMatrix(); }
     const forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0);
