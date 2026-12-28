@@ -19,7 +19,7 @@ const errors=[];
 const contextA=await browserA.newContext({viewport:{width:1440,height:900}});
 const contextB=await browserB.newContext({viewport:{width:1440,height:900}});
 const host=await contextA.newPage(), guest=await contextB.newPage();
-for(const page of [host,guest]) page.on('pageerror',error=>errors.push(String(error)));
+for(const page of [host,guest]) page.on('pageerror',error=>errors.push(error.stack||String(error)));
 const openLobby=async(page,name,house)=>{
   await page.goto(base+'/?prueba=1',{waitUntil:'domcontentloaded'});
   await page.locator('.menu-portada').waitFor({timeout:30000});
