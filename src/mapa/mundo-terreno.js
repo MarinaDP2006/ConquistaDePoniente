@@ -4,10 +4,9 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
-import { COSTA, ISLAS, REGIONES, MONTES } from './geografia.js';
-import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, worldToMap } from './mundo-vuelo.js';
+import { COSTA, ISLAS, MONTES, RIOS, LAGOS } from './geografia.js';
+import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 
-const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = (x, z) => {
@@ -95,6 +94,59 @@ function terrainColor(region, height, mapY, out) {
   return out;
 }
 
+export function buildHydrography() {
+  const group = new THREE.Group();
+  group.name = 'Hidrografia_Poniente';
+  const material = new THREE.MeshStandardMaterial({
+    color: '#3e7180', roughness: .24, metalness: .02,
+    transparent: true, opacity: .88, side: THREE.DoubleSide,
+  });
+  group.userData.sharedMaterial = material;
+  for (const [name, points, width] of RIOS) {
+    if (!points || points.length < 2) continue;
+    const controls = points.map(([x, y]) => {
+      const p = mapToWorld(x, y);
+      p.y = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .42;
+      return new THREE.Vector3(p.x, p.y, p.z);
+    });
+    const curve = new THREE.CatmullRomCurve3(controls);
+    const count = Math.max(18, (points.length - 1) * 12);
+    const halfWidth = Math.max(12, width * WORLD.metersPerMapUnit * .5);
+    const positions = [], indices = [];
+    for (let i = 0; i <= count; i++) {
+      const t = i / count, p = curve.getPointAt(t), tangent = curve.getTangentAt(t);
+      const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      const h = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .42;
+      p.y = h;
+      positions.push(p.x + side.x * halfWidth, h, p.z + side.z * halfWidth);
+      positions.push(p.x - side.x * halfWidth, h, p.z - side.z * halfWidth);
+      if (i < count) {
+        const a = i * 2, b = a + 1, d = a + 2, e = a + 3;
+        indices.push(a, d, b, b, d, e);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices); geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name ? 'Rio_' + name.replaceAll(' ', '_') : 'Rio_sin_nombre';
+    mesh.receiveShadow = false; mesh.castShadow = false;
+    group.add(mesh);
+  }
+  for (const [x, y, rx, ry] of LAGOS) {
+    const p = mapToWorld(x, y);
+    const surface = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .48;
+    const geometry = new THREE.CircleGeometry(1, 48);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'Lago_' + x + '_' + y;
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.scale.set(rx * WORLD.metersPerMapUnit, ry * WORLD.metersPerMapUnit, 1);
+    mesh.position.set(p.x, surface, p.z);
+    group.add(mesh);
+  }
+  return group;
+}
+
 export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
   const size = WORLD.chunkSize, step = size / segments;
   const originX = cx * size, originZ = cz * size;
@@ -133,6 +185,7 @@ export class TerrainStreamer {
     const water = new THREE.Mesh(new THREE.PlaneGeometry(440000, 440000), this.waterMaterial);
     water.rotation.x = -Math.PI / 2; water.position.y = -4; water.receiveShadow = true; water.name = 'Mar_de_Poniente';
     this.root.add(water); this.water = water;
+    this.hydrography = buildHydrography(); this.root.add(this.hydrography);
   }
   update(position, { budget = 2 } = {}) {
     const center = chunkAtWorld(position.x, position.z), wanted = new Set();
@@ -170,6 +223,7 @@ export class TerrainStreamer {
   dispose() {
     for (const mesh of this.loaded.values()) { this.root.remove(mesh); mesh.geometry.dispose(); }
     this.loaded.clear(); this.pending.length = 0; this.queued.clear(); this.wanted.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
+    this.hydrography.traverse(object => object.geometry?.dispose()); this.hydrography.userData.sharedMaterial.dispose(); this.hydrography.removeFromParent();
     this.root.removeFromParent();
   }
 }
