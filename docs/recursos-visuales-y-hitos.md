@@ -43,3 +43,14 @@ Comprobado ejecutando sus módulos en el commit `5e73287`, el 28 de diciembre de
 - **Pendiente:** `src/cliente/datos/voces.js` aún nombra a Meraxes en boca de Rhaenyra.
 
 Las sedes más juntas, Lannisport y Roca Casterly, distan 3,05 km: las piezas (290 m de radio con su borde) no se pisan.
+
+### Revisión de `e24d94b` (28-12-2026)
+Probado en una copia local de la rama, sin tocarla.
+
+- **Bien:** con la corrección de abajo, el vuelo abre en Rocadragón con el Drogon y el castillo de esta rama. Pasan `mundo-vuelo`, `mundo-terreno`, `mapa` e `inventario`.
+- **Roto en PC: no se puede volar.** `principal.js:80` llama a `quitaTactil?.setMode('dragon')`, pero sin pantalla táctil `instalaTactil` devuelve una función sin `setMode`. Sale «No se ha podido iniciar el vuelo» y por eso falla «Prueba de vuelo en navegador». Con `quitaTactil?.setMode?.('dragon')` abre.
+- **Roto: el mapa falla al elegir un destino abierto.** Las fichas ya no tienen transporte, `calculaRuta(…, undefined)` devuelve `[]` y `curva([])` lanza `[0] is not iterable` en cada fotograma. En `mapa.js`, `rt` debe quedarse en `null` si la ruta sale vacía.
+- **CI, humo:** además del error del mapa, cada `404 /api/session` cuenta como fallo. La prueba sirve el juego sin el servidor de Node.
+- **Para unir las dos ramas:** chocan 38 archivos; 16 no son instrucciones, y los peores son `fichas.js` (24 choques) y `principal.js` (6). En `fichas.js`, `dragon.js`, `casas.css` y los blasones conviene partir de esta rama; en `entrada.js`, `jugador.js`, `ajustes.js`, `src/mapa` y el servidor, de la de Codex.
+- **Visto en el vuelo:** el suelo es de un solo color y muy oscuro. `biomaDe(region)`, de `hitos.js`, da el paisaje de cada región.
+- Siguen igual la región de Rocadragón, Pyke, Diez Torres y Gran Wyk, la vecindad `hierro ↔ rios`, el detalle de Rocadragón de lejos y Meraxes en `voces.js`.
