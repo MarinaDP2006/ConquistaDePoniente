@@ -13,7 +13,7 @@ export const CASAS = {
 export const ORDEN = Object.keys(CASAS);
 export const RECURSOS = { oro: 'Oro', comida: 'Comida', materiales: 'Materiales', influencia: 'Influencia', tropas: 'Tropas' };
 export const INICIO = { targaryen: [420, 260, 380, 180, 900], stark: [260, 420, 360, 340, 2400], lannister: [1600, 380, 420, 300, 2100], baratheon: [380, 320, 460, 180, 2300], tyrell: [900, 1500, 420, 460, 2200], martell: [520, 340, 300, 380, 1300], greyjoy: [240, 220, 520, 120, 1500], arryn: [480, 560, 400, 320, 1600], tully: [420, 900, 380, 480, 1500] };
-export const TRANSPORTE = { dragon: 'Dragón', caballo: 'Caballo', barco: 'Barco' };
+export const TRANSPORTE = { dragon: 'Dragón' };
 /** Lo que cada casa ansía y teme: base de cualquier trato. */
 export const DESEOS = {
   targaryen: ['recuperar el Trono de Hierro', 'que alguien aprenda a matar dragones'], stark: ['grano para el invierno y un sur que cumpla su palabra', 'que el Muro quede sin hombres'], lannister: ['respeto, y si no lo hay, deudores', 'que se sepa cuánto oro queda en las minas'],
