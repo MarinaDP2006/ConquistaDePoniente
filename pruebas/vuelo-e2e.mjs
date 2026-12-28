@@ -53,6 +53,7 @@ try {
   await page.keyboard.press('KeyV');
   await page.waitForFunction(() => poniente.vuelo && poniente.motor.vista === poniente.vuelo && !poniente.ocupado, null, { polling: 100, timeout: 90000 });
   await page.waitForFunction(() => document.querySelector('.hud-vuelo')?.textContent.includes('km/h'), null, { polling: 100, timeout: 30000 });
+  await page.waitForFunction(() => poniente.vuelo?.telemetry().landmarksLoaded > 0, null, { polling: 100, timeout: 90000 });
 
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
@@ -64,6 +65,7 @@ try {
       ...poniente.vuelo.telemetria.position,
       speed: poniente.vuelo.telemetria.speed,
       chunks: poniente.vuelo.telemetria.chunksLoaded,
+      landmarks: poniente.vuelo.telemetria.landmarksLoaded,
       region: poniente.vuelo.telemetria.region,
       controls: { ...poniente.vuelo.mundo.controls },
     };
@@ -76,6 +78,7 @@ try {
   assert.ok(during.speed > 25, 'el dragón acelera al mantener avance');
   assert.ok(displacement > 5, 'el dragón se desplaza por el mundo');
   assert.ok(during.chunks >= 9, 'se han cargado chunks alrededor del jugador');
+  assert.ok(during.landmarks >= 1, 'se ha cargado al menos un landmark cercano con LOD');
   assert.ok(await page.locator('.hud-vuelo').count() === 1, 'se muestra la telemetría de vuelo');
 
   await page.keyboard.press('KeyV');
