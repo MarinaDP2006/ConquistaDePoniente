@@ -8,6 +8,7 @@ const ROOT = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const PORT = Number(process.env.PORT || 10000);
 const MAX_TARGARYEN = 20;
 const MAX_RIDERS = 3;
+const MAX_ROOMS = 1;
 const MAX_FRAME = 64 * 1024;
 const MAX_SAVE = 512 * 1024;
 const MIME = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2' };
@@ -79,6 +80,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     let m; try { m=JSON.parse(raw); } catch { return send(player.socket,{type:'error',code:'JSON_INVALID',message:'Mensaje no válido.'}); }
     if (!m || typeof m.type!=='string') return;
     if (m.type==='room:create') {
+      if (rooms.size >= MAX_ROOMS) return send(player.socket,{type:'error',code:'ROOM_LIMIT',message:'Este servidor ya tiene su única sala activa. Únete con su código o espera a que se cierre.'});
       let key=code(); while(rooms.has(key)) key=code();
       const room={code:key,host:player.id,players:new Set()};
       rooms.set(key,room); join(player,room,m); if (!room.players.size) rooms.delete(key); return;
@@ -99,7 +101,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
   };
   const server=http.createServer(async (req,res)=>{
     const u=new URL(req.url,'http://localhost');
-    if (req.method==='GET' && u.pathname==='/healthz') return json(res,200,{ok:true,rooms:rooms.size,players:players.size,targaryen:count('all'),riders:count('rider')});
+    if (req.method==='GET' && u.pathname==='/healthz') return json(res,200,{ok:true,region:process.env.SERVER_REGION||'unknown',maxRooms:MAX_ROOMS,rooms:rooms.size,players:players.size,targaryen:count('all'),riders:count('rider')});
     if (req.method==='GET' && u.pathname==='/api/rooms') return json(res,200,{rooms:[...rooms.values()].map(r=>({code:r.code,players:r.players.size}))});
     if (req.method==='POST' && u.pathname==='/api/session') return json(res,201,{token:safeId()+safeId()});
     if (u.pathname==='/api/save' && (req.method==='PUT' || req.method==='GET')) {
