@@ -14,7 +14,7 @@ El mapa maestro registra localizaciones con ID estable, tipo, región, coordenad
 
 ## Seguridad y persistencia
 
-Las zonas marcadas como seguras quedan excluidas de eventos hostiles. Cada evento tiene ID determinista, semilla, dominio, localización o ruta, y estado. El servidor es el único que debe crear, terminar y replicar eventos. La persistencia de eventos críticos debe conectarse al almacenamiento remoto; los sucesos menores pueden regenerarse desde semilla.
+Las zonas marcadas como seguras quedan excluidas de eventos hostiles. Cada evento tiene ID determinista, semilla, dominio, localización o ruta, y estado. El planificador ofrece `exportState()` y `restoreState()` para guardar/restaurar semilla, estado del generador, reloj, enfriamientos y eventos activos. El servidor es el único que debe crear, terminar y replicar eventos. La persistencia de eventos críticos debe conectarse al almacenamiento remoto; los sucesos menores pueden regenerarse desde semilla.
 
 ## Integración pendiente
 
