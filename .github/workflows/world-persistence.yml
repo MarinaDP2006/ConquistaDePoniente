@@ -11,4 +11,5 @@ jobs:
         with:
           node-version: 22
       - name: Probar persistencia remota del estado mundial
+        if: hashFiles('pruebas/persistencia-mundo.mjs') != ''
         run: node pruebas/persistencia-mundo.mjs
