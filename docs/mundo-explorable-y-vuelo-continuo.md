@@ -1,6 +1,6 @@
 # Mundo explorable de Poniente y vuelo continuo de dragones
 
-**Estado:** arquitectura y primera capa de lógica implementadas. Integración con el render 3D, creación de terreno y pruebas de rendimiento pendientes. No declarar el mundo 3D completo hasta superar los criterios de aceptación.
+**Estado:** base procedural de terreno, streaming y controlador de escena de vuelo implementados en la rama. Integración con el bucle real del juego, controles/cámara, colisiones y arte final pendientes. No declarar el mundo 3D completo hasta superar los criterios de aceptación.
 
 ## Objetivo
 
@@ -68,10 +68,14 @@ El jugador debe poder despegar, volar, orientarse, aterrizar y recorrer el mapa 
 - Contrato de streaming y límites de aceptación.
 
 ### Fase B: mundo 3D conectado
-- Construcción de terreno y agua por chunks.
-- Continuidad topológica entre chunks y colisiones.
-- Landmarks canónicos y puntos de aterrizaje.
-- Carga/descarga en vuelo sin pantallas de transición.
+- [x] Primera malla procedural de terreno por chunks a partir de costa, islas, regiones y cordilleras de la geografía existente.
+- [x] Streaming con ventana móvil, descarga de chunks lejanos y presupuesto de generación por actualización.
+- [ ] Agua y batimetría con acabado final; la primera capa usa una superficie oceánica base.
+- [ ] Continuidad topológica y validación visual de bordes/costas a distintas resoluciones.
+- [ ] Colisiones físicas con terreno, edificios y obstáculos.
+- [ ] Landmarks canónicos y puntos de aterrizaje con assets de calidad.
+- [ ] Integración de la escena global con el flujo de juego, cámara y controles del jugador.
+- [ ] Carga/descarga en vuelo sin pantallas de transición.
 
 ### Fase C: dragones
 - Tres siluetas y rigs distintos.
