@@ -15,8 +15,8 @@ export class Obra {
   mete(mat, g, x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) { if (g.index) g = g.toNonIndexed(); g.applyMatrix4(M4.compose(new THREE.Vector3(x, y, z), QU.setFromEuler(EU.set(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz))); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); (this.G[mat] ??= []).push(g); return this; }
   uv(g, f) { const u = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < u.count; i++) { const [a, b] = f(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), u.getX(i), u.getY(i)); u.setXY(i, a, b); } return g; }
   /** Colisión: caja girada. y1 pisable si se llega andando. */
-  choca(x, z, hx, hz, ry, y0, y1) { this.col.push({ x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y0, y1, r: Math.hypot(hx, hz) }); }
-  chocaC(x, z, r, y0, y1) { this.col.push({ x, z, rad: r, y0, y1, r }); }
+  choca(x, z, hx, hz, ry, y0, y1) { this.col.push({ x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y0, y1, r: Math.hypot(hx, hz), tipo: this.tipo_ ?? 'estructura' }); }
+  chocaC(x, z, r, y0, y1) { this.col.push({ x, z, rad: r, y0, y1, r, tipo: this.tipo_ ?? 'estructura' }); }
   caja(mat, w, h, d, x, y, z, ry = 0, { solido = true, rx = 0, rz = 0, y0 } = {}) { const e = PIEDRAS[mat][2], g = this.uv(new THREE.BoxGeometry(w, h, d), (X, Y, Z, a, b) => Math.abs(b) > .5 ? [X / e, Z / e] : [(Math.abs(a) > .5 ? Z : X) / e, (Y + y) / e]); this.mete(mat, g, x, y + h / 2, z, ry, rx, rz); if (solido) this.choca(x, z, w / 2, d / 2, ry, y0 ?? y, y + h); return this; }
   cilindro(mat, r1, r2, h, x, y, z, { n = 28, solido = true, abierto = false } = {}) { const e = PIEDRAS[mat][2], g = this.uv(new THREE.CylinderGeometry(r2, r1, h, n, 1, abierto), (X, Y, Z, a, b, c, u) => Math.abs(b) > .9 ? [X / e, Z / e] : [Math.round(u * n) / n * Math.max(1, Math.round(2 * Math.PI * r1 / e)), (Y + y) / e]); this.mete(mat, g, x, y + h / 2, z); if (solido) this.chocaC(x, z, Math.max(r1, r2) * .98, y, y + h); return this; }
   cono(mat, r, h, x, y, z, n = 28, tw = 0) { const e = PIEDRAS[mat][2]; this.mete(mat, this.uv(new THREE.ConeGeometry(r, h, n, 1, true), (X, Y, Z, a, b, c, u, v) => [u * Math.round(2 * Math.PI * r / e), v * h / e]), x, y + h / 2, z, tw); return this; }
@@ -75,6 +75,8 @@ export class Obra {
     return this.grupo;
   }
 }
+/** Cada collider sabe de qué pieza salió: lo usa la autoría de escena. */
+for (const [m, t] of Object.entries({ torre: 'torre', muro: 'muralla', puerta: 'puerta', casa: 'edificio', escalera: 'escalera', barco: 'barco', barril: 'objeto', carro: 'objeto', brasero: 'objeto', caja_: 'objeto' })) { const f = Obra.prototype[m]; Obra.prototype[m] = function (...a) { const p = this.tipo_; this.tipo_ = p ?? t; try { return f.apply(this, a); } finally { this.tipo_ = p; } }; }
 const lerp = THREE.MathUtils.lerp;
 
 /** Lluvia, musgo y siglos: variación grande para que la piedra no parezca papel pintado. */
