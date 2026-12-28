@@ -16,8 +16,9 @@ const connect=()=>new Promise((resolve,reject)=>{
   s.addEventListener('error',reject);
 });
 const message=(s,type,payload={})=>new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(new Error('timeout '+type)),2000);
-  const fn=e=>{const m=JSON.parse(e.data);if(m.type==='error'||m.type===type||m.type==='room:joined'){clearTimeout(timer);s.removeEventListener('message',fn);resolve(m);}};
+  const expected = type==='room:create' || type==='room:join' ? 'room:joined' : type==='room:leave' ? 'room:left' : type;
+  const timer=setTimeout(()=>reject(new Error('timeout '+expected)),3000);
+  const fn=e=>{const m=JSON.parse(e.data);if(m.type==='error'||m.type===expected){clearTimeout(timer);s.removeEventListener('message',fn);resolve(m);}};
   s.addEventListener('message',fn);s.send(JSON.stringify({type,...payload}));
 });
 try {
