@@ -61,7 +61,7 @@ export class Persona {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
     for (let i = 0; i < ix.length; i += 3) { const v = [mh[ix[i]], mh[ix[i + 1]], mh[ix[i + 2]]]; if (v.some(a => barbaEn(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], estilo) > .1)) tri.push(v); }
     const y0 = this.taller.h.Head.pos.y;
-    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? .42 : 1) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
+    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? Math.min(.42, .0065 / largo) : 1) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
     if (!r) return; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
   }
   dedos() {
