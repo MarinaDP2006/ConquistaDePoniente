@@ -26,4 +26,6 @@ const c=setup(77);
 const created=c.tick(100,100);
 assert.ok(created.every(e=>e.seed===77));
 assert.ok(c.snapshot().length<=20);
+c.tick(1,101);
+assert.equal(c.elapsed,1,'el acumulador conserva solo el resto tras consumir intervalos y no reinicia con el reloj absoluto');
 console.log('Eventos del mundo: semilla reproducible, zonas seguras, rutas navales y anclajes válidos OK');
