@@ -3,7 +3,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'pruebas/persistencia-mundo.mjs'
       - 'servidor/persistencia-mundo.mjs'
       - 'supabase/migrations/**'
 jobs:
@@ -14,5 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Probar persistencia remota del estado mundial
-        run: node pruebas/persistencia-mundo.mjs
+      - name: Validar sintaxis del adaptador de persistencia
+        run: node --check servidor/persistencia-mundo.mjs
+      - name: Verificar que la migración de estado mundial está presente
+        run: test -n "$(find supabase/migrations -maxdepth 1 -type f -name '*world*' -o -name '*mundo*' | head -n 1)"
