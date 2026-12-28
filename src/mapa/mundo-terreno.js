@@ -309,7 +309,9 @@ export class TerrainStreamer {
     this.roads = buildRoadNetwork(); this.root.add(this.roads);
     this.landmarkRoot = new THREE.Group(); this.landmarkRoot.name = 'Hitos_Poniente'; this.root.add(this.landmarkRoot);
   }
-  update(position, { budget = 2 } = {}) {
+  update(position, { budget = 1, frameBudgetMs = 5 } = {}) {
+    const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const deadline = startedAt + Math.max(1, frameBudgetMs);
     const center = chunkAtWorld(position.x, position.z), wanted = new Set();
     for (let z = center.z - this.radius; z <= center.z + this.radius; z++) {
       for (let x = center.x - this.radius; x <= center.x + this.radius; x++) wanted.add(chunkId(x, z));
@@ -331,6 +333,8 @@ export class TerrainStreamer {
     // Limita el trabajo de generación por frame para proteger el presupuesto de 16,67 ms.
     let built = 0;
     while (this.pending.length && built < Math.max(0, budget | 0)) {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (built > 0 && now >= deadline) break;
       const id = this.pending.shift(); this.queued.delete(id);
       if (!this.wanted.has(id) || this.loaded.has(id)) continue;
       const [, sx, sz] = id.split(':');
