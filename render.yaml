@@ -10,9 +10,28 @@ services:
       - key: NODE_VERSION
         value: 22.12.0
 
-  # Servidor europeo: adopta el servicio multijugador ya existente.
+  # Servidor US: conserva la región Oregon del servicio existente.
   - type: web
     name: conquista-de-poniente-multijugador-566a
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: SERVER_REGION
+        value: us
+      - key: SAVE_DIR
+        value: /tmp/poniente-saves
+
+  # Servidor europeo independiente.
+  - type: web
+    name: conquista-de-poniente-europa
     runtime: node
     plan: free
     region: frankfurt
@@ -26,24 +45,5 @@ services:
         value: 22.12.0
       - key: SERVER_REGION
         value: europe
-      - key: SAVE_DIR
-        value: /tmp/poniente-saves
-
-  # Servidor de Estados Unidos: instancia independiente con una sala propia.
-  - type: web
-    name: conquista-de-poniente-us
-    runtime: node
-    plan: free
-    region: ohio
-    branch: main
-    autoDeployTrigger: commit
-    buildCommand: npm ci && npm run build
-    startCommand: npm start
-    healthCheckPath: /healthz
-    envVars:
-      - key: NODE_VERSION
-        value: 22.12.0
-      - key: SERVER_REGION
-        value: us
       - key: SAVE_DIR
         value: /tmp/poniente-saves
