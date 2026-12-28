@@ -39,14 +39,18 @@ try {
 
   const before = await page.evaluate(() => ({ ...poniente.vuelo.telemetria.position }));
   await page.keyboard.down('KeyW');
-  await page.waitForFunction(() => poniente.vuelo?.mundo.controls.forward === 1 && poniente.vuelo.telemetria.speed > 25, null, { timeout: 20000 });
-  const during = await page.evaluate(() => ({
-    ...poniente.vuelo.telemetria.position,
-    speed: poniente.vuelo.telemetria.speed,
-    chunks: poniente.vuelo.telemetria.chunksLoaded,
-    region: poniente.vuelo.telemetria.region,
-    controls: { ...poniente.vuelo.mundo.controls },
-  }));
+  const during = await page.evaluate(() => {
+    // Avanza el controlador con delta fijo para que SwiftShader no convierta la E2E en una prueba de velocidad del runner.
+    for (let i = 0; i < 120; i++) poniente.vuelo.avanza(1 / 60, poniente.motor.cam);
+    poniente.motor.r.render(poniente.vuelo.escena, poniente.motor.cam);
+    return {
+      ...poniente.vuelo.telemetria.position,
+      speed: poniente.vuelo.telemetria.speed,
+      chunks: poniente.vuelo.telemetria.chunksLoaded,
+      region: poniente.vuelo.telemetria.region,
+      controls: { ...poniente.vuelo.mundo.controls },
+    };
+  });
   await page.keyboard.up('KeyW');
   const displacement = Math.hypot(during.x - before.x, during.z - before.z);
   await page.screenshot({ path: new URL('vuelo-global.png', out).pathname, fullPage: false });
