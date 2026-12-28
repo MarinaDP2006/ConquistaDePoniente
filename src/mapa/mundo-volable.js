@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { Dragon } from '../dragones/dragon.js';
-import { locationById, mapToWorld, worldToMap, createFlightState, stepDragonFlight, canLandAt, DRAGON_HANDLING } from './mundo-vuelo.js';
+import { locationById, mapToWorld, worldToMap, createFlightState, stepDragonFlight, canLandAt, DRAGON_HANDLING, regionAtMapPoint } from './mundo-vuelo.js';
 import { TerrainStreamer, terrainHeightAtWorld } from './mundo-terreno.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -78,7 +78,7 @@ export class MundoVolable {
       map,
       heading: this.state.heading,
       speed: Math.hypot(this.state.velocity.x, this.state.velocity.y, this.state.velocity.z),
-      region: (awaitlessRegion(map.x, map.y)),
+      region: regionAtMapPoint(map.x, map.y),
       chunksLoaded: this.streamer.loaded.size,
       chunksPending: this.streamer.pending.length,
       grounded: this.state.grounded,
@@ -86,12 +86,13 @@ export class MundoVolable {
   }
   dispose() {
     this.dragon.raiz.removeFromParent();
-    this.dragon.dispose?.();
+    const geometries = new Set(), materials = new Set();
+    this.dragon.raiz.traverse(object => {
+      if (object.geometry) geometries.add(object.geometry);
+      for (const material of (Array.isArray(object.material) ? object.material : object.material ? [object.material] : [])) materials.add(material);
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
     this.streamer.dispose();
   }
 }
-function awaitlessRegion(x, y) {
-  // Importación estática evitada deliberadamente en el bucle: la región es dato de telemetría.
-  return regionAt(x, y);
-}
-import { regionAtMapPoint as regionAt } from './mundo-vuelo.js';
