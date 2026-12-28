@@ -14,6 +14,7 @@ on:
       - 'src/cliente/nucleo/ajustes.js'
       - 'pruebas/mundo-*.mjs'
       - 'pruebas/multijugador.mjs'
+      - 'pruebas/movil-e2e.mjs'
       - 'pruebas/vuelo-e2e.mjs'
       - 'src/mundo/paisaje.js'
       - 'package.json'
@@ -64,6 +65,8 @@ jobs:
         run: npx playwright install chromium
       - name: Prueba de vuelo en navegador
         run: npm run prueba:vuelo-e2e
+      - name: Validar viewport y render móvil
+        run: npm run prueba:movil
       - name: Guardar captura del vuelo
         if: always()
         uses: actions/upload-artifact@v4
