@@ -80,7 +80,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
     let m; try { m=JSON.parse(raw); } catch { return send(player.socket,{type:'error',code:'JSON_INVALID',message:'Mensaje no válido.'}); }
     if (!m || typeof m.type!=='string') return;
     if (m.type==='room:create') {
-      if (rooms.size >= MAX_ROOMS) return send(player.socket,{type:'error',code:'ROOM_LIMIT',message:'Este servidor ya tiene su única sala activa. Únete con su código o espera a que se cierre.'});
+      if (rooms.size >= MAX_ROOMS) return send(player.socket,{type:'error',code:'ROOM_LIMIT',message:'El servidor ya tiene una sala activa. Únete con su código o espera a que se cierre.'});
       let key=code(); while(rooms.has(key)) key=code();
       const room={code:key,host:player.id,players:new Set()};
       rooms.set(key,room); join(player,room,m); if (!room.players.size) rooms.delete(key); return;
