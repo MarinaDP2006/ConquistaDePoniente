@@ -32,7 +32,7 @@ La galería contiene 10 PNG: nueve láminas de casas y una captura del mapa. Se 
 | Tyrell | 3/3 |
 | Martell | 3/3 |
 | Greyjoy | 3/3 |
-| Arryn | 0/3, lámina gris vacía |
+| Arryn | 3/3, SVG corregido y mallas cargadas |
 | Tully | 3/3 |
 
 Total de carga: 27/27 modelos renderizados en Actions #134; Arryn ya no falla al cargar tras corregir el SVG. Esto solo certifica que las mallas se muestran, no que sus rostros/vestimentas sean una reproducción canónica aprobada. La lámina Arryn inspeccionada mantiene un acabado estilizado y los tres personajes comparten una armadura azul muy parecida, por lo que la fidelidad de vestuario y diferenciación no supera todavía la auditoría artística.
@@ -75,22 +75,22 @@ Chromium SwiftShader (renderizado por software, no GPU real):
 
 Esta cifra no permite afirmar rendimiento aceptable en un PC real. Falta medición con GPU física.
 
-## Multijugador, salas, límites y guardado
-Estado comprobado del repositorio en esta entrega:
-- `render.yaml` configura un sitio estático, no un servidor persistente de WebSocket.
-- No hay backend de salas operativas ni pruebas cliente-servidor.
-- No hay enforcement autoritativo de 20 Targaryen conectados / 3 jinetes.
-- No hay guardado remoto compartido; el guardado disponible es local.
-- El modo individual tiene pruebas automatizadas; el multijugador no está demostrado.
-- La lógica de transporte aún conserva referencias a caballo en la base de código y requiere eliminarse para cumplir el alcance sin caballos.
+## Multijugador, salas, límites y guardado remoto
+Implementado en la rama y probado por `prueba:multijugador` en Actions #133/#134:
+- `servidor/index.mjs` sirve el build y expone `/healthz`, `/api/rooms`, `/api/session`, `/api/save` y WebSocket `/ws`.
+- Crear/unirse/salir de salas y difundir estado de sala/presencia.
+- Límite de 20 Targaryen conectados y 3 plazas de jinete, aplicado en servidor.
+- Guardado remoto JSON con token bearer, límite de tamaño y almacenamiento persistente configurable (`SAVE_DIR`).
+- `render.yaml` define un servicio Node persistente con disco para guardados; no está desplegado.
+- `src/cliente/nucleo/multijugador.js` aporta la interfaz cliente para crear y unirse a salas.
 
-Por tanto, el servidor multijugador, las salas, los límites simultáneos y el guardado remoto siguen pendientes de implementación y pruebas.
+**Límite importante:** el sistema de salas y presencia está probado, pero todavía no constituye sincronización completa de la partida 3D: faltan avatares remotos, replicación de movimiento/acciones y validación autoritativa del estado del mundo. El guardado remoto está probado a nivel de API; falta verificar recuperación real entre dispositivos/usuarios en una instancia desplegada. La integración con Render sigue pendiente.
 
 ## Render / preview
 No se ha desplegado. El Blueprint actual solo define hosting estático y no puede alojar por sí solo el servidor multijugador requerido. La cuenta/conexión de Render no está disponible en esta sesión; no se inventa una URL de preview ni se declara un despliegue.
 
 ## Conclusión
-La auditoría demuestra build y pruebas base correctas, 24/27 rostros visibles y una captura del mapa mejorada. No demuestra el cumplimiento completo del encargo: Arryn, tres zonas 3D, fidelidad canónica visual completa, rendimiento en GPU real, multijugador/salas/límites, guardado remoto y preview Render siguen abiertos.
+La auditoría demuestra build y pruebas base, carga de 27/27 modelos, creación/unión de salas, límites y guardado remoto API. No demuestra el cumplimiento completo del encargo: fidelidad canónica visual completa, corrección de recursos 404, rendimiento en GPU real, sincronización completa de partida, validación en Render y preview desplegada siguen abiertos.
 
 
 ## Revisión del PDF maestro y canon visual
