@@ -3,16 +3,20 @@
 Rama `nueva-br/peaceful-meitner-6oxk0x`, PR 4. Quien retome esto lee primero este archivo.
 
 ## Reparto vigente
-- **Codex**: mapa completo y continuo, coordenadas, carga por sectores, vuelo por todo Poniente, multijugador y Render.
-- **Claude**: escenarios, modelos, recursos visuales, revisión de canon y pruebas de integración. No tocar el mapa ni el vuelo de Codex.
+- **Codex**: mapa completo y continuo, coordenadas, carga por sectores, vuelo por todo Poniente, multijugador y Render. También los **controles** (táctiles incluidos), el rendimiento, la calidad automática y las pruebas en móvil y PC.
+- **Claude**: escenarios, modelos, recursos visuales, interfaz por casa y HUD, revisión de canon y pruebas de integración. No tocar el mapa, el vuelo ni los controles de Codex.
 
 ## Hecho
 - **Tres dragones con esqueletos distintos** (`src/dragones/dragon.js`): Drogon, Syrax y Caraxes, según la serie y los libros. Cada uno con su habilidad.
 - **Dragones realistas** (`src/dragones/escultura.js`): cuerpo, músculos y cráneo son una sola superficie, sin costuras. Escamas en relieve de dos tamaños, párpados, ollares, encías, dientes desiguales y alas de borde gastado que dejan pasar el sol. Las proporciones se cambian en `DRAGONES`, con `perfil`, `musculo`, `pata`, `placa` y `ollar`. Para verlos: `/taller/dragones.html?v=cara`, `perfil` o `fuego`.
 - **Escenarios**: piedra, techos y suelos con fotografías CC0, muros en talud, contrafuertes, ventanas y saeteras (`obra.js`, `texturas.js`, `paisaje.js`, `lugares.js`).
+- **Luz más realista** (`src/cliente/nucleo/contacto.js`): sombra de contacto a media resolución, sombras sin tinte azul, colores menos saturados, suelos gastados y ventanas que solo brillan con poca luz. Se apaga con los efectos de imagen, en Ajustes. **Para Codex**: añade trabajo a la tarjeta gráfica y su coste no está medido; la calidad automática puede quitarlo con el ajuste `pos`.
 - **Interfaz por casa**: marcos, formas y letra propios (`estilos/casas.css`, `estilos/marcos.js`).
 - **Gente en cada lugar**: guardias, pueblo y bandas con los que se habla o se pelea (`src/mundo/gente.js`, `datos/pueblo.js`).
 - **Piezas para el mapa de Codex**: `src/mundo/hitos.js`, con contrato en `docs/recursos-visuales-y-hitos.md`.
+
+## Ver la rama en Render
+https://conquista-de-poniente-vista.onrender.com es un sitio estático con la rama de Claude. Se actualiza solo con cada subida. Es solo un jugador y no guarda nada en servidor. El nombre `conquista-de-poniente` queda libre para el servicio multijugador de Codex: que no cambie ni borre el de vista.
 
 ## Pruebas
 | Prueba | Último resultado |
