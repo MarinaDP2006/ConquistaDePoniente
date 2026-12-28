@@ -22,7 +22,7 @@ services:
   # Backend multijugador: Render Web Service (Node).
   # Conserva el comando que usa el servicio Render existente.
   - type: web
-    name: conquista-de-poniente-multijugador
+    name: conquista-de-poniente-multijugador-566a
     runtime: node
     branch: main
     autoDeployTrigger: commit
