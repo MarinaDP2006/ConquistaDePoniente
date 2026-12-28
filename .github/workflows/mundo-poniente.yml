@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'src/mapa/**'
+      - 'src/dragones/**'
+      - 'src/mundo/**'
       - 'src/cliente/escenas/vuelo.js'
       - 'src/cliente/principal.js'
       - 'src/cliente/nucleo/ajustes.js'
@@ -18,6 +20,8 @@ on:
     branches: [codex/noche-auditoria-multijugador]
     paths:
       - 'src/mapa/**'
+      - 'src/dragones/**'
+      - 'src/mundo/**'
       - 'src/cliente/escenas/vuelo.js'
       - 'src/cliente/principal.js'
       - 'src/cliente/nucleo/ajustes.js'
