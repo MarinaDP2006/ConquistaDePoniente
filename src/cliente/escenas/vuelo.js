@@ -13,7 +13,7 @@ export class VistaVuelo {
     this.escena = new THREE.Scene();
     this.escena.name = 'Poniente_Mundo_Global';
     this.escena.background = new THREE.Color('#91a9b5');
-    this.escena.fog = new THREE.FogExp2('#91a9b5', .0000045);
+    this.escena.fog = new THREE.Fog('#91a9b5', 7000, 45000);
     this.sol = new THREE.DirectionalLight('#fff0d6', 2.2);
     this.sol.position.set(-18000, 26000, 9000);
     this.sol.castShadow = true;
@@ -24,7 +24,7 @@ export class VistaVuelo {
     this.sol.shadow.camera.near = 10;
     this.sol.shadow.camera.far = 60000;
     this.escena.add(this.sol, this.sol.target, new THREE.HemisphereLight('#d5e5ee', '#65594b', 1.25));
-    this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona });
+    this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2 });
     this.yawCam = 0;
     this.pitchCam = .18;
     this.distCam = 76;
@@ -32,6 +32,7 @@ export class VistaVuelo {
     this.telemetria = this.mundo.telemetry();
   }
   avanza(dt, cam) {
+    if (cam.far < 48000) { cam.far = 48000; cam.updateProjectionMatrix(); }
     const forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0);
     const turn = (pulsada('derecha') ? 1 : 0) - (pulsada('izquierda') ? 1 : 0);
     const climb = (pulsada('saltar') ? 1 : 0) - (pulsada('agachar') ? 1 : 0);
