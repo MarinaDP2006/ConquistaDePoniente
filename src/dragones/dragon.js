@@ -11,14 +11,13 @@ export const DRAGONES = {
     perfil: { pecho: 'robusto', cuello: 'proporcionado', alas: 'amplias' },
     habilidad: { id: 'temperamento_salvaje', nombre: 'Temperamento indómito', descripcion: 'Su conducta es más difícil de predecir y requiere mayor vínculo con su jinete.' }
   },
-  // Meraxes: los libros confirman escamas plateadas y ojos dorados. No fijan un diseño anatómico completo ni un color de fuego.
-  meraxes: {
-    nombre: 'Meraxes', jinete: null, jineteCanon: 'Rhaenys Targaryen', montable: false,
-    cuerpo: '#b9c0c9', vientre: '#dfe2e6', membrana: '#aeb6c1', cresta: '#cbd1d9', ojo: '#d8a82d',
-    cuello: 1, grosor: 1, largo: 1, envergadura: 1.25, tam: 1, metal: .25, fuego: null,
-    canon: { escala: 'no fijada con certeza; las fuentes transmiten estimaciones contradictorias', temperamento: 'no descrito con rasgos individuales suficientes', rasgos: ['escamas plateadas', 'ojos dorados'], fuego: 'color no documentado' },
-    perfil: { pecho: 'proporción neutral de producción; no es una afirmación canónica', cuello: 'proporción neutral de producción', alas: 'proporción neutral de producción' },
-    habilidad: { id: 'sin_habilidad_documentada', nombre: 'Sin habilidad exclusiva documentada', descripcion: 'No se le atribuye un poder especial no respaldado por las fuentes. Su jinete canónica es Rhaenys Targaryen.' }
+  // Syrax: dragona dorada de Rhaenyra. Su habilidad es una ventaja de manejo de juego, no un poder sobrenatural canónico.
+  syrax: {
+    nombre: 'Syrax', jinete: 'rhaenyra', cuerpo: '#c9a83b', vientre: '#e5c86c', membrana: '#b88e32', cresta: '#f0d47a', ojo: '#d8a82d',
+    cuello: 1.08, grosor: .98, largo: 1.02, envergadura: 1.28, tam: .92, metal: .12, fuego: ['#32170a', '#f28a24'],
+    canon: { escala: 'dragona adulta y de gran tamaño, menor que los dragones más antiguos', temperamento: 'acostumbrada a Rhaenyra y a la vida en Rocadragón', rasgos: ['escamas doradas o amarillas', 'silueta robusta y proporcionada', 'vínculo estrecho con Rhaenyra'], fuego: 'fuego de dragón; sin color exclusivo confirmado' },
+    perfil: { pecho: 'robusto y equilibrado', cuello: 'proporcionado', alas: 'amplias y estables' },
+    habilidad: { id: 'vuelo_equilibrado', nombre: 'Vuelo equilibrado', descripcion: 'Mejor control en maniobras sostenidas y menor pérdida de velocidad al girar. Es una ventaja de jugabilidad, no una facultad mágica atribuida por el canon.' }
   },
   // Caraxes: dragón rojo, grande y esbelto en los libros; la serie acentúa su cuello y cuerpo alargados.
   caraxes: {
