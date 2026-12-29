@@ -22,9 +22,11 @@ export class Arbolado {
       const y = terrainHeightAtWorld(x, z); if (y == null || y < -1 || y > 420 || Math.abs((terrainHeightAtWorld(x + 6, z) ?? 99) - y) > 4.5) continue; o.s.push([x, y - .3, z, d, .8 + azar(a + 11, b) * .8]); }
     const cx = o.cx * this.paso, cz = o.cz * this.paso, M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), E = new THREE.Vector3(), C = new THREE.Color(); o.s.sort((a, b) => a[3] - b[3]).splice(this.n); this.borde = o.s.length >= this.n ? o.s.at(-1)[3] * .92 : this.radio * .9; for (const t in this.l) if (t !== o.tipo) for (const m of this.l[t]) m.count = 0;
     const l = this.malla(o.tipo); o.s.forEach(([x, y, z, d, s], i) => { const f = azar(x, z), k = s * Math.min(1, (this.radio - d) / 90 + .15); M.compose(P.set(x - cx, y, z - cz), q.setFromEuler(e.set((f - .5) * .08, f * 40, 0)), E.set(k, k * (.9 + f * .25), k)); for (const m of l) { m.setMatrixAt(i, M); if (m.material.alphaTest) C.set(HOJA[o.tipo][f * 3 | 0]).multiplyScalar(.85 + f * .4); else C.setScalar(1); m.setColorAt(i, C); } });
-    for (const m of l) { m.count = o.s.length; m.position.set(cx, 0, cz); m.updateMatrixWorld(); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } this.sitios = o.s; this.c.set(cx, cz); this.obra = null;
+    for (const m of l) { m.count = o.s.length; m.position.set(cx, 0, cz); m.updateMatrixWorld(); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } this.sitios = o.s; this.tipo = o.tipo; this.c.set(cx, cz); this.obra = null;
   }
   /** ¿Hay un tronco o una copa a menos de `r` metros? */
   toca(x, z, r) { return !!this.sitios?.some(s => Math.abs(s[0] - x) < r && Math.abs(s[2] - z) < r && Math.hypot(s[0] - x, s[2] - z) < r); }
+  /** Cota de la copa más alta a menos de `r` metros, o muy abajo si no hay ninguna. */
+  copa(x, z, r) { let m = -1e9; for (const s of this.sitios ?? []) if (Math.abs(s[0] - x) < r && Math.abs(s[2] - z) < r) m = Math.max(m, s[1] + (this.tipo === 'pino' ? 11 : this.tipo === 'palmera' ? 8 : 7) * s[4]); return m; }
   quita() { for (const t in this.l) for (const m of this.l[t]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); m.dispose(); } }
 }

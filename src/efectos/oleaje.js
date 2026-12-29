@@ -24,8 +24,9 @@ export function mar(nivel, color = '#1d3b46', espuma = .5, { radio = 5200 } = {}
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + cab).replace('#include <normal_fragment_maps>', `float ho=hondo(vP.xz),F=uFz*mix(.22,1.,smoothstep(.3,9.,ho)),pliegue=0.;vec3 on=vec3(0.,1.,0.);vec2 p=vP.xz;
       #define O(d,k,h,w,L) {float a=h*F*k*(1.-smoothstep(L*9.,L*38.,vDs)),f=k*dot(d,p)-w*uT;on.xz+=d*sin(f)*a;on.y-=a*cos(f)*.55;pliegue+=a*cos(f);}
       ${GL}
-      vec3 a=texture2D(normalMap,p*.021+uT*vec2(.009,.005)).xyz+texture2D(normalMap,p.yx*.047-uT*vec2(.012,.007)).xyz+texture2D(normalMap,p*.0043+uT*.002).xyz-1.5;
-      vec3 nn=normalize(vec3(on.x+a.x*(1.5+18./(vDs+20.)),max(on.y,.35),on.z+a.y*1.5));normal=normalize((viewMatrix*vec4(nn,0.)).xyz);
+      /* tres rumbos que no casan entre sí, y cada escala se apaga antes de que su baldosa se note */mat2 r1=mat2(.829,.559,-.559,.829),r2=mat2(.276,-.961,.961,.276);
+      vec3 a=(texture2D(normalMap,r1*p*.021+uT*vec2(.009,.005)).xyz-.5)*(1.-smoothstep(300.,1900.,vDs))+(texture2D(normalMap,p.yx*.047-uT*vec2(.012,.007)).xyz-.5)*(1.-smoothstep(150.,900.,vDs))+(texture2D(normalMap,r2*p*.0043+uT*.002).xyz-.5)*(1.-smoothstep(1200.,7000.,vDs))+(texture2D(normalMap,r1*p.yx*.00071+uT*.0004).xyz-.5)*.7*smoothstep(400.,2500.,vDs);
+      vec3 nn=normalize(vec3(on.x+a.x*(1.5+18./(vDs+20.)),max(on.y,.35),on.z+a.y*1.5));/* de lejos solo se ven las caras de ola que miran hacia ti: el horizonte no es un espejo */nn=normalize(nn+vec3(normalize(cameraPosition.xz-vP.xz+.001),0.).xzy*.24*smoothstep(150.,2600.,vDs));normal=normalize((viewMatrix*vec4(nn,0.)).xyz);
       float gr=texture2D(normalMap,p*.13+uT*.013).x-.5+a.x*.5,orilla=1.-smoothstep(.15,1.3,ho),hilo=smoothstep(.2,.36,texture2D(normalMap,p*.19+uT*.011).x*texture2D(normalMap,p.yx*.43-uT*.017).y),cr=smoothstep(.16,.4,pliegue*1.7+gr*.35)*hilo*smoothstep(.2,.9,uFz)+smoothstep(.36,.52,a.x+a.y)*uFz*.5;
       cr=cr*exp(-vDs*.0035)+orilla*smoothstep(.62,1.05,sin(ho*5.2+uT*.9+gr*7.)*.5+.5+gr*1.6)*hilo*.7*(1.-smoothstep(500.,2600.,vDs))+(1.-smoothstep(.02,.4,ho+gr*.9))*.65;
       vec3 bajio=mix(diffuseColor.rgb*1.8+vec3(.01,.04,.04),diffuseColor.rgb,smoothstep(.3,5.,ho));/* a contraluz, la cresta deja pasar el verde */bajio*=.72;bajio+=vec3(.004,.03,.028)*clamp(vP.y/max(uFz,.1),0.,1.)*exp(-vDs*.004);
