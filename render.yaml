@@ -1,7 +1,7 @@
 services:
   # Servicio principal para el juego individual y su API de guardado personal.
   - type: web
-    name: conquista-westerros
+    name: conquista-de-poniente
     runtime: node
     plan: free
     region: frankfurt
