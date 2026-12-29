@@ -15,7 +15,7 @@ await page.route('**/vacia', r => r.fulfill({ contentType: 'text/html', body: '<
 await page.goto(sv.resolvedUrls.local[0] + 'vacia');
 let fallos = 0;
 const firmas = new Set();
-const wavDir = process.env.WAV;
+const wavDir = process.env.WAV_MUSICA || process.env.WAV;
 if (wavDir) mkdirSync(wavDir, { recursive: true });
 
 for (const casa of casas) {
