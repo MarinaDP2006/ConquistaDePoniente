@@ -86,7 +86,7 @@ for (const url of modulos) {
   const source = await readFile(url, 'utf8');
   const nombre = url.pathname;
   assert.doesNotMatch(source, /murmullo\s*\(/, `no debe haber voces de personajes en ${nombre}`);
-  assert.doesNotMatch(source, /(?:son|this\.son)\??\.(?:voz|gruñe|ruge|grito|aviso|duele)\s*\(/, `no debe haber llamadas vocales en ${nombre}`);
+  assert.doesNotMatch(source, /(?:son|this\.son)\??\.(?:voz|gruñe|ruge|grito|aviso|duele)\s*\(|\.(?:ruge|gruñe)\s*\(/, `no debe haber llamadas vocales en ${nombre}`);
   if (!nombre.endsWith('/personajes/persona.js')) {
     assert.doesNotMatch(source, /\.di\s*\(/, `no debe haber labios sincronizados con voz en ${nombre}`);
   }
