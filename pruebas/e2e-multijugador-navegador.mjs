@@ -16,11 +16,12 @@ const base='http://127.0.0.1:'+server.address().port;
 const launch={headless:true,args:['--no-sandbox','--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-backgrounding-occluded-windows','--disable-background-timer-throttling','--disable-renderer-backgrounding']};
 const browserA=await chromium.launch(launch),browserB=await chromium.launch(launch);
 const errors=[];
-const contextA=await browserA.newContext({viewport:{width:1440,height:900}});
-const contextB=await browserB.newContext({viewport:{width:1440,height:900}});
+const contextA=await browserA.newContext({viewport:{width:960,height:600},deviceScaleFactor:1});
+const contextB=await browserB.newContext({viewport:{width:960,height:600},deviceScaleFactor:1});
 const host=await contextA.newPage(), guest=await contextB.newPage();
 for(const page of [host,guest]) page.on('pageerror',error=>errors.push(error.stack||String(error)));
 const openLobby=async(page,name,house)=>{
+  await page.addInitScript(()=>localStorage.setItem('poniente.ajustes',JSON.stringify({calidad:'personal',escala:25,sombras:'no',aa:'no',pos:false,vegetacion:'baja',distancia:70,pausaOculta:false})));
   await page.goto(base+'/?prueba=1',{waitUntil:'domcontentloaded'});
   await page.locator('.menu-portada').waitFor({timeout:30000});
   await page.locator('.menu-lista button').filter({hasText:'Multijugador'}).click();
