@@ -59,6 +59,8 @@ jobs:
         run: npm run prueba:inicio
       - name: Moradas y hogares
         run: npm run prueba:moradas
+      - name: Escolta de los personajes elegidos
+        run: npm run prueba:escolta
       - name: Choques y colisiones
         run: npm run prueba:choques
       - name: Gestos y animaciones
