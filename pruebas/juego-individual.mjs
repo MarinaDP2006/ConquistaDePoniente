@@ -78,7 +78,7 @@ assert.match(hud, /this\.nombres\.style\.display = 'none'/,
 
 
 // No puede salir ninguna voz de personaje, dragón o combatiente por ninguna ruta.
-const [audio, dialogo, companero, dragon, encargo, combate, vuelo] = await Promise.all([
+const [audio, dialogo, companero, dragon, encargo, combate, escenaVuelo] = await Promise.all([
   'src/cliente/nucleo/audio.js','src/cliente/pantallas/dialogo.js','src/dragones/companero.js',
   'src/dragones/dragon.js','src/cliente/escenas/encargo.js','src/mundo/combate.js','src/cliente/escenas/vuelo.js'
 ].map(lee));
@@ -89,7 +89,7 @@ assert.match(audio, /the-crown-realm-track-2\.mp3/,
   'la portada carga el tema 2 elegido, sin sustituirlo por otra melodía');
 assert.doesNotMatch(dialogo, /murmullo|persona\?\.di\?\./,
   'el diálogo presenta texto y gestos, nunca voz ni sincronía labial');
-for (const source of [companero, encargo, vuelo, combate]) {
+for (const source of [companero, encargo, escenaVuelo, combate]) {
   assert.doesNotMatch(source, /(?:son\.(?:duele|aviso|grito|ruge|voz|gruñe)|son\?\.(?:duele|aviso|grito|ruge|voz|gruñe)|this\.son\?\.(?:duele|aviso|grito|ruge|voz|gruñe))\s*\(/,
     'ningún sistema de personaje reproduce voces');
 }
