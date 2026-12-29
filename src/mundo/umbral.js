@@ -10,7 +10,7 @@ export class Hojas {
   constructor(escena) { this.escena = escena; this.l = new Map(); }
   /** Abre (o cierra) la puerta `q`; la promesa se cumple con la hoja en su sitio. */
   mueve(q, abre = true, T = .85) {
-    if (!conHoja(q)) return Promise.resolve(false); telas(); let d = this.l.get(q); if (!d) this.l.set(q, d = this.talla(q)); d.abre = abre; d.T = T; d.cierra = 0; son.puerta?.(abre ? 'abre' : 'cierra', 'madera', q.p); d.fin?.(true); return new Promise(r => { d.fin = r; });
+    if (!conHoja(q)) return Promise.resolve(false); telas(); let d = this.l.get(q); if (!d) this.l.set(q, d = this.talla(q)); d.abre = abre; d.T = T; d.cierra = 0; son.puerta(abre ? 'abre' : 'cierra', 'madera', q.p); d.fin?.(true); return new Promise(r => { d.fin = r; });
   }
   /** Alguien del lugar entra o sale: se abre y se cierra sola. */
   cruza(q) { if (!conHoja(q) || this.l.has(q)) return; this.mueve(q, true, .6); this.l.get(q).cierra = 1.1; }

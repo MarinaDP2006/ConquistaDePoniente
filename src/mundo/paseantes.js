@@ -20,7 +20,7 @@ export class Paseantes {
   pide(f, p) { if (f.pide) return; f.pide = p; this.cola.push(f); }
   anda(f, v, dt) { let t = f.cam?.[f.k]; while (t && H(t.x - f.p.x, t.z - f.p.z) < .5) t = f.cam[++f.k]; if (!t) { f.cam = null; return false; } const x = t.x - f.p.x, z = t.z - f.p.z, L = H(x, z) || 1; f.p.x += x / L * v * dt; f.p.z += z / L * v * dt; f.r += dif(atan2(x, z) - f.r) * min(1, 7 * dt); return true; }
   avanza(dt) {
-    if (!this.listo) return; const c = this.c, j = c.j.p, z = c.z, drag = c.drs.find(d => d.modo !== 'posado' && d.p.y - j.y < 40 && !c.j.monta), peligro = c.combate.activo ? c.combate.enemigos.find(e => e.pie)?.q ?? j : null; this.calma = peligro ? 14 : max(0, this.calma - dt); const oculta = !!c.gente.sinP; this.q = (this.q ?? 0) + 1;
+    if (!this.listo) return; const c = this.c, j = c.j.p, z = c.z, drag = c.drs.find(d => d.modo !== 'posado' && d.p.y - j.y < 40 && !c.j.monta), peligro = c.combate.activo ? c.combate.enemigos.find(e => e.pie)?.q ?? j : (this.alarma = max(0, (this.alarma ?? 0) - dt)) > 0 ? j : null; this.calma = peligro ? 14 : max(0, this.calma - dt); const oculta = !!c.gente.sinP; this.q = (this.q ?? 0) + 1;
     const f0 = this.cola.shift(); if (f0) { f0.cam = c.rejilla.camino(f0.p.x, f0.p.z, f0.pide.x, f0.pide.z); f0.k = 0; if (!f0.cam.length) f0.cam = null; f0.pide = null; }
     for (const m of this.g) { for (const f of m.l) {
       f.t0 += dt; const dj = H(f.p.x - j.x, f.p.z - j.z), susto = peligro && H(f.p.x - peligro.x, f.p.z - peligro.z) < 70 ? peligro : drag && H(f.p.x - drag.p.x, f.p.z - drag.p.z) < 32 ? drag.p : null; let clip = 'espera';

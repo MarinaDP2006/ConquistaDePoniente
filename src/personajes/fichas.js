@@ -7,12 +7,15 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), R = (x, y, z) => new THREE.Eu
 
 // ---------- hechuras que se repiten en el patrón (no en el resultado) ----------
 const calzas = (t, color, tela = 'lana') => t.prenda({ pierna: [0, 1.75], torso: [-1, .12], grosor: .005, tela, color, sub: 0 });
-const botas = (t, color, alto = 1.18, o = {}) => t.prenda({ pierna: [alto, 9], pie: true, grosor: (h, a, z) => z === 4 ? .011 : .012, alisa: 2, tela: 'cuero', color, escala: .16, brillo: .15, ribete: { tela: 'cuero', color, r: .004 }, ...o });
+const cueroSuela = new THREE.MeshStandardMaterial({ color: '#17110c', roughness: .85 });
+/** Suela con tacón, siguiendo la planta: sin ella una bota es un calcetín con pretensiones. */
+const suelas = t => { for (const [L, l] of [['Left', 1], ['Right', -1]]) { const a = t.h[L + 'Foot'].pos, b = t.h[L + 'ToeBase'].pos, ry = Math.atan2(b.x - a.x, b.z - a.z), n = Math.hypot(b.x - a.x, b.z - a.z), hor = (z0, z1, f) => { const s = new THREE.Shape(), N = 14, q = []; for (let i = 0; i <= N; i++) { const z = z0 + (z1 - z0) * i / N; q.push([f(z), z]); } s.moveTo(q[0][0], q[0][1]); for (const [x, z] of q) s.lineTo(x, z); for (const [x, z] of q.reverse()) s.lineTo(-x * .92, z); return s; }, an = z => { const u = (z + .065) / (n + .155); return .014 + .036 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u * .9 + .05))), .5) * (.82 + .3 * u); }, mete = (z0, z1, h, y, hueso) => { const g = new THREE.ExtrudeGeometry(hor(z0, z1, an), { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y + h, 0); g.computeVertexNormals(); t.cuelga(new THREE.Mesh(g, cueroSuela), L + hueso, V(a.x, 0, a.z), R(0, ry, 0)); }; mete(-.065, n, .014, -.004, 'Foot'); mete(-.065, -.005, .022, -.012, 'Foot'); mete(n - .004, n + .088, .013, -.003, 'ToeBase'); } };
+const botas = async (t, color, alto = 1.18, o = {}) => { if (!t.tosca && o.suela !== false) suelas(t); return t.prenda({ pierna: [alto, 9], pie: true, grosor: (h, a, z) => z === 4 ? .015 : .012, alisa: 6, tela: 'cuero', color, escala: .16, brillo: .15, ribete: { tela: 'cuero', color, r: .004 }, ...o }); };
 const cinto = (t, color, h = .16, o = {}) => t.pano({ tipo: 'cinto', de: h + .045, a: h - .045, margen: .03, filas: 2, tela: 'cuero', color, escala: .12, ribete: { tela: 'cuero', color, r: .003 }, ...o });
 const hebilla = (t, color = '#c9a24a', h = .16, piedra) => t.cuelga(A.broche(color, .024, piedra), 'Spine', t.punto(h, 0, .036));
 const guantes = (t, color) => t.prenda({ piel: true, brazo: [1.68, 9], grosor: .0028, alisa: 0, sub: 0, tela: 'cuero', color, escala: .1 });
 const envaina = (t, obj, r) => ((t.vainas ??= []).push(obj), r);
-const alCinto = (t, obj, lado = 1, h = .13, ang = 1.45, inc = .28) => envaina(t, obj, t.cuelga(obj, 'Hips', t.punto(h, lado * ang, .045), R(Math.PI - inc, 0, lado * -.12)));
+const alCinto = (t, obj, lado = 1, h = .13, ang = 1.45, inc = .28) => envaina(t, obj, t.cuelga(obj, 'Hips', t.punto(h, lado * ang, .045), R(Math.PI + inc * 1.5, 0, lado * -.16)));
 const aLaEspalda = (t, obj, lado = 1, h = .98, inc = .55) => envaina(t, obj, t.cuelga(obj, 'Spine2', t.punto(h, Math.PI, .11).add(V(lado * .2, .12, 0)), R(.1, 0, lado * (Math.PI - inc))));
 const enMano = (t, obj, L = 'Right', rot = R(0, 0, 0)) => (t.manos ??= []).push({ obj, L, rot });
 const enCabeza = (t, obj, dy = .15, dz = .012, inc = -.12) => t.cuelga(obj, 'Head', t.h.Head.pos.clone().add(V(0, dy, dz)), R(inc, 0, 0));

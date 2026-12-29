@@ -80,7 +80,7 @@ float rn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mi
 vec3 aq=vRep+.03*vec3(rn(vRep*9.),0.,rn(vRep*9.+7.)); float arr=${k ? '1.-abs(rn(vec3(aq.x*13.,aq.y*7.+aq.x*6.,aq.z*13.))*2.-1.); arr=arr*arr*.7+.3*rn(vec3(aq.x*26.,aq.y*15.-aq.x*9.,aq.z*26.));' : 'rn(aq*24.);'}
 ${k >= .9 ? `{ float ca=smoothstep(1.02,.3,vRep.y),pl=.5+.5*sin(atan(vRep.x,vRep.z)*23.+rn(aq*5.)*5.); arr=mix(arr,pl*pl*(3.-2.*pl),ca*.5); }` : ''}
 float uso=rn(aq*6.5)*.6+rn(aq*31.)*.4,ara=${k ? '0.' : 'smoothstep(.86,.97,rn(vec3(vRep.x*170.+vRep.y*60.,vRep.y*24.,vRep.z*170.)))*uso'}; diffuseColor.rgb*=${k ? `mix(1.-.34*${k.toFixed(2)},1.07,arr)*mix(.84,1.06,uso)` : '(mix(.84,1.05,smoothstep(.25,.7,uso))+ara*.4)'};
-{ float ba=smoothstep(.5,.02,vRep.y+.16*rn(aq*9.)),mo=smoothstep(.3,.75,rn(aq*19.)*.65+ba*.5); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.088,.06)*(.75+.5*uso),ba*mo*${k ? '.55' : '.25'}); } /* el camino se queda en los bajos */`)
+{ float ba=smoothstep(.34,.0,vRep.y+.16*rn(aq*9.)),mo=smoothstep(.3,.75,rn(aq*19.)*.65+ba*.5); diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(.115,.088,.06),.45)*(.7+.5*uso),ba*mo*${k ? '.5' : '.25'}); } /* el camino se queda en los bajos */`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*${k ? 'mix(1.08,.92,arr)' : 'mix(1.25,.8,smoothstep(.3,.75,uso))-ara*.25'},.05,1.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),ra=cross(py,normal),rb=cross(normal,px); float rd=dot(px,ra); vec3 gr=sign(rd)*(dFdx(arr)*ra+dFdy(arr)*rb); normal=normalize(abs(rd)*normal-gr*${(k ? .0085 * k : .0016).toFixed(5)}+normal*1e-12); }`);
   };
