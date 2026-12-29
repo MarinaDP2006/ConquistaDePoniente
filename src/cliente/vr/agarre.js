@@ -25,7 +25,7 @@ export class Agarre {
   alcanza(m, est) {
     const { c } = this, k = c.campo?.combate; if (est === 'aire' || est === 'silla') { const w = this.pose[m].w, h = this.cabeza.p; return w && w.y < h.y - .12 && w.y > h.y - .85 && Math.hypot(w.x - h.x, w.z - h.z) < .75 ? 'rienda' : ''; }
     if (est !== 'pie') return ''; if (m === 'd' && !c.vuelo && k?.lucho && this.enVaina('d')) return 'vaina'; if (!this.estirado(m)) return '';
-    const D = c.vuelo ? c.vuelo.cercaDelDragon() && c.vuelo.mundo.dragon : /^(Montar|Despertar)/.test(c.campo.cerca()?.txt ?? '') && c.campo.dr?.d; if (D && this.mundo(m, W) && D.bultos().some(([p, r]) => p.distanceTo(W) < r + 1.15)) return 'dragon';
+    const D = c.vuelo ? c.vuelo.cercaDelDragon() && c.vuelo.mundo.dragon : /^(Montar|Despertar)/.test(c.campo.cerca()?.txt ?? '') && c.campo.dr?.d; if (D && this.mundo(m, W) && D.bultos().some(([p, r]) => p.distanceTo(W) < r + 4 /* de pie junto a uno grande, la panza queda muy por encima de la mano */)) { const o = V.setFromMatrixPosition(this.carro.matrixWorld), q = D.raiz.position, dx = q.x - o.x, dz = q.z - o.z, L = Math.hypot(dx, dz) || 1; if (L < 3 || (dx * (W.x - o.x) + dz * (W.z - o.z)) / L > .22) return 'dragon'; }
     if (c.vuelo) return ''; const q = c.campo.cerca(); if (!q?.p || !this.mundo(m, W)) return ''; const j = c.campo.j.p, dx = q.p.x - j.x, dz = q.p.z - j.z, L = Math.hypot(dx, dz) || 1; return Math.hypot(q.p.x - W.x, q.p.z - W.z) < .5 || (dx * (W.x - j.x) + dz * (W.z - j.z)) / L > .26 ? 'cosa' : '';
   }
   /** Se acaba de cerrar la mano `m`. Devuelve si ha cogido algo: si no, el botón hace lo suyo de siempre. */
