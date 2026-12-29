@@ -47,7 +47,7 @@ export async function ponIdioma(i = elegido()) {
   if (i !== elegido() && i !== 'es') return; // cambiaron de idea mientras cargaba
   actual = i; memoria.clear(); document.documentElement.lang = i; ojo.disconnect();
   recorre(document.body); if (i === 'en') ojo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATR });
-  document.title = tr('Conquista de Poniente'); for (const f of oyen) f(i);
+  document.title = tr('Conquista Westerros'); for (const f of oyen) f(i);
 }
 const oyen = new Set(); export const alIdioma = f => { oyen.add(f); return () => oyen.delete(f); };
 alCambiar(k => { if (k === 'idioma' || k === 'todo') ponIdioma(); });
