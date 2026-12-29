@@ -130,7 +130,7 @@ export class Combate {
   recto(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 1.6), g = this.c.rejilla; for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, k = g.i(Math.round((x - g.ix) / 1.6), Math.round((z - g.iz) / 1.6)); if (!(g.dist[k] >= 0)) return false; } return true; }
   /** Fuego de dragón: todo lo que hay en el cono de la boca. */
   quema(boca, dir, dt, { alcance = 1, cono = 1, dano = 1 } = {}) { for (const s of this.enemigos) { if (!s.pie) continue; V.copy(s.q).setY(s.q.y + 1).sub(boca); const L = V.length(); if (L < 46 * alcance && V.divideScalar(L).dot(dir) > 1 - (L < 14 ? .18 : .045) * cono) this.dana(s, (s.campeon ? 45 : 130) * dano * dt, null, { fuego: true }); } }
-  /** Zarpazo dirigido de dragón: solo golpea enemigos dentro del arco frontal y a altura de suelo. */
+  /** Zarpazo dirigido: impacto frontal con altura de suelo y línea de visión despejada. */
   garra(p, rumbo, alcance = 16, dano = 34) {
     const suelo = this.c.z.terr.y(p.x, p.z), centro = V.set(p.x, suelo + 1.4, p.z);
     const impactados = [];
@@ -138,9 +138,16 @@ export class Combate {
       if (!s.pie || Math.abs(s.q.y - centro.y) > 3.2) continue;
       const dx = s.q.x - centro.x, dz = s.q.z - centro.z, L = Math.hypot(dx, dz);
       if (L > alcance || Math.abs(dif(Math.atan2(dx, dz) - rumbo)) > .92) continue;
+      let bloqueado = false;
+      const pasos = Math.max(1, Math.ceil(L / 1.2)), destinoY = s.q.y + 1;
+      for (let i=1;i<pasos;i++) {
+        const t=i/pasos, x=centro.x+dx*t, z=centro.z+dz*t, y=centro.y+(destinoY-centro.y)*t;
+        if (this.c.z.obra.dentro(x,z,y)) { bloqueado=true; break; }
+      }
+      if (bloqueado) continue;
       const dir = V.set(dx, 0, dz).normalize();
       s.v.addScaledVector(dir, s.campeon ? 1.8 : 3.8);
-      this.dana(s, s.campeon ? dano * .55 : dano, null, { arma: 'garra' });
+      this.dana(s, s.campeon ? dano * .55 : dano, null, { arma:'garra' });
       s.aturde = Math.max(s.aturde, s.campeon ? .65 : 1.25);
       impactados.push(s);
     }
