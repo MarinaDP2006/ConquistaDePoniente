@@ -33,9 +33,9 @@ Cada casa tiene un título propio en español, registrado también en `src/clien
 | Tyrell | 2 | Elegida |
 | Martell | 2 | Elegida |
 | Greyjoy | 2 | Elegida |
-| Arryn | Pendiente | Sin grabación generada |
-| Tully | Pendiente | Sin grabación generada |
+| Arryn | Composición original creada | Archivo generado fuera del repositorio; pendiente de incorporar |
+| Tully | Composición original creada | Archivo generado fuera del repositorio; pendiente de incorporar |
 
-Las elecciones de las siete primeras casas están registradas en `src/cliente/datos/casas.js` mediante `alternativaMusica`. Arryn y Tully conservan `null` hasta disponer de sus grabaciones reales.
+Las elecciones de las siete primeras casas están registradas en `src/cliente/datos/casas.js` mediante `alternativaMusica`. También se han creado dos composiciones instrumentales originales para Arryn y Tully (72 segundos cada una), pero sus archivos todavía no están versionados en este repositorio ni conectados al reproductor.
 
 El motor de audio actual genera motivos instrumentales distintos mediante sus modos y pulsos propios. Los títulos y números de alternativa no significan que existan nueve archivos MP3 independientes. Para reproducir las grabaciones completas elegidas, hay que incorporar los archivos de audio autorizados correspondientes.
