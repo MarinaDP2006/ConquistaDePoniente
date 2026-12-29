@@ -69,6 +69,8 @@ jobs:
         run: npm run prueba:gestos
       - name: Escolta, ejércitos y batallas de tierra y mar
         run: npm run prueba:batallas
+      - name: Los enemigos rodean los obstáculos
+        run: npm run prueba:persigue
       - name: Sonido
         run: npm run prueba:sonido
       - name: Efectos gráficos
