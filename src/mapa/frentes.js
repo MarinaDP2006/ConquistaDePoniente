@@ -17,7 +17,7 @@ export function enemigos(e, a, b) {
 }
 const PASO = { hueste: [1.4, 75], flota: [4.2, 120] }, CERCA = 2600, ALCANCE = { hueste: 42, flota: 95 };
 export class Frentes {
-  constructor(estado) { this.e = estado; const m = estado.mundo ??= { sem: 1 + Math.floor(Math.random() * 2e9), n: 0, t: 0, prox: 25, unidades: [], duenos: {} }; this.m = m; this.oyentes = new Set(); this.paso = 0; if (!m.unidades.length) for (const tipo of ['hueste', 'flota']) for (const casa of SALE[tipo]) this.sale(tipo, casa, true); }
+  constructor(estado) { this.e = estado; const m = estado.mundo ??= {}; for (const [k, v] of Object.entries({ sem: 1 + Math.floor(Math.random() * 2e9), n: 0, t: 0, prox: 25, unidades: [], duenos: {} })) m[k] ??= v; /* un pasajero o un arcón pueden haberlo estrenado antes */ this.m = m; this.oyentes = new Set(); this.paso = 0; if (!m.unidades.length) for (const tipo of ['hueste', 'flota']) for (const casa of SALE[tipo]) this.sale(tipo, casa, true); }
   azar() { return (this.m.sem = this.m.sem * 48271 % 2147483647) / 2147483647; }
   de(l) { return l[Math.floor(this.azar() * l.length)]; }
   ruta(u) { return ruta(u.de, u.a, u.tipo === 'flota'); }
