@@ -11,7 +11,7 @@ const BASE = import.meta.env.BASE_URL + 'humanos';
 let paquete, ropa;
 export function cargarHumanos() { return paquete ??= Promise.all([loadHumanPackage(BASE), fetch(`${BASE}/ropa.json`).then(r => r.json())]).then(([p, r]) => { ropa = r; return p; }); }
 const amortigua = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4();
+const E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), Q4 = new THREE.Quaternion(), PA = new THREE.Vector3(), PB = new THREE.Vector3(), LADO = new THREE.Vector3(1, 0, 0), ARRIBA = new THREE.Vector3(0, 1, 0), dif = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Posturas: [adelante(-)/atrás(+), giro, separación] a partir del brazo colgando. Se escriben para el lado izquierdo y se reflejan.
 const POSES = {
@@ -133,7 +133,12 @@ export class Persona {
       for (const j of [1, 2, 3]) this.ejes.push([this.h[`${L}HandThumb${j}`], ep, 0, [ang * .8, .3, .45][j - 1], L]);
     }
   }
-  gira(n, x, y, z) { const b = this.h[n]; E.set(x, y, z, 'YXZ'); Q.setFromEuler(E); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+  gira(n, x, y, z) {
+    const b = this.h[n], an = this.an ??= {}, r = an[n] ??= [0, 0, 0], d = this.dirA ?? 0; r[0] = x; r[1] = y; r[2] = z;
+    // andar de lado: la cadera se abre hacia donde se va, el tronco se queda mirando al frente y las piernas ponen el resto
+    if (d) { if (n === 'Hips') y += d * .5; else if (n === 'Spine' || n === 'Spine1') y -= d * .25; } E.set(x, y, z, 'YXZ'); Q.setFromEuler(E);
+    if (d && (n === 'LeftUpLeg' || n === 'RightUpLeg')) { Q2.setFromAxisAngle(ARRIBA, d * .5); Q.premultiply(Q2).multiply(Q2.invert()); }
+    b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
 
   /** Brazo en ángulos naturales: cero es colgar recto junto al cuerpo. */
   brazo(n, l, ax, ay, az, fx, fy, fz) {
@@ -144,28 +149,74 @@ export class Persona {
   /** Largo de muslo y espinilla, en metros del propio cuerpo. */
   mideP() { const p = n => new THREE.Vector3().setFromMatrixPosition(this.reposo[n]), k = this.f.enano ? .66 : 1; return { m: p('LeftUpLeg').distanceTo(p('LeftLeg')) * k, e: p('LeftLeg').distanceTo(p('LeftFoot')) * k }; }
   ponHumor(h, k = 1) { this.humorA = Object.fromEntries(Object.entries(HUMORES[h] ?? {}).map(([a, b]) => [a, b * k])); }
-  di() { this.vozT = 0; this.voz = 0; } /* Las interacciones son texto, no sincronía labial de voz. */
+  di(seg) { this.vozT = seg; }
   /** Se pone a hacer algo (un clip de clips.js) o lo deja con `null`. Entra y sale con peso: sentarse y levantarse salen de ahí. */
   haz(n) { if ((this.clip?.n ?? null) === (n ?? null)) return; if (!n) { this.clip = null; return; } const c = CLIPS[n]; if (!c) return; this.clip = { n, c, t: 0 }; this.rasgo ??= Math.random(); if (this.tieneUtil !== c.util) { this.util?.removeFromParent(); this.util = null; this.tieneUtil = c.util; if (c.util && this.agarre) { this.util = util(c.util); this.enMano(this.util, 'Right', EMPUNA_); } } }
   haceGesto(g) { this.gesto = { g, t: 0 }; }
+
+  /** Quien cae queda tendido sobre la ladera que hay, no horizontal y medio enterrado. */
+  tumba(ti) {
+    const R = this.raiz.rotation, vaina = k => { for (const o of this.taller?.vainas ?? []) if (o.parent === this.h.Hips) { const q = o.userData.q0 ??= o.quaternion.clone(); o.quaternion.copy(q); if (k) o.quaternion.premultiply(Q2.setFromAxisAngle(LADO, -.55 * k)); } };
+    if (ti < .02) { if (this.tumbado) { this.tumbado = null; R.x = R.z = 0; vaina(0); } return; } if (this.caida !== 1) vaina(ti); /* de espaldas, la vaina se echa a un lado: no se clava en el suelo */ if (!this.pisa) { this.tumbado ??= [0, 0]; return; }
+    if (!this.tumbado) { R.reorder('XZY'); const p = this.raiz.position, c = (x, z) => THREE.MathUtils.clamp(this.pisa(p.x + x, p.z + z, p.y) - p.y, -.6, .6), d = .75; this.tumbado = [-Math.atan2(c(0, d) - c(0, -d), 2 * d), Math.atan2(c(d, 0) - c(-d, 0), 2 * d)]; }
+    R.x = this.tumbado[0] * ti; R.z = this.tumbado[1] * ti;
+  }
+  /** Brazos y piernas de quien ha caído se posan en el suelo en vez de atravesarlo: el hueso que apunta bajo tierra gira lo justo para que su extremo quede encima. */
+  posaCaido() {
+    const en = (b, v) => { b.updateWorldMatrix(true, false); return v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(M); };
+    this.raiz.updateWorldMatrix(true, false); M.copy(this.raiz.matrixWorld).invert();
+    for (const [n, hijo, alto] of [['LeftArm', 'LeftForeArm', .055], ['LeftForeArm', 'LeftHand', .04], ['RightArm', 'RightForeArm', .055], ['RightForeArm', 'RightHand', .04], ['LeftUpLeg', 'LeftLeg', .075], ['LeftLeg', 'LeftFoot', .06], ['RightUpLeg', 'RightLeg', .075], ['RightLeg', 'RightFoot', .06]]) {
+      const b = this.h[n], A = en(b, PA), B = en(this.h[hijo], PB); if (B.y >= alto) continue; B.sub(A); const L = B.length(), h = Math.hypot(B.x, B.z); if (L < .01) continue;
+      const g = Math.asin(THREE.MathUtils.clamp((alto - A.y) / L, -1, 1)) - Math.atan2(B.y, h); if (g <= 0) continue; if (h > .02) V.set(-B.z / h, 0, B.x / h).negate(); else V.set(-1, 0, 0);
+      // giro en el mundo de la persona, llevado al hueso
+      Q2.setFromAxisAngle(V, -g); b.parent.matrixWorld.decompose(PA, Q3, PB); this.raiz.getWorldQuaternion(Q4).invert(); Q3.premultiply(Q4); b.quaternion.premultiply(Q3).premultiply(Q2).premultiply(Q3.invert());
+    }
+  }
+  /** Los pies, en el suelo que hay: escalón, cuesta o adoquín. La cadera baja hasta el pie que menos llega y la otra rodilla dobla lo que sobra; la planta se inclina con la pendiente.
+   *  `pisa(x, z, y)` da la cota del mundo; `cercano`, si alguien va a fijarse. */
+  asienta(dt, aire, ti, mo, po, wc) {
+    const mu = Math.min(.42, Math.max(0, this.mu ?? 0)), quiere = this.pisa && this.cercano && mo < .05 && ti < .05 && aire < .3 && !((po?.baja ?? 0) > .3 && wc > .2) ? 1 : 0, k = this.kP = dt ? amortigua(this.kP ?? 0, quiere, 10, dt) : this.kP ?? 0; if (k < .01 && mu < .003 || mo > .05 || ti > .3) return;
+    const { m, e } = this.pl, an = this.an, p = this.raiz.position, T = this.raiz.scale.x || 1, ry = this.raiz.rotation.y, rd = ry + (this.dirA ?? 0), s = this.pies_ ??= { Left: [0, 0], Right: [0, 0] }, hx = an.Hips[0], G = {};
+    for (const [L, l] of [['Left', 1], ['Right', -1]]) {
+      const A = an[L + 'UpLeg'][0] + hx, B = A + an[L + 'Leg'][0], z = -(m * Math.sin(A) + e * Math.sin(B)), y = m * Math.cos(A) + e * Math.cos(B); let g = 0, inc = 0;
+      if (k > .01 && quiere) { const x = p.x + (Math.sin(rd) * z + Math.cos(ry) * l * .1) * T, w = p.z + (Math.cos(rd) * z - Math.sin(ry) * l * .1) * T; g = this.pisa(x, w, p.y) - p.y; if (Math.abs(g) > .42) g = 0; /* un bordillo de medio metro no se pisa: se cae por él */ const g2 = this.pisa(x + Math.sin(ry) * .16, w + Math.cos(ry) * .16, p.y) - p.y; if (Math.abs(g2 - g) < .13) inc = Math.atan2(g2 - g, .16); else if (g2 > g && g2 < .42) g = g2; }
+      s[L][0] = dt ? amortigua(s[L][0], g, 17, dt) : g; s[L][1] = dt ? amortigua(s[L][1], inc, 14, dt) : inc; G[L] = { A, B, z, y, g: s[L][0] * k / T, i: s[L][1] * k };
+    }
+    const holgura = L => Math.min(.1, Math.max(0, -G[L].z) * .3) + (1 - this.posa[L]) * .12; /* el pie de atrás se estira de puntillas y el que va por el aire no tira de la cadera */ const cad = Math.min(Math.max(G.Left.g, G.Right.g), G.Left.g + holgura('Left'), G.Right.g + holgura('Right')) - mu; this.h.Hips.position.y += cad; if (!dt) return;
+    for (const L of ['Left', 'Right']) {
+      const { A, B, z, y, g, i } = G[L], sube = g - cad, w = this.posa[L]; if (sube > .002) {
+        const Y = Math.max(.12, y - sube), D = THREE.MathUtils.clamp(Math.hypot(z, Y), Math.abs(m - e) + .05, (m + e) * .998), kn = Math.acos(THREE.MathUtils.clamp((D * D - m * m - e * e) / (2 * m * e), -1, 1)), A2 = Math.atan2(-z, Y) - Math.atan2(e * Math.sin(kn), m + e * Math.cos(kn)), u = an[L + 'UpLeg'], r = an[L + 'Leg'], f = an[L + 'Foot'];
+        const pie = f[0] + (B - A2 - kn) - i * w; this.gira(L + 'UpLeg', A2 - hx, u[1], u[2]); this.gira(L + 'Leg', kn, r[1], r[2]); this.gira(L + 'Foot', THREE.MathUtils.clamp(pie, -.85, .75), f[1], f[2]);
+      } else if (sube < -.004) { // no llega: estira la rodilla lo que quede y, si aún falta, apoya la punta
+        const Y = y - sube, D0 = Math.hypot(z, Y), D = Math.min(D0, (m + e) * .998), kn = Math.acos(THREE.MathUtils.clamp((D * D - m * m - e * e) / (2 * m * e), -1, 1)), A2 = Math.atan2(-z, Y) - Math.atan2(e * Math.sin(kn), m + e * Math.cos(kn)), u = an[L + 'UpLeg'], r = an[L + 'Leg'], f = an[L + 'Foot'], falta = Math.min(.5, (D0 - D) * 5);
+        const pie = f[0] + (B - A2 - kn) - i * w + falta * w; this.gira(L + 'UpLeg', A2 - hx, u[1], u[2]); this.gira(L + 'Leg', kn, r[1], r[2]); this.gira(L + 'Foot', THREE.MathUtils.clamp(pie, -.85, .85), f[1], f[2]);
+      } else if (Math.abs(i) > .01) { const f = an[L + 'Foot']; this.gira(L + 'Foot', THREE.MathUtils.clamp(f[0] - i * w, -.85, .75), f[1], f[2]); }
+    }
+  }
+  /** Sentado en un dragón: el tronco busca la vertical cuando la silla se inclina, se vence con el viraje y acompaña cada aletazo; la cabeza se queda con el horizonte. */
+  cabalga(mo) {
+    const { x, z, y } = this.vaiven, sp = this.an.Spine1; this.gira('Spine', this.an.Spine[0] + x * .45 * mo, 0, z * .4 * mo); this.gira('Spine1', sp[0] + x * .4 * mo + y * .5 * mo, 0, z * .35 * mo); this.gira('Spine2', this.an.Spine2[0] + x * .15 * mo - y * .3 * mo, 0, z * .25 * mo); this.h.Hips.position.y += Math.max(0, -y) * .16 * mo;
+  }
 
   /** Avanza la animación. `vel` en m/s; `corre` 0..1. */
   anima(dt) {
     if (!this.h) return; if (this.colgadas && !this.monta) this.descuelga(); if (this.hielo > 0) { this.hielo -= dt; dt *= .08; } /* el instante en que el acero da: todo se clava */ const f = this.f.porte ?? {}, t = (this.t += dt), S = THREE.MathUtils.smoothstep, L1 = THREE.MathUtils.lerp, vs = this.vs = dt ? amortigua(this.vs ?? 0, this.vel, 10, dt) : this.vs ?? this.vel;
     // giro del cuerpo: inclina en la curva y, si está parado, obliga a dar pasitos en vez de rotar como una peonza
     const ry = this.raiz.rotation.y, gy = dt ? THREE.MathUtils.clamp(Math.atan2(Math.sin(ry - (this.ryA ?? ry)), Math.cos(ry - (this.ryA ?? ry))) / dt, -5, 5) : 0, vg = this.vg = amortigua(this.vg ?? 0, gy, 8, dt); this.ryA = ry; const v = this.monta || this.tendido ? vs : Math.max(vs, Math.abs(vg) > .35 ? Math.min(.8, Math.abs(vg) * .3) : 0);
+    // hacia dónde va de verdad el cuerpo respecto a su frente: de lado se camina de lado, y hacia atrás los pasos van al revés
+    { const p = this.raiz.position, o = this.poA ??= p.clone(), dx = p.x - o.x, dz = p.z - o.z, sp = dt ? Math.hypot(dx, dz) / dt : 0; o.copy(p); let q = this.dirA ?? 0; if (dt) { q = 0; if (sp > .22 && sp < 9 && this.vel > .15 && !this.monta && !this.tendido) { q = dif(Math.atan2(dx, dz) - ry); const m = Math.abs(q); this.atras = m > 1.95 || this.atras && m > 1.45; if (this.atras) q = dif(q - Math.PI); q = THREE.MathUtils.clamp(q, -1.6, 1.6); if (Math.abs(q) < .12) q = 0; } else this.atras = false; this.dirA = amortigua(this.dirA ?? 0, q, 7, dt); if (Math.abs(this.dirA) < .004) this.dirA = 0; } }
     const ladeo = THREE.MathUtils.clamp(vg * vs * .03, -.2, .2), tira = this.tira = amortigua(this.tira ?? 0, THREE.MathUtils.clamp((this.vel - vs) * .07, -.14, .14), 7, dt);
     const and = this.mezclaAndar = amortigua(this.mezclaAndar, v > .15 ? 1 : 0, 9, dt), corre = S(v, 2.4, 4.4);
-    this.corre = corre; const zanc = (this.f.enano ? .72 : 1) * L1(Math.min(.8, .34 + .23 * v), 1.5, corre) * (f.zancada ?? 1) * (f.amplitud ?? 1); this.fase += dt * v / zanc * Math.PI; const s = Math.sin(this.fase), c = Math.cos(this.fase), a = and;
-    const P = (this.taller ?? this.molde?.taller)?.capa && CON_CAPA[f.pose] || POSES[f.pose ?? 'natural'], N = POSES.natural, resp = Math.sin(t * (f.ritmo ?? 1.5)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
+    this.corre = corre; const zanc = (this.f.enano ? .72 : 1) * L1(Math.min(.8, .34 + .23 * v), 1.5, corre) * (f.zancada ?? 1) * (f.amplitud ?? 1); this.fase += (this.atras ? -1 : 1) * dt * v / zanc * Math.PI; const s = Math.sin(this.fase), c = Math.cos(this.fase), a = and;
+    const P = (this.taller ?? this.molde?.taller)?.capa && CON_CAPA[f.pose] || POSES[f.pose ?? 'natural'], N = POSES.natural, jad = this.jad = THREE.MathUtils.clamp((this.jad ?? 0) + dt * (this.tendido || this.monta ? -.3 : corre * a * .12 + (this.gp ? .1 : 0) - .055), 0, 1), resp = (this.fR = (this.fR ?? t * 1.5) + dt * ((f.ritmo ?? 1.5) + jad * 3.4), Math.sin(this.fR) * (1 + jad * 2.6)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
     const pl = this.pl ??= this.mideP(), apoyo = L1(.62, .36, corre), amp = Math.asin(Math.min(.74, apoyo * zanc / ((pl.m + pl.e) * 1.12))), rod = .8 + corre * 1.2, lat = Math.sin(this.fase - .55 + corre * .15), bote = Math.cos(this.fase * 2 + .5) * a, cad = s * (.13 + .09 * corre) * a, tor = s * (.085 + .06 * corre) * a, aire = this.aire ?? 0;
     // piernas
     const ab = (f.apertura ?? .05) * (1 - a * .7) - .095;
     // Cada pierna pisa y vuela por separado: mientras apoya, el pie va clavado al suelo; en el aire, la rodilla dobla y la punta despega la última.
-    const cic = this.fase / 6.28318 + .75; let alza = 0, llega = 0;
+    const cic = this.fase / 6.28318 + .75; let alza = 0, llega = 0; this.posa ??= {};
     for (const [L, des, l] of [['Left', 0, 1], ['Right', .5, -1]]) {
-      const x = (cic + des) % 1; let q, kn, pie, punta, up;
-      if (x < apoyo) { const u = x / apoyo; q = 1 - 2 * u; kn = .06 + (.15 + corre * .3) * Math.sin(Math.PI * Math.min(1, u * 1.7)) + .25 * S(u, .7, 1); up = -q * amp - corre * .14; pie = L1(-.24 + corre * .16, 0, S(u, 0, .18)) + .5 * S(u, .6, 1); punta = -.42 * S(u, .62, 1); }
+      const x = ((cic + des) % 1 + 1) % 1; let q, kn, pie, punta, up;
+      this.posa[L] = 1 - a * +(x >= apoyo); if (x < apoyo) { const u = x / apoyo; q = 1 - 2 * u; kn = .06 + (.15 + corre * .3) * Math.sin(Math.PI * Math.min(1, u * 1.7)) + .25 * S(u, .7, 1); up = -q * amp - corre * .14; pie = L1(-.24 + corre * .16, 0, S(u, 0, .18)) + .5 * S(u, .6, 1); punta = -.42 * S(u, .62, 1); }
       else { const u = (x - apoyo) / (1 - apoyo), sw = Math.sin(Math.PI * Math.pow(u, .8)); q = -Math.cos(Math.PI * u); kn = .06 + .25 * (1 - u) ** 2 + rod * sw * Math.min(1, amp * 2.2); up = -q * amp - sw * (.2 + .34 * corre) * Math.min(1, amp * 2) - corre * .14; pie = L1(.5, -.24 + corre * .16, S(u, 0, .6)) + (up + kn) * .8 * sw; punta = -.42 * (1 - S(u, 0, .3)); if (x < .5) alza = Math.max(alza, Math.sin(Math.PI * Math.min(1, (x - apoyo) / Math.max(.01, .5 - apoyo))) * (apoyo < .5 ? 1 : 0)); }
       let to = THREE.MathUtils.clamp(pie - up - kn, -.6, .6); llega = Math.max(llega, pl.m * Math.cos(up) + pl.e * Math.cos(up + kn) + (pie > 0 ? .13 : -.05) * Math.sin(pie)); up *= a; kn *= a; to *= a; if (aire) { up = L1(up, l > 0 ? -.75 : -.1, aire); kn = L1(kn, l > 0 ? 1 : .55, aire); }
       this.gira(L + 'UpLeg', up + (1 - a) * (l * peso * .035), 0, l * ab); this.gira(L + 'Leg', kn + (1 - a) * Math.max(0, l * peso) * .12, 0, 0); this.gira(L + 'Foot', to - (1 - a) * Math.max(0, l * peso) * .06, 0, -l * ab * .8); this.gira(L + 'ToeBase', punta * a, 0, 0);
@@ -191,6 +242,10 @@ export class Persona {
     // oficio, charla, asiento o susto. Al soltarlo, la última postura se deshace poco a poco
     if (this.clip) { const q = this.clip; q.t += dt * (.88 + (this.rasgo ?? .5) * .24); this.post = q.c.f(q.t + (this.rasgo ?? 0) * 7 * (q.n === 'susto' ? 0 : 1), this.rasgo ?? .5, this); this.postP = q.c; if (q.n === 'susto') this.post = q.c.f(q.t, this.rasgo ?? .5, this); } const wc = this.wc = amortigua(this.wc ?? 0, this.clip && !(gu > .3) && !this.tendido ? 1 : 0, this.postP?.sienta ? 3.4 : 5.5, dt), po_ = wc > .004 ? this.post : null; if (this.util) this.util.visible = wc > .35;
     if (po_) { const w = S(wc, 0, 1), wp = w * (1 - a), tr = po_.tronco ?? [0, 0, 0]; if (po_.P && wp > .01) for (const L of ['Left', 'Right']) { const [x, y, z] = po_.P[L[0]]; this.gira(L + 'UpLeg', x * wp, 0, (L === 'Left' ? 1 : -1) * (ab + (po_.baja > .3 ? .16 * wp : 0))); this.gira(L + 'Leg', y * wp, 0, 0); this.gira(L + 'Foot', z * wp, 0, 0); } H.position.y -= (po_.baja ?? 0) * wp * (this.f.enano ? .7 : 1); this.gira('Spine', .02 + tr[0] * .4 * w, tr[1] * .35 * w + s * .05 * a, tr[2] * .4 * w); this.gira('Spine1', tr[0] * .35 * w + resp * .008, tr[1] * .35 * w + s * .05 * a, tr[2] * .3 * w); this.gira('Spine2', tr[0] * .25 * w + resp * .014, tr[1] * .3 * w + s * .05 * a, tr[2] * .3 * w); }
+    // al tocar suelo tras un salto, las piernas ceden según de dónde se venga
+    { const y = this.raiz.position.y; if (dt) { const vy = (y - (this.yA ?? y)) / dt; if (aire > .55) this.vCae = Math.min(this.vCae ?? 0, Math.max(-14, vy)); else if (this.vCae && aire < .5) { this.muV = -this.vCae * .62; this.vCae = 0; } this.yA = y; } if (this.mu || this.muV) { for (let r = dt; r > 0; r -= 1 / 60) { const h = Math.min(r, 1 / 60); this.muV = (this.muV ?? 0) + (-(this.mu ?? 0) * 150 - (this.muV ?? 0) * 19) * h; this.mu = (this.mu ?? 0) + this.muV * h; } if (Math.abs(this.mu) + Math.abs(this.muV) < .002) this.mu = this.muV = 0; } }
+    this.tumba(ti); this.asienta(dt, aire, ti, mo, po_, wc); if (this.mu > .003) { const q = Math.min(.5, this.mu); this.gira('Spine', this.an.Spine[0] + q * .9, this.an.Spine[1], this.an.Spine[2]); }
+    if (mo > .01 && this.vaiven) this.cabalga(mo);
     const br = (.5 + corre * .62) * (f.brazos ?? 1), G = g && GESTOS[g.g].pose, mz = THREE.MathUtils.lerp;
     for (const [L, q, l, qr] of [['L', s, 1, lat], ['R', -s, -1, -lat]]) {
       const n = l > 0 ? 'Left' : 'Right', ab2 = (f.abre ?? 0) * (1 - corre), po = P[L], na = N.L, k = a * (1 - (po && FIJA[f.pose] ? FIJA[f.pose] * (L === 'R' && f.pose !== 'juntas' ? 1 : 1 - corre) : 0)), ge = G?.[L], v = (i, j) => { let e = mz((po ?? na)[i]?.[j] ?? 0, na[i]?.[j] ?? 0, k); if (po_?.[L]) e = mz(e, po_[L][i]?.[j] ?? 0, wc); if (gu > .001) e = mz(e, (L === 'L' && !this.esc ? LIBRE : GUARDIA[L])[i]?.[j] ?? 0, gu * (1 - corre * a * .5)); if (gb) { const A = gb[0]?.[L]?.[i]?.[j] ?? e, B = gb[1]?.[L]?.[i]?.[j] ?? e; e = mz(A, B, gb[2]); } if (bl > .001) e = mz(e, BLOQUEO[L][i]?.[j] ?? 0, bl); if (mo > .001) e = mz(e, RIENDA[L][i]?.[j] ?? 0, mo); if (ti > .001) e = mz(e, SUELO[L][i]?.[j] ?? 0, ti); if (ge) e = mz(e, ge[i]?.[j] ?? 0, gk); /* inercia: ninguna postura, golpe o gesto entra de sopetón */ const B = (this.inercia ??= { L: [], R: [] })[L], n = i * 3 + j; return B[n] = dt && B[n] != null ? amortigua(B[n], e, gb ? 34 : 15, dt) : e; }, oc = Math.sin(t * .8 + l) * .012;
@@ -200,17 +255,18 @@ export class Persona {
     this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
     const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a;
     for (const [b, e, q, puno, L] of this.ejes) { Q.setFromAxisAngle(e, L1(suelta * q, puno, cierra[L])); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+    if (ti > .2) this.posaCaido();
     // mirada
-    let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a), pt = Math.sin(t * .31) * .04;
+    let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a) + THREE.MathUtils.clamp(vg * .22, -.5, .5) /* los ojos llegan a la curva antes que los pies */, pt = Math.sin(t * .31) * .04 + jad * .06 * (1 - a);
     if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
     if (po_?.cabeza) { yw = L1(yw, po_.cabeza[1], wc * (this.mira ? .35 : 1)); pt = L1(pt, po_.cabeza[0], wc * (this.mira ? .4 : 1)); }
-    this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); const habla = 0, incl = f.cabeza ?? 0;
-    this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti), this.cab.x * .42, 0); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla, this.cab.x * .5, incl * (1 - a) + habla * .4);
+    this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); const habla = this.voz * .05 * Math.sin(t * 5.3), incl = f.cabeza ?? 0;
+    this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
     // cara
     this.parp -= dt; const pz = this.parp < .16 ? Math.sin(Math.max(0, this.parp) / .16 * Math.PI) : 0; if (this.parp < 0) this.parp = 1.6 + Math.random() * 4.2;
-    this.vozT = 0; this.voz = 0; const hb = 0;
+    this.vozT = Math.max(0, this.vozT - dt); this.voz = amortigua(this.voz, this.vozT > 0 ? 1 : 0, 12, dt); const hb = this.voz * (.16 + .2 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1)));
     for (const k of new Set([...Object.keys(this.humor), ...Object.keys(this.humorA)])) { const e = amortigua(this.humor[k] ?? 0, this.humorA[k] ?? 0, 5, dt || 1); this.humor[k] = e; this.av.setExpression(k, e); }
-    this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', 0);
+    this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
     if (this.av.avance) this.av.avance.value = amortigua(this.av.avance.value, Math.min(1.1, v / 5.5), 3, dt);
   }
   quita() { this.descuelga?.(); this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
