@@ -52,7 +52,7 @@ jobs:
           done
           if [ -n "$mal" ]; then echo "Fallan:$mal"; exit 1; fi
       - name: Exportar muestras musicales de 30 segundos
-        if: always() && matrix.parte == 'vuelo y batallas'
+        if: success() && matrix.parte == 'vuelo y batallas'
         env:
           WAV_MUSICA: ${{ runner.temp }}/muestras-musicales
         run: node pruebas/musica.mjs
