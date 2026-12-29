@@ -5,7 +5,8 @@ const filtro = new RegExp(process.argv[2] || '.');
 const srv = await preview({ configFile: new URL('../vite.config.js', import.meta.url).pathname, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), base = `http://127.0.0.1:${srv.httpServer.address().port}/`, nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let fallos = 0;
 const POCO = { calidad: 'personal', escala: 50, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', fps: '0.3', pausaOculta: false };
 const PANTALLAS = { 'PC 1280×720': { viewport: { width: 1280, height: 720 } }, 'portátil 1366×768': { viewport: { width: 1366, height: 768 } }, 'monitor 1920×1080': { viewport: { width: 1920, height: 1080 } } };
-await Promise.all(Object.entries(PANTALLAS).filter(([n]) => filtro.test(n)).map(async ([nombre, o]) => {
+// de una en una: tres mundos a la vez pintados por software ahogan la máquina y los clics caducan
+for (const [nombre, o] of Object.entries(PANTALLAS).filter(([n]) => filtro.test(n))) {
   const t0 = Date.now(), cx = await nav.newContext(o), p = await cx.newPage(), err = []; let bien = 0; const ok = (c, t) => { if (c) bien++; else { fallos++; console.log(`  MAL  ${nombre}: ${t}`); } };
   p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && !/WebSocket|ERR_|onrender/.test(m.text() + m.location().url) && err.push(m.text().slice(0, 200)));
   await p.addInitScript(a => localStorage.getItem('poniente.ajustes') || localStorage.setItem('poniente.ajustes', a), JSON.stringify(POCO));
@@ -30,4 +31,4 @@ await Promise.all(Object.entries(PANTALLAS).filter(([n]) => filtro.test(n)).map(
     await p.evaluate(() => { const l = JSON.parse(localStorage.getItem('poniente.partidas')); for (const k in l) l[k].estado.persona = 'nadie'; localStorage.setItem('poniente.partidas', JSON.stringify(l)); }); await p.addInitScript(() => { const l = JSON.parse(localStorage.getItem('poniente.partidas') ?? '{}'); for (const k in l) if (l[k]?.estado) l[k].estado.persona = 'nadie'; localStorage.setItem('poniente.partidas', JSON.stringify(l)); }); await abre(); ok(await menu('Continuar').count() === 0, 'una partida estropeada no se ofrece');
   } catch (e) { if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '/fallo-' + o.viewport.width + '.jpg', type: 'jpeg' }).catch(() => {}); fallos++; console.log(`  MAL  ${nombre}: ${e.message.split('\n').slice(0, 3).join(' ')}`); }
   ok(!err.length, 'sin errores en consola ' + err.join(' | ')); console.log(`${nombre}: ${bien} comprobaciones bien, ${((Date.now() - t0) / 1000).toFixed(0)} s`); await cx.close();
-})); await nav.close(); srv.httpServer.close(); process.exit(fallos ? 1 : 0);
+} await nav.close(); srv.httpServer.close(); process.exit(fallos ? 1 : 0);
