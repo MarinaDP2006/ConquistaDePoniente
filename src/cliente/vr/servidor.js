@@ -1,0 +1,3 @@
+// La versión de gafas se sirve sola, pero las salas son las mismas que en el PC: el WebSocket va al servidor de siempre. Las llamadas a /api las reenvía el propio alojamiento.
+const CASA = 'conquista-de-poniente.onrender.com', local = /^(localhost|127\.|\[::1\]|10\.|192\.168\.)/.test(location.hostname);
+if (!local && location.hostname !== CASA) { const N = window.WebSocket; window.WebSocket = class extends N { constructor(u, p) { const d = new URL(u, location.href); if (d.host === location.host && d.pathname === '/ws') { d.protocol = 'wss:'; d.host = CASA; } super(d.href, ...(p === undefined ? [] : [p])); } }; }
