@@ -64,6 +64,22 @@ export class Campo {
   }
   /** Nadie tapa la cámara: quien se cruza a un palmo del ojo deja de dibujarse mientras estorba. */
   despeja(cam) { if (!cam) return; const c = cam.position, t = this.tapan ??= new Set(); for (const p of t) { p.raiz.visible = true; } t.clear(); if (this.habla) return; for (const p of new Set([...this.npcs, ...this.vecinos, ...[...this.combate.aliados, ...this.combate.enemigos].map(s => s.p)])) { const q = p?.raiz?.position; if (q && p !== this.yo && p.raiz.visible && c.y > q.y - .3 && c.y < q.y + 2.3 && Math.hypot(q.x - c.x, q.z - c.z) < 1.05) { p.raiz.visible = false; t.add(p); } } }
+  /** Solo quienes están cerca de cámara calculan apoyo real de pies y rodillas sobre el terreno. */
+  pisan(cam) {
+    const cerca = cam?.position ?? this.j.p;
+    const cota = this.cota_ ??= (x, z, y) => (this.dentro ?? this.z).suelo(x, z, y, .45);
+    const personas = [
+      this.yo, ...this.npcs, ...this.vecinos,
+      ...this.combate.aliados.map(s => s.p),
+      ...this.combate.enemigos.map(s => s.p)
+    ];
+    for (const persona of personas) {
+      if (!persona?.h || !persona.raiz) continue;
+      persona.pisa = cota;
+      const p = persona.raiz.position;
+      persona.cercano = Math.hypot(p.x - cerca.x, p.y - cerca.y, p.z - cerca.z) < 18;
+    }
+  }
   /** Lo que tienes al alcance de la tecla de interactuar. */
   cerca() {
     const j = this.j, p = j.p; if (j.monta) { const m = j.monta; if (m.lleva || m.trepa) return null; if (m.tipo === 'barco') return m.enTierra ? { txt: 'Desembarcar', usa: () => { const a = m.baja(j); if (a) this.ui.avisa(a); } } : null; if (m.tipo === 'caballo') return { txt: 'Desmontar del caballo', usa: () => { const a = m.baja(j); if (a) this.ui.avisa(a); } }; return m.enTierra ? { txt: 'Desmontar', usa: () => m.baja(j) } : { txt: 'Aterrizar', usa: () => { const a = m.aterriza(j); if (a) this.encargo.ui.avisa(a); } }; } let m = null, d = 2.7; const lucha = this.combate.activo;
@@ -95,7 +111,7 @@ export class Campo {
     if (this.combate.lenta > 0) { this.combate.lenta -= dt; dt *= .35; } /* el último en caer, cae despacio */ this.mandos(dt); const j = this.j, cab = j.p.clone(); cab.y += this.yo.yCabeza;
     if (this.habla) { const n = this.habla, a = n.raiz.position, b = j.p, pisa = Math.hypot(b.x - a.x, b.z - a.z) < .25 /* encima el uno del otro no hay dirección: vale la de su cara */, dx = pisa ? Math.sin(n.raiz.rotation.y) : b.x - a.x, dz = pisa ? Math.cos(n.raiz.rotation.y) : b.z - a.z, L = Math.hypot(dx, dz) || 1, alto = n.rinde ? n.yCabeza * .62 : n.yCabeza; j.quieto = true; j.miraA = a; j.avanza(dt, cam); const ob = new THREE.Vector3(a.x + dx / L * 1.75 - dz / L * .75, a.y + alto + .06, a.z + dz / L * 1.75 + dx / L * .75), ve = new THREE.Vector3(a.x + dz / L * .3, a.y + alto - .14, a.z - dx / L * .3), k = this.k = ajustes.reducir ? 1 : Math.min(1, (this.k ?? 0) + dt * 1.8), s = k * k * (3 - 2 * k); cam.position.lerp(ob, s); const f = j.foco.clone().setY(j.foco.y + 1.6).lerp(ve, s); cam.lookAt(f); this.yo.raiz.visible = s < .6; if (cam.fov !== 34) { cam.fov += (34 - cam.fov) * s; cam.updateProjectionMatrix(); } } else { this.k = 0; j.quieto = this.pausado; j.miraA = null; j.avanza(dt, cam); }
     this.yo.mira = null; this.yo.anima(dt);  for (const n of this.npcs) { const q = n.raiz.position.distanceTo(j.p); n.mira = this.habla === n ? cam.position.clone() : q < 9 ? cab : null; if (!n.rinde) { const r = q < .25 ? n.raiz.rotation.y : this.habla === n || q < 4 ? Math.atan2(j.p.x - n.raiz.position.x, j.p.z - n.raiz.position.z) : n.ry; n.raiz.rotation.y += dif(r - n.raiz.rotation.y) * (1 - Math.exp(-3 * dt)); } if (n.oc && !n.rinde && !n.enc && n.haz) { n.oc.t -= dt; n.haz(this.habla === n || q < 4 ? null : n.oc.l[n.oc.i]); if (n.oc.t < 0) { n.oc.i = (n.oc.i + 1) % n.oc.l.length; n.oc.t = 9 + Math.random() * 12; } } if (q < 60) n.anima(dt); }
-    this.gente.avanza(dt, cam); this.hueste?.avanza(dt); this.hojas?.avanza(dt); this.corral?.avanza(dt); this.paseo?.avanza(dt); this.enseres?.avanza(dt); this.despeja(cam); this.frentes.tic(dt);
+    this.gente.avanza(dt, cam); this.hueste?.avanza(dt); this.hojas?.avanza(dt); this.corral?.avanza(dt); this.paseo?.avanza(dt); this.enseres?.avanza(dt); this.despeja(cam); this.pisan(cam); this.frentes.tic(dt);
     this.combate.avanza(dt); if (this.combate.activo) for (const d of this.drs) if (j.monta !== d && d.p.distanceTo(j.p) < 90) d.alarma(); this.encargo.tic(dt); for (const d of this.drs) if (j.monta !== d) d.avanza(dt, j); son.llama(this.drs.reduce((m, d) => d.fuego.on ? Math.max(m, 1 / (1 + (d.p.distanceTo(j.p) / 45) ** 2)) : m, 0)); son.aire(j.monta && !j.monta.lleva && !j.monta.enTierra ? Math.min(1, .08 + j.monta.vel / 70) : 0); this.z.avanza(dt, j.p, cam, 55); this.alTic?.(dt, cam);
   }
   /** La calle no se para porque entres en una casa: por la ventana se ve. Quien pasea y pace sigue a lo suyo, contigo todavía en la puerta. */
