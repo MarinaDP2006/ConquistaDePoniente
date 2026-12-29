@@ -1,0 +1,46 @@
+name: Validación completa de vuelo y mundo PC
+on:
+  push:
+    branches:
+      - claude/animaciones-hud-tactil
+  pull_request:
+    branches:
+      - main
+jobs:
+  pc-world-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias del juego
+        run: npm ci
+      - name: Instalar Playwright y Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Compilar
+        run: npm run build
+      - name: Pruebas de campaña y humo
+        run: npm run prueba
+      - name: Pruebas de vuelo, terreno y colisiones geográficas
+        run: npm run prueba:mundo
+      - name: Pruebas de protocolo multijugador
+        run: npm run prueba:multijugador
+      - name: Vuelo con controles reales de PC
+        run: npm run prueba:vuelo
+      - name: Vuelo libre entre regiones con varias casas
+        run: npm run prueba:mundo-vivo
+      - name: Manos y dedos de todos los personajes
+        run: npm run prueba:manos
+      - name: Calidad automática en equipos distintos
+        run: npm run prueba:calidad-auto
+      - name: Frentes, rutas y conflictos del mundo
+        run: npm run prueba:frentes
+      - name: Dos navegadores en el multijugador
+        run: npm run prueba:multijugador:navegador

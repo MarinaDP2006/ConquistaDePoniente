@@ -8,14 +8,15 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Contacto } from './contacto.js';
 import { ajustes, alCambiar } from './ajustes.js';
 import { viento } from '../../personajes/taller.js';
+import { respira } from '../../efectos/aire.js';
+import { fx } from '../../efectos/nivel.js';
 const detectaPerfil = renderer => {
-  const nav = navigator, memoria = nav.deviceMemory ?? 4, nucleos = nav.hardwareConcurrency ?? 4, movil = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(nav.userAgent);
+  const nav = navigator, memoria = nav.deviceMemory ?? 4, nucleos = nav.hardwareConcurrency ?? 4;
   let gpu = '';
   try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch { /* el navegador puede ocultar el modelo de GPU */ }
   const debil = /swiftshader|llvmpipe|mali-4|mali-t|adreno 3|adreno 4|powervr|intel\(r\) hd/i.test(gpu);
   const potente = /geforce rtx|radeon rx|arc a[357]|apple m[234]/i.test(gpu);
   if (debil || memoria <= 3 || nucleos <= 4) return 'baja';
-  if (movil) return memoria >= 8 && potente ? 'media' : 'baja';
   if (potente && memoria >= 8 && nucleos >= 8) return 'alta';
   return 'media';
 };
@@ -29,19 +30,27 @@ export class Motor {
     this.cam = new THREE.PerspectiveCamera(60, 1, .1, 4000); this.vista = null; this.adapta = 1; this.media = 16; this.fps = 0; this.congela = false; this.ult = 0; this.vibra = 0;
     addEventListener('resize', () => this.mide()); alCambiar(k => this.aplica(k)); this.aplica('todo'); this.bucle = this.bucle.bind(this); requestAnimationFrame(this.bucle);
   }
-  compon() { this.comp?.dispose(); this.bloom?.dispose(); this.contacto?.dispose(); const auto = ajustes.calidad === 'auto', perfil = auto ? this.perfilAuto : ajustes.calidad, pos = auto ? perfil !== 'baja' : ajustes.pos, m = auto ? (perfil === 'alta' ? 2 : 0) : ({ no: 0, msaa2: 2, msaa4: 4, msaa8: 8 }[ajustes.aa] ?? 0), t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Math.min(m, this.r.capabilities.maxSamples), depthTexture: pos ? new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) : null }); this.comp = new EffectComposer(this.r, t); this.paso = new RenderPass(new THREE.Scene(), this.cam); this.comp.addPass(this.paso); if (pos) { this.contacto = new Contacto(this.cam); this.comp.addPass(this.contacto); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .24, .5, 1.25); this.comp.addPass(this.bloom); } else this.bloom = this.contacto = null; this.comp.addPass(new OutputPass()); const f = this.final = new ShaderPass(FINAL); this.comp.addPass(f); const d = ajustes.daltonismo; f.uniforms.on.value = d === 'no' ? 0 : 1; if (d !== 'no') { f.uniforms.sim.value.set(...SIM[d]); f.uniforms.cor.value.set(...DALT[d]); } f.uniforms.vin.value = pos ? 1 : 0; f.enabled = pos || d !== 'no'; this.mide(); }
+  compon() { this.comp?.dispose(); this.bloom?.dispose(); this.contacto?.dispose(); const auto = ajustes.calidad === 'auto', perfil = auto ? this.perfilAuto : ajustes.calidad, pos = auto ? perfil !== 'baja' : ajustes.pos, m = auto ? (perfil === 'alta' ? 2 : 0) : ({ no: 0, msaa2: 2, msaa4: 4, msaa8: 8 }[ajustes.aa] ?? 0), t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Math.min(m, this.r.capabilities.maxSamples), depthTexture: pos ? new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) : null }); fx.nivel = !pos || perfil === 'baja' ? 'baja' : perfil === 'alta' || perfil === 'ultra' ? 'alta' : 'media'; this.comp = new EffectComposer(this.r, t); this.paso = new RenderPass(new THREE.Scene(), this.cam); this.comp.addPass(this.paso); if (pos) { this.contacto = new Contacto(this.cam); this.comp.addPass(this.contacto); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .24, .5, 1.25); this.comp.addPass(this.bloom); } else this.bloom = this.contacto = null; this.comp.addPass(new OutputPass()); const f = this.final = new ShaderPass(FINAL); this.comp.addPass(f); const d = ajustes.daltonismo; f.uniforms.on.value = d === 'no' ? 0 : 1; if (d !== 'no') { f.uniforms.sim.value.set(...SIM[d]); f.uniforms.cor.value.set(...DALT[d]); } f.uniforms.vin.value = pos ? 1 : 0; f.enabled = pos || d !== 'no'; this.mide(); }
   aplica(k) { if (['todo', 'aa', 'pos', 'daltonismo', 'calidad'].includes(k)) this.compon(); if (['todo', 'escala', 'calidad'].includes(k)) this.mide(); this.r.toneMappingExposure = .9 * ajustes.brillo / 100; this.cam.fov = ajustes.fov; this.cam.far = 3400 * ajustes.distancia / 100; this.cam.updateProjectionMatrix(); this.sombras(); }
-  sombras() { const s = this.vista?.sol; if (!s) return; const n = ajustes.calidad === 'auto' ? ({ baja: 0, media: 1024, alta: 2048 }[this.perfilAuto] ?? 1024) : ({ no: 0, media: 1536, alta: 2048, ultra: 4096 }[ajustes.sombras] ?? 1536); s.castShadow = n > 0; if (n && s.shadow.mapSize.x !== n) { s.shadow.mapSize.setScalar(n); s.shadow.map?.dispose(); s.shadow.map = null; } const f = this.vista.escena.fog; if (f?.isFogExp2) { f.userData0 ??= f.density; f.density = f.userData0 * (100 / ajustes.distancia) ** .7; } }
+  sombras(v = this.vista) { const s = v?.sol; if (!s) return; const n = ajustes.calidad === 'auto' ? ({ baja: 0, media: 1024, alta: 2048 }[this.perfilAuto] ?? 1024) : ({ no: 0, media: 1536, alta: 2048, ultra: 4096 }[ajustes.sombras] ?? 1536); s.castShadow = n > 0; if (n && s.shadow.mapSize.x !== n) { s.shadow.mapSize.setScalar(n); s.shadow.map?.dispose(); s.shadow.map = null; } const f = v.escena.fog; if (f?.isFogExp2) { f.userData0 ??= f.density; f.density = f.userData0 * (100 / ajustes.distancia) ** .7; } }
   mide() { const w = innerWidth, h = innerHeight, limite = ajustes.calidad === 'auto' ? ({ baja: 1, media: 1.35, alta: 1.75 }[this.perfilAuto] ?? 1.2) : 2, p = Math.min(devicePixelRatio, limite) * ajustes.escala / 100 * (ajustes.calidad === 'auto' ? this.adapta : 1); this.r.setPixelRatio(p); this.r.setSize(w, h, false); this.comp?.setPixelRatio(p); this.comp?.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   pon(v) { this.vista = v; this.sombras(); }
-  /** Compila sin tirones antes de enseñar la escena. */
-  async prepara(v) { try { await Promise.race([this.r.compileAsync(v.escena, this.cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* se compilará al dibujar */ } }
+  /** Compila sin tirones antes de enseñar la escena: con el lienzo del compositor puesto, que es donde se dibuja. Para la pantalla, o con otras sombras, saldrían otros programas y habría que compilar todo otra vez. El primer dibujo, el que sube las texturas, también se hace aquí, sin enseñarlo. */
+  async prepara(v) { try { this.sombras(v); respira(v.escena); v.escena.userData.cielo?.nubla(this.r, this.cam.position, true); this.r.setRenderTarget(this.comp.renderTarget1); const lista = this.r.compileAsync(v.escena, this.cam); this.r.setRenderTarget(null); await Promise.race([lista, new Promise(r => setTimeout(r, 6000))]); this.r.setRenderTarget(this.comp.renderTarget1); this.r.render(v.escena, this.cam); }  catch { /* se compilará al dibujar */ } finally { this.r.setRenderTarget(null); } }
   bucle(t) {
     requestAnimationFrame(this.bucle); const lim = +ajustes.fps; if (lim && t - this.ult < 1000 / lim - 1.5) return; const ms = t - this.ult; this.ult = t; if (!this.vista || document.hidden || ms > 1e6) return;
-    const dt = Math.min(.05, ms / 1000); this.media += (ms - this.media) * .04; this.fps = Math.round(1000 / this.media);
+    const dt = Math.min(.05, ms / 1000); if (ms < 250) this.media += (ms - this.media) * .04; /* una carga no es lentitud */ this.fps = Math.round(1000 / this.media);
     if (!this.congela) { viento.value += dt; this.vista.avanza(dt, this.cam); }
-    if (this.vista !== this.paso.scene) this.paso.scene = this.vista.escena; this.r.info.reset(); this.comp.render(dt);
-    if (ajustes.calidad === 'auto' && (this.cta = (this.cta ?? 0) + 1) % 90 === 0 && !this.congela) { const a = this.adapta; if (this.media > 21 && a > .5) this.adapta = Math.max(.5, a - .1); else if (this.media < 14.5 && a < 1) this.adapta = Math.min(1, a + .05); if (a !== this.adapta) this.mide(); }
+    const e = this.paso.scene = this.vista.escena; this.r.info.reset(); respira(e); if (fx.nivel !== 'baja' || this.cta % 4 === 0) e.userData.cielo?.nubla(this.r, this.cam.position); if (this.contacto) this.contacto.sigue(ajustes.estela && !ajustes.reducir && !this.congela ? this.vista.estela : null, dt); this.comp.render(dt);
+    if (ajustes.calidad === 'auto' && (this.cta = (this.cta ?? 0) + 1) % 90 === 0 && !this.congela) this.regula(lim ? 1000 / lim : 16.7);
+  }
+  /** Calidad automática: primero cede resolución; si no basta, un escalón de efectos. Vuelve a subir despacio, y no insiste donde ya vio que no llega. */
+  regula(meta) {
+    const a = this.adapta, m = this.media; this.tope ??= 1;
+    if (m > meta * 1.26) { if (this.subio) { this.tope = Math.max(.6, a - .05); this.subio = false; } if (a > .65) this.adapta = Math.max(.6, a - .1); else if (m > meta * 1.4 && this.perfilAuto !== 'baja') { this.perfilAuto = ajustes.perfilAuto = this.perfilAuto === 'alta' ? 'media' : 'baja'; this.adapta = this.tope = 1; this.bien = 0; this.media = meta; this.compon(); this.sombras(); return; } this.bien = 0; }
+    else if (m < meta * 1.08 && a < this.tope) { if ((this.bien = (this.bien ?? 0) + 1) >= 4) { this.bien = 0; this.adapta = Math.min(this.tope, a + .1); this.subio = true; } }
+    else this.subio = false;
+    if (a !== this.adapta) this.mide();
   }
   foto(w = 256, h = 144) { if (!this.vista) return null; this.comp.render(0); const c = document.createElement('canvas'); c.width = w; c.height = h; const s = this.r.domElement, k = Math.max(w / s.width, h / s.height), a = w / k, b = h / k; c.getContext('2d').drawImage(s, (s.width - a) / 2, (s.height - b) / 2, a, b, 0, 0, w, h); return c.toDataURL('image/jpeg', .72); }
 }

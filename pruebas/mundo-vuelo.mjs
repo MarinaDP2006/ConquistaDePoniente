@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { MundoVolable } from '../src/mapa/mundo-volable.js';
+import { validaPiloto } from '../src/mapa/mundo-volable.js';
 import { DRAGONES } from '../src/dragones/dragon.js';
 import {
   WORLD, DRAGON_HANDLING, mapToWorld, worldToMap, regionAtMapPoint, chunkAtWorld,
@@ -59,10 +59,12 @@ for (let i = 0; i < 60; i++) stepDragonFlight(hz60, { forward: 1, turn: .2, clim
 assert.ok(Math.abs(hz30.position.x - hz60.position.x) < 1, 'el vuelo mantiene comportamiento similar a 30 y 60 FPS');
 assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorrida no depende de la frecuencia de actualización');
 
-assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: 'daemon' }), /Montura no autorizada/, 'Drogon solo acepta a su jinete canónica');
-assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'syrax', riderId: 'daenerys' }), /Montura no autorizada/, 'Syrax solo acepta a Rhaenyra');
+for (const [dragonId, riderId] of [['drogon', 'arya'], ['syrax', 'oberyn'], ['caraxes', 'yara']]) {
+  assert.equal(validaPiloto(riderId), riderId, `${riderId} puede llevar las riendas de ${dragonId}`);
+}
+assert.throws(() => validaPiloto(''), /identificador del personaje/, 'el piloto debe estar identificado');
 assert.deepEqual(Object.keys(DRAGON_HANDLING).sort(), ['caraxes', 'drogon', 'syrax'], 'el roster final contiene únicamente Drogon, Syrax y Caraxes');
-assert.equal(DRAGONES.syrax.jinete, 'rhaenyra', 'Syrax solo se monta con Rhaenyra');
+assert.equal(DRAGONES.syrax.jinete, 'rhaenyra', 'se conserva el jinete canónico como dato de lore, no como bloqueo de control');
 // La escena Three.js real se valida en navegador; Node prueba aquí la física y el contrato de montura.
 
 // Recorrido continuo de distancia comparable al eje norte-sur de Poniente, sin teletransporte.
@@ -91,4 +93,4 @@ assert.ok(Math.hypot(islandFlight.position.x - islandStart.x, islandFlight.posit
 assert.ok(islandRemaining < 2500, 'Syrax alcanza la zona de Tarth sin teletransporte');
 assert.notDeepEqual(chunkAtWorld(islandFlight.position.x, islandFlight.position.z), chunkAtWorld(islandStart.x, islandStart.z), 'el vuelo insular atraviesa varios chunks');
 
-console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo, aterrizaje y canon de jinetes correctos.');
+console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo, aterrizaje y pilotaje libre por cualquier personaje correctos.');

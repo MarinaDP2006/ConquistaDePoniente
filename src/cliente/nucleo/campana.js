@@ -46,7 +46,7 @@ export const todas = e => [...PRINCIPAL.map(m => m.id), ...SECUNDARIAS[e.casa].m
 export const actual = e => PRINCIPAL.find(m => !hecha(e, m.id))?.id ?? null;
 /** ¿Se puede viajar? Tierra propia o ganada, o una cita de una misión abierta. */
 export const cita = (e, z) => todas(e).find(id => fase(e, id)?.l === z) ?? null;
-export const accesible = (e, z) => tierras(e).includes(z) || !!cita(e, z) || ORDEN.some(c => e.reino[c]?.est === 'ruina' && LEALES[c].includes(z));
+export const accesible = (e, z) => tierras(e).includes(z) || e.mundo?.duenos?.[z] === e.casa || !!cita(e, z) || ORDEN.some(c => e.reino[c]?.est === 'ruina' && LEALES[c].includes(z));
 export function objetivo(e) { const f = fase(e); if (!f) return ''; return !f.l || f.l === e.zona ? f.txt : `Viaja a ${lugarDe(f.l).nombre}: ${f.txt[0].toLowerCase()}${f.txt.slice(1)}`; }
 // ---------- cuentas
 export const puede = (e, p) => !p || Object.entries(p).every(([k, v]) => e.recursos[k] >= v);

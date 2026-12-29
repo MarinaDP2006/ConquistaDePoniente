@@ -6,43 +6,63 @@ import { Persona } from '../../personajes/persona.js';
 import { Fuego } from '../../dragones/dragon.js';
 import { ensilla, sienta } from '../../dragones/companero.js';
 import { multiplayer } from '../nucleo/multijugador.js';
+import { Remotos } from '../../personajes/remoto.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
 import { materia } from '../nucleo/texturas.js';
 import { Polvo } from '../../dragones/polvo.js';
 import { son } from '../nucleo/audio.js';
-import { Cielo, mar } from '../../mundo/paisaje.js';
+import { Cielo, mar, fondo } from '../../mundo/paisaje.js';
+import { SueloCercano } from '../../mapa/suelo-cercano.js';
+import { Arbolado } from '../../mapa/arbolado.js';
+import { Rocas } from '../../mapa/rocas.js';
+import { Campina, campos, GLSL_CAMPOS } from '../../mapa/campina.js';
+import { VidaMundo, perfil } from '../../mapa/vida-mundo.js';
+import { Frentes } from '../../mapa/frentes.js';
+import { DRAGONES } from '../../dragones/dragon.js';
+import { mapToWorld } from '../../mapa/mundo-vuelo.js';
 import '../estilos/vuelo.css';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
 /** Tierra vista desde el aire: manchas de campo a varias escalas y roca en las laderas, sobre el color de cada región. */
 function vistePais(m) {
-  const S = materia('hierba'), R = materia('roca');
+  const S = materia('hierba'), R = materia('roca'), A = materia('arena'), G = materia('gravera');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tS: { value: S.map }, tR: { value: R.map } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPa=position;vNa=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;uniform sampler2D tS,tR;').replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 q=vPa.xz;float g0=texture2D(tS,q*.00021).g,g1=texture2D(tS,q.yx*.0013+.3).g,g2=texture2D(tS,q*.011).g,lejos=smoothstep(200.,2600.,length(vViewPosition));vec3 g3=texture2D(tS,q*.07).rgb;
+    Object.assign(s.uniforms, { tS: { value: S.map }, tR: { value: R.map }, nS: { value: S.normalMap }, nR: { value: R.normalMap }, tA: { value: A.map }, tG: { value: G.map }, ald: campos.ald, umbral: campos.umbral });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;varying vec2 mu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPa=position;mu=(modelMatrix*vec4(position,1.)).xz;vNa=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa,vNa;uniform sampler2D tS,tR,nS,nR,tA,tG;float pe;' + GLSL_CAMPOS).replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 q=vPa.xz;float g0=texture2D(tS,q*.0002,4.).g*1.4-.4*.3,g1=mix(texture2D(tS,q.yx*.0013+.3,4.).g,texture2D(tG,q*.0021,3.).g,.4),g2=texture2D(tS,q*.011,2.).g,lejos=smoothstep(200.,2600.,length(vViewPosition));
+      // cada tierra con su grano: arena en Dorne, gravera en Rocadragón, pasto en lo demás
+      float are=smoothstep(.2,.27,diffuseColor.r-diffuseColor.b),gra=(1.-are)*(1.-smoothstep(.075,.1,dot(diffuseColor.rgb,vec3(.33))));vec3 g3=mix(mix(texture2D(tS,q*.07).rgb,texture2D(tA,q*.045).rgb,are),texture2D(tG,q*.06).rgb,gra);g2=mix(g2,mix(texture2D(tG,q*.013).g,texture2D(tA,q*.009).g,are),max(are,gra));
+      diffuseColor.rgb=labra(diffuseColor.rgb,smoothstep(.93,.975,normalize(vNa).y)*smoothstep(-2.,2.,vPa.y));
       float cerca=mix(dot(g3,vec3(.33)),g2,lejos),med=dot(texture2D(tS,q*.0007,8.).rgb,vec3(.33));
       diffuseColor.rgb*=clamp(1.+(g0-med)*1.5+(g1-med)*1.7+(cerca-med)*1.5,.45,1.7);
-      vec3 ro=texture2D(tR,q*.0045).rgb*mix(.7,1.3,texture2D(tR,q*.0006).g)*1.7;diffuseColor.rgb=mix(diffuseColor.rgb,ro*mix(vec3(.5),diffuseColor.rgb,.35),smoothstep(.02,.16,1.-normalize(vNa).y+(g1-med)*.08));`);
+      vec3 ro=texture2D(tR,q*.0045).rgb*mix(.7,1.3,texture2D(tR,q*.0006).g)*1.7;pe=smoothstep(.02,.16,1.-normalize(vNa).y+(g1-med)*.16+(vn(mu*.03)-.5)*.05);diffuseColor.rgb=mix(diffuseColor.rgb,ro*mix(vec3(.5),diffuseColor.rgb,.35),pe);`)
+      // material físico: grano en la normal, roca más lisa que el pasto, arena mojada junto al agua y nieve con brillo
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float moja=1.-smoothstep(-3.6,-.6,vPa.y),niv=smoothstep(.55,.8,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));roughnessFactor=mix(mix(.97,.74,pe*(.5+.5*g2)),.6,niv);roughnessFactor=mix(roughnessFactor,.28,moja);diffuseColor.rgb*=mix(1.,.62,moja);`)
+      .replace('#include <normal_fragment_maps>', `{vec3 nw=normalize(vNa);vec2 a=(texture2D(nS,q*.07).xy-.5)*(1.-pe)*1.3*(1.-lejos)+(texture2D(nS,q*.011).xy-.5)*(1.-pe)*.7;vec3 w=pow(abs(nw),vec3(4.));w/=w.x+w.y+w.z;vec2 b=(texture2D(nR,vPa.zy*.02).xy-.5)*w.x+(texture2D(nR,q*.02).xy-.5)*w.y+(texture2D(nR,vPa.xy*.02).xy-.5)*w.z,b2=texture2D(nR,q*.0045).xy-.5;a+=pe*(b*2.+b2*1.6);normal=normalize((viewMatrix*vec4(normalize(nw+vec3(a.x,0.,-a.y)),0.)).xyz);}`);
   };
   m.customProgramCacheKey = () => 'pais'; m.needsUpdate = true;
 }
 export class VistaVuelo {
-  constructor({ estado, dragonId, riderId, render, cielo = 'claro' }) {
+  /** `desde`: de dónde sale, en metros del mundo ({ x, y, z, rumbo, vel }). El personaje elegido lleva las riendas aunque no sea el jinete canónico del dragón. */
+  constructor({ estado, dragonId, viajeroId = null, riderId = DRAGONES[dragonId].jinete, render, cielo = 'claro', desde = null }) {
     this.estado = estado;
     this.escena = new THREE.Scene();
     this.escena.name = 'Poniente_Mundo_Global';
     // El mismo cielo que en tierra: sol, nubes y la luz del aire sobre las escamas.
     this.cielo = new Cielo(cielo); this.cielo.pon(this.escena, render); this.sol = this.cielo.sol;
-    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000);
+    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000); this.cielo.respira(this.escena, { alto: 2600, base: -4, fuerza: .4, lejos: 17000 });
     const terrainSegments = ajustes.calidad === 'auto' ? ({ baja: 24, media: 40, alta: 56 }[ajustes.perfilAuto] ?? 32) : ({ baja: 24, media: 40, alta: 56, ultra: 64, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
-    vistePais(this.mundo.streamer.material);
-    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .35); water.material = olas.material; olas.geometry.dispose(); waterMaterial.dispose(); this.olas = olas.material; }
+    if (desde) { const s = this.mundo.state; Object.assign(s.position, { x: desde.x, y: desde.y, z: desde.z }); s.heading = desde.rumbo ?? 0; const v = desde.vel ?? 12; s.velocity.x = Math.sin(s.heading) * v; s.velocity.z = Math.cos(s.heading) * v; s.velocity.y = desde.sube ?? 8; this.mundo.syncDragon(); }
+    vistePais(this.mundo.streamer.material); const st = this.mundo.streamer; this.suelo = new SueloCercano(this.escena, st.material, { fino: { baja: 16, media: 10.6667 }[perfil()] ?? 8, vias: [st.roads.userData.sharedMaterial, st.hydrography.userData.sharedMaterial] });
+    { const v = perfil(), q = ajustes.calidad === 'auto' ? v : ajustes.vegetacion; this.arbolado = new Arbolado(this.escena, { baja: { n: 160, radio: 380 }, media: { n: 420, radio: 560 }, alta: { n: 800, radio: 700 } }[q === 'ultra' ? 'alta' : q] ?? {}); }
+    this.fase = 'vuela'; this.viajeroId = viajeroId; this.frentes = new Frentes(estado); this.vida = new VidaMundo(this.escena, this.frentes, dragonId, this.mundo.streamer.landmarks); this.vida.alParte = (t, d) => this.alParte?.(t, d); this.apoyo = this.mundo.dragon.apoyo * this.mundo.dragon.d.tam;
+    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .5, { radio: 210000 }); water.geometry.dispose(); water.geometry = olas.geometry; water.rotation.x = 0; water.frustumCulled = false; water.material = olas.material; waterMaterial.dispose(); this.olas = olas.material; this.agua = water; this.rocas = new Rocas(this.escena); this.campina = new Campina(this.escena); this.arbolado.libre = (x, z) => this.campina.libre(x, z); this.campina.alSembrar = () => { this.arbolado.obra = null; this.arbolado.c.set(1e9, 0); }; }
     // Aliento y polvo. El fuego de aquí arriba se ve y alumbra; lo que arde y cae sigue estando en las zonas.
     const D = this.mundo.dragon; this.fuego = new Fuego(this.escena, D.d.fuego); this.aliento = 100; this.ahogo = false; this.polvo = new Polvo(this.escena); this.riderId = riderId;
     this.yawCam = 0;
@@ -52,15 +72,20 @@ export class VistaVuelo {
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
     this.remoteStates = new Map();
-    this.remoteMeshes = new Map();
     this.offRemote = multiplayer.onRemoteUpdate(list => { this.remoteStates = new Map(list.map(p => [p.id, p])); });
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
-  async sube() { const y = new Persona(this.riderId); await y.montar({ calidad: ajustes.calidad === 'baja' ? 'baja' : 'media' }); this.asiento = ensilla(this.mundo.dragon); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); this.jinete = y; sienta(this.asiento, this.mundo.dragon.raiz, y); }
+  async sube() {
+    for (const d of this.vida.errantes) { d.carne(); await new Promise(r => setTimeout(r)); }
+    const hace = async id => { const y = new Persona(id); await y.montar({ calidad: perfil() === 'baja' ? 'baja' : 'media' }); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); return y; };
+    this.jinete = await hace(this.riderId); this.asiento = ensilla(this.mundo.dragon); if (this.viajeroId) this.viajero = await hace(this.viajeroId); this.yo = this.viajero ?? this.jinete; this.sentados(0);
+  }
+  sentados(dt) { const D = this.mundo.dragon; for (const y of [this.jinete, this.viajero]) { if (!y || y === this.yo && this.fase === 'pie') continue; y.anima(dt); sienta(this.asiento, D.raiz, y); if (y === this.viajero) y.raiz.position.add(new THREE.Vector3(0, .06, -.31).multiplyScalar(D.d.tam).applyQuaternion(y.raiz.quaternion)); } }
   arde(dt) {
-    const D = this.mundo.dragon, a = D.d.aliento, echa = raton.izq && this.aliento > 2 && !this.ahogo; if (this.aliento <= 2) this.ahogo = true; if (this.aliento > 30) this.ahogo = false; this.aliento = clamp(this.aliento + dt * (echa ? -a.gasto : 15), 0, 100); if (echa && !this.echa) son.fuego(); this.echa = echa;
-    D.fauces = damp(D.fauces, echa ? 1 : 0, 9, dt); this.fuego.on = echa && D.fauces > .4; const v = this.mundo.state.velocity, dir = new THREE.Vector3(0, -.22, 1).applyQuaternion(D.raiz.quaternion).normalize(); this.fuego.paso(dt, D.boca(), dir, Math.hypot(v.x, v.y, v.z));
-    const p = D.raiz.position, tierra = terrainHeightAtWorld(p.x, p.z), y = Math.max(tierra ?? -4, -4), h = p.y - y; this.polvo.paso(dt, p.x, y, p.z, h < 16 ? (1 - Math.max(0, h) / 16) * THREE.MathUtils.smoothstep(D.amp ?? 0, .3, .9) : 0, 5 * D.d.tam, tierra == null || tierra <= -4);
+    const D = this.mundo.dragon, a = D.d.aliento, echa = raton.izq && this.fase !== 'pie' && this.aliento > 2 && !this.ahogo; if (this.aliento <= 2) this.ahogo = true; if (this.aliento > 30) this.ahogo = false; this.aliento = clamp(this.aliento + dt * (echa ? -a.gasto : 15), 0, 100); if (echa && !this.echa) son.fuego(); this.echa = echa;
+    this.sopT = echa ? .16 : Math.max(0, (this.sopT ?? 0) - dt); this.fuego.on = D.sopla(this.sopT > 0, dt); const v = this.mundo.state.velocity, dir = new THREE.Vector3(0, -.22, 1).applyQuaternion(D.raiz.quaternion).normalize(); const p = D.raiz.position, tierra = terrainHeightAtWorld(p.x, p.z), y = Math.max(tierra ?? -4, -4); this.fuego.paso(dt, D.boca(), dir, Math.hypot(v.x, v.y, v.z), y);
+    const h = p.y - y; this.polvo.paso(dt, p.x, y, p.z, h < 16 ? (1 - Math.max(0, h) / 16) * THREE.MathUtils.smoothstep(D.amp ?? 0, .3, .9) : 0, 5 * D.d.tam, tierra == null || tierra <= -4);
+    son.llama(this.fuego.on ? 1 : 0); son.aire(this.fase === 'vuela' ? clamp(Math.hypot(v.x, v.y, v.z) / 110, .08, 1) : 0);
     if (D.amp > .4 && Math.floor(D.fase / 6.28) !== this.gA) { this.gA = Math.floor(D.fase / 6.28); son.aleteo(); }
   }
   iniciaCamara(cam) {
@@ -72,12 +97,11 @@ export class VistaVuelo {
     this.foco.copy(target);
   }
   avanza(dt, cam) {
-    if (cam.far < 40000 || cam.near !== 2) { cam.near = 2; cam.far = 40000; cam.updateProjectionMatrix(); }
+    { const ne = this.fase === 'pie' ? .35 : 2; if (cam.far < 40000 || cam.near !== ne) { cam.near = ne; cam.far = 40000; cam.updateProjectionMatrix(); } }
     const forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y;
     const turn = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x; // positivo = izquierda, como el rumbo
     this.mundo.dragon.giro = damp(this.mundo.dragon.giro ?? 0, turn * 1.4, 2.5, dt); // la cabeza entra antes en la curva
     const climb = (pulsada('saltar') ? 1 : 0) - (pulsada('agachar') ? 1 : 0);
-    this.mundo.setControls({ forward, turn, climb, brake: pulsada('interactuar') ? 1 : 0, boost: pulsada('correr') ? 1 : 0 });
     if (pulsada('recentrar')) { this.yawCam = damp(this.yawCam, 0, 4, dt); this.pitchCam = damp(this.pitchCam, .6, 4, dt); }
     if (raton.x || raton.y || raton.rueda) {
       const sensitivity = ajustes.sensibilidad / 100 * .00165;
@@ -92,10 +116,11 @@ export class VistaVuelo {
     const amortigua = Math.exp(-7.5 * dt);
     this.velCamYaw *= amortigua; this.velCamPitch *= amortigua;
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
-    this.telemetria = this.mundo.update(dt);
-    this.arde(dt); if (this.jinete) { this.jinete.anima(dt); sienta(this.asiento, this.mundo.dragon.raiz, this.jinete); }
+    this.mueve(dt, { forward, turn, climb });
+    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.rocas.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.2); this.campina.avanza(ojo, this.mundo.elapsed < 1.5 ? 6 : 1.2, this.arbolado.borde ?? 300); this.marea(cam); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
     this.actualizaRemotos(dt);
     this.alActualizar?.(this.telemetria, dt);
+    if (this.fase === 'pie') return this.camaraPie(dt, cam);
     const p = this.telemetria.position, h = this.telemetria.heading + this.yawCam;
     const cp = Math.cos(this.pitchCam), sp = Math.sin(this.pitchCam);
     const offset = new THREE.Vector3(-Math.sin(h) * cp, sp, -Math.cos(h) * cp).multiplyScalar(this.distCam);
@@ -103,50 +128,62 @@ export class VistaVuelo {
     const desired = target.clone().add(offset);
     cam.position.lerp(desired, 1 - Math.exp(-7.2 * dt));
     this.foco.lerp(target, 1 - Math.exp(-9.5 * dt));
+    { const s = (terrainHeightAtWorld(cam.position.x, cam.position.z) ?? -4) + 3; if (cam.position.y < s) cam.position.y = s; }
     cam.lookAt(this.foco);
     if (cam.fov !== 68) { cam.fov = damp(cam.fov, 68, 3, dt); cam.updateProjectionMatrix(); }
     this.cielo.sigue(p, 60);
     this.estado.tiempo += dt;
   }
-  actualizaRemotos(dt) {
-    const vivos = new Set();
-    for (const [id, state] of this.remoteStates) {
-      if (state.mode !== 'flight' || !state.position || ![state.position.x,state.position.y,state.position.z].every(Number.isFinite)) continue;
-      vivos.add(id);
-      let group = this.remoteMeshes.get(id);
-      if (!group) {
-        group = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 7), new THREE.MeshStandardMaterial({ color:0x9a4930, roughness:.82 }));
-        body.scale.set(1.7,.55,.65);
-        const wingGeo = new THREE.BoxGeometry(5.5,.16,2.1);
-        const wingMat = new THREE.MeshStandardMaterial({ color:0x4b3030, roughness:.9, side:THREE.DoubleSide });
-        const left = new THREE.Mesh(wingGeo,wingMat); left.position.set(-4.2,.15,0); left.rotation.z=-.12;
-        const right = new THREE.Mesh(wingGeo,wingMat); right.position.set(4.2,.15,0); right.rotation.z=.12;
-        group.add(body,left,right); this.escena.add(group); this.remoteMeshes.set(id,group);
-      }
-      group.visible = true;
-      const target = new THREE.Vector3(state.position.x,state.position.y,state.position.z);
-      group.position.lerp(target,1-Math.exp(-8*dt));
-      group.rotation.y += Math.atan2(Math.sin((state.heading||0)-group.rotation.y),Math.cos((state.heading||0)-group.rotation.y))*(1-Math.exp(-8*dt));
+  // ---------- en el aire, en tierra y a pie
+  /** El mar va con quien mira y conoce el fondo: de cerca el del manto fino, de lejos el ancho. */
+  marea(cam) { this.agua.position.x = Math.round(cam.position.x); this.agua.position.z = Math.round(cam.position.z); const [a, b] = this.suelo.l, M = cam.position.y < 320 && a.m.visible ? a : b; if (M.m.visible && (this.fo !== M || this.fx !== M.centro.x || this.fz !== M.centro.y)) { this.fo = M; this.fx = M.centro.x; this.fz = M.centro.y; const N = M.n + 1; fondo(this.olas, M.h, N, M.centro.x, M.centro.y, N * M.paso); } }
+  /** Lo que emborrona el desenfoque: nada a pie ni despacio. Todo lo que queda a la altura del dragón, nítido. */
+  get estela() { if (this.fase !== 'vuela') return null; const v = this.mundo.state.velocity; return { k: THREE.MathUtils.smoothstep(Math.hypot(v.x, v.y, v.z), 45, 130), cerca: this.distCam + 16 * this.mundo.dragon.d.tam }; }
+  /** ¿Choca con algún edificio cargado? */
+  tropieza(x, y, z, r = 6, alto = 6) { if (this.rocas.toca(x, y - alto, z, r)) return this.rocas; if (this.campina.toca(x, y - alto, z, r)) return this.campina; for (const a of this.mundo.streamer.landmarks.values()) { const o = a.objeto.position, lx = x - o.x, lz = z - o.z, ly = y - o.y; if (Math.abs(lx) > 330 || Math.abs(lz) > 330) continue; for (const c of a.colisiones) { if (ly + alto < c.y0 || ly - alto > c.y1) continue; if (c.rad != null) { if (Math.hypot(lx - c.x, lz - c.z) < c.rad + r) return c; } else { const dx = lx - c.x, dz = lz - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hx + r && Math.abs(dx * c.s + dz * c.c) < c.hz + r) return c; } } } return null; }
+  cota(x, z) { return terrainHeightAtWorld(x, z) ?? -4; }
+  /** Claro seco y llano más cercano, sin muros. */
+  claro(tope = 260) { const largo = this.mundo.dragon.d.tam * 4.4; // lo que ocupa posado, con las alas plegadas
+    const p = this.mundo.state.position, h = this.mundo.state.heading; for (let i = 0; i < 90; i++) { const d = tope * Math.sqrt(i / 90), a = h + (i % 2 ? 1 : -1) * i * .37 * (d < 60 ? 1 : .35), x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d, y = terrainHeightAtWorld(x, z); if (y == null || y < -2.5) continue; let m = 0; for (let k = 0; k < 8; k++) { const q = terrainHeightAtWorld(x + Math.sin(k * .785) * largo, z + Math.cos(k * .785) * largo); m = Math.max(m, q == null ? 99 : Math.abs(q - y)); } if (m > 2.4 || this.tropieza(x, y + 4, z, largo) || this.arbolado.toca(x, z, largo)) continue; return { x, y, z }; } return null; }
+  /** Pide tierra. Devuelve el motivo si no puede. */
+  aterriza() { const p = this.mundo.state.position; if (p.y - this.cota(p.x, p.z) > 190) return 'Demasiado alto. Baja antes de pedir tierra.'; const s = this.claro(); if (!s) return 'Aquí no cabe. Busca un claro sin tejados ni agua.'; this.meta = s; this.fase = 'baja'; this.tB = 0; return ''; }
+  despega() { if (this.fase !== 'tierra') return; this.fase = 'salta'; this.tB = 0; this.mundo.dragon.ruge(); son.voz?.(this.mundo.dragon.d.voz); }
+  /** Se baja quien juega; el dragón espera donde está. */
+  desmonta() { const D = this.mundo.dragon, h = this.mundo.state.heading, p = D.raiz.position, u = D.d.tam; for (const l of [1, -1]) for (const d of [5, 6.5]) { const x = p.x + Math.cos(h) * l * d * u, z = p.z - Math.sin(h) * l * d * u; if (terrainHeightAtWorld(x, z) == null || this.tropieza(x, this.cota(x, z) + 1, z, .6, 1)) continue; const y = this.yo; y.monta = false; y.raiz.rotation.set(0, 0, 0); y.raiz.position.set(x, this.cota(x, z), z); this.fase = 'pie'; this.pie = { r: h, v: 0, dist: 5, foco: y.raiz.position.clone() }; this.yawCam = h; this.pitchCam = .2; return ''; } return 'No hay dónde poner el pie.'; }
+  monta() { const y = this.yo; y.monta = true; y.vel = 0; this.fase = 'tierra'; this.yawCam = 0; this.pitchCam = .35; }
+  cercaDelDragon() { return this.fase === 'pie' && this.yo.raiz.position.distanceTo(this.mundo.dragon.raiz.position) < 9 * this.mundo.dragon.d.tam; }
+  mueve(dt, { forward, turn, climb }) {
+    const M = this.mundo, s = M.state, p = s.position, D = M.dragon, ap = this.apoyo, g = this.cota(p.x, p.z), h = p.y - g; if (this.fase !== 'tierra' && this.fase !== 'pie') D.duerme = damp(D.duerme ?? 0, 0, 5, dt); if (this.fase === 'vuela') {
+      // cerca del suelo se vuela a otra marcha, y una ladera delante hace que el dragón tire hacia arriba solo
+      const f = THREE.MathUtils.lerp(.3, 1, THREE.MathUtils.smoothstep(h, 40, 420)), v = Math.hypot(s.velocity.x, s.velocity.z), ad = Math.max(...[.6, 1.2, 2].map(k => this.cota(p.x + s.velocity.x * k, p.z + s.velocity.z * k))), falta = ad + ap + 8 - p.y, ox = p.x, oy = p.y, oz = p.z; M.setControls({ forward: forward > 0 ? forward * f : forward, turn, climb: falta > 0 ? Math.max(climb, clamp(falta / 25, .15, 1)) : climb, brake: pulsada('interactuar') ? 1 : 0, boost: pulsada('correr') ? 1 : 0 }); M.update(dt); if (falta > 60 && v > 60) { const q = Math.exp(-1.6 * dt); s.velocity.x *= q; s.velocity.z *= q; }
+      const piso = this.cota(p.x, p.z) + ap; if (p.y < piso) { p.y = piso; s.velocity.y = Math.max(0, s.velocity.y); }
+      // las copas se saltan, no se atraviesan: el bosque empuja hacia arriba con blandura
+      const copa = this.arbolado.copa(p.x + s.velocity.x * .25, p.z + s.velocity.z * .25, ap + 2) + ap * .8; if (p.y < copa) { p.y = damp(p.y, copa, 5, dt); s.velocity.y = Math.max(s.velocity.y, 2); } if (this.tropieza((p.x + ox) / 2, (p.y + oy) / 2, (p.z + oz) / 2) || this.tropieza(p.x, p.y, p.z)) { p.x = ox; p.z = oz; p.y = Math.max(p.y, oy) + 16 * dt; s.velocity.x *= .3; s.velocity.z *= .3; s.velocity.y = 12; } M.syncDragon();
+      D.pose = damp(D.pose, 0, 3, dt); if (climb < -.5 && p.y < piso + 1.5 && v < 40 && !this.aterriza()) this.fase = 'baja'; this.telemetria = M.telemetry(); return;
     }
-    for (const [id,group] of this.remoteMeshes) if (!vivos.has(id)) group.visible=false;
+    M.elapsed += dt; let cab = 0, an = 0, vt = 0, gi = 0; const q = this.meta; this.tB = (this.tB ?? 0) + dt; if (this.fase === 'baja') {
+      const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz), e = Math.atan2(Math.sin(a - s.heading), Math.cos(a - s.heading)); gi = d > 6 ? clamp(e * 1.2, -1, 1) : 0; s.heading += gi * 1.25 * dt; const v = Math.hypot(s.velocity.x, s.velocity.z), vm = clamp(d * .55, 0, 30) * Math.max(.2, Math.cos(e)), nv = damp(v, vm, 1.8, dt); s.velocity.x = Math.sin(s.heading) * nv; s.velocity.z = Math.cos(s.heading) * nv; const l = Math.min(1, this.tB / 14); if (d < 9 || l === 1) { p.x = damp(p.x, q.x, 2.2, dt); p.z = damp(p.z, q.z, 2.2, dt); } else { p.x += s.velocity.x * dt; p.z += s.velocity.z * dt; }
+      const quiere = q.y + ap + Math.min(120, Math.max(0, d - 6) * .55), vy = clamp((quiere - p.y) * 1.1, -22, 12); s.velocity.y = damp(s.velocity.y, vy, 3, dt); p.y = Math.max(p.y + s.velocity.y * dt, this.cota(p.x, p.z) + ap); const hh = p.y - q.y - ap; D.batir = damp(D.batir, hh < 40 ? 1.7 : .4, 2.2, dt); D.freno = damp(D.freno ?? 0, hh < 45 ? 1 : .3, 2.6, dt); D.pose = damp(D.pose, hh < 5 ? .9 : 0, 3, dt); if (hh < .35 && d < 10) { this.fase = 'tierra'; this.tB = 0; this.golpe = 1; D.pisa(1); this.pitchCam = .32; this.zoomObjetivo = Math.min(this.zoomObjetivo, 40); son.cae?.(4); } if (climb > .5) this.fase = 'vuela';
+    } else if (this.fase === 'salta') { s.velocity.y = 0; if (this.tB < .45) D.agacha = damp(D.agacha ?? 0, 1, 9, dt); else { D.agacha = damp(D.agacha ?? 0, 0, 12, dt); D.pose = damp(D.pose, 0, 4, dt); s.velocity.y = 15; p.y += 15 * dt; const v = 14 * Math.min(1, this.tB - .45); s.velocity.x = Math.sin(s.heading) * v; s.velocity.z = Math.cos(s.heading) * v; p.x += s.velocity.x * dt; p.z += s.velocity.z * dt; } D.batir = 1.9; cab = -.15; if (this.tB > 2) { this.fase = 'vuela'; D.agacha = 0; } }
+    else { const pie = this.fase === 'pie', T = D.d.tierra; if (!pie) { gi = turn; vt = forward > .1 ? forward * T.anda * (pulsada('correr') ? 2.2 : 1.35) : forward < -.1 ? -T.anda * .5 : 0; an = vt || Math.abs(turn) > .1 ? 1 : 0; s.heading += turn * .8 * dt; this.vt = damp(this.vt ?? 0, vt, 3, dt); const x = p.x + Math.sin(s.heading) * this.vt * dt, z = p.z + Math.cos(s.heading) * this.vt * dt, y = terrainHeightAtWorld(x, z); if (y != null && y > -2.5 && !this.tropieza(x, y + 4, z, 4) && Math.abs(y - g) < Math.max(.4, Math.abs(this.vt) * dt * 1.1)) { p.x = x; p.z = z; } else this.vt = 0; if (climb > .5 && this.tB > .6) this.despega(); } s.velocity.x = s.velocity.z = s.velocity.y = 0; p.y = damp(p.y, this.cota(p.x, p.z) + ap, 6, dt); D.pose = damp(D.pose, 1, 2.4, dt); D.freno = damp(D.freno ?? 0, 0, 3, dt); D.batir = damp(D.batir, .4, 3, dt); D.agacha = damp(D.agacha ?? 0, pie && this.cercaDelDragon() ? .5 : 0, 3, dt); if (an || turn || climb || this.fuego.on) this.tB = Math.min(this.tB, 1); D.duerme = damp(D.duerme ?? 0, this.tB > 30 && !(pie && this.cercaDelDragon()) ? 1 : 0, this.tB > 30 ? .8 : 3, dt); }
+    D.andar = damp(D.andar ?? 0, an, 4, dt); D.velTierra = damp(D.velTierra ?? 0, Math.abs(this.vt ?? 0) || (an ? 1.4 : 0), 4, dt); s.bank = damp(s.bank, -gi * .3 * (1 - D.pose), 3, dt); D.anima(dt); D.raiz.position.set(p.x, p.y, p.z); D.raiz.rotation.set(cab - (D.freno ?? 0) * .3 * (1 - D.pose), s.heading, s.bank, 'YXZ'); D.raiz.updateMatrixWorld(true); this.golpe = Math.max(0, (this.golpe ?? 0) - dt * 1.6); if (this.golpe) this.polvo.paso(dt, p.x, p.y - ap, p.z, this.golpe, 5 * D.d.tam, false);
+    M.streamer.update(p, { budget: 1 }); if (this.fase === 'pie') this.anda(dt, forward, turn); this.telemetria = M.telemetry(); if (this.fase === 'pie') this.telemetria.altitudeAGL = 0;
   }
-  lugarAterrizaje() {
-    if (!this.mundo.canLand(true)) return null;
-    const { map } = this.mundo.telemetry();
-    let best = null, distance = Infinity;
-    for (const node of NODOS) {
-      if (!node.zona) continue;
-      const d = Math.hypot(node.x - map.x, node.y - map.y);
-      if (d < distance) { distance = d; best = node; }
-    }
-    return distance <= 12 ? best : null;
+  anda(dt, forward, turn) {
+    const y = this.yo, p = y.raiz.position, k = this.pie, hay = Math.hypot(forward, turn) > .08, corre = pulsada('correr') && hay, v = hay ? (corre ? 5.6 : 2.05) * Math.min(1, Math.hypot(forward, turn)) : 0; if (hay) { const a = this.yawCam + Math.atan2(turn, forward); k.r += Math.atan2(Math.sin(a - k.r), Math.cos(a - k.r)) * (1 - Math.exp(-10 * dt)); } k.v = damp(k.v, v, 10, dt); const x = p.x + Math.sin(k.r) * k.v * dt, z = p.z + Math.cos(k.r) * k.v * dt, pisa = (a, b) => { const h = terrainHeightAtWorld(a, b); return h != null && h > -3 && h - p.y < .3 + k.v * dt * 1.4 && !this.tropieza(a, h + 1, b, .45, .7) && !this.arbolado.toca(a, b, .6); }; const ox = p.x, oz = p.z; if (pisa(x, z)) { p.x = x; p.z = z; } else if (pisa(x, p.z)) p.x = x; else if (pisa(p.x, z)) p.z = z; p.y = damp(p.y, this.cota(p.x, p.z), 16, dt); y.vel = Math.min(k.v, Math.hypot(p.x - ox, p.z - oz) / dt * 1.3 + .02); y.raiz.rotation.set(0, k.r, 0); y.anima(dt); const f = Math.floor(y.fase / Math.PI); if (f !== this.pisada && y.vel > .4) { this.pisada = f; son.paso(this.cota(p.x, p.z) > 130 ? 'nieve' : 'tierra', corre); }
   }
+  camaraPie(dt, cam) { const k = this.pie, p = this.yo.raiz.position, c = Math.cos(this.pitchCam), t = new THREE.Vector3(p.x, p.y + this.yo.yCabeza * .93, p.z); k.foco.lerp(t, 1 - Math.exp(-14 * dt)); if (k.foco.distanceTo(t) > 6) k.foco.copy(t); k.dist = damp(k.dist, clamp(this.zoomObjetivo / 14, 2.2, 9), 5, dt); cam.position.set(k.foco.x - Math.sin(this.yawCam) * c * k.dist, k.foco.y + Math.sin(this.pitchCam) * k.dist, k.foco.z - Math.cos(this.yawCam) * c * k.dist); cam.position.y = Math.max(cam.position.y, this.cota(cam.position.x, cam.position.z) + .4); cam.lookAt(k.foco); if (Math.abs(cam.fov - ajustes.fov) > .1) { cam.fov = damp(cam.fov, ajustes.fov, 4, dt); cam.updateProjectionMatrix(); } this.cielo.sigue(p, 40); this.estado.tiempo += dt; }
+  /** Dónde queda un lugar, en metros del mundo. */
+  sitio(id) { const n = NODOS.find(n => n.id === id); return mapToWorld(n.x, n.y); }
+  /** El lugar explorable más cercano, con la distancia en metros. */
+  lugar() { const p = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.state.position; let m = null, d = 1e9; for (const n of NODOS) { if (!n.zona) continue; const q = mapToWorld(n.x, n.y), k = Math.hypot(q.x - p.x, q.z - p.z); if (k < d) { d = k; m = { n, d: k, lx: p.x - q.x, lz: p.z - q.z }; } } return m; }
+  actualizaRemotos(dt) { this.remoteStates = new Map(multiplayer.remoteSnapshot().map(p => [p.id, p])); this.remotos ??= new Remotos(this.escena, s => s.sessionId === multiplayer.session?.id && s.mode === 'flight' && s.zone === multiplayer.session?.zone); this.remotos.paso(dt, this.remoteStates); }
+  /** Si está en tierra junto a un lugar con recinto, cuál. */
+  lugarAterrizaje() { if (this.fase !== 'tierra' && this.fase !== 'pie') return null; const l = this.lugar(); return l && l.d < 900 ? { ...l.n, lx: l.lx, lz: l.lz } : null; }
   suelta() {
     this.offRemote?.();
-    for (const group of this.remoteMeshes.values()) { group.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){ if(Array.isArray(o.material))o.material.forEach(m=>m.dispose()); else o.material.dispose(); } }); }
-    this.remoteMeshes.clear();
-    this.jinete?.raiz.removeFromParent(); this.jinete?.quita(); this.polvo.quita(); this.fuego.g?.dispose(); this.fuego.m.material.dispose(); this.fuego.m.removeFromParent(); this.mundo.dispose(); this.olas.dispose(); this.cielo.env?.dispose(); this.cielo.mat.dispose(); this.cielo.m.geometry.dispose(); this.sol.shadow.map?.dispose();
+    this.remotos?.quita();
+    this.vida.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); this.campina.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }
 }
