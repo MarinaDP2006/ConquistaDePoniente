@@ -56,7 +56,7 @@ function avanza(r) {
 }
 /** Fases que se cumplen mirando el estado: abrir el mapa, construir, elegir rival. */
 function revisa(callado) { const e = E.estado; let ult = null; for (const id of new Set([e.seguida, K.actual(e)])) for (let n = 0; id && n < 9; n++) { const f = K.fase(e, id); if (!f || !K.yaCumplida(e, f)) break; const r = K.cumple(e, id); if (r.fin || !callado) ult = r; if (r.fin) break; } hud?.refresca(); if (ult && !callado) avanza(ult); else if (ult) { avisa(`${ult.mision.nombre}: cumplida.`, 'logro'); hud?.refresca(); } }
-const aviso = t => { if (t === 'desvio') hud?.dice('', 'Golpe desviado. Ahora está abierto.', 1.6); if (t === 'orden') hud?.dice('', 'Tus hombres van a por él.', 1.6); };
+const aviso = t => { if (t === 'desvio') hud?.dice('', 'Golpe desviado. Ahora está abierto.', 1.6); if (t === 'parado') hud?.dice('', 'Te ha parado el golpe. Mantén pulsado y le rompes la guardia.', 2.2); if (t === 'quiebra') hud?.dice('', 'Guardia rota.', 1.4); if (t === 'orden') hud?.dice('', 'Tus hombres van a por él.', 1.6); };
 /** Lo que las misiones necesitan de la interfaz. */
 const ganchos = {
   avanza, avisa: t => avisa(t), dice: (q, t, s) => hud?.dice(q, t, s), extra: t => hud?.extra(t), llega: t => hud?.llega(t), compila: c => motor.prepara(c), funde, confirma: (a, t, si, f) => { pausa(); confirma(a, t, si, f); }, jefe: c => RIVALES[c].jefe,
