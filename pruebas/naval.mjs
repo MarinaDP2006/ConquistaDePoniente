@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { aplicaImpactoNaval } from '../src/mundo/daño-naval.js';
+
+const nave = { integridad: 100, hundimiento: 0, arde: 0, hundida: false };
+assert.equal(aplicaImpactoNaval(nave, 20, 5), true);
+assert.equal(nave.integridad, 80);
+assert.equal(nave.hundimiento, .2);
+assert.equal(nave.arde, 5);
+assert.equal(aplicaImpactoNaval(nave, 50, 5), true);
+assert.equal(nave.integridad, 30);
+assert.equal(nave.hundimiento, .7);
+assert.equal(nave.arde, 12);
+assert.equal(aplicaImpactoNaval(nave, 40, 5), true);
+assert.equal(nave.integridad, 0);
+assert.equal(nave.hundida, true);
+assert.equal(nave.arde, 0);
+assert.equal(aplicaImpactoNaval(nave, 20, 5), false, 'un barco hundido no recibe impactos extra');
+assert.equal(nave.integridad, 0);
+const sana = { integridad: 100 };
+assert.equal(aplicaImpactoNaval(sana, -50), true);
+assert.equal(sana.integridad, 100, 'el daño negativo no repara');
+console.log('Naval: impactos, incendios, integridad, hundimiento y estado terminal correctos.');
