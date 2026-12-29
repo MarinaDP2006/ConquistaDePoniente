@@ -19,6 +19,7 @@ const alCinto = (t, obj, lado = 1, h = .13, ang = 1.45, inc = .28) => envaina(t,
 const aLaEspalda = (t, obj, lado = 1, h = .98, inc = .55) => envaina(t, obj, t.cuelga(obj, 'Spine2', t.punto(h, Math.PI, .11).add(V(lado * .2, .12, 0)), R(.1, 0, lado * (Math.PI - inc))));
 const enMano = (t, obj, L = 'Right', rot = R(0, 0, 0)) => (t.manos ??= []).push({ obj, L, rot });
 const enCabeza = (t, obj, dy = .15, dz = .012, inc = -.12) => t.cuelga(obj, 'Head', t.h.Head.pos.clone().add(V(0, dy, dz)), R(inc, 0, 0));
+const hombro = s => s > 0 ? 'LeftShoulder' : 'RightShoulder'; // lo que prende una capa va con el hombro
 const enPecho = (t, obj, h, ang, sep = .02, hueso = 'Spine2') => t.cuelga(obj, hueso, t.punto(h, ang, sep), R(0, ang, 0));
 const pieles = (t, color, o = {}) => t.pelaje({ corte: { torso: [.86, 1.2], brazo: [0, .16] }, n: 2100, largo: .085, ancho: .05, color, cae: .55, base: .02, ...o });
 const capa = (t, color, o = {}) => t.pano({ tipo: 'capa', de: 1.0, a: 10.05, ang: [1.4, 4.88], brazos: .06, margen: .028, vuelo: .2, pliegues: .034, nP: 7, tela: 'lana', color, escala: .3, ...o });
@@ -45,7 +46,7 @@ pon('daenerys', 'targaryen', { titulo: 'Madre de Dragones', transporte: 'dragon'
     await capa(t, '#7a0f18', { tela: 'terciopelo', ang: [1.35, 4.93], cola: .1 }); await cinto(t, '#17141a', .16);
     for (const [r, dy] of [[.5, 0], [.62, -.05], [.74, -.1]]) t.cuelga(A.cadena([t.punto(.96, -.85, .035), t.punto(.8 + dy, -.4 * r, .035), t.punto(.74 + dy, 0, .035), t.punto(.8 + dy, .4 * r, .035), t.punto(.96, .85, .035)], { color: '#d5d8dc' }), 'Spine2', V(0, 0, 0));
     diadema(t); diadema(t, { y: .07, r: .008 }); colgante(t, 1); colgante(t, -1);
-    for (const s of [-1, 1]) enPecho(t, A.broche('#d5d8dc', .026, '#8a0d18'), .96, s * .85, .042); enPecho(t, A.broche('#d5d8dc', .022, '#8a0d18'), .74, 0, .036);
+    for (const s of [-1, 1]) enPecho(t, A.broche('#d5d8dc', .026, '#8a0d18'), .96, s * .85, .042, hombro(s)); enPecho(t, A.broche('#d5d8dc', .022, '#8a0d18'), .74, 0, .036);
     await P.cuelloAlto(t, { tela: 'escamas', color: '#3b373d', metal: .5, escala: .2, alto: .05, abre: .012, hueco: .35 });
   } });
 pon('rhaenyra', 'targaryen', { titulo: 'La Reina Negra', transporte: 'dragon', estilo: 'Mando', sexo: 'f', humor: 'serio', porte: { pose: 'juntas', abre: .1, pecho: .6, zancada: .9, contoneo: 1.1 },
@@ -113,7 +114,7 @@ pon('jaime', 'lannister', { soldado: true, titulo: 'El Matarreyes, de la Guardia
     await calzas(t, '#ded7c6'); await botas(t, '#33221a', 1.1); await grebas(t, { tela: 'martillado', color: '#d7a548', ribete: { tela: 'martillado', color: '#f3dfae', r: .003 } });
     await t.prenda({ torso: [-.25, 1.06], cuello: 1.12, brazo: [0, 1.95], grosor: .01, tela: 'malla', color: '#cfb37a', escala: .09 }); await placas(t, { tela: 'martillado', color: '#d8a84c', escala: .4, ribete: { tela: 'martillado', color: '#f6e6bd', r: .004 } }); await t.blason({ h: .68, tam: .22, tinte: '#8c5a16', metal: .8, grosor: .031 });
     await t.pano({ de: .2, a: -.45, vuelo: .28, margen: .02, tela: 'martillado', color: '#d1a046', ribete: { tela: 'martillado', color: '#f6e6bd', r: .004 } }); await cinto(t, '#efe8d8', .17); hebilla(t, '#e3b75a', .17);
-    await capa(t, '#efece4', { ang: [1.4, 4.88], pliegues: .028, vuelo: .15 }); await guantes(t, '#33221a'); alCinto(t, A.espada({ l: .88, w: .05, pomo: 'leon', guarda: '#d9a63e', vaina: '#efe8d8' })); for (const s of [-1, 1]) enPecho(t, A.broche('#f0d28a', .026), .97, s * .85, .03);
+    await capa(t, '#efece4', { ang: [1.4, 4.88], pliegues: .028, vuelo: .15 }); await guantes(t, '#33221a'); alCinto(t, A.espada({ l: .88, w: .05, pomo: 'leon', guarda: '#d9a63e', vaina: '#efe8d8' })); for (const s of [-1, 1]) enPecho(t, A.broche('#f0d28a', .026), .97, s * .85, .03, hombro(s));
     await P.lamas(t, { n: 5, color: '#d8a84c', tela: 'martillado', filo: '#f6e6bd' }); await P.gorjal(t, { color: '#d8a84c', tela: 'martillado', filo: '#f6e6bd' }); await P.escarcelas(t, { n: 5, color: '#d8a84c', tela: 'martillado', filo: '#f6e6bd' });
   } });
 pon('cersei', 'lannister', { titulo: 'La Leona de la Roca', estilo: 'Intriga', sexo: 'f', humor: 'altivez', porte: { pose: 'juntas', pecho: .6, zancada: .85, cabeza: .05, contoneo: 1.3 },
@@ -157,7 +158,7 @@ pon('margaery', 'tyrell', { titulo: 'La Rosa de Altojardín', estilo: 'Intriga',
   async viste(t) {
     await t.prenda({ torso: [-.15, .98], brazo: [0, .2], uve: [.5, .74], grosor: .01, color: '#3c7d78', hilo: '#d3b061', motivos: 5, escala: .36, ribete: { tela: 'martillado', color: '#d8b04f', r: .0035 } }); await falda(t, { color: '#3c7d78', hilo: '#c4a252', motivos: 4, escala: .55, vuelo: .31, cola: .14, pliegues: .024 }); await botas(t, '#5a4a2c', 1.72);
     await t.pano({ tipo: 'cinto', de: .27, a: .13, margen: .018, filas: 3, tela: 'martillado', color: '#c9a045', escala: .12, ribete: { tela: 'martillado', color: '#e6c674', r: .003 } }); hebilla(t, '#e6c674', .2); await capa(t, '#6fa79a', { tela: 'seda', ang: [2.0, 4.28], vuelo: .15, cola: .1, brazos: .05 }); enCabeza(t, A.corona('rosas', .084, .102), .155);
-    for (const s of [-1, 1]) enPecho(t, A.broche('#d8b04f', .024), .97, s * .8, .022);
+    for (const s of [-1, 1]) enPecho(t, A.broche('#d8b04f', .024), .97, s * .8, .022, hombro(s));
     await P.cabos(t, { lado: 0, w: .022, largo: .62, tela: 'martillado', color: '#c9a045' });
   } });
 pon('olenna', 'tyrell', { titulo: 'La Reina de las Espinas', estilo: 'Intriga', sexo: 'f', humor: 'burla', porte: { pose: 'juntas', abre: .3, encorva: .28, zancada: .62, amplitud: .7, brazos: .6, ritmo: 1.8 },

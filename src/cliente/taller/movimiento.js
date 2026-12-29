@@ -20,6 +20,7 @@ if (q.get('dragon')) {
   { const k = (l, f) => l.sort((a, b) => a - b)[Math.floor(l.length * f)]; console.log(`${terr ?? 'llano'}: la punta se hunde hasta ${(Math.max(...hun) * 100).toFixed(1)} cm; el pie más bajo queda a ${(k(flo, .5) * 100).toFixed(1)} cm (mediana) y ${(k(flo, .95) * 100).toFixed(1)} cm (p95) del suelo`); }
   if (q.get('golpe')) { const { GOLPES } = await import('../../personajes/persona.js'), T = GOLPES[q.get('golpe')].T; p.armada = true; for (let i = 0; i < 60; i++) paso(); p.golpe(q.get('golpe')); const o = p.raiz.position; for (let i = 0; i < n; i++) { c.position.set(o.x + 4.4, 1.35, o.z + 2.6); c.lookAt(o.x, .95, o.z); foto(i); for (let k = 0; k < 6; k++) p.anima(T / (n - 1) / 6); } document.title = 'listo'; }
   else {
+  if (q.has('cae')) { p.caida = +q.get('cae'); p.vel = 0; p.tendido = true; }
   const cada = +(q.get('cada') ?? (v > 3 ? .09 : .14)); for (let i = 0; i < n; i++) { const o = p.raiz.position; c.position.set(o.x + (q.get('vista') === 'frente' ? 0 : 5.2), o.y + 1.15, o.z + (q.get('vista') === 'frente' ? 5.2 : .6)); c.lookAt(o.x, o.y + .9, o.z); foto(i); for (let k = 0; k < cada / dt; k++) paso(); }
 }
 }
