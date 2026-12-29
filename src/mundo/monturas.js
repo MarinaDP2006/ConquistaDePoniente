@@ -37,7 +37,7 @@ function buscaMar(z, x, k) {
     const d=H(X-x,Z-k);
     if(d<distancia){ distancia=d; mejor={x:X,y:z.d.agua,z:Z}; }
   }
-  return mejor && distancia<=42 ? mejor : null;
+  return mejor && distancia<=20 ? mejor : null;
 }
 
 class MonturaBase {
@@ -54,12 +54,6 @@ class MonturaBase {
     j.yaw=this.rumbo; j.pitch=this.tipo==='barco'?.12:.2;
     this.vel=0; return '';
   }
-  colocaJinete(j, y) {
-    j.p.set(this.p.x,y,this.p.z); j.rumbo=this.rumbo;
-    j.persona.raiz.rotation.y=this.rumbo; j.persona.vel=Math.abs(this.vel);
-    j.persona.agacha=0; j.foco.lerp(j.p,1-Math.exp(-9/60));
-    j.camara(1/60,null); // se sustituye abajo en vuela con el dt real
-  }
   libera(j, spawn) {
     j.monta=null; j.persona.monta=false; j.persona.haz?.(null);
     j.dist=Math.min(8,j.dist0??3.9); j.v.set(0,0,0);
@@ -71,7 +65,7 @@ class MonturaBase {
 
 export class MonturaCaballo extends MonturaBase {
   constructor(z,escena,spawn,rumbo) {
-    super(z,spawn,rumbo); this.tipo='caballo'; this.radio=4.8;
+    super(z,spawn,rumbo); this.tipo='caballo'; this.radio=6.2;
     this.caballo=new Rebano(escena,'caballo',1,{
       suelo:(x,k)=>claro(z,x,k,.35)?.y ?? null,
       estorba:(p,r)=>z.empuja(p,r,1.8)
@@ -107,7 +101,7 @@ export class MonturaCaballo extends MonturaBase {
   baja(j) {
     const spawn=buscaTierra(this.z,this.p.x,this.p.z,this.rumbo+Math.PI/2);
     if(!spawn) return 'No hay espacio seguro para desmontar aquí.';
-    this.silla.visible=false; return this.libera(j,spawn);
+    return this.libera(j,spawn);
   }
   vuela(dt,j,cam) {
     if(j.muerto) return;
@@ -133,12 +127,12 @@ export class MonturaCaballo extends MonturaBase {
     j.persona.raiz.rotation.y=this.rumbo; j.persona.vel=Math.abs(this.vel); j.persona.anima(dt);
     j.foco.lerp(j.p,1-Math.exp(-8*dt)); j.camara(dt,cam);
   }
-  quita(){this.caballo.quita();this.silla.removeFromParent();this.silla.traverse(o=>o.geometry?.dispose());}
+  quita(){this.caballo.quita();this.silla.removeFromParent();this.silla.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material??[]))m.dispose();});}
 }
 
 export class MonturaBarco extends MonturaBase {
   constructor(z,escena,spawn,rumbo,nave) {
-    super(z,spawn,rumbo); this.tipo='barco'; this.nave=nave; this.radio=6;
+    super(z,spawn,rumbo); this.tipo='barco'; this.nave=nave; this.radio=16;
     this.profundidad=z.d.agua??0; this.enTierra=false; this.distanciaPuerto=Infinity;
   }
   puertoCerca() {
@@ -150,7 +144,7 @@ export class MonturaBarco extends MonturaBase {
   baja(j) {
     const q=this.puertoCerca();
     if(!q) return 'Acércate a la costa o a un puerto para desembarcar.';
-    this.nave.ve(false); return this.libera(j,q);
+    return this.libera(j,q);
   }
   vuela(dt,j,cam) {
     if(j.muerto) return;
