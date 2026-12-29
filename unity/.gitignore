@@ -1,0 +1,12 @@
+# Lo saca herramientas/unity/exporta.mjs del propio juego: no se guarda, se genera
+/Assets/Poniente/Modelos/
+# Lo que Unity fabrica solo
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild*/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+*.apk
+*.csproj
+*.sln
