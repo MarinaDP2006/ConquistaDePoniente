@@ -55,7 +55,8 @@ export function crearMusica(ctx, salida, eco = null) {
     const prob = s.densidad * (pulso % 2 ? .72 : .48);
     if (Math.random() < prob) {
       const oct = est === 'vuelo' ? 24 : (pulso > 4 ? 12 : 0);
-      const f = hz(c.raiz, escala[(grado + pulso) % escala.length] + oct) * s.altura;
+      const indice = ((grado + pulso) % escala.length + escala.length) % escala.length;
+      const f = hz(c.raiz, escala[indice] + oct) * s.altura;
       const tipo = est === 'batalla' && pulso % 2 === 0 ? c.bajo : c.onda;
       nota(f, est === 'calma' ? 1.35 : .72, .025 + c.brillo * .12, tipo, t, est === 'vuelo' ? 6200 : 3600, Math.sin(n * .73) * .5, .025);
       if (est === 'vuelo' && pulso % 2 === 0) nota(f * 2, .48, .018, 'sine', t + .035, 7000, -.35, .02);
