@@ -17,8 +17,6 @@
     "prueba:vuelo": "node pruebas/vuelo.mjs",
     "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs",
     "start": "node servidor/index.mjs",
-    "prueba:multijugador": "node pruebas/multijugador.mjs",
-    "prueba:multijugador-navegadores": "node pruebas/multijugador-navegadores.mjs",
     "prueba:guaridas": "node pruebas/guaridas.mjs",
     "prueba:puertas": "node pruebas/puertas.mjs",
     "prueba:inicio": "node pruebas/inicio.mjs",
@@ -40,8 +38,6 @@
     "prueba:guardado-remoto": "node pruebas/guardado-remoto.mjs",
     "prueba:supabase": "node pruebas/guardado-supabase.mjs",
     "presupuesto:rendimiento": "node pruebas/presupuesto-rendimiento.mjs",
-    "prueba:multijugador:navegador": "node pruebas/e2e-multijugador-navegador.mjs",
-    "prueba:e2e-remoto": "node pruebas/e2e-multijugador-remoto.mjs",
     "prueba:escolta": "node pruebas/escolta.mjs",
     "prueba:montura": "node pruebas/montura.mjs",
     "prueba:vr": "npm run build:vr && node pruebas/vr.mjs"

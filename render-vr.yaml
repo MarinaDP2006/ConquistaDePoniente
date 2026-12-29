@@ -1,5 +1,5 @@
 # La versión para gafas (Meta Quest 3): https://conquistaponiente.onrender.com
-# Solo ficheros estáticos; las salas y las partidas son las del servidor de siempre, que sigue en render.yaml.
+# Solo ficheros estáticos; las partidas son las del servidor de siempre, que sigue en render.yaml.
 services:
   - type: web
     name: conquistaponiente
