@@ -21,6 +21,7 @@ if (wavDir) mkdirSync(wavDir, { recursive: true });
 for (const casa of casas) {
   try {
     const r = await page.evaluate(async ({ casa, guardar }) => {
+      Math.random = () => .37; // semilla fija: la diferencia medida debe venir del diseño de cada casa, no del azar.
       const tasa = 44100, duracion = 30;
       const ctx = new OfflineAudioContext(1, tasa * duracion, tasa);
       const { crearMusica } = await import('/nucleo/musica.js');
