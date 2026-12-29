@@ -41,6 +41,7 @@ export const FAUNA = {
   oveja: { alza: .36, v: .7, corre: 3.6, pace: .75, zanca: 8, hace: () => cuadrupedo({ L: .98, h: .36, r: .27, gordo: 1.05, cu: [.24, .55], ca: [.1, .13], cola: [.14, -1, .05, .8], pata: .03, oreja: { l: .08, cae: true }, piel: '#cbbfa6', panza: '#9c8f78', cara: '#2e2824', lana: .09 }) },
   cabra: { alza: .42, v: .9, corre: 4, pace: .6, zanca: 8, hace: () => cuadrupedo({ L: .84, h: .42, r: .18, cu: [.28, .85], ca: [.08, .14], cola: [.14, .9, .03, .7], pata: .024, oreja: { l: .1, cae: true }, piel: '#8a7258', panza: '#d6cab4', mancha: '#4a382a', cuerno: [.05, .2, -.16] }) },
   vaca: { alza: .68, v: .8, corre: 3.4, pace: .7, zanca: 5, hace: () => cuadrupedo({ L: 1.75, h: .68, r: .36, gordo: 1.12, cu: [.42, .35], ca: [.15, .24], cola: [.8, -1.35, .03, 1.2, '#3a2a1e'], pata: .055, oreja: { l: .1, cae: true }, piel: '#6d4a30', panza: '#a88d70', mancha: '#cdbda2', cuerno: [.2, .16, .04] }) },
+  caballo: { alza: 1.52, v: 1.15, corre: 8.5, pace: .08, zanca: 5.2, hace: () => cuadrupedo({ L: 2.25, h: 1.42, r: .43, gordo: 1, cu: [1.02, .72], ca: [.23, .42], cola: [.82, -1.25, .055, .5, '#251916'], pata: .085, oreja: { l: .19 }, piel: '#70432d', panza: '#9e7858', cara: '#30201a', casco: '#261b18' }) },
   cerdo: { alza: .26, v: .7, corre: 3.4, pace: .7, zanca: 10, hace: () => cuadrupedo({ L: .98, h: .26, r: .24, gordo: 1.15, cu: [.16, .1], ca: [.14, .14], cola: [.12, .9, .014, .6], pata: .034, oreja: { l: .07, cae: true }, piel: '#a87a68', panza: '#c79c88', mancha: '#5a4038' }) },
   gallina: { alza: .13, v: .5, corre: 3.2, pace: .8, zanca: 16, ave: true, hace: () => ave({ L: .34, r: .105, alto: .13, piel: '#7a4524', panza: '#a0653a', pico: '#d0a040', cresta: '#a01c18', ala: '#5f3419', punta: '#221b18' }) },
   gaviota: { alza: 0, vuela: true, bate: 7, hace: () => ave({ L: .5, r: .085, en: 1.35, piel: '#dfe3e6', panza: '#f4f5f4', pico: '#d9a032', ala: '#a9b1b8', punta: '#23262a' }) },
@@ -61,11 +62,17 @@ transformed.y+=abs(sin(anda.x))*anda.y*alza*.05;if(anda.w>.001&&alza>0.){float b
  */
 export class Rebano {
   constructor(escena, k, n, { suelo, estorba, sombra = true } = {}) { const e = especie(k), g = e.g.clone(); this.k = k; this.f = FAUNA[k]; this.suelo = suelo; this.estorba = estorba; this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('anda', this.a); this.m = new THREE.InstancedMesh(g, e.m, n); this.m.name = 'fauna:' + k; this.m.castShadow = sombra; this.m.receiveShadow = true; this.m.frustumCulled = false; const c = new THREE.Color(); this.l = Array.from({ length: n }, (_, i) => { const t = (i * .618) % 1; this.m.setColorAt(i, c.setHSL(.07 + t * .03, .12, .62 + t * .45)); return { p: new THREE.Vector3(0, -999, 0), r: azar(0, 6), v: 0, s: .88 + (i * .381 % 1) * .24, u: azar(0, 9), baja: 0, tumba: 0, modo: 'pace', t: azar(1, 8), c: null, rad: 8 }; }); escena.add(this.m); this.tic = 0; }
+  /** Controla la montura desde el jugador, sin crear un segundo modelo independiente. */
+  controla(i, x, y, z, rumbo, velocidad) {
+    const f = this.l[i]; if (!f) return;
+    f.control = { x, y, z, r:rumbo, v:Math.max(0, velocidad) };
+  }
   /** Da querencia a la figura `i`: vive en torno a (x, z). */
   pon(i, x, z, rad = 8) { const f = this.l[i]; f.c = { x, z }; f.rad = rad; for (let k = 0; k < 8; k++) { const a = azar(0, 2 * PI), d = Math.sqrt(Math.random()) * rad * min(1, 1 - k * .1); f.p.set(x + sin(a) * d, 0, z + cos(a) * d); const y = this.suelo(f.p.x, f.p.z); if (y == null) continue; f.p.y = y; this.estorba?.(f.p, .3); const q = this.suelo(f.p.x, f.p.z, y); if (q != null) { f.p.y = f.y = q; return true; } } f.c = null; f.p.y = -999; return false; }
   /** `miedo`: de quién se huye, { x, z, r }. */
   avanza(dt, miedo = null) {
     const F = this.f, m = this.m, O = m.position, a0 = this.l[0].p; O.set(Math.round(a0.x / 50) * 50, 0, Math.round(a0.z / 50) * 50); m.updateMatrixWorld(); this.tic++; this.l.forEach((f, i) => {
+      if (f.control) { const q = f.control; f.p.set(q.x, q.y, q.z); f.r = q.r; f.v = q.v; f.u += dt * f.v * F.zanca / f.s; this.a.setXYZW(i, f.u, Math.min(1, f.v / Math.max(.1, F.v)), 0, 0); M4.compose(P.set(f.p.x - O.x, f.p.y, f.p.z - O.z), Q.setFromEuler(E.set(0, f.r, 0)), S.setScalar(f.s)); m.setMatrixAt(i, M4); return; }
       if (!f.c) { M4.makeScale(0, 0, 0); m.setMatrixAt(i, M4); return; } f.t -= dt; const dc = H(f.p.x - f.c.x, f.p.z - f.c.z), mx = miedo ? f.p.x - miedo.x : 0, mz = miedo ? f.p.z - miedo.z : 0, huye = miedo && H(mx, mz) < miedo.r; let v = 0;
       if (huye) { f.modo = 'huye'; f.t = azar(1.5, 3); f.ry = atan2(mx, mz) + sin(i * 7) * .5; }
       if (f.t <= 0) { const q = Math.random(); f.modo = f.modo === 'anda' || f.modo === 'huye' ? (q < F.pace ? 'pace' : q < F.pace + .15 && !F.ave ? 'tumba' : 'mira') : 'anda'; f.t = f.modo === 'anda' ? azar(2, 6) : f.modo === 'tumba' ? azar(14, 40) : azar(3, 11); f.ry = dc > f.rad ? atan2(f.c.x - f.p.x, f.c.z - f.p.z) + azar(-.4, .4) : f.r + azar(-1.5, 1.5); }

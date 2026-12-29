@@ -1,14 +1,13 @@
-# 🐉 Fallos web
+# Incidencias históricas de la web
 
-> Conquista de Poniente — documentación viva del proyecto.
+> Archivo de incidencias registradas en revisiones anteriores de Conquista de Poniente. No es una lista de fallos actuales ni una confirmación de que cada punto siga presente. El estado vigente del código y las pruebas está en las PR abiertas y en `documentacion/Estado del repositorio.md`.
 
-# Fallos web probados
-- Targaryen injugable, plataforma vacía, aviso familia no ha llegado en 9 casas, solo Stark clic Eddard.
-- Escena negra al cambiar casas, sin spinner.
-- Stark escena falla, Reintentar Not Found raíz Render.
-- Carga lenta, calidad Alta por defecto, bajar peso/calidad automática.
-- Brasero tapa casas, barra inferior recortada, símbolos Tully/Targaryen flojos, Eddard rígido/clipping, arrastrar selecciona texto.
-- Ajustes lava cargada, falta pausa Esc/P y remapeo, táctil no verificado.
-- Sonido fondo ininteligible, sin voz español clara.
-- No probado mapa/misiones/combate/vuelo/pausa/guardado/multijugador por bloqueantes.
-Directora confirma https://conquista-de-poniente.onrender.com/ sin jugables todas las casas.
+Incidencias antiguas registradas:
+- Targaryen injugable, plataforma vacía y carga incompleta de personajes en varias casas.
+- Escena negra al cambiar de casa, sin indicador de carga.
+- Carga lenta y calidad alta por defecto.
+- Elementos de la portada que tapaban casas, barra inferior recortada, símbolos heráldicos por mejorar y clipping de personajes.
+- Ajustes y pausa con elementos pendientes de probar.
+- Música ambiental y mezcla por revisar.
+
+La validación de mapa, misiones, combate, vuelo, pausa y guardado debe basarse en pruebas actuales de navegador y CI. Las menciones antiguas a multijugador quedan obsoletas: Conquista Westerros es una experiencia individual, con API de guardado personal.

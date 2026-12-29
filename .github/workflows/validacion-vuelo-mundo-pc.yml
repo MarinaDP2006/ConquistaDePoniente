@@ -22,7 +22,7 @@ jobs:
           - parte: vuelo y batallas
             pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:peleas prueba:persigue prueba:sonido prueba:efectos
           - parte: lugares y humo
-            pruebas: prueba prueba:zonas prueba:puertas prueba:mando prueba:arranque prueba:ingles
+            pruebas: prueba prueba:zonas prueba:puertas prueba:mando prueba:arranque prueba:ingles prueba:individual
           - parte: gafas
             pruebas: prueba:vr
     steps:

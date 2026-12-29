@@ -17,10 +17,10 @@ export class Agarre {
   /** La mano `m` en el mundo, y si el brazo va estirado hacia fuera. */
   mundo(m, v) { const w = this.pose[m].w; if (!w) return null; return v.copy(w).applyMatrix4(this.carro.matrixWorld); }
   estirado(m) { const w = this.pose[m].w, c = this.cabeza.p; return !!w && Math.hypot(w.x - c.x, w.z - c.z) > .3; }
-  /** Con la cabeza del dragón abajo, la palma en su morro: entorna los ojos, gruñe bajo y se le nota respirar en la mano. */
+  /** Con la cabeza del dragón abajo, la palma en su morro: entorna los ojos y se nota respirar en la mano. */
   acaricia(dt, pie) {
     const { c } = this, D = pie ? c.vuelo ? c.vuelo.mundo.dragon : c.campo?.dr?.d : null; let toca = false;
-    if (D && D.sa > .6) for (const m of ['d', 'i']) if (this.mundo(m, W) && D.hastaMorro(W) < .18) { toca = true; if (!this.mimando) son.gruñe(D.d.voz); this.latido = (this.latido ?? 0) - dt; if (this.latido <= 0) { this.latido = .42; this.mandos.vibra(m, .16, 190); } }
+    if (D && D.sa > .6) for (const m of ['d', 'i']) if (this.mundo(m, W) && D.hastaMorro(W) < .18) { toca = true; this.latido = (this.latido ?? 0) - dt; if (this.latido <= 0) { this.latido = .42; this.mandos.vibra(m, .16, 190); } }
     if (this.mima && this.mima !== D) this.mima.mimo = 0; this.mima = D; if (D) D.mimo = toca ? 1 : 0; this.mimando = toca;
   }
   /** Lo que la mano alcanza: 'vaina', 'dragon', 'cosa', 'rienda' o nada. */

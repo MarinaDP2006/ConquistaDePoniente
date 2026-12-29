@@ -9,7 +9,8 @@ import { llamas } from '../cliente/escenas/encargo.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { son } from '../cliente/nucleo/audio.js';
 const { sin, cos, max, min, abs, hypot: H, atan2, PI } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), V = new THREE.Vector3(), am = THREE.MathUtils.damp;
-const CUANTOS = { baja: { al: 6, col: 10, lin: 14, tr: 12, naves: 2 }, media: { al: 12, col: 16, lin: 28, tr: 24, naves: 3 }, alta: { al: 18, col: 20, lin: 36, tr: 30, naves: 3 }, ultra: { al: 16, col: 26, lin: 48, tr: 42, naves: 4 } }, EJE = new THREE.Vector3(0, 0, 1), RUMBO = new THREE.Vector3(), Q1 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), UNO = new THREE.Vector3(1, 1, 1);
+export const SOLDADOS_POR_EJERCITO = 100;
+const CUANTOS = { baja: { al: 0, col: 0, lin: SOLDADOS_POR_EJERCITO, tr: SOLDADOS_POR_EJERCITO, naves: 2 }, media: { al: 0, col: 0, lin: SOLDADOS_POR_EJERCITO, tr: SOLDADOS_POR_EJERCITO, naves: 3 }, alta: { al: 0, col: 0, lin: SOLDADOS_POR_EJERCITO, tr: SOLDADOS_POR_EJERCITO, naves: 3 }, ultra: { al: 0, col: 0, lin: SOLDADOS_POR_EJERCITO, tr: SOLDADOS_POR_EJERCITO, naves: 4 } }, EJE = new THREE.Vector3(0, 0, 1), RUMBO = new THREE.Vector3(), Q1 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), UNO = new THREE.Vector3(1, 1, 1);
 export class Hueste {
   constructor(campo) { this.c = campo; this.z = campo.z; this.e = campo.e; this.grupos = []; this.naves = []; this.sueltos = []; const d = this.z.d; this.casa = d.casa; this.rel = d.casa === this.e.casa ? 'propia' : this.e.reino[d.casa]?.est ?? 'neutral'; this.n = CUANTOS[ajustes.calidad === 'auto' ? ajustes.perfilAuto ?? 'media' : ajustes.calidad] ?? CUANTOS.media; this.deEllos = d.casa === 'trono' ? 'capadorada' : 'guardia-' + d.casa; this.mia = 'guardia-' + this.e.casa; this.guarnicion = ['conquistada', 'ruina'].includes(this.rel) ? this.mia : this.deEllos; this.vivo = true; }
   mete(m) { this.grupos.push(m); this.z.escena.add(m.m); return m; }
@@ -18,18 +19,64 @@ export class Hueste {
     const o = this.z.obra, h = await hornea(this.guarnicion, ['marcha', 'vela', 'instruye', 'vitorea']); if (!this.vivo) return this; this.almenas(h, o); await this.columna(h); if (!this.vivo) return this; await this.formacion(h); if (!this.vivo) return this; if (this.rel === 'guerra') await this.campoDeBatalla(); if (this.vivo && this.z.d.agua != null) await this.flota(); this.listo = true; return this;
   }
   almenas(h, o) {
+    if (this.n.al <= 0) return;
     const j = this.z.d.inicio, l = o.col.filter(c => c.tipo === 'muralla' && !c.rad && c.hz > 4.5 && c.hx > .9 && c.y1 - o.alt(c.x, c.z) > 4.5).sort((a, b) => H(a.x - j[0], a.z - j[1]) - H(b.x - j[0], b.z - j[1])), si = []; for (const c of l) { if (si.length >= this.n.al) break; if (si.every(q => H(q.x - c.x, q.z - c.z) > 15)) si.push(c); } if (!si.length) return;
     this.al = this.mete(new Multitud(h, si.length)); this.al.l.forEach((f, i) => { const c = si[i]; f.c = c; f.u = azar(-1, 1) * (c.hz - 1); f.d = i % 2 ? 1 : -1; f.q = azar(0, 9); });
   }
-  /** La tropa del lugar, siempre a la vista: forma, se instruye y desfila con su pendón. */
+  /** La tropa del lugar, siempre a la vista: formación compacta o despliegue de reserva seguro. */
   async formacion(h) {
-    const s = this.llano(38, 120, 62, [7, 13]) ?? this.llano(38, 165, 80, [6, 10]); if (!s) return; const n = this.n.tr, an = Math.max(4, Math.round(Math.sqrt(n * 1.6))), j = this.z.d.inicio, m = this.mete(new Multitud(h, n)); this.tr = { m, x: s[0], z: s[2], ry: atan2(j[0] - s[0], j[1] - s[2]), an, fase: 0, t: 7, u: 0, vel: 0, d: 1 }; m.l.forEach((f, i) => { f.base = [(i % an - (an - 1) / 2) * 1.25, -(i / an | 0) * 1.5 + n / an * .75]; f.clip = 'vela'; f.r = this.tr.ry; f.ap = [0, 0]; }); this.tr.pano = await this.pendon(h.id === this.mia ? this.e.casa : this.casa); if (this.vivo) { this.z.escena.add(this.tr.pano); this.sueltos.push(this.tr.pano); }
+    const n = SOLDADOS_POR_EJERCITO, j = this.z.d.inicio;
+    const s = this.llano(38, 120, 62, [7, 13]) ?? this.llano(38, 165, 80, [6, 10]) ?? this.llano(10, 225, 55, [5, 9]);
+    const m = this.mete(new Multitud(h, n)), ry = s ? atan2(j[0] - s[0], j[1] - s[2]) : 0;
+    this.tr = { m, fase:0, t:7, u:0, vel:0, d:1, ry, an:Math.max(4, Math.round(Math.sqrt(n * 1.6))) };
+    if (s) {
+      this.tr.x=s[0]; this.tr.z=s[2];
+      m.l.forEach((f,i)=>{f.base=[(i%this.tr.an-(this.tr.an-1)/2)*1.25,-(i/this.tr.an|0)*1.5+n/this.tr.an*.75];f.clip='vela';f.r=ry;f.ap=[0,0];});
+    } else {
+      const sitios=this.posicionesReserva(n);
+      if (sitios.length<n) {
+        this.falloFormacion=`La sede solo encontró ${sitios.length} de ${n} posiciones despejadas para su ejército.`;
+        this.z.escena.remove(m.m); m.quita(); this.grupos=this.grupos.filter(g=>g!==m); this.tr=null; return;
+      }
+      this.tr.esparcida=true; this.tr.sitios=sitios;
+      const centro=sitios.reduce((a,p)=>{a.x+=p.x;a.z+=p.z;return a;},{x:0,z:0});
+      this.tr.x=centro.x/n; this.tr.z=centro.z/n;
+      for(let i=0;i<n;i++){const f=m.l[i],p=sitios[i];f.sitio=p;f.p.set(p.x,p.y,p.z);f.r=ry;f.clip='vela';f.t=i*.031;}
+    }
+    this.tr.pano=await this.pendon(h.id===this.mia?this.e.casa:this.casa);
+    if(this.vivo){this.z.escena.add(this.tr.pano);this.sueltos.push(this.tr.pano);}
+  }
+  /** Encuentra cien emplazamientos terrestres separados, fuera de sólidos y tejados. Solo se usa cuando no existe una explanada continua. */
+  posicionesReserva(total) {
+    const [ix,iz]=this.z.d.inicio, agua=this.z.d.agua??-1e9, sitios=[], minDist=1.05;
+    for(let radio=14;radio<=230&&sitios.length<total;radio+=1.7){
+      const pasos=Math.max(24,Math.ceil(2*Math.PI*radio/1.35));
+      for(let i=0;i<pasos&&sitios.length<total;i++){
+        const a=i/pasos*Math.PI*2, x=ix+Math.sin(a)*radio, z=iz+Math.cos(a)*radio, y=this.z.terr.y(x,z);
+        if(!Number.isFinite(y)||y<agua+1.1||this.z.techado?.(x,z)||this.z.obra.dentro(x,z,y+.8))continue;
+        let suave=true;
+        for(const [dx,dz] of [[.65,0],[-.65,0],[0,.65],[0,-.65]]){
+          const h=this.z.terr.y(x+dx,z+dz);
+          if(!Number.isFinite(h)||Math.abs(h-y)>1.05||h<agua+.8||this.z.obra.dentro(x+dx,z+dz,h+.6)){suave=false;break;}
+        }
+        if(!suave||sitios.some(p=>H(p.x-x,p.z-z)<minDist))continue;
+        sitios.push({x,y,z});
+      }
+    }
+    return sitios;
   }
   instruccion(dt, j) {
-    const t = this.tr, s = sin(t.ry), c = cos(t.ry); if ((t.t -= dt) <= 0) { t.fase = (t.fase + 1) % 4; t.t = [azar(6, 10), azar(14, 20), azar(4, 6), 99][t.fase]; const n = ['vela', 'instruye', 'vitorea', 'marcha'][t.fase]; for (const f of t.m.l) { t.m.pon(f, n, t.fase === 1 ? -f.base[1] * .04 + 1 : t.fase === 3 ? 0 : undefined); f.ritmo = t.fase === 1 || t.fase === 3 ? 1 : azar(.92, 1.08); } }
-    if (t.fase === 3) { t.vel = am(t.vel, 1.4, 3, dt); t.u += t.vel * t.d * dt; if (t.u * t.d > 5) { t.d *= -1; t.t = 0; t.fase = 3; } } else t.vel = am(t.vel, 0, 5, dt);
-    const r = t.ry + (t.fase === 3 && t.d < 0 ? PI : 0); for (const f of t.m.l) { const u = f.base[0], v = f.base[1] + t.u, x = t.x + u * c + v * s, z = t.z - u * s + v * c, a = x + f.ap[0] - j.x, b = z + f.ap[1] - j.z, e = H(a, b) || .01, k = e < 1 ? (1 - e) : 0; /* si te metes entre ellos, abren paso */ f.ap[0] = am(f.ap[0] + a / e * k, 0, .8, dt); f.ap[1] = am(f.ap[1] + b / e * k, 0, .8, dt); f.p.x = x + f.ap[0]; f.p.z = z + f.ap[1]; f.p.y = this.z.terr.y(f.p.x, f.p.z); f.r += dif(r - f.r) * min(1, 5 * dt); } t.m.avanza(dt);
-    const v = t.m.l.length / t.an * .75 + 2.2 + t.u, x = t.x + v * s, z = t.z + v * c; t.pano?.position.set(x, this.z.terr.y(x, z), z); if (t.pano) t.pano.rotation.y = t.ry + .4;
+    const t=this.tr,s=sin(t.ry),c=cos(t.ry);
+    if((t.t-=dt)<=0){t.fase=(t.fase+1)%4;t.t=[azar(6,10),azar(14,20),azar(4,6),99][t.fase];const anim=['vela','instruye','vitorea','marcha'][t.fase];for(const f of t.m.l){t.m.pon(f,anim,t.fase===1?(t.esparcida?0:-f.base[1]*.04+1):t.fase===3?0:undefined);f.ritmo=t.fase===1||t.fase===3?1:azar(.92,1.08);}}
+    if(t.esparcida){
+      if(t.fase===3)t.u+=dt*.4;
+      for(let i=0;i<t.m.l.length;i++){const f=t.m.l[i],p=t.sitios[i],balance=t.fase===3?Math.sin(t.u+i*.33)*.12:0;f.p.set(p.x+Math.sin(t.ry)*balance,p.y,p.z+Math.cos(t.ry)*balance);f.r+=dif(t.ry-f.r)*min(1,5*dt);}
+      t.m.avanza(dt);t.pano?.position.set(t.x,this.z.terr.y(t.x,t.z),t.z);if(t.pano)t.pano.rotation.y=t.ry+.4;return;
+    }
+    if(t.fase===3){t.vel=am(t.vel,1.4,3,dt);t.u+=t.vel*t.d*dt;if(t.u*t.d>5){t.d*=-1;t.t=0;t.fase=3;}}else t.vel=am(t.vel,0,5,dt);
+    const r=t.ry+(t.fase===3&&t.d<0?PI:0);
+    for(const f of t.m.l){const u=f.base[0],v=f.base[1]+t.u,x=t.x+u*c+v*s,z=t.z-u*s+v*c,a=x+f.ap[0]-j.x,b=z+f.ap[1]-j.z,e=H(a,b)||.01,k=e<1?(1-e):0;f.ap[0]=am(f.ap[0]+a/e*k,0,.8,dt);f.ap[1]=am(f.ap[1]+b/e*k,0,.8,dt);f.p.x=x+f.ap[0];f.p.z=z+f.ap[1];f.p.y=this.z.terr.y(f.p.x,f.p.z);f.r+=dif(r-f.r)*min(1,5*dt);}
+    t.m.avanza(dt);const v=t.m.l.length/t.an*.75+2.2+t.u,x=t.x+v*s,z=t.z+v*c;t.pano?.position.set(x,this.z.terr.y(x,z),z);if(t.pano)t.pano.rotation.y=t.ry+.4;
   }
   /** El camino más largo que haya, medido en metros. */
   camino() {
@@ -45,6 +92,7 @@ export class Hueste {
     return { r, s, L: s.at(-1), patrulla: true };
   }
   async columna(h) {
+    if (this.n.col <= 0) return;
     const c = this.camino(); if (!c) return; if (H(c.r[0].x, c.r[0].y) < H(c.r.at(-1).x, c.r.at(-1).y)) { c.r.reverse(); const L = c.L; c.s = c.s.map(s => L - s).reverse(); } const m = this.mete(new Multitud(h, this.n.col)); this.co = { ...c, m, u: c.L * .35, d: -1, vel: 0, giro: 0, fin: max(20, c.L - 34) }; m.l.forEach((f, i) => { f.fila = i >> 1; f.lado = i % 2 ? 1 : -1; f.clip = 'marcha'; f.t = 0; f.ritmo = 1; }); this.co.pano = await this.pendon(h.id === this.mia ? this.e.casa : this.casa); this.z.escena.add(this.co.pano);
   }
   async pendon(casa) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, 3.6, 7), new THREE.MeshStandardMaterial({ color: '#4a3826', roughness: .9 })); p.position.y = 1.8; g.add(p); const t = casa === 'trono' ? null : await estandarte(casa), q = new THREE.PlaneGeometry(.95, 1.5, 8, 10); q.translate(.48, 2.7, 0); const m = new THREE.MeshStandardMaterial({ side: 2, roughness: .9, ...(t ? { map: t, alphaTest: .5 } : { color: '#7a1a20' }) }); m.onBeforeCompile = s => { s.uniforms.uT = viento; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=position.x*(.22*sin(uT*4.2-position.x*5.)+.08*sin(uT*7.+position.y*4.));'); }; m.customProgramCacheKey = () => 'pendon'; const f = new THREE.Mesh(q, m); f.castShadow = p.castShadow = true; g.add(f); return g; }
@@ -65,7 +113,8 @@ export class Hueste {
   }
   async combateNaval() { const n = 40, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { e: { value: innerHeight } }, vertexShader: 'uniform float e;void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=max(2.,min(e*.06,e*.55/-m.z));}', fragmentShader: 'void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(mix(vec3(1.,.85,.5),vec3(1.,.3,.05),d),(1.-d));}' })); m.frustumCulled = false; this.z.escena.add(m); this.sueltos.push(m); this.fl = { m, l: Array.from({ length: n }, () => ({ t: 9 })), prox: 2 }; for (const v of this.naves) { const f = llamas(1.5); f.position.set(0, v.tam * 1.1, -4); f.visible = false; v.g.add(f); v.fuego = f; }
     // las planchas del abordaje, con quien pelea encima
-    const mat = new THREE.MeshStandardMaterial({ color: '#6b5238', roughness: .9 }), [ha, hb] = await Promise.all([this.mia, this.deEllos].map(t => hornea(t, ['rema', 'vela', 'acomete', 'pelea', 'cae'], .045))); if (!this.vivo) return; for (const d of this.duelos) { const g = d.puente = new THREE.Group(); for (const z of [-2.6, 2.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(5.4, .09, .95), mat); p.position.set(3.7, d.a.tam * 1.62, z); p.castShadow = true; g.add(p); } d.gente = [ha, hb].map((h, k) => { const m = new Multitud(h, 2); m.l.forEach((q, i) => { q.p.set(3.7 + (k ? .75 : -.75), d.a.tam * 1.62 + .05, i ? 2.4 : -2.6); q.r = k ? -PI / 2 : PI / 2; q.clip = (i + k) % 2 ? 'pelea' : 'acomete'; q.t = i * 1.1; }); g.add(m.m); return m; }); g.visible = false; d.a.g.add(g); } }
+    const mat = new THREE.MeshStandardMaterial({ color: '#6b5238', roughness: .9 }); for (const d of this.duelos) { const g = d.puente = new THREE.Group(); for (const z of [-2.6, 2.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(5.4, .09, .95), mat); p.position.set(3.7, d.a.tam * 1.62, z); p.castShadow = true; g.add(p); } g.visible = false; d.a.g.add(g); }
+  }
   // ---------- cada cuadro
   avanza(dt) {
     if (!this.listo) return; const j = this.c.j.p; if (this.al) { for (const f of this.al.l) { const c = f.c, a = c.s, b = c.c; if ((f.q -= dt) > 0) { this.al.pon(f, 'vela'); f.r += dif(atan2(b, -a) * 1 + (f.lado ?? 0) - f.r) * min(1, 2 * dt); } else { this.al.pon(f, 'marcha'); f.u += f.d * 1.25 * dt; f.r += dif(atan2(a * f.d, b * f.d) - f.r) * min(1, 5 * dt); if (abs(f.u) > c.hz - 1.2) { f.u = Math.sign(f.u) * (c.hz - 1.2); f.d *= -1; f.q = azar(5, 16); f.lado = Math.random() < .5 ? 0 : PI; } } f.p.set(c.x + a * f.u, c.y1, c.z + b * f.u); } this.al.avanza(dt); }
@@ -98,10 +147,10 @@ export class Hueste {
     for (const d of this.duelos) {
       const { a, b } = d, r = g.r; if (a !== g) { a.R = g.R; a.a = am(a.a, g.a + d.tras, 2, dt); this.situa(a, g, gira, 0, dt); } d.t -= dt; const pega = d.fase === 'aborda', [k, x] = this.oye(a.x ?? 0, a.z ?? 0, 240);
       if (d.t <= 0 && !g.vira) {
-        if (d.fase === 'tiro') { d.fase = 'arrima'; d.t = 9; } else if (d.fase === 'arrima') { d.fase = 'aborda'; d.t = azar(15, 22); son.naufragio(k * .4, x); } else if (pega) { d.fase = 'hunde'; d.t = 24; b.arde = 30; son.naufragio(k, x); } else { d.fase = 'tiro'; d.t = azar(16, 26); d.dh = 0; b.arde = 0; d.sep = min(1.1, 95 / r.R); d.off = 26; b.ve(true); for (const q of b.lu.l) b.lu.pon(q, 'vela'); }
-        const c = d.fase === 'aborda', la = -g.d; /* la otra nave va siempre por fuera */ d.puente.visible = c; d.puente.rotation.y = la > 0 ? 0 : PI; for (const [m, si] of [[a.lu, c], [b.lu, c]]) for (const [i, q] of m.l.entries()) { q.r = si ? (m === a.lu ? la : -la) * PI / 2 + azar(-.3, .3) : q.r; m.pon(q, si ? i % 2 ? 'pelea' : 'acomete' : d.fase === 'hunde' && m === a.lu ? 'vela' : q.clip); }
+        if (d.fase === 'tiro') { d.fase = 'arrima'; d.t = 9; } else if (d.fase === 'arrima') { d.fase = 'aborda'; d.t = azar(15, 22); son.naufragio(k * .4, x); } else if (pega) { d.fase = 'hunde'; d.t = 24; b.arde = 30; son.naufragio(k, x); } else { d.fase = 'tiro'; d.t = azar(16, 26); d.dh = 0; b.arde = 0; d.sep = min(1.1, 95 / r.R); d.off = 26; b.ve(true); for (const q of b.rem.l) b.rem.pon(q, 'vela'); }
+        const c = d.fase === 'aborda', la = -g.d; /* la otra nave va siempre por fuera */ d.puente.visible = c; d.puente.rotation.y = la > 0 ? 0 : PI; for (const [m, si] of [[a.rem, c], [b.rem, c]]) for (const [i, q] of m.l.entries()) { q.r = si ? (m === a.rem ? la : -la) * PI / 2 + azar(-.3, .3) : q.r; m.pon(q, si ? i % 2 ? 'pelea' : 'acomete' : d.fase === 'hunde' && m === a.rem ? 'vela' : q.clip); }
       }
-      const cierra = d.fase === 'arrima' || pega; d.sep = am(d.sep, cierra ? 0 : d.fase === 'hunde' ? .02 : 14 / r.R, cierra ? .75 : .16, dt); d.off = am(d.off, cierra ? 7.45 : d.fase === 'hunde' ? 17 : 15, cierra ? .75 : .4, dt); if (d.fase === 'hunde') { d.dh = min(1, d.dh + dt / 17); if (d.dh >= 1) b.ve(false); if (Math.random() < dt * .5) son.naufragio(k * .5 * (1 - d.dh), x); } if (pega) { for (const m of d.gente) m.avanza(dt); if (Math.random() < dt * 3) son.refriega(k, x); }
+      const cierra = d.fase === 'arrima' || pega; d.sep = am(d.sep, cierra ? 0 : d.fase === 'hunde' ? .02 : 14 / r.R, cierra ? .75 : .16, dt); d.off = am(d.off, cierra ? 7.45 : d.fase === 'hunde' ? 17 : 15, cierra ? .75 : .4, dt); if (d.fase === 'hunde') { d.dh = min(1, d.dh + dt / 17); if (d.dh >= 1) b.ve(false); if (Math.random() < dt * .5) son.naufragio(k * .5 * (1 - d.dh), x); } if (pega && Math.random() < dt * 3) son.refriega(k, x);
       b.vel = a.vel; b.R = g.R + d.off; b.a = r.todo ? a.a - d.sep : max(r.a0, a.a - d.sep); this.situa(b, g, gira, d.dh, dt);
     }
   }

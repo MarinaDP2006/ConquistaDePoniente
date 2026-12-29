@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Conquista de Poniente - Lanzador local
+title Conquista Westerros - Lanzador local
 cd /d "%~dp0"
 
 echo.
@@ -47,12 +47,12 @@ if not exist "node_modules\vite" (
 if not exist "data\saves" mkdir "data\saves"
 
 echo Iniciando el servidor local de partidas...
-start "Poniente - servidor local" /D "%~dp0" cmd /k "set PORT=10000 && set SAVE_DIR=data/saves && npm.cmd start"
+start "Westerros - servidor local" /D "%~dp0" cmd /k "set PORT=10000 && set HOST=127.0.0.1 && set SAVE_DIR=data/saves && npm.cmd start"
 
 timeout /t 2 /nobreak >nul
 
 echo Iniciando la web local...
-start "Poniente - juego local" /D "%~dp0" cmd /k "npm.cmd run dev -- --host 0.0.0.0 --open"
+start "Westerros - juego local" /D "%~dp0" cmd /k "npm.cmd run dev -- --host 127.0.0.1 --open"
 
 echo.
 echo El juego se abrira en el navegador.
