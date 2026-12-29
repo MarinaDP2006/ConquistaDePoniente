@@ -30,11 +30,9 @@ assert.notDeepEqual(DRAGON_HANDLING.drogon, DRAGON_HANDLING.syrax, 'Drogon y Syr
 assert.notDeepEqual(DRAGON_HANDLING.syrax, DRAGON_HANDLING.caraxes, 'Syrax y Caraxes tienen manejo diferenciado');
 assert.notDeepEqual(DRAGON_HANDLING.drogon, DRAGON_HANDLING.caraxes, 'Drogon y Caraxes tienen manejo diferenciado');
 assert.deepEqual(Object.keys(DRAGONES).sort(), ['caraxes', 'drogon', 'syrax'], 'el modelo contiene únicamente los tres dragones definitivos');
+assert.ok(Object.values(DRAGONES).every(d => !Object.hasOwn(d, 'voz')), 'los dragones no tienen perfiles ni pistas de voz');
 assert.equal(DRAGONES.syrax.jinete, 'rhaenyra');
-assert.equal(DRAGONES.syrax.voz, 'clara', 'Syrax conserva la voz propia del modelo de origen');
 assert.equal(DRAGONES.syrax.habilidad.id, 'guarda', 'Syrax conserva la habilidad Guardiana del modelo de origen');
-assert.equal(DRAGONES.drogon.voz, 'grave');
-assert.equal(DRAGONES.caraxes.voz, 'silbo');
 assert.notEqual(DRAGONES.drogon.habilidad.id, DRAGONES.syrax.habilidad.id);
 assert.notEqual(DRAGONES.syrax.habilidad.id, DRAGONES.caraxes.habilidad.id);
 assert.equal(canLandAt({ x: 0, y: 4, z: 0 }, () => 0, 0, true), true);
