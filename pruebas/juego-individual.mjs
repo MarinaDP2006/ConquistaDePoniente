@@ -97,7 +97,6 @@ assert.match(dragon, /abrasa\(q,dt,sig\)/,
   'Dracarys ejecuta un ataque de fuego dirigido');
 assert.match(dragon, /case 'Lykirī':[\s\S]*?this\.aCasa\(\)/,
   'Lykirī llama al dragón a su guarida y permite que descanse');
-const monturas = await lee('src/mundo/monturas.js');
 assert.match(monturas, /usaHabilidad\(\) \{ return null; \}/,
   'pulsar habilidad montado a caballo o en barco no provoca errores');
 
