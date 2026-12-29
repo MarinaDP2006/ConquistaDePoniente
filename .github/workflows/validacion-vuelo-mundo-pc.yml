@@ -20,7 +20,7 @@ jobs:
           - parte: misiones y mundo
             pruebas: prueba:fases prueba:mundo prueba:multijugador prueba:manos prueba:calidad-auto prueba:frentes prueba:moradas prueba:montura prueba:escolta prueba:choques prueba:inicio
           - parte: vuelo y batallas
-            pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:persigue prueba:sonido prueba:efectos prueba:multijugador:navegador
+            pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:peleas prueba:persigue prueba:sonido prueba:efectos prueba:multijugador:navegador
           - parte: lugares y humo
             pruebas: prueba prueba:zonas prueba:puertas prueba:mando prueba:arranque prueba:ingles
     steps:

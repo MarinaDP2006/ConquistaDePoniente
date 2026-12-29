@@ -4124,5 +4124,7 @@
 "{0} de comida": "{0} food",
 "{0} de materiales": "{0} materials",
 "{0} de tropas": "{0} troops",
-"Este juego necesita JavaScript.": "This game needs JavaScript."
+"Este juego necesita JavaScript.": "This game needs JavaScript.",
+"Te ha parado el golpe. Mantén pulsado y le rompes la guardia.": "They blocked your strike. Hold the button to break their guard.",
+"Guardia rota.": "Guard broken."
 }
