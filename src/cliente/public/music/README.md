@@ -36,6 +36,11 @@ Cada casa tiene un título propio en español, registrado también en `src/clien
 | Arryn | Composición original creada | Archivo generado fuera del repositorio; pendiente de incorporar |
 | Tully | Composición original creada | Archivo generado fuera del repositorio; pendiente de incorporar |
 
-Las elecciones de las siete primeras casas están registradas en `src/cliente/datos/casas.js` mediante `alternativaMusica`. También se han creado dos composiciones instrumentales originales para Arryn y Tully (72 segundos cada una), pero sus archivos todavía no están versionados en este repositorio ni conectados al reproductor.
+Las elecciones de las siete primeras casas están registradas en `src/cliente/datos/casas.js` mediante `alternativaMusica`. Las composiciones instrumentales originales de Arryn y Tully (72 segundos cada una) ya están versionadas y conectadas al reproductor:
 
-El motor de audio actual genera motivos instrumentales distintos mediante sus modos y pulsos propios. Los títulos y números de alternativa no significan que existan nueve archivos MP3 independientes. Para reproducir las grabaciones completas elegidas, hay que incorporar los archivos de audio autorizados correspondientes.
+- Arryn: `Arryn_Donde_reinan_las_alturas.mp3`
+- Tully: `Tully_El_juramento_de_las_aguas.mp3`
+
+El reproductor las carga desde `/music/` en bucle y aplica los controles de volumen general y de música. Las demás casas conservan por ahora sus motivos generados por el motor de audio.
+
+El motor de audio actual genera motivos instrumentales distintos mediante sus modos y pulsos propios. Los títulos y números de alternativa no significan que existan nueve archivos MP3 independientes. Para reproducir las grabaciones completas elegidas de las otras casas, todavía hay que incorporar sus archivos de audio autorizados correspondientes.
