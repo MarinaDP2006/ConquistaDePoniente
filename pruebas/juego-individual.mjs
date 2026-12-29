@@ -56,9 +56,9 @@ for (const [file, text] of [
 assert.doesNotMatch(principal, /murmullo|oidos\s*=\s*new Set/,
   'no debe haber saludo ni subtítulo automático por proximidad');
 const tramoAntesDeInteractuar = gente.slice(0, gente.indexOf('  habla(k) {'));
-assert.doesNotMatch(tramoAntesDeInteractuar, /this\\.ui\\.dice\\s*\\(/,
+assert.doesNotMatch(tramoAntesDeInteractuar, /this\.ui\.dice\s*\(/,
   'guardias y grupos no generan subtítulos automáticos por proximidad o combate');
-assert.match(hud, /this\\.nombres\\.style\\.display = 'none'/,
+assert.match(hud, /this\.nombres\.style\.display = 'none'/,
   'no aparecen etiquetas flotantes de personajes al acercarse');
 assert.doesNotMatch(dialogo, /\.di\s*\(/,
   'el texto de diálogo no mueve la boca con voz simulada');
