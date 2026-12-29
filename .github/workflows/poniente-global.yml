@@ -2,11 +2,13 @@ name: Validación del mundo global
 on:
   push:
     branches:
-      - codex/flujo-terreno-sin-picos
-      - codex/shared-session-multiplayer
+      - main
   pull_request:
     branches:
       - main
+concurrency:
+  group: global-world-validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-and-world-tests:
     runs-on: ubuntu-latest
@@ -23,6 +25,10 @@ jobs:
         run: npm ci
       - name: Compilar web
         run: npm run build
+      - name: Validar aterrizaje y desmontaje independiente
+        run: npm run prueba:montura
+      - name: Validar escoltas de personajes no soldados
+        run: npm run prueba:escolta
       - name: Probar vuelo y terreno
         run: npm run prueba:mundo
       - name: Probar salas y servidor multijugador
