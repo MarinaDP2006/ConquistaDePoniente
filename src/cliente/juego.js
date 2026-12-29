@@ -1,0 +1,21 @@
+// Todo lo que solo hace falta al salir del menú. `principal.js` lo importa de una vez, ya con la portada en pantalla, para que el inicio no espere por ello.
+export * as E from './nucleo/estado.js';
+export * as K from './nucleo/campana.js';
+export { RIVALES } from './datos/rivales.js';
+export { VOCES } from './datos/voces.js';
+export { FICHAS } from '../personajes/fichas.js';
+export { DRAGONES } from '../dragones/dragon.js';
+export { LUGARES } from '../mundo/lugares.js';
+export { Salon } from './escenas/salon.js';
+export { Campo } from './escenas/campo.js';
+export { VistaVuelo } from './escenas/vuelo.js';
+export { Hud } from './pantallas/hud.js';
+export { abreDiario } from './pantallas/diario.js';
+export { abreConsejo } from './pantallas/consejo.js';
+export { abreVia, negocia } from './pantallas/tratado.js';
+export { abreEpilogo } from './pantallas/epilogo.js';
+export { abreRueda } from './pantallas/valyrio.js';
+export { conversa, escena, platica } from './pantallas/dialogo.js';
+export { abreMapa } from '../mapa/mapa.js';
+export { propio, trato, pacta } from './nucleo/pacto.js';
+export { parte } from '../mapa/frentes.js';

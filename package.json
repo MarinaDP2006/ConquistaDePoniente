@@ -21,6 +21,8 @@
     "prueba:guaridas": "node pruebas/guaridas.mjs",
     "prueba:puertas": "node pruebas/puertas.mjs",
     "prueba:inicio": "node pruebas/inicio.mjs",
+    "prueba:arranque": "node pruebas/arranque.mjs",
+    "prueba:ingles": "node pruebas/ingles.mjs",
     "prueba:frentes": "node pruebas/frentes.mjs",
     "prueba:mundo-vivo": "node pruebas/mundo-vivo.mjs",
     "prueba:calidad-auto": "node pruebas/calidad-auto.mjs",

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { h, raiz, blason } from './ui.js';
 import { ajustes } from '../nucleo/ajustes.js';
+import { idioma, alIdioma } from '../idiomas/idioma.js';
 import { activa } from '../nucleo/entrada.js';
 import { rotulo } from '../nucleo/mando.js';
 import { VOCES } from '../datos/voces.js';
@@ -9,9 +10,11 @@ import { CASAS } from '../datos/casas.js';
 import { FICHAS } from '../../personajes/fichas.js';
 import { objetivo, vidaMax, mision } from '../nucleo/campana.js';
 const V = new THREE.Vector3(), RUMBOS = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SO', 225], ['O', 270], ['NO', 315]];
+// En inglés el oeste es W. No va por el diccionario porque «O» también es el nombre de una tecla.
+const punto = t => idioma() === 'en' ? t.replace('O', 'W') : t;
 export class Hud {
   constructor(e) {
-    this.e = e; const b = (k, t) => { const i = h('i'); return [h('div.barra.' + k, { role: 'meter', 'aria-label': t, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('span', {}, t), h('div.canal', {}, i)), i]; }, [v, vi] = b('vida', 'Vida'), [a, ai] = b('aguante', 'Aguante'), [ha, hi] = b('habil', VOCES[e.persona].habilidad[0]); Object.assign(this, { v, vi, a, ai, ha, hi }); this.obj = h('p.objetivo', { role: 'status' }); this.titulo = h('p.siguiendo'); this.cu = h('p.cuenta', { hidden: true, role: 'status' }); this.lejos = h('p.cuenta', { hidden: true }); this.lugar = h('div.llegada', { hidden: true, role: 'status' }); this.jefe = h('div.jefe', { hidden: true }, h('span'), h('div.canal', { role: 'meter', 'aria-label': 'Vida del rival' }, h('i'))); this.vidas = h('div.vidas'); this.mandos = h('p.mandos', { hidden: true }); this.mira = h('b.punto-mira', { hidden: true, 'aria-hidden': 'true' }); this.cinta = h('div.cinta', {}, RUMBOS.map(([t, g]) => { const n = h('span' + (t.length > 1 ? '.menor' : ''), {}, t); n.g = g; return n; })); this.pista = h('div.pista', { hidden: true }); this.sub = h('p.subtitulo', { hidden: true, 'aria-live': 'polite' }); this.orden = h('div.orden-dicha', { hidden: true, 'aria-live': 'polite' }); this.nombres = h('div.nombres'); this.consejo = h('p.consejo', { hidden: true });
+    this.e = e; const b = (k, t) => { const i = h('i'); return [h('div.barra.' + k, { role: 'meter', 'aria-label': t, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('span', {}, t), h('div.canal', {}, i)), i]; }, [v, vi] = b('vida', 'Vida'), [a, ai] = b('aguante', 'Aguante'), [ha, hi] = b('habil', VOCES[e.persona].habilidad[0]); Object.assign(this, { v, vi, a, ai, ha, hi }); this.obj = h('p.objetivo', { role: 'status' }); this.titulo = h('p.siguiendo'); this.cu = h('p.cuenta', { hidden: true, role: 'status' }); this.lejos = h('p.cuenta', { hidden: true }); this.lugar = h('div.llegada', { hidden: true, role: 'status' }); this.jefe = h('div.jefe', { hidden: true }, h('span'), h('div.canal', { role: 'meter', 'aria-label': 'Vida del rival' }, h('i'))); this.vidas = h('div.vidas'); this.mandos = h('p.mandos', { hidden: true }); this.mira = h('b.punto-mira', { hidden: true, 'aria-hidden': 'true' }); this.cinta = h('div.cinta', {}, RUMBOS.map(([t, g]) => { const n = h('span' + (t.length > 1 ? '.menor' : ''), {}, punto(t)); n.g = g; return n; })); this.sinIdioma = alIdioma(() => RUMBOS.forEach(([t], i) => { this.cinta.children[i].textContent = punto(t); })); this.pista = h('div.pista', { hidden: true }); this.sub = h('p.subtitulo', { hidden: true, 'aria-live': 'polite' }); this.orden = h('div.orden-dicha', { hidden: true, 'aria-live': 'polite' }); this.nombres = h('div.nombres'); this.consejo = h('p.consejo', { hidden: true });
     this.n = h('div.hud', {}, h('div.arriba', {}, this.titulo, this.obj, this.cu, this.lejos), h('div.brujula', { 'aria-hidden': 'true' }, this.cinta, h('b.aguja')), h('div.estado-propio', {}, h('img', { src: blason(e.casa), alt: 'Casa ' + CASAS[e.casa].nombre }), h('b.adorno', { 'aria-hidden': 'true' }), h('div', {}, v, a, ha)), this.nombres, this.vidas, this.lugar, this.jefe, this.mira, this.mandos, this.pista, this.consejo, this.sub, this.orden); raiz.prepend(this.n); this.marcas = new Map(); this.refresca();
   }
   refresca() { const o = objetivo(this.e); if (this.obj._t !== o) { this.obj._t = this.obj.textContent = o; this.obj.hidden = !o; } const m = mision(this.e, this.e.seguida); this.titulo.textContent = m && o ? m.nombre : ''; this.n.classList.toggle('sin-hud', !ajustes.hud); }
@@ -40,5 +43,5 @@ export class Hud {
     const br = Math.atan2(Math.sin(rumbo), -Math.cos(rumbo)) * 57.2958; for (const n of this.cinta.children) if (n.g != null) { let d = ((n.g - br + 540) % 360) - 180; if (d < -180) d += 360; n.style.opacity = Math.abs(d) < 75 ? 1 - Math.abs(d) / 90 : 0; n.style.transform = `translateX(${d * 2.9}px) translateX(-50%)`; }
   }
   extra(t) { if (this.cu._t !== t) { this.cu._t = this.cu.textContent = t; this.cu.hidden = !t; } }
-  quita() { this.n.remove(); clearTimeout(this.ts); clearTimeout(this.to); clearTimeout(this.tc); clearTimeout(this.tl); }
+  quita() { this.sinIdioma(); this.n.remove(); clearTimeout(this.ts); clearTimeout(this.to); clearTimeout(this.tc); clearTimeout(this.tl); }
 }
