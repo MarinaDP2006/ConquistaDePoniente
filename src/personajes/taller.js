@@ -108,7 +108,7 @@ export class Taller {
 
   /** Extrae la malla de la zona cortada, ya subdividida, alisada y separada de la piel. */
   corta(c) {
-    const { d, P } = this, Q = d.tights, vis = new Map(), pos = [], pi = [], pw = [], zo = [], t = [], an = [], q = [];
+    const { d, P } = this, Q = c.piel ? this.pielQ() : d.tights, vis = new Map(), pos = [], pi = [], pw = [], zo = [], t = [], an = [], q = [];
     const dentro = v => cubre(c, d.zona[v], d.t[v], d.ang[v]);
     const mete = v => { let i = vis.get(v); if (i === undefined) { i = pos.length / 3; vis.set(v, i); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); for (let k = 0; k < 4; k++) { pi.push(d.pi[v * 4 + k]); pw.push(d.pw[v * 4 + k]); } zo.push(d.zona[v]); t.push(d.t[v]); an.push(d.ang[v]); } return i; };
     for (let i = 0; i < Q.length; i += 4) { let n = 0; for (let k = 0; k < 4; k++) n += dentro(Q[i + k]); if (n >= (c.borde ?? 3)) q.push(mete(Q[i]), mete(Q[i + 1]), mete(Q[i + 2]), mete(Q[i + 3])); }
@@ -119,6 +119,8 @@ export class Taller {
     for (let i = 0; i < M.t.length; i++) { const e = G(M.t[i], M.an[i], M.zo[i]); for (let k = 0; k < 3; k++) M.pos[i * 3 + k] += n[i * 3 + k] * e; }
     M.n = this.normales(M); return M;
   }
+  /** La piel del cuerpo como caras de cuatro: el patrón de tela acaba en la muñeca, así que los guantes se cosen sobre la mano, dedo a dedo. */
+  pielQ() { if (this.d.pielQ) return this.d.pielQ; const ix = this.av.fullIndex, mh = this.d.mh, q = []; for (let i = 0; i < ix.length; i += 3) { const a = mh[ix[i]], b = mh[ix[i + 1]], c = mh[ix[i + 2]]; if ([a, b, c].some(v => this.d.zona[v] === MANO || (this.d.zona[v] === BRAZO && this.d.t[v] > 1.5))) q.push(a, b, c, c); } return this.d.pielQ = q; }
   subdivide(M) {
     const pos = M.pos.slice(), pi = M.pi.slice(), pw = M.pw.slice(), zo = M.zo.slice(), t = M.t.slice(), an = M.an.slice(), q = [], mid = new Map();
     const nuevo = (vs) => {

@@ -9,7 +9,7 @@ const calzas = (t, color, tela = 'lana') => t.prenda({ pierna: [0, 1.75], torso:
 const botas = (t, color, alto = 1.18, o = {}) => t.prenda({ pierna: [alto, 9], pie: true, grosor: (h, a, z) => z === 4 ? .011 : .012, alisa: 2, tela: 'cuero', color, escala: .16, brillo: .15, ribete: { tela: 'cuero', color, r: .004 }, ...o });
 const cinto = (t, color, h = .16, o = {}) => t.pano({ tipo: 'cinto', de: h + .045, a: h - .045, margen: .03, filas: 2, tela: 'cuero', color, escala: .12, ribete: { tela: 'cuero', color, r: .003 }, ...o });
 const hebilla = (t, color = '#c9a24a', h = .16, piedra) => t.cuelga(A.broche(color, .024, piedra), 'Spine', t.punto(h, 0, .036));
-const guantes = (t, color) => t.prenda({ brazo: [1.68, 9], grosor: .003, alisa: 0, sub: 0, tela: 'cuero', color, escala: .1 });
+const guantes = (t, color) => t.prenda({ piel: true, brazo: [1.68, 9], grosor: .0028, alisa: 0, sub: 0, tela: 'cuero', color, escala: .1 });
 const envaina = (t, obj, r) => ((t.vainas ??= []).push(obj), r);
 const alCinto = (t, obj, lado = 1, h = .13, ang = 1.45, inc = .28) => envaina(t, obj, t.cuelga(obj, 'Hips', t.punto(h, lado * ang, .045), R(Math.PI - inc, 0, lado * -.12)));
 const aLaEspalda = (t, obj, lado = 1, h = .98, inc = .55) => envaina(t, obj, t.cuelga(obj, 'Spine2', t.punto(h, Math.PI, .11).add(V(lado * .2, .12, 0)), R(.1, 0, lado * (Math.PI - inc))));

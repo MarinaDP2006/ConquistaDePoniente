@@ -4,9 +4,11 @@ on:
     branches:
       - codex/flujo-terreno-sin-picos
       - codex/shared-session-multiplayer
+      - codex/integracion-final-pc
   pull_request:
     branches:
       - main
+      - codex/shared-session-multiplayer
 jobs:
   build-and-world-tests:
     runs-on: ubuntu-latest

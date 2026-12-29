@@ -1,0 +1,36 @@
+// Dispersión atmosférica: el aire apaga antes el rojo cercano que el azul lejano, se espesa abajo y se enciende hacia el sol.
+// Va en la niebla de todos los materiales de Three, así que tierra, obra, gente, dragones y mar comparten el mismo aire.
+import * as THREE from 'three';
+// Objetos sueltos, no Vector3: Three clona los vectores por material y comparte los objetos. Con cambiar esto cambia el aire de toda la escena.
+export const aire = { sol: { x: 0, y: 1, z: 0 }, luz: { r: 0, g: 0, b: 0 }, k: { x: 400, y: 0, z: 0, w: 13000 } };
+for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms.fogColor) Object.assign(s.uniforms, { uSolD: { value: aire.sol }, uSolL: { value: aire.luz }, uAire: { value: aire.k } });
+/** Fase de Henyey-Greenstein con el sol en `mu`: el halo de la calima. */
+export const MIE = 'float mie(float mu){return min(.0398*(1.-.5184)/pow(max(1.5184-1.44*mu,.02),1.5),.9);}';
+const C = THREE.ShaderChunk;
+C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;varying vec3 vAire;');
+C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;vAire=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;');
+C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', `varying float vFogDepth;varying vec3 vAire;uniform vec3 uSolD,uSolL;uniform vec4 uAire;${MIE}`);
+C.fog_fragment = `#ifdef USE_FOG
+if(uAire.z>0.){float L=length(vAire);vec3 r=vAire/max(L,.001);
+  #ifdef FOG_EXP2
+  float tau=fogDensity*L;tau*=tau;
+  #else
+  float tau=pow(L/uAire.w,1.35);
+  #endif
+  float dy=clamp(vAire.y/uAire.x,-12.,12.);tau*=clamp(exp(-max(cameraPosition.y-uAire.y,0.)/uAire.x)*(abs(dy)>.001?(1.-exp(-dy))/dy:1.),0.,1.5);
+  vec3 T=exp(-tau*vec3(.74,1.,1.38));float mu=dot(r,uSolD);
+  gl_FragColor.rgb=gl_FragColor.rgb*T+(fogColor*(.96+.1*mu*mu)+uSolL*mie(mu)*uAire.z)*(1.-T);
+}else{
+  #ifdef FOG_EXP2
+  float fogFactor=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+  #else
+  float fogFactor=smoothstep(fogNear,fogFar,vFogDepth);
+  #endif
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+}
+#endif`;
+/** Pone el aire de la escena que se va a dibujar. Sin `userData.aire` (interiores, salón) queda la niebla de siempre. */
+export function respira(escena) {
+  const a = escena?.userData.aire, k = aire.k; if (!a) { k.z = 0; return; }
+  Object.assign(aire.sol, { x: a.dir.x, y: a.dir.y, z: a.dir.z }); Object.assign(aire.luz, { r: a.luz.r, g: a.luz.g, b: a.luz.b }); k.x = a.alto; k.y = a.base; k.z = a.fuerza; k.w = a.lejos;
+}

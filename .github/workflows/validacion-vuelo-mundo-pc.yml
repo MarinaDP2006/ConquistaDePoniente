@@ -1,0 +1,72 @@
+name: Validación completa de vuelo y mundo PC
+on:
+  push:
+    branches:
+      - claude/animaciones-hud-tactil
+      - codex/integracion-final-pc
+  pull_request:
+    branches:
+      - main
+      - codex/shared-session-multiplayer
+jobs:
+  pc-world-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias del juego
+        run: npm ci
+      - name: Instalar Playwright y Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Pruebas de fases con Chromium
+        run: npm run prueba:fases
+      - name: Pruebas de zonas con Chromium
+        run: npm run prueba:zonas
+      - name: Compilar
+        run: npm run build
+      - name: Presupuesto de rendimiento
+        run: npm run presupuesto:rendimiento
+      - name: Pruebas de campaña y humo
+        run: npm run prueba
+      - name: Pruebas de vuelo, terreno y colisiones geográficas
+        run: npm run prueba:mundo
+      - name: Pruebas de protocolo multijugador
+        run: npm run prueba:multijugador
+      - name: Vuelo con controles reales de PC
+        run: npm run prueba:vuelo
+      - name: Vuelo libre entre regiones con varias casas
+        run: npm run prueba:mundo-vivo
+      - name: Manos y dedos de todos los personajes
+        run: npm run prueba:manos
+      - name: Calidad automática en equipos distintos
+        run: npm run prueba:calidad-auto
+      - name: Frentes, rutas y conflictos del mundo
+        run: npm run prueba:frentes
+      - name: Guaridas y vida de dragones
+        run: npm run prueba:guaridas
+      - name: Puertas y transiciones de interiores
+        run: npm run prueba:puertas
+      - name: Inicio y flujo de creación de partida
+        run: npm run prueba:inicio
+      - name: Moradas y hogares
+        run: npm run prueba:moradas
+      - name: Choques y colisiones
+        run: npm run prueba:choques
+      - name: Gestos y animaciones
+        run: npm run prueba:gestos
+      - name: Sonido
+        run: npm run prueba:sonido
+      - name: Efectos gráficos
+        run: npm run prueba:efectos
+      - name: Mandos de PC
+        run: npm run prueba:mando
+      - name: Dos navegadores en el multijugador
+        run: npm run prueba:multijugador:navegador
