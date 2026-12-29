@@ -45,3 +45,4 @@ Este documento define responsabilidades para **Conquista Westerros**. El juego e
 4. Distinguir compilación, pruebas automatizadas, navegador y prueba física.
 5. No declarar 60 FPS sin medición en equipos reales.
 6. No fusionar ramas que sustituyen o contienen otras sin comprobar su historial y sus archivos compartidos.
+7. No fusionar a `main` sin aprobación expresa.
