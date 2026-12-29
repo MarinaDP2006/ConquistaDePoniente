@@ -79,7 +79,7 @@ export class Companero {
       case 'Sōvēs': if (T) this.despega(); else { this.rienda = { o, t: 2.6 }; this.son?.aleteo(); this.voz(); } break;
       case 'Dohaerās': if (!T) return this.aterriza(jug); this.son?.gruñe?.(D.d.voz); break;
       case 'Lykirī': this.fuegoT = 0; this.rienda = { o, t: 6 }; this.son?.gruñe?.(D.d.voz); break;
-      case 'Angōs': { const b = this.presas(jug)[0]; this.voz(1.2); if (!b) return 'Busca a quién y no encuentra a nadie. Casi parece decepción.'; jug.yaw = Math.atan2(b.x - this.p.x, b.z - this.p.z); this.fuegoT = 2; this.son?.fuego(); if (!T) this.rienda = { o, t: 2.2 }; break; }
+      case 'Angōs': { const b = this.presas(jug)[0]; if (!b) return 'Busca a quién y no encuentra a nadie.'; this.ataque = { fase:'aproxima', montado:T, t:0, hecho:false }; this.fuegoT = 0; this.voz(1.2); if (!T) this.modo = 'adelante'; else this.son?.aleteo(); break; }
       case 'Rȳbās': case 'Umbās': this.rienda = { o, t: T ? 3 : 7 }; this.son?.gruñe?.(D.d.voz); break;
       case 'Naejot': this.rienda = { o, t: 4 }; if (!T) this.son?.aleteo(); this.voz(.7); break;
     } return '';
@@ -101,10 +101,10 @@ export class Companero {
     if (this.trepa) { const baja = estadoMontura({ lleva: jug, desmontando: !this.trepa.sube }) === 'desmontando'; if (!this.escala(dt, jug) && baja) { this.desmonta(jug); return; } this.camara(dt, jug, cam); return; }
     if (this.enTierra) return this.pasea(dt, jug, cam);
     if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.coloca(jug); this.camara(dt, jug, cam); this.vy = 10; this.vel = 7; return; } }
-    this.habilita(dt); const p = this.p, D = this.d, F = D.d.vuelo, pica = this.hab > 0 && D.d.habilidad.id === 'embestida', q = !jug.quieto, k = a => q && pulsada(a); jug.yaw += ((k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0) - (q ? touchAxes.x : 0)) * 1.15 * dt; const ri = this.rienda, ro = ri?.o; if (ri && (ri.t -= dt) <= 0) this.rienda = null; const vq = pica ? 62 : ro === 'Umbās' || ro === 'Rȳbās' ? 2.5 : ro === 'Lykirī' ? 11 : ro === 'Naejot' || ro === 'Angōs' ? F.max : k('adelante') || k('correr') || (q && touchAxes.y < -.35) ? F.max : k('atras') || (q && touchAxes.y > .35) ? 6 : F.crucero; let rum = jug.yaw; jug.borde = Math.max(0, (jug.borde ?? 0) - dt);
+    this.habilita(dt); this.embiste(jug, dt); const p = this.p, D = this.d, F = D.d.vuelo, pica = this.hab > 0 && D.d.habilidad.id === 'embestida', q = !jug.quieto, k = a => q && pulsada(a); jug.yaw += ((k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0) - (q ? touchAxes.x : 0)) * 1.15 * dt; const ri = this.rienda, ro = ri?.o; if (ri && (ri.t -= dt) <= 0) this.rienda = null; const ataqueMontado = this.ataque?.montado, golpeGarra = ataqueMontado && this.ataque?.fase === 'golpe'; const vq = golpeGarra ? 0 : ataqueMontado ? F.max : pica ? 62 : ro === 'Umbās' || ro === 'Rȳbās' ? 2.5 : ro === 'Lykirī' ? 11 : ro === 'Naejot' ? F.max : k('adelante') || k('correr') || (q && touchAxes.y < -.35) ? F.max : k('atras') || (q && touchAxes.y > .35) ? 6 : F.crucero; let rum = ataqueMontado ? this.rumbo : jug.yaw; jug.borde = Math.max(0, (jug.borde ?? 0) - dt);
     // Pasado el recinto se abre el mundo entero (principal.js). Solo con un asalto a medias, que lo retiene aquí, hace falta que el dragón vuelva a la pelea.
     if (Math.hypot(p.x, p.z) > 420) { rum = Math.atan2(-p.x, -p.z); jug.yaw += dif(rum - jug.yaw) * (1 - Math.exp(-1.6 * dt)); jug.borde = 1.5; }
-    this.gira(rum, F.giro, dt); this.vel = am(this.vel, vq, pica ? 4 : F.giro * .75, dt); const sube = (k('saltar') || ro === 'Sōvēs' ? F.sube : 0) - (k('agachar') ? F.sube : 0), cabeceo = k('atras') ? 0 : THREE.MathUtils.clamp(-(jug.pitch - .2) * this.vel * 1.15, pica ? -38 : -15, pica ? 30 : 12); this.vy = am(this.vy, sube + cabeceo, pica ? 5 : 2.2, dt);
+    this.gira(rum, F.giro, dt); this.vel = am(this.vel, vq, pica ? 4 : F.giro * .75, dt); const sube = golpeGarra ? 0 : (k('saltar') || ro === 'Sōvēs' ? F.sube : 0) - (k('agachar') ? F.sube : 0), cabeceo = golpeGarra || ataqueMontado ? 0 : k('atras') ? 0 : THREE.MathUtils.clamp(-(jug.pitch - .2) * this.vel * 1.15, pica ? -38 : -15, pica ? 30 : 12); this.vy = am(this.vy, sube + cabeceo, pica ? 5 : 2.2, dt);
     const ox = p.x, oz = p.z; p.x += Math.sin(this.rumbo) * this.vel * dt; p.z += Math.cos(this.rumbo) * this.vel * dt; p.y += this.vy * dt; let min = -1e9; for (const s of [0, 7, 15, 24]) { const x = p.x + Math.sin(this.rumbo) * s, z = p.z + Math.cos(this.rumbo) * s; min = Math.max(min, Math.max(this.nivel(x, z), this.z.suelo(x, z, 1e4, 0)) + this.alt + 1.6 - s * .55); } if (p.y < min) { p.y = am(p.y, min, 4, dt); this.vy = Math.max(this.vy, 0); } const max = this.nivel(p.x, p.z) + 130; if (p.y > max) { p.y = am(p.y, max, 2, dt); this.vy = Math.min(0, this.vy); }
     D.pose = am(D.pose, 0, 3, dt); D.batir = am(D.batir, this.vy > 2 ? 1.7 : pica ? .15 : this.vel < 9 ? 1.8 : this.vy < -4 ? .25 : this.vel > 22 ? 1.25 : .7, 2, dt); if (this.desp != null) D.batir = 1.9; this.suelo(dt, this.vel < 9 && this.desp == null); if (D.amp > .4 && Math.floor(D.fase / 6.283) !== this.al) { this.al = Math.floor(D.fase / 6.283); this.son?.aleteo(); }
     this.resuella(dt, q && raton.izq && this.aliento > 2 && !this.ahogo);
@@ -112,12 +112,30 @@ export class Companero {
   }
   /** A quién se le puede echar encima: lo que ya marca el combate, de cerca a lejos. */
   presas(jug) { return (this.blancos?.() ?? []).filter(b => b.distanceTo(jug.p) < 120).sort((a, b) => a.distanceTo(this.p) - b.distanceTo(this.p)); }
-  /** Orden de ataque: tres pasadas con el vuelo de siempre, abrasando lo que tiene delante. */
-  embiste(jug) {
-    const q = this.ataque; if (!q) return; if (this.modo !== 'adelante' && this.modo !== 'ronda') { this.ataque = this.apunta = null; return; } const b = this.presas(jug)[0]; if (!b || q.pasa <= 0) { this.ataque = this.apunta = null; this.modo = 'ronda'; return; }
-    const dx = b.x - this.p.x, dz = b.z - this.p.z, L = Math.hypot(dx, dz), fr = Math.abs(dif(Math.atan2(dx, dz) - this.rumbo)); if (this.modo === 'ronda') { q.pasa--; q.dado = false; this.modo = 'adelante'; }
-    if (q.dado) { if (L > 58) { q.pasa--; q.dado = false; } } else { this.meta.set(b.x + Math.sin(this.rumbo) * 26, Math.max(b.y, this.nivel(b.x, b.z)) + 17, b.z + Math.cos(this.rumbo) * 26); if (L < 46 && fr < .7) { if (this.fuegoT <= 0) this.son?.fuego(); this.fuegoT = 1.5; this.apunta = b.clone(); q.dado = true; this.meta.set(b.x + dx / L * 75, this.nivel(b.x, b.z) + 30, b.z + dz / L * 75); } }
-    if (this.fuegoT > 0 && this.apunta) this.apunta.lerp(b, .2); else this.apunta = null;
+  /** Angōs: busca un blanco, se coloca delante y ejecuta un zarpazo. No sustituye la orden por fuego. */
+  embiste(jug, dt) {
+    const q = this.ataque; if (!q) return false;
+    if (q.fase === 'golpe') {
+      q.t += dt;
+      if (!q.hecho && q.t >= .27) { q.hecho = true; this.alGarra?.(this.p, this.rumbo, q.montado); this.son?.zarpa?.(1); }
+      if (q.t >= .82) { this.ataque = null; this.apunta = null; if (!q.montado) this.modo = 'ronda'; }
+      return true;
+    }
+    const b = this.presas(jug)[0];
+    if (!b) { this.ataque = null; this.apunta = null; if (!q.montado) this.modo = 'ronda'; return false; }
+    const dx = b.x - this.p.x, dz = b.z - this.p.z, L = Math.hypot(dx, dz), r = Math.atan2(dx, dz);
+    if (q.montado) { jug.yaw += dif(r - jug.yaw) * (1 - Math.exp(-4.5 * dt)); jug.pitch = am(jug.pitch, .38, 3.2, dt); }
+    this.gira(r, q.montado ? this.d.d.vuelo.giro : 1.5, dt);
+    if (L < 18 && Math.abs(dif(r - this.rumbo)) < .72) {
+      q.fase = 'golpe'; q.t = 0; q.hecho = false; this.fuegoT = 0; this.apunta = null; this.d.gesto('Angōs');
+      if (!q.montado) { this.modo = 'cernido'; this.meta.copy(this.p); }
+      return true;
+    }
+    if (!q.montado) {
+      this.modo = 'adelante';
+      this.meta.set(b.x - Math.sin(r) * 9, this.nivel(b.x, b.z) + this.alt + 16, b.z - Math.cos(r) * 9);
+    }
+    return true;
   }
   /** El suelo que cuenta: bajo Montedragón hay dos, y manda aquel sobre el que se está. */
   nivel(x, z) { const t = this.z.techado?.(x, z); if (t && this.p.y > t.techo + 1) return t.monte; return Math.max(this.z.terr.y(x, z), this.z.d.agua ?? -1e9); }
@@ -170,7 +188,7 @@ export class Companero {
     return false;
   }
   avanza(dt, jug) {
-    const D = this.d, R = D.raiz, p = this.p, desde = p.clone(), rumboInicial = this.rumbo; this.t += dt; this.calma = Math.max(0, (this.calma ?? 0) - dt); this.embiste(jug); let obj, vel = 17, alto = false;
+    const D = this.d, R = D.raiz, p = this.p, desde = p.clone(), rumboInicial = this.rumbo; this.t += dt; this.calma = Math.max(0, (this.calma ?? 0) - dt); this.embiste(jug, dt); let obj, vel = 17, alto = false;
     if (this.modo === 'ronda') { this.ang += dt * vel / 78; obj = V(Math.sin(this.ang) * 78 + jug.p.x * .4, this.nivel(jug.p.x, jug.p.z) + 46 + Math.sin(this.t * .3) * 8, Math.cos(this.ang) * 78 + jug.p.z * .4); } else if (this.modo === 'adelante') { obj = this.meta; if (p.distanceTo(obj) < 14) { if (this.vuelve) { this.modo = 'baja'; this.meta.copy(this.guarida.plataforma.p); } else this.modo = 'ronda'; } } else if (this.modo === 'hostil') { this.ang += dt * vel / 52; obj = V(Math.sin(this.ang) * 52 + jug.p.x * .7, this.nivel(jug.p.x, jug.p.z) + 27 + Math.sin(this.t * .5) * 5, Math.cos(this.ang) * 52 + jug.p.z * .7); } else if (this.modo === 'huye') { obj = V(p.x + Math.sin(this.rumbo) * 60, p.y + 30, p.z + Math.cos(this.rumbo) * 60); vel = 30; } else if (this.modo === 'cernido') { obj = this.meta; vel = 2; alto = true; } else if (this.modo === 'baja') { const d = Math.hypot(p.x - this.meta.x, p.z - this.meta.z); obj = V(this.meta.x, this.meta.y + Math.max(this.alt, d * .42), this.meta.z); vel = d < 2 ? 5 : Math.min(17, 4 + d * .35); alto = d < 9; if (p.distanceTo(obj) < .8) { this.modo = 'posado'; this.mira = null; this.d.pisa(1); this.golpe = 1; if (this.trasPosar) { this.plan = this.trasPosar; this.trasPosar = null; } } }
     const posado = this.modo === 'posado' || this.modo === 'espera'; if (posado) { this.enSuelo = true; this.vel = 0; D.agacha = am(D.agacha ?? 0, 0, 3.2, dt); this.suelo(dt, false); D.pose = am(D.pose, 1, 2.2, dt); D.batir = am(D.batir, .4, 3, dt); p.y = am(p.y, this.meta.y + this.alt, 5, dt); if (!this.tierra(dt) && !this.enCasa) { const r = this.fuegoT > 0 && this.mira != null ? this.mira : Math.atan2(jug.p.x - p.x, jug.p.z - p.z); this.gira(r, .7, dt); } D.giro = am(D.giro ?? 0, 0, 3, dt); if (p.distanceTo(jug.p) < 45) this.huella(); }
     else { if (this.enSuelo) { this.enSuelo = false; this.desp = 0; } if (D.duerme || D.andar || D.estira || D.amenaza) this.tierra(dt); if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.protegeBarrido(desde, rumboInicial, dt, jug); this.py = p.y; return; } p.y += 7 * dt; } const cae = this.modo === 'baja' && Math.hypot(p.x - this.meta.x, p.z - this.meta.z) < 15; this.suelo(dt, cae); D.pose = am(D.pose, alto ? .35 : 0, 2, dt); const to = obj.clone().sub(p), d = to.length(); D.batir = this.desp != null ? 1.9 : am(D.batir, alto ? 1.8 : to.y > 2 ? 1.6 : to.y < -6 ? .35 : .75, 2, dt); if (!alto || d > 3) this.gira(Math.atan2(to.x, to.z), 1.25, dt); this.vel = am(this.vel, vel, 1.5, dt); if (alto) p.addScaledVector(to.divideScalar(d || 1), Math.min(d, this.vel * dt)); else { p.x += Math.sin(this.rumbo) * this.vel * dt; p.z += Math.cos(this.rumbo) * this.vel * dt; p.y += THREE.MathUtils.clamp(to.y, -9, 9) * dt; } p.y = Math.max(p.y, this.nivel(p.x, p.z) + (this.modo === 'baja' ? this.alt : 14)); }
