@@ -5,6 +5,7 @@ on:
       - codex/flujo-terreno-sin-picos
       - codex/shared-session-multiplayer
       - codex/integracion-final-pc
+      - codex/integracion-final-pc-main
   pull_request:
     branches:
       - main
