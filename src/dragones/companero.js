@@ -44,6 +44,18 @@ export class Companero {
   monta(jug) { this.silla(); this.plan = null; this.vuelve = this.enCasa = false; if (this.guarida?.ocupado === this) this.guarida.ocupado = false; for (const k of ['duerme', 'estira', 'andar', 'amenaza', 'velTierra']) this.d[k] = 0; if (this.d.pose > .5) { this.desp = 0; if (jug.p.distanceTo(this.p) < 22) this.trepa = { t: 0, T: 1.35, de: jug.p.clone(), sube: true }; } this.modo = 'montado'; jug.monta = this; jug.persona.monta = !this.trepa; if (this.trepa) jug.persona.haz?.('trepa'); jug.yaw = this.rumbo; jug.pitch = .22; jug.dist0 = jug.dist; jug.dist = 5; this.vy = 10; this.vel = 9; this.son?.aleteo(); this.voz(); this.fuegoT = 0; }
   /** Pide tierra: baja a un claro y deja a quien monta a su lado. */
   aterriza(jug) { const p = this.p, s = this.sitio({ p: V(p.x, this.nivel(p.x, p.z), p.z), rumbo: this.rumbo }, 60); if (!s) return 'Aquí no cabe. Busca un claro sin tejados ni agua.'; this.meta.copy(s); this.modo = 'baja'; this.lleva = jug; return ''; }
+  /** El aterrizaje conserva al jinete en la silla. Bajar es una orden aparte y también se anima. */
+  desmontaSolicitado(jug) {
+    if (this.lleva !== jug || this.modo !== 'posado') return 'El dragón debe estar posado antes de bajar.';
+    if (this.trepa || this.desmontando) return 'Ya está bajando de la silla.';
+    const [x, z] = this.pie(), y = this.z.suelo(x, z, this.z.terr.y(x, z) + .5);
+    this.apeo = [x, z];
+    this.trepa = { t: 0, T: 1.25, de: V(x, y, z), sube: false };
+    this.desmontando = true;
+    this.d.agacha = 0;
+    this.son?.aleteo();
+    return '';
+  }
   /** Subir y bajar cuestan: se trepa por el ala plegada hasta la silla, o se baja por ella. Devuelve cierto mientras dura. */
   escala(dt, jug) {
     const q = this.trepa; if (!q) return false; q.t += dt; const y = jug.persona, u = Math.min(1, q.t / q.T), k = q.sube ? u : 1 - u, s = THREE.MathUtils.smoothstep; this.d.agacha = am(this.d.agacha ?? 0, .75, 5, dt); this.pinta(dt, 0, jug, true); this.coloca(jug); const silla = y.raiz.position.clone(), gs = y.raiz.quaternion.clone(), ho = s(k, .05, .8), ve = s(k, .12, .95);
@@ -51,7 +63,7 @@ export class Companero {
   }
   /** Dónde pone el pie quien baja: [x, z]. */
   pie() { const c = Math.cos(this.rumbo), s = Math.sin(this.rumbo), z = this.z; for (const l of [1, -1]) for (const d of [4.7, 5.3, 6]) { const u = this.d.d.tam, x = this.p.x + (c * l * d + s * 2) * u, k = this.p.z + (c * 2 - s * l * d) * u; /* más allá del ala plegada, a la altura del hombro */ if (!z.obra.dentro(x, k, z.terr.y(x, k)) && z.terr.y(x, k) > (z.d.agua ?? -1e9) + .4) return [x, k]; } return [this.p.x + c * 4, this.p.z - s * 4]; }
-  desmonta(jug) { const m = this.apeo ?? this.pie(); this.apeo = this.trepa = null; jug.persona.haz?.(null); this.lleva = null; jug.monta = null; jug.persona.monta = false; jug.dist = Math.min(8, jug.dist0 ?? 3.9); jug.persona.raiz.rotation.set(0, 0, 0); const mira = Math.atan2(this.p.x - m[0], this.p.z - m[1]); jug.coloca(m[0], m[1], mira + Math.PI); jug.yaw = mira + .5; /* la cámara, por fuera: nunca dentro del ala */ }
+  desmonta(jug) { const m = this.apeo ?? this.pie(); this.apeo = this.trepa = null; this.desmontando = false; jug.persona.haz?.(null); this.lleva = null; jug.monta = null; jug.persona.monta = false; jug.dist = Math.min(8, jug.dist0 ?? 3.9); jug.persona.raiz.rotation.set(0, 0, 0); const mira = Math.atan2(this.p.x - m[0], this.p.z - m[1]); jug.coloca(m[0], m[1], mira + Math.PI); jug.yaw = mira + .5; /* la cámara, por fuera: nunca dentro del ala */ }
   coloca(jug) { if (this.asiento) sienta(this.asiento, this.d.raiz, jug.persona); }
   camara(dt, jug, cam) { const c = Math.cos(jug.pitch), D = 5 + jug.dist * 2.6 * this.d.d.tam / 2, f = this.p.clone(); f.y += 4.4; jug.foco.lerp(f, 1 - Math.exp(-9 * dt)); if (jug.foco.distanceTo(f) > 30) jug.foco.copy(f); const d = V(-Math.sin(jug.yaw) * c, Math.sin(jug.pitch), -Math.cos(jug.yaw) * c), L = this.z.libre(jug.foco, jug.foco.clone().addScaledVector(d, D)); cam.position.copy(jug.foco).addScaledVector(d, Math.max(4, L)); cam.position.y = Math.max(cam.position.y, this.nivel(cam.position.x, cam.position.z) + 1); cam.lookAt(jug.foco.x, jug.foco.y + 1.4, jug.foco.z); jug.persona.raiz.visible = true; const fo = ajustes.fov + (ajustes.reducir ? 0 : Math.min(16, Math.max(0, this.vel - this.d.d.vuelo.crucero) * .5)); if (Math.abs(cam.fov - fo) > .02) { cam.fov = am(cam.fov, fo, 3, dt); cam.updateProjectionMatrix(); } }
   /** Lo que solo sabe hacer cada uno. Devuelve su ficha si sale, nada si aún no puede. */
@@ -64,7 +76,7 @@ export class Companero {
   get llama() { const a = this.d.d.aliento, k = this.hab > 0 && this.d.d.habilidad.id === 'negro' ? 1.4 : 1; return { alcance: a.alcance * k, cono: a.cono, dano: a.dano * (k > 1 ? 2.6 : 1) }; }
   /** Vuelo a mando: la cámara marca el rumbo; el cuerpo del dragón tarda lo suyo en obedecer. */
   vuela(dt, jug, cam) {
-    if (this.lleva) { this.avanza(dt, jug); if (this.modo === 'posado') { if (!this.apeo) { const [x, k] = this.apeo = this.pie(); this.trepa = { t: 0, T: 1.15, de: V(x, this.z.suelo(x, k, this.z.terr.y(x, k) + .5), k) }; } if (this.escala(dt, jug)) { this.camara(dt, jug, cam); return; } this.desmonta(jug); return; } this.coloca(jug); this.camara(dt, jug, cam); return; }
+    if (this.lleva) { this.avanza(dt, jug); if (this.desmontando) { if (this.escala(dt, jug)) { this.camara(dt, jug, cam); return; } this.desmonta(jug); this.camara(dt, jug, cam); return; } this.coloca(jug); this.camara(dt, jug, cam); return; }
     if (this.trepa) { this.escala(dt, jug); this.camara(dt, jug, cam); return; }
     if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.coloca(jug); this.camara(dt, jug, cam); this.vy = 10; this.vel = 7; return; } }
     this.habilita(dt); const p = this.p, D = this.d, F = D.d.vuelo, pica = this.hab > 0 && D.d.habilidad.id === 'embestida', q = !jug.quieto, k = a => q && pulsada(a); jug.yaw += ((k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0) - (q ? touchAxes.x : 0)) * 1.15 * dt; const vq = pica ? 62 : k('adelante') || k('correr') || (q && touchAxes.y < -.35) ? F.max : k('atras') || (q && touchAxes.y > .35) ? 6 : F.crucero; let rum = jug.yaw; jug.borde = Math.max(0, (jug.borde ?? 0) - dt);
