@@ -2,7 +2,7 @@
 
 > Nueve casas. Una tierra en disputa. Un destino por decidir.
 
-Juego de estrategia narrativa y aventura 3D para **PC (Windows, macOS y Linux)**, con una versión WebXR independiente en preparación para Meta Quest 3.
+Juego de estrategia narrativa y aventura 3D para **PC (Windows, macOS y Linux)**, con una versión WebXR independiente para Meta Quest 3.
 
 ## El mundo
 
@@ -15,7 +15,8 @@ Juego de estrategia narrativa y aventura 3D para **PC (Windows, macOS y Linux)**
 
 ## Jugar
 
-- **Web actual:** https://conquista-de-poniente.onrender.com/
+- **PC:** https://conquista-de-poniente.onrender.com/
+- **Meta Quest 3 (navegador):** https://conquistaponiente.onrender.com/
 - **Windows:** doble clic en `Jugar.cmd`. El lanzador inicia el servidor local de guardado y Vite.
 - **macOS/Linux:** instala Node.js 20.19 o posterior, ejecuta `npm ci`, inicia el servidor con `npm start` en una terminal y Vite con `npm run dev -- --host 0.0.0.0` en otra. Abre `http://localhost:5173/`.
 
@@ -23,7 +24,7 @@ La guía paso a paso de Windows está en [Jugar en local](Jugar%20en%20local.md)
 
 ## Tecnología
 
-Vite · Three.js · Node.js · Render · Supabase · WebXR
+Vite · Three.js · Node.js · Render · Supabase · WebXR (sitio estático independiente para Quest 3)
 
 ## Pruebas
 
