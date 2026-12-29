@@ -1,6 +1,6 @@
 // Las manos de quien lleva las gafas: guante de cinco dedos que se cierra al apretar, y en él el arma y el escudo que de verdad lleva el personaje.
 import * as THREE from 'three';
-const cuero = new THREE.MeshStandardMaterial({ color: '#3b281d', roughness: .78 }), costura = new THREE.MeshStandardMaterial({ color: '#241711', roughness: .9 }), metal = new THREE.MeshStandardMaterial({ color: '#8b9097', roughness: .42, metalness: .85 });
+const cuero = new THREE.MeshStandardMaterial({ color: '#3b281d', roughness: .78 }), costura = new THREE.MeshStandardMaterial({ color: '#241711', roughness: .9 }), metal = new THREE.MeshStandardMaterial({ color: '#33353a', roughness: .62, metalness: .55 });
 const D = [[-.031, -.03, .94, .0088], [-.0105, -.036, 1.05, .0092], [.0105, -.034, 1, .009], [.03, -.026, .8, .0078]];
 export class Mano {
   constructor(izq) {

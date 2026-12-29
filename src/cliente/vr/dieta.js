@@ -1,6 +1,6 @@
 // Dieta para gafas: dos ojos y un procesador de móvil no pueden pedir quince dibujos por vecino. De cerca, cada cual lleva su ropa entera; de lejos, la misma persona en una sola malla con los colores horneados.
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-const LEJOS = 9, V = new THREE.Vector3(), C = new THREE.Color(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), fotos = new WeakMap();
+const LEJOS = 6.5, V = new THREE.Vector3(), C = new THREE.Color(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), fotos = new WeakMap();
 /** Copia pequeña y legible de una textura; los colores salen en lineal. */
 function lee(t) {
   if (!t?.image) return null; if (fotos.has(t)) return fotos.get(t); let r = null;
@@ -21,11 +21,17 @@ function pieza(m, E, inv) {
   q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); q.setAttribute('color', new THREE.BufferAttribute(col, 3)); q.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); q.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   const ix = g.index ? g.index.array : null, r = g.drawRange, a = r.start, z = Math.min(ix ? ix.length : n, r.count === Infinity ? 1e9 : a + r.count); q.setIndex(new THREE.BufferAttribute(ix ? Uint32Array.from(ix.subarray(a, z)) : Uint32Array.from({ length: z - a }, (_, i) => a + i), 1)); return q;
 }
+/** Junta los vértices que caen en la misma casilla de tres centímetros y tira los triángulos que se quedan en nada: a siete metros no se distingue y cuesta la quinta parte. */
+function resume(g, lado = .028) {
+  const P = g.attributes.position, I = g.index.array, n = P.count, de = new Uint32Array(n), ya = new Map(), l = []; for (let i = 0; i < n; i++) { const k = (Math.round(P.getX(i) / lado) + 2048) * 16777216 + (Math.round(P.getY(i) / lado) + 2048) * 4096 + Math.round(P.getZ(i) / lado) + 2048; let j = ya.get(k); if (j === undefined) { j = l.length; l.push(i); ya.set(k, j); } de[i] = j; }
+  const ix = [], visto = new Set(); for (let i = 0; i < I.length; i += 3) { const a = de[I[i]], b = de[I[i + 1]], c = de[I[i + 2]]; if (a === b || b === c || a === c) continue; const [x, y, z] = [a, b, c].sort((p, q) => p - q), k = x + ',' + y + ',' + z; if (visto.has(k)) continue; visto.add(k); ix.push(a, b, c); }
+  const q = new THREE.BufferGeometry(); for (const [k, A] of Object.entries(g.attributes)) { const t = A.itemSize, v = new A.array.constructor(l.length * t); l.forEach((i, j) => { for (let e = 0; e < t; e++) v[j * t + e] = A.array[i * t + e]; }); q.setAttribute(k, new THREE.BufferAttribute(v, t, A.normalized)); } q.setIndex(ix); g.dispose(); return q;
+}
 const colgado = (o, raiz, l) => { for (; o && o !== raiz; o = o.parent) if (l.has(o)) return true; return false; }, seVe = (o, raiz) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === raiz) return true; } return false; };
 function hornea(raiz, armas) {
   raiz.updateWorldMatrix(true, true); const todas = []; raiz.traverse(o => { if (o.isMesh && !o.isInstancedMesh) todas.push(o); }); const E = todas.find(o => o.isSkinnedMesh)?.skeleton; if (!E) return null; const l = [], suyas = [];
   raiz.traverse(o => { if (!o.isMesh || colgado(o, raiz, armas) || !seVe(o, raiz)) return; if (o.isInstancedMesh) { suyas.push(o); return; } if (o.isSkinnedMesh && o.skeleton !== E && o.skeleton.bones[0] !== E.bones[0]) return; const mat = [].concat(o.material)[0]; if (mat.transparent && mat.opacity < .3) { suyas.push(o); return; } const q = pieza(o, E); if (q) { l.push(q); suyas.push(o); } });
-  if (!l.length) return null; const g = mergeGeometries(l); l.forEach(q => q.dispose()); if (!g) return null; const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: 2 })), s = todas.find(o => o.isSkinnedMesh); m.name = 'de-lejos'; m.bind(E, new THREE.Matrix4()); m.boundingSphere = s.boundingSphere?.clone() ?? null; m.frustumCulled = !!m.boundingSphere; m.layers.mask = 0; s.parent.add(m); return { m, suyas, masc: suyas.map(o => o.layers.mask), lejos: false };
+  if (!l.length) return null; const g0 = mergeGeometries(l); l.forEach(q => q.dispose()); if (!g0) return null; const g = resume(g0); const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: 2 })), s = todas.find(o => o.isSkinnedMesh); m.name = 'de-lejos'; m.bind(E, new THREE.Matrix4()); m.boundingSphere = s.boundingSphere?.clone() ?? null; m.frustumCulled = !!m.boundingSphere; m.layers.mask = 0; s.parent.add(m); return { m, suyas, masc: suyas.map(o => o.layers.mask), lejos: false };
 }
 /** Aligera los materiales: brillos de más y dibujos dobles que en unas gafas solo dan calor. */
 export function aligera(esc) { esc.traverse(o => { for (const m of [].concat(o.material ?? [])) { if (m.userData.ligero) continue; m.userData.ligero = true; if (m.isMeshPhysicalMaterial) { m.sheen = 0; if (m.clearcoat && !/ojo|eye/i.test(o.name)) m.clearcoat = 0; m.needsUpdate = true; } if (m.transparent && m.side === 2) m.forceSinglePass = true; } }); }

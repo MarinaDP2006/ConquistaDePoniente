@@ -88,6 +88,7 @@ export function instala(motor, c) {
     carro.updateMatrixWorld(true); ojo.matrixWorld.copy(carro.matrixWorld); ojo.getWorldPosition(W); V.copy(cabeza.p).applyMatrix4(carro.matrixWorld); rotulos.g.visible = !panel.m.visible; if (rotulos.g.visible) rotulos.avanza(c.vuelo ? null : c.campo, c.hud, V);
     apunta(o, dt); venda.material.opacity = Math.max(0, venda.material.opacity - dt * 4.5); venda.visible = venda.material.opacity > .01; { const k = prefs.vineta && est !== 'menu' ? Math.min(1, Math.max(0, (vel - (montado() ? 14 : 2.6)) / (montado() ? 60 : 6)) + giroVel * .55) : 0, u = anteojera.material.uniforms.k; u.value = am(u.value, k * .95, 6, dt); anteojera.visible = u.value > .03; }
     r.info.reset(); if (E1 !== vacio) { respira(E1); if (cont++ % 4 === 0 && E1.userData.cielo) { const on = xr.enabled; xr.enabled = false; E1.userData.cielo.nubla(r, motor.cam.position); xr.enabled = on; } } else if (telon.visible) { respira(vista.escena); if (cont++ % 2 === 0) plano(cine, vista.escena, motor.cam); }
+    if (E1 !== vacio) E1.userData.ventanal?.pinta(r, ojo);
     r.render(E1, ojo); const ms = performance.now() - t0; if (ms < 200) vr.ms += (ms - vr.ms) * .03; if (vr.cuadros % 180 === 0 && est !== 'menu') vr.medio = vr.medio ? vr.ms > 6.5 : vr.ms > 11.5; motor.fps = Math.round(1000 / (motor.media += (dt * 1000 - motor.media) * .05));
   }
   const O1 = new THREE.Vector3(), D1 = new THREE.Vector3(); let mano = 'd';
