@@ -13,6 +13,16 @@ jobs:
   pc-world-validation:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: misiones y mundo
+            pruebas: prueba:fases prueba:mundo prueba:multijugador prueba:manos prueba:calidad-auto prueba:frentes prueba:moradas prueba:montura prueba:escolta prueba:choques prueba:inicio
+          - parte: vuelo y batallas
+            pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:persigue prueba:sonido prueba:efectos prueba:multijugador:navegador
+          - parte: lugares y humo
+            pruebas: prueba prueba:zonas prueba:puertas prueba:mando
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
@@ -27,55 +37,17 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.66.1
           npx playwright install --with-deps chromium
-      - name: Pruebas de fases con Chromium
-        run: npm run prueba:fases
-      - name: Pruebas de zonas con Chromium
-        run: npm run prueba:zonas
       - name: Compilar
         run: npm run build
       - name: Presupuesto de rendimiento
         run: npm run presupuesto:rendimiento
-      - name: Pruebas de campaña y humo
-        run: npm run prueba
-      - name: Pruebas de vuelo, terreno y colisiones geográficas
-        run: npm run prueba:mundo
-      - name: Pruebas de protocolo multijugador
-        run: npm run prueba:multijugador
-      - name: Vuelo con controles reales de PC
-        run: npm run prueba:vuelo
-      - name: Vuelo libre entre regiones con varias casas
-        run: npm run prueba:mundo-vivo
-      - name: Manos y dedos de todos los personajes
-        run: npm run prueba:manos
-      - name: Calidad automática en equipos distintos
-        run: npm run prueba:calidad-auto
-      - name: Frentes, rutas y conflictos del mundo
-        run: npm run prueba:frentes
-      - name: Guaridas y vida de dragones
-        run: npm run prueba:guaridas
-      - name: Puertas y transiciones de interiores
-        run: npm run prueba:puertas
-      - name: Inicio y flujo de creación de partida
-        run: npm run prueba:inicio
-      - name: Moradas y hogares
-        run: npm run prueba:moradas
-      - name: Montar, aterrizar y desmontar dragones
-        run: npm run prueba:montura
-      - name: Escolta de los personajes elegidos
-        run: npm run prueba:escolta
-      - name: Choques y colisiones
-        run: npm run prueba:choques
-      - name: Gestos y animaciones
-        run: npm run prueba:gestos
-      - name: Escolta, ejércitos y batallas de tierra y mar
-        run: npm run prueba:batallas
-      - name: Los enemigos rodean los obstáculos
-        run: npm run prueba:persigue
-      - name: Sonido
-        run: npm run prueba:sonido
-      - name: Efectos gráficos
-        run: npm run prueba:efectos
-      - name: Mandos de PC
-        run: npm run prueba:mando
-      - name: Dos navegadores en el multijugador
-        run: npm run prueba:multijugador:navegador
+      # Las pruebas de navegador sirven `dist`: siempre después de compilar. Se juegan todas aunque una falle.
+      - name: Pruebas (${{ matrix.parte }})
+        env:
+          PRUEBAS: ${{ matrix.pruebas }}
+        run: |
+          mal=""
+          for t in $PRUEBAS; do
+            echo "::group::$t"; npm run "$t" || mal="$mal $t"; echo "::endgroup::"
+          done
+          if [ -n "$mal" ]; then echo "Fallan:$mal"; exit 1; fi
