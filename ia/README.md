@@ -1,8 +1,19 @@
-> ALCANCE VIGENTE: 10 horas, singleplayer y multijugador, sin caballos, dragón solo dentro de la zona, viaje rápido, mapa Poniente libros, UI realista, elección casa/personaje individuos, 20 principales y 5 secundarias, sin trajes, símbolos canon y todo fiel al canon. Manda sobre cualquier texto anterior que choque.
+# Coordinación de IA
 
-# Cómo trabajan las IA
-1. La directora da ideas y retoques y aprueba.
-2. Muse convierte eso en diseño, visual e interfaces y revisa coherencia.
-3. Claude programa el juego.
-4. Codex hace servidor/pruebas y revisa el código.
-Todas trabajan en este mismo repositorio y sobre el mismo diseño. Nada de versiones separadas.
+## Alcance vigente
+
+Conquista Westerros es un juego individual para PC, con una versión WebXR complementaria para Meta Quest 3. No hay multijugador, lobby, salas, WebSocket ni sincronización entre clientes. El móvil queda fuera del alcance.
+
+- Solo Targaryen monta dragones.
+- Las demás casas usan caballo o barco costero; cada barco lleva diez soldados.
+- Cada base mantiene un ejército de cien NPCs.
+- Los personajes no tienen voces habladas ni subtítulos de proximidad; el texto aparece al interactuar.
+
+## Roles
+
+1. La directora define prioridades y aprueba cambios de alcance e integración.
+2. Muse apoya diseño, referencias visuales y revisión de coherencia.
+3. Claude trabaja en interfaz, modelos, animaciones, monturas y experiencia de juego.
+4. Codex trabaja en integración, física, colisiones, rendimiento, persistencia individual y pruebas.
+
+Todas las IA trabajan en el mismo repositorio y deben leer el estado y las PR antes de editar. No duplicar tareas, no reintroducir características retiradas y no considerar una compilación como prueba de funcionalidad completa.
