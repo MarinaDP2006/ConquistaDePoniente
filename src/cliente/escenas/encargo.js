@@ -34,7 +34,8 @@ export class Encargo {
   cosa(p, txt, usa, o = {}) { const x = { p, txt, usa, enc: true, r: 1.9, clase: 'encargo', ...o }; if (o.marca !== false) x.g = this.pon(marca(p, CASAS[this.e.casa].claro)); this.c.cosas.push(x); return x; }
   quita(x) { x.g?.removeFromParent(); this.c.cosas = this.c.cosas.filter(y => y !== x); }
   hecho(ef) { const id = this.e.seguida, f = this.f; this.limpia(); this.ui.avanza(cumple(this.e, id, ef), f); }
-  puntos(n, o) { return this.c.rejilla.puntos(n, this.sem, o); }
+  /** Sitios para lo que pide la misión, nunca encima del pozo, la campana o el tablón de la plaza. */
+  puntos(n, o) { const en = this.c.cosas.filter(k => k.enser), libre = p => en.every(k => Math.hypot(k.p.x - p.x, k.p.z - p.z) > 2.4), l = this.c.rejilla.puntos(n, this.sem, o); if (l.every(libre)) return l; const m = this.c.rejilla.puntos(n + 6, this.sem, o).filter(libre); return m.length >= Math.min(n, l.length) ? m.slice(0, n) : l; }
   /** Monta la fase que toca, si toca aquí. */
   async monta() {
     this.limpia(); this.c.refriega = false; const f = this.f, s = this.serie; this.c.hostil = !!f && (f.l ?? this.e.zona) === this.e.zona && (['luchar', 'resistir', 'sigilo', 'puerta', 'quemar', 'escorpion', 'duelo'].includes(f.t) || f.asalto); this.c.gente?.encaja(f); if (!f || (f.l && f.l !== this.e.zona)) { this.c.combate.licencia(); return; }
