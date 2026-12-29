@@ -37,6 +37,24 @@ La versión local sirve para probar el flujo en una red privada. No sustituye al
 - Esa carpeta está excluida de Git para no subir partidas personales.
 - Los guardados locales no se sincronizan automáticamente con Render ni con otros dispositivos.
 
+## Pruebas automáticas de navegador
+
+Las pruebas de fases y zonas usan Chromium mediante Playwright. No forman parte de las dependencias necesarias para jugar, así que se preparan una vez en el equipo:
+
+```powershell
+npm install --no-save --package-lock=false playwright@1.66.1
+npx playwright install chromium
+```
+
+Después puedes ejecutar:
+
+```powershell
+npm run prueba:fases
+npm run prueba:zonas
+```
+
+El flujo de integración continua prepara Playwright y Chromium automáticamente antes de ejecutar estas pruebas.
+
 ## Si no arranca
 
 - **Falta Node.js o es antiguo:** instala Node.js 20.19 o posterior y vuelve a ejecutar `Jugar.cmd`.

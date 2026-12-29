@@ -25,6 +25,10 @@ jobs:
         run: npm ci
       - name: Compilar web
         run: npm run build
+      - name: Validar aterrizaje y desmontaje independiente
+        run: npm run prueba:montura
+      - name: Validar escoltas de personajes no soldados
+        run: npm run prueba:escolta
       - name: Probar vuelo y terreno
         run: npm run prueba:mundo
       - name: Probar salas y servidor multijugador
