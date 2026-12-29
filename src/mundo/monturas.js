@@ -27,13 +27,18 @@ function buscaTierra(z, x, k, rumbo) {
   }
   return claro(z,x+Math.sin(rumbo)*5,k+Math.cos(rumbo)*5,.72);
 }
-function buscaMar(z, x, k) {
+function buscaMar(z, x, k, rumbo) {
   if (z.d.agua == null) return null;
   let mejor=null, distancia=Infinity;
+  const largo=14.4;
   for (let r=7;r<=52;r+=3) for(let i=0;i<40;i++) {
     const a=i*Math.PI*2/40, X=x+Math.sin(a)*r, Z=k+Math.cos(a)*r;
-    const profundidad=z.d.alt(X,Z);
-    if (!(profundidad < z.d.agua-2.2) || z.obra.dentro(X,Z,z.d.agua)) continue;
+    const casco=[-largo*.85,-largo*.42,0,largo*.42,largo*.85];
+    const agua=casco.every(d=>{
+      const px=X+Math.sin(rumbo)*d, pz=Z+Math.cos(rumbo)*d;
+      return z.d.alt(px,pz)<z.d.agua-2.2 && !z.obra.dentro(px,pz,z.d.agua);
+    });
+    if(!agua) continue;
     const d=H(X-x,Z-k);
     if(d<distancia){ distancia=d; mejor={x:X,y:z.d.agua,z:Z}; }
   }
@@ -174,7 +179,7 @@ export class MonturaBarco extends MonturaBase {
 export async function creaTransporte(campo,ix,iz,rumbo) {
   const {z,e}=campo;
   if(e.casa==='targaryen') return null;
-  const costa=buscaMar(z,ix,iz);
+  const costa=buscaMar(z,ix,iz,rumbo);
   if(costa) {
     const nave=await Nave.crea(e.casa,'guardia-'+e.casa,z.escena,{armada:true});
     nave.pon(costa.x,costa.y,costa.z,rumbo,0,0,{boga:0});
