@@ -46,7 +46,7 @@ for (const label of ['Jugar', 'Cargar Partida', 'Ajustes', 'Créditos', 'Salir',
 }
 assert.match(principal, /E\.estado\.casa !== 'targaryen'/,
   'solo Targaryen pueden iniciar el vuelo con dragón');
-assert.match(campo, /creaTransporte\(this, ix, iz, ir\)/,
+assert.match(campo, /creaTransporte\(this, this\.j\.p\.x, this\.j\.p\.z, this\.j\.rumbo\)/,
   'las casas no Targaryen reciben transporte terrestre o naval');
 assert.match(monturas, /class MonturaCaballo/);
 assert.match(monturas, /class MonturaBarco/);
