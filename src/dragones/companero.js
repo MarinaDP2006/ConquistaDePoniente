@@ -136,12 +136,45 @@ export class Companero {
   }
   /** Busca un claro llano cerca del jugador donde quepa. */
   sitio(j, dy = 14) { let m = null, mv = 1e9; for (let r = dy > 14 ? 2 : 13; r < 70; r += 5) for (let a = 0; a < 16; a++) { const g = j.rumbo + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * .39, x = j.p.x + Math.sin(g) * r, z = j.p.z + Math.cos(g) * r, y = this.z.terr.y(x, z); if (y < (this.z.d.agua ?? -1e9) + .6 || Math.abs(y - j.p.y) > dy || this.z.techado?.(x, z)) continue; let ok = true, d = 0; for (let k = 0; k < 10 && ok; k++) for (const q of [3.5, 7.5]) { const X = x + Math.sin(k * .628) * q, Z = z + Math.cos(k * .628) * q; if (this.z.obra.dentro(X, Z, y + .8)) ok = false; d = Math.max(d, Math.abs(this.z.terr.y(X, Z) - y)); } const v = d * 6 + r * .25; if (ok && d < 3.4 && v < mv) { mv = v; m = V(x, y, z); } } return m; }
+  /** Barre el volumen articulado del dragón entre su posición anterior y la nueva. */
+  libreEnBarrido(desde, hasta, rumboInicial, rumboFinal) {
+    const D = this.d;
+    D.raiz.updateMatrixWorld(true);
+    const bultos = D.bultos().map(([b, r]) => [b.clone(), r]);
+    if (!bultos.length) return { libre: true, seguro: hasta.clone() };
+    const giro = dif(rumboFinal - rumboInicial);
+    const radio = Math.max(...bultos.map(([b]) => Math.hypot(b.x - hasta.x, b.z - hasta.z)));
+    const distancia = desde.distanceTo(hasta);
+    const pasos = Math.max(1, Math.ceil((distancia + Math.abs(giro) * radio) / .8));
+    const seguro = desde.clone(), centro = V();
+    for (let i = 1; i <= pasos; i++) {
+      const t = i / pasos, ang = giro * (t - 1), co = Math.cos(ang), si = Math.sin(ang);
+      centro.copy(desde).lerp(hasta, t);
+      for (const [b, r] of bultos) {
+        const x = b.x - hasta.x, z = b.z - hasta.z;
+        const wx = centro.x + x * co + z * si, wz = centro.z - x * si + z * co, wy = centro.y + b.y - hasta.y;
+        if (this.z.tocaVolumen(wx, wy, wz, Math.max(.04, r - .08))) return { libre: false, seguro };
+      }
+      seguro.copy(centro);
+    }
+    return { libre: true, seguro: hasta.clone() };
+  }
+  /** Detiene el vuelo antes de que el cuerpo cruce una estructura. */
+  protegeBarrido(desde, rumboInicial, dt, jug) {
+    const p = this.p, resultado = this.libreEnBarrido(desde, p.clone(), rumboInicial, this.rumbo);
+    if (resultado.libre) { this.avisoBloqueo = false; return true; }
+    p.copy(resultado.seguro); this.meta.copy(p); this.vel = 0; this.vy = 0; this.fuegoT = 0;
+    this.ataque = this.apunta = null; this.vuelve = false; this.modo = 'cernido';
+    if (!this.avisoBloqueo) { this.avisoBloqueo = true; this.alBloquear?.(); }
+    this.pinta(dt, 0, jug, false);
+    return false;
+  }
   avanza(dt, jug) {
-    const D = this.d, R = D.raiz, p = this.p; this.t += dt; this.calma = Math.max(0, (this.calma ?? 0) - dt); this.embiste(jug); let obj, vel = 17, alto = false;
+    const D = this.d, R = D.raiz, p = this.p, desde = p.clone(), rumboInicial = this.rumbo; this.t += dt; this.calma = Math.max(0, (this.calma ?? 0) - dt); this.embiste(jug); let obj, vel = 17, alto = false;
     if (this.modo === 'ronda') { this.ang += dt * vel / 78; obj = V(Math.sin(this.ang) * 78 + jug.p.x * .4, this.nivel(jug.p.x, jug.p.z) + 46 + Math.sin(this.t * .3) * 8, Math.cos(this.ang) * 78 + jug.p.z * .4); } else if (this.modo === 'adelante') { obj = this.meta; if (p.distanceTo(obj) < 14) { if (this.vuelve) { this.modo = 'baja'; this.meta.copy(this.guarida.plataforma.p); } else this.modo = 'ronda'; } } else if (this.modo === 'hostil') { this.ang += dt * vel / 52; obj = V(Math.sin(this.ang) * 52 + jug.p.x * .7, this.nivel(jug.p.x, jug.p.z) + 27 + Math.sin(this.t * .5) * 5, Math.cos(this.ang) * 52 + jug.p.z * .7); } else if (this.modo === 'huye') { obj = V(p.x + Math.sin(this.rumbo) * 60, p.y + 30, p.z + Math.cos(this.rumbo) * 60); vel = 30; } else if (this.modo === 'cernido') { obj = this.meta; vel = 2; alto = true; } else if (this.modo === 'baja') { const d = Math.hypot(p.x - this.meta.x, p.z - this.meta.z); obj = V(this.meta.x, this.meta.y + Math.max(this.alt, d * .42), this.meta.z); vel = d < 2 ? 5 : Math.min(17, 4 + d * .35); alto = d < 9; if (p.distanceTo(obj) < .8) { this.modo = 'posado'; this.mira = null; this.d.pisa(1); this.golpe = 1; if (this.trasPosar) { this.plan = this.trasPosar; this.trasPosar = null; } } }
     const posado = this.modo === 'posado' || this.modo === 'espera'; if (posado) { this.enSuelo = true; this.vel = 0; D.agacha = am(D.agacha ?? 0, 0, 3.2, dt); this.suelo(dt, false); D.pose = am(D.pose, 1, 2.2, dt); D.batir = am(D.batir, .4, 3, dt); p.y = am(p.y, this.meta.y + this.alt, 5, dt); if (!this.tierra(dt) && !this.enCasa) { const r = this.fuegoT > 0 && this.mira != null ? this.mira : Math.atan2(jug.p.x - p.x, jug.p.z - p.z); this.gira(r, .7, dt); } D.giro = am(D.giro ?? 0, 0, 3, dt); if (p.distanceTo(jug.p) < 45) this.huella(); }
-    else { if (this.enSuelo) { this.enSuelo = false; this.desp = 0; } if (D.duerme || D.andar || D.estira || D.amenaza) this.tierra(dt); if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.py = p.y; return; } p.y += 7 * dt; } const cae = this.modo === 'baja' && Math.hypot(p.x - this.meta.x, p.z - this.meta.z) < 15; this.suelo(dt, cae); D.pose = am(D.pose, alto ? .35 : 0, 2, dt); const to = obj.clone().sub(p), d = to.length(); D.batir = this.desp != null ? 1.9 : am(D.batir, alto ? 1.8 : to.y > 2 ? 1.6 : to.y < -6 ? .35 : .75, 2, dt); if (!alto || d > 3) this.gira(Math.atan2(to.x, to.z), 1.25, dt); this.vel = am(this.vel, vel, 1.5, dt); if (alto) p.addScaledVector(to.divideScalar(d || 1), Math.min(d, this.vel * dt)); else { p.x += Math.sin(this.rumbo) * this.vel * dt; p.z += Math.cos(this.rumbo) * this.vel * dt; p.y += THREE.MathUtils.clamp(to.y, -9, 9) * dt; } p.y = Math.max(p.y, this.nivel(p.x, p.z) + (this.modo === 'baja' ? this.alt : 14)); }
-    this.pinta(dt, posado ? 0 : THREE.MathUtils.clamp((p.y - (this.py ?? p.y)) / (dt || 1) * -.03, -.4, .4) * (alto ? 0 : 1), jug, posado); this.py = p.y;
+    else { if (this.enSuelo) { this.enSuelo = false; this.desp = 0; } if (D.duerme || D.andar || D.estira || D.amenaza) this.tierra(dt); if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.protegeBarrido(desde, rumboInicial, dt, jug); this.py = p.y; return; } p.y += 7 * dt; } const cae = this.modo === 'baja' && Math.hypot(p.x - this.meta.x, p.z - this.meta.z) < 15; this.suelo(dt, cae); D.pose = am(D.pose, alto ? .35 : 0, 2, dt); const to = obj.clone().sub(p), d = to.length(); D.batir = this.desp != null ? 1.9 : am(D.batir, alto ? 1.8 : to.y > 2 ? 1.6 : to.y < -6 ? .35 : .75, 2, dt); if (!alto || d > 3) this.gira(Math.atan2(to.x, to.z), 1.25, dt); this.vel = am(this.vel, vel, 1.5, dt); if (alto) p.addScaledVector(to.divideScalar(d || 1), Math.min(d, this.vel * dt)); else { p.x += Math.sin(this.rumbo) * this.vel * dt; p.z += Math.cos(this.rumbo) * this.vel * dt; p.y += THREE.MathUtils.clamp(to.y, -9, 9) * dt; } p.y = Math.max(p.y, this.nivel(p.x, p.z) + (this.modo === 'baja' ? this.alt : 14)); }
+    this.pinta(dt, posado ? 0 : THREE.MathUtils.clamp((p.y - (this.py ?? p.y)) / (dt || 1) * -.03, -.4, .4) * (alto ? 0 : 1), jug, posado); if (!posado) this.protegeBarrido(desde, rumboInicial, dt, jug); this.py = p.y;
   }
   /** Cuerpo, fauces y fuego. El fuego quema lo que encuentra: enemigos, torres y barcazas. */
   /** El punto que tienes en el centro de la vista. Con cuellos tan distintos, la llama ha de converger ahí y no salir paralela. */
