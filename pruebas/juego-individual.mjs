@@ -85,10 +85,8 @@ const modulos = await recorre(srcRoot);
 for (const url of modulos) {
   const source = await readFile(url, 'utf8');
   const nombre = url.pathname;
-  if (!nombre.endsWith('/nucleo/audio.js')) {
-    assert.doesNotMatch(source, /murmullo\s*\(/, `no debe haber voces de personajes en ${nombre}`);
-  }
-  assert.doesNotMatch(source, /son\.(?:grito|aviso|duele)\s*\(/, `no debe haber gritos ni quejidos humanos en ${nombre}`);
+  assert.doesNotMatch(source, /murmullo\s*\(/, `no debe haber voces de personajes en ${nombre}`);
+  assert.doesNotMatch(source, /(?:son|this\.son)\??\.(?:voz|gruñe|ruge|grito|aviso|duele)\s*\(/, `no debe haber llamadas vocales en ${nombre}`);
   if (!nombre.endsWith('/personajes/persona.js')) {
     assert.doesNotMatch(source, /\.di\s*\(/, `no debe haber labios sincronizados con voz en ${nombre}`);
   }
