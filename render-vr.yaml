@@ -1,10 +1,10 @@
-# La versión para gafas (Meta Quest 3): https://conquistaponiente.onrender.com
+# La versión para gafas (Meta Quest 3): https://conquista-westerros-vr.onrender.com
 # Aplicación estática WebXR independiente. El único proxy es el guardado personal.
 services:
   - type: web
     name: conquista-westerros-vr
     runtime: static
-    branch: codex/conquista-westerros
+    branch: main
     autoDeployTrigger: commit
     buildCommand: npm ci && npm run build:vr
     staticPublishPath: ./dist-vr
