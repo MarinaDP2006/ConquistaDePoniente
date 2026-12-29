@@ -1,5 +1,7 @@
 // Castillos y ciudades listos para el mundo continuo. Contrato de documentacion/mundo-explorable-y-vuelo-continuo.md: aquí solo hay recursos; coordenadas, carga por sectores y vuelo son de src/mapa.
 // Ejes locales: x este, y altura, z sur; metros; pivote en el centro del recinto, cota 0 = nivel del mar.
+import { flota } from './puerto.js';
+import { barrio } from './barrio.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Obra, PIEDRAS } from './obra.js';
@@ -45,7 +47,7 @@ export const ficha = id => { const d = LUGARES[id]; return d && { id, nombre: d.
  */
 export async function hito(id, { niveles = [0, 1, 2] } = {}) {
   const d = LUGARES[id]; if (!d) throw new Error('No hay lugar «' + id + '»'); const alt = (x, z) => d.alt(x, z), lod = new THREE.LOD(); lod.name = 'hito:' + id; let base; const cuenta = {};
-  for (const n of niveles) { const o = n ? new ObraLejana(alt, n) : new Obra(alt); d.construye(o); if (!base || n === 0) base = o; const g = await o.termina(); if (n) g.traverse(m => { m.castShadow = false; if (m.isLight) m.visible = false; }); lod.addLevel(g, n ? DISTANCIAS[n - 1] : 0, .08); cuenta[n] = medida(g); }
+  for (const n of niveles) { const o = n ? new ObraLejana(alt, n) : new Obra(alt); d.construye(o); flota(o, d); if (n < 2) barrio(o, d, id); if (!base || n === 0) base = o; const g = await o.termina(); if (n) g.traverse(m => { m.castShadow = false; if (m.isLight) m.visible = false; }); lod.addLevel(g, n ? DISTANCIAS[n - 1] : 0, .08); cuenta[n] = medida(g); }
   lod.addLevel(new THREE.Object3D(), DISTANCIAS.at(-1)); const limites = new THREE.Box3(); for (const c of base.col) { limites.expandByPoint(new THREE.Vector3(c.x - c.r, c.y0, c.z - c.r)); limites.expandByPoint(new THREE.Vector3(c.x + c.r, c.y1, c.z + c.r)); }
   const { radio, borde } = ficha(id); return { ...ficha(id), objeto: lod, limites, colisiones: base.col, aterrizajes: claros(d, base), cuenta, terreno: { altura: alt, radio, borde, mezcla(x, z, h) { const t = THREE.MathUtils.smoothstep(Math.hypot(x, z), radio, radio + borde); return t >= 1 ? h : alt(x, z) * (1 - t) + h * t; } }, suelta() { lod.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); if (o.isInstancedMesh) o.dispose(); }); lod.removeFromParent(); } };
 }

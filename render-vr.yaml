@@ -1,0 +1,22 @@
+# La versión para gafas (Meta Quest 3): https://conquistaponiente.onrender.com
+# Solo ficheros estáticos; las salas y las partidas son las del servidor de siempre, que sigue en render.yaml.
+services:
+  - type: web
+    name: conquistaponiente
+    runtime: static
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci && npm run build:vr
+    staticPublishPath: ./dist-vr
+    pullRequestPreviewsEnabled: false
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://conquista-de-poniente.onrender.com/api/*
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0

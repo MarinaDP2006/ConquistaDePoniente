@@ -1,4 +1,5 @@
 // Cada lugar con su planta según los libros. x: este, z: sur, metros.
+import { GAFAS } from './recorte.js';
 import * as THREE from 'three';
 import { chispas } from '../efectos/particulas.js';
 import { relieve, cresta, arboleda } from './paisaje.js';
@@ -28,10 +29,10 @@ Z.rocadragon = { entranas: ENTRANAS, sendero: ENTRANAS.sendero, nombre: 'Rocadra
   alt(x, z) { const d = H(x, z * .9 + 20), costa = S(d + (relieve(x, z, 70) - .5) * 90, 235, 120); let y = L(-16, 13 + relieve(x, z, 45) * 9, costa); y += 175 * Math.pow(S(H(x + 60, z + 330), 300, 18), 1.7) * (.75 + cresta(x, z, 130) * .45) - 26 * S(H(x + 60, z + 330), 24, 6); y = llano(y, x, z, 17, 62, 92); const rampa = S(Math.abs(x + sin(z * .03) * 12), 17, 7) * S(z, 66, 84) * S(z, 235, 190); return monte(L(y, L(17, 2.2, S(z, 72, 170)), rampa), x, z); },
   caminos: [[[[0, 66], [2, 100], [-6, 140], [-2, 190]], 6], [ENTRANAS.sendero.map(([x, z]) => [x, z]), 2.6], [[[0, 60], [0, 0]], 7], [[[0, 6], [0, 6.1]], 24]],
   construye(o) {
-    const m = 'negra', dr = (id, x, y, z, ry, s, pose = 1) => { const d = new Dragon(id, { piedra: '#43464e', detalle: o.nivel ? .3 : .7 }); d.pose = pose; d.t = x; const e = d.estatua(); e.scale.setScalar(s); e.position.set(x, y, z); e.rotation.y = ry; o.grupo.add(e); };
+    const m = 'negra', dr = (id, x, y, z, ry, s, pose = 1) => { const d = new Dragon(id, { piedra: '#43464e', detalle: o.nivel || GAFAS ? .3 : .7 }); d.pose = pose; d.t = x; const e = d.estatua(); e.scale.setScalar(s); e.position.set(x, y, z); e.rotation.y = ry; o.grupo.add(e); };
     anillo(o, m, 60, 9, 11, 3.4, { a0: T / 18, rt: 4.6, salta: [8], ht: 5, techo: 'puas' }); const g = [0, 58]; o.muro(m, sin(-T / 18) * 60, cos(T / 18) * 60, -9, 58, 11, 3.4); o.muro(m, 9, 58, sin(T / 18) * 60, cos(T / 18) * 60, 11, 3.4); o.puerta(m, ...g, 0, 'targaryen', { h: 13, r: 4 });
     // Tambor de Piedra: el gran torreón, con la Mesa Pintada arriba
-    const t = o.torre(m, 0, -26, 15, 36, { techo: 'puas' }); dr('drogon', 0, t + 3.5, -26, 0, 2.1); o.escalera('negra', 0, -4.5, Math.PI, 7, 17, 20); o.pano('targaryen', -6, -11.4, 37, -.42, 3.4, 9); o.pano('targaryen', 6, -11.4, 37, .42, 3.4, 9); o.pano('targaryen', 0, -9.9, 43, 0, 4, 11);
+    const t = o.torre(m, 0, -26, 15, 36, { techo: 'puas' }); dr('drogon', 0, t + 3.5, -26, 0, 2.1); o.pano('targaryen', -6, -11.4, 37, -.42, 3.4, 9); o.pano('targaryen', 6, -11.4, 37, .42, 3.4, 9); o.pano('targaryen', 0, -9.9, 43, 0, 4, 11);
     // Dragón del Mar y Torre del Dragón de los Vientos
     dr('syrax', -34, o.torre(m, -34, -8, 8, 27, { techo: 'almenas' }) + 2.6, -8, 1.1, 1.5); dr('caraxes', 36, o.torre(m, 36, -10, 8, 31, { techo: 'almenas' }) + 2.6, -10, -1.1, 1.35);
     o.casa(m, -30, 24, 1.1, 11, 20, 8, { teja: 'pizarra' }); o.casa(m, 32, 22, -1.0, 10, 17, 7, { teja: 'pizarra' }); o.casa('granitoOscuro', 26, -36, .5, 9, 14, 7, { teja: 'pizarra' });
@@ -70,7 +71,7 @@ Z.rocacasterly = { nieve: 1e9, pena: ['estratos', '#b29d80', 34], camina: ['adoq
     // murallas del patio
     const P = [[-52, 0], [-58, 40], [-34, 72], [-10, 80], [12, 80], [38, 70], [56, 36], [50, 0]]; for (let i = 0; i < P.length - 1; i++) if (i !== 3) o.muro('ocre', ...P[i], ...P[i + 1], 10, 3); for (const [x, z] of P) if (Math.abs(x) > 20) o.torre('ocre', x, z, 4.4, 15, { techo: 'cono', teja: 'teja' }); o.puerta('ocre', 1, 80, 0, 'lannister', { h: 12, r: 4, techo: 'cono', teja: 'teja' });
     o.casa('ocre', -38, 30, 1.4, 11, 24, 9); o.casa('ocre', 38, 28, -1.4, 11, 22, 9); o.casa('ocre', 32, 58, -2.4, 8, 12, 6); for (const [x, z] of [[-9, 16], [9, 16], [-9, 50], [9, 50]]) o.brasero(x, z); patio(o, [['k', 24, 40, 1], ['c', 26, 45, .2], ['c', 27, 44, .7], ['b', 28, 46], ['b', -28, 44], ['k', -25, 52, 2]]);
-    for (let i = 0; i < 26; i++) { const x = -20 - (i % 7) * 11 + sin(i * 3) * 3, z = 118 + Math.floor(i / 7) * 17 + cos(i * 5) * 3; if (o.alt(x, z) > 2.5) o.casa(i % 3 ? 'encalado' : 'ocre', x, z, i * .8, 7, 9, 4 + i % 3, { vigas: i % 3 !== 0 }); } for (let i = 0; i < 4; i++) o.barco(-128 - i * 16, 96 + i * 24, .4 + i * .3, { casa: 'lannister', tam: 1.3, y: .3 });
+    for (let i = 0; i < 26; i++) { const x = -20 - (i % 7) * 13 + sin(i * 3) * 1.6, z = 118 + Math.floor(i / 7) * 18 + cos(i * 5) * 2; /* calles de verdad: ninguna casa le tapa la puerta a otra */ if (o.alt(x, z) > 2.5) o.casa(i % 3 ? 'encalado' : 'ocre', x, z, (i % 2 ? Math.PI : 0) + sin(i * 7) * .28, 7, 9, 4 + i % 3, { vigas: i % 3 !== 0 }); } for (let i = 0; i < 4; i++) o.barco(-128 - i * 16, 96 + i * 24, .4 + i * .3, { casa: 'lannister', tam: 1.3, y: .3 });
   }, arboles: [{ tipo: 'roble', n: 260, esc: [.9, 1.5], donde: (x, z) => z > 90 && x > 18 || (x > 90) }] };
 // ---------------- BASTIÓN DE TORMENTAS: muralla redonda sin junta y una única torre como un puño alzado ----------------
 Z.bastion = { camina: ['adoquin', '#a19c92', 3], nombre: 'Bastión de Tormentas', casa: 'baratheon', bioma: 'costa', cielo: 'tormenta', agua: 0, colorAgua: '#1c2d34', particulas: 'lluvia', playa: 1.5, inicio: [-30, 24, 2.2], gente: [[-22, 4, .8], [-12, 24, 2.4]],

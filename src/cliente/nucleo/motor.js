@@ -41,7 +41,7 @@ export class Motor {
     requestAnimationFrame(this.bucle); const lim = +ajustes.fps; if (lim && t - this.ult < 1000 / lim - 1.5) return; const ms = t - this.ult; this.ult = t; if (!this.vista || document.hidden || ms > 1e6) return;
     const dt = Math.min(.05, ms / 1000); if (ms < 250) this.media += (ms - this.media) * .04; /* una carga no es lentitud */ this.fps = Math.round(1000 / this.media);
     if (!this.congela) { viento.value += dt; this.vista.avanza(dt, this.cam); }
-    const e = this.paso.scene = this.vista.escena; this.r.info.reset(); respira(e); if (fx.nivel !== 'baja' || this.cta % 4 === 0) e.userData.cielo?.nubla(this.r, this.cam.position); if (this.contacto) this.contacto.sigue(ajustes.estela && !ajustes.reducir && !this.congela ? this.vista.estela : null, dt); this.comp.render(dt);
+    const e = this.paso.scene = this.vista.escena; this.r.info.reset(); respira(e); if (fx.nivel !== 'baja' || this.cta % 4 === 0) e.userData.cielo?.nubla(this.r, this.cam.position); if (this.contacto) this.contacto.sigue(ajustes.estela && !ajustes.reducir && !this.congela ? this.vista.estela : null, dt); e.userData.ventanal?.pinta(this.r, this.cam); this.comp.render(dt);
     if (ajustes.calidad === 'auto' && (this.cta = (this.cta ?? 0) + 1) % 90 === 0 && !this.congela) this.regula(lim ? 1000 / lim : 16.7);
   }
   /** Calidad automática: primero cede resolución; si no basta, un escalón de efectos. Vuelve a subir despacio, y no insiste donde ya vio que no llega. */
@@ -52,5 +52,5 @@ export class Motor {
     else this.subio = false;
     if (a !== this.adapta) this.mide();
   }
-  foto(w = 256, h = 144) { if (!this.vista) return null; this.comp.render(0); const c = document.createElement('canvas'); c.width = w; c.height = h; const s = this.r.domElement, k = Math.max(w / s.width, h / s.height), a = w / k, b = h / k; c.getContext('2d').drawImage(s, (s.width - a) / 2, (s.height - b) / 2, a, b, 0, 0, w, h); return c.toDataURL('image/jpeg', .72); }
+  foto(w = 256, h = 144) { if (!this.vista) return null; this.vista.escena.userData.ventanal?.pinta(this.r, this.cam); this.comp.render(0); const c = document.createElement('canvas'); c.width = w; c.height = h; const s = this.r.domElement, k = Math.max(w / s.width, h / s.height), a = w / k, b = h / k; c.getContext('2d').drawImage(s, (s.width - a) / 2, (s.height - b) / 2, a, b, 0, 0, w, h); return c.toDataURL('image/jpeg', .72); }
 }
