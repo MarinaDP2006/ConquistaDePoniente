@@ -1,9 +1,9 @@
 // Lo que hay que saber mientras se juega, al alcance de la vista y sin taparla: vida, objetivo, rumbo, avisos. Lee el HUD de siempre; no lleva cuentas propias.
 import * as THREE from 'three';
-import { arriba } from '../pantallas/ui.js';
+import { arriba } from '../pantallas/ui.js'; import { tr } from '../idiomas/idioma.js';
 const W = 1280, H = 760, SERIF = "'Alegreya','Georgia',serif", DATO = "'Alegreya Sans','Verdana',sans-serif", TIT = "'Cinzel','Georgia',serif", plano = (w, h, t, o = 9000) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); m.renderOrder = o; m.frustumCulled = false; return m; };
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return [c, c.getContext('2d'), t]; };
-const lee = n => n && !n.hidden && n.isConnected ? n.textContent.replace(/\s+/g, ' ').trim() : '';
+const lee = n => n && !n.hidden && n.isConnected ? tr(n.textContent.replace(/\s+/g, ' ').trim()) /* el cartel puede leer antes de que la página se traduzca */ : '';
 export class Cartel {
   constructor() { const [c, g, t] = lienzo(W, H); this.c = c; this.g = g; this.t = t; this.m = plano(2.1, 2.1 * H / W, t); this.m.visible = false; this.firma = ''; this.hasta = 0; }
   parte(t, x, y, ancho, alto, { al = 'center', max = 3 } = {}) { const g = this.g, l = []; let q = ''; for (const p of t.split(' ')) { const r = q ? q + ' ' + p : p; if (g.measureText(r).width > ancho && q) { l.push(q); q = p; } else q = r; } if (q) l.push(q); g.textAlign = al; const s = l.slice(0, max); s.forEach((f, i) => { g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.82)'; g.strokeText(f, x, y + i * alto); g.fillText(f, x, y + i * alto); }); return s.length * alto; }
