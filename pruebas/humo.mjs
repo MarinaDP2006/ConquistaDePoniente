@@ -56,4 +56,4 @@ const casos = {
     await u.pulsa('Escape'); await u.clic('text=Salir al menú principal'); await u.clic('.aviso >> text=Salir >> nth=-1'); await u.p.waitForTimeout(300); await u.listo(); u.ok(await u.p.locator('text=Continuar').count() === 1, 'el menú ofrece continuar');
   },
 };
-const quiero = process.argv[2], cola = Object.entries(casos).filter(([n]) => !quiero || n.includes(quiero)); await Promise.all([1, 2, 3].map(async () => { for (let c; (c = cola.shift());) await caso(...c); })); await nav.close(); await new Promise(r => srv.httpServer.close(r)); console.log(fallos ? `${fallos} fallos` : 'Todo en orden'); process.exit(fallos ? 1 : 0);
+const quiero = process.argv[2], cola = Object.entries(casos).filter(([n]) => !quiero || n.includes(quiero)); await Promise.all([1, 2].map(async () => /* dos mundos a la vez: con tres, la máquina de CI no llega a cargar a tiempo */ { for (let c; (c = cola.shift());) await caso(...c); })); await nav.close(); await new Promise(r => srv.httpServer.close(r)); console.log(fallos ? `${fallos} fallos` : 'Todo en orden'); process.exit(fallos ? 1 : 0);
