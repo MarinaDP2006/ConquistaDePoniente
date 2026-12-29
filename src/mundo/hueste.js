@@ -9,7 +9,7 @@ import { llamas } from '../cliente/escenas/encargo.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { son } from '../cliente/nucleo/audio.js';
 const { sin, cos, max, min, abs, hypot: H, atan2, PI } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), V = new THREE.Vector3(), am = THREE.MathUtils.damp;
-const CUANTOS = { baja: { al: 6, col: 10, lin: 14, tr: 12, naves: 2 }, media: { al: 12, col: 16, lin: 28, tr: 24, naves: 3 }, alta: { al: 18, col: 20, lin: 36, tr: 30, naves: 3 }, ultra: { al: 16, col: 26, lin: 48, tr: 42, naves: 4 } }, EJE = new THREE.Vector3(0, 0, 1), RUMBO = new THREE.Vector3(), Q1 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), UNO = new THREE.Vector3(1, 1, 1);
+const CUANTOS = { baja: { al: 0, col: 0, lin: 100, tr: 100, naves: 2 }, media: { al: 0, col: 0, lin: 100, tr: 100, naves: 3 }, alta: { al: 0, col: 0, lin: 100, tr: 100, naves: 3 }, ultra: { al: 0, col: 0, lin: 100, tr: 100, naves: 4 } }, EJE = new THREE.Vector3(0, 0, 1), RUMBO = new THREE.Vector3(), Q1 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), UNO = new THREE.Vector3(1, 1, 1);
 export class Hueste {
   constructor(campo) { this.c = campo; this.z = campo.z; this.e = campo.e; this.grupos = []; this.naves = []; this.sueltos = []; const d = this.z.d; this.casa = d.casa; this.rel = d.casa === this.e.casa ? 'propia' : this.e.reino[d.casa]?.est ?? 'neutral'; this.n = CUANTOS[ajustes.calidad === 'auto' ? ajustes.perfilAuto ?? 'media' : ajustes.calidad] ?? CUANTOS.media; this.deEllos = d.casa === 'trono' ? 'capadorada' : 'guardia-' + d.casa; this.mia = 'guardia-' + this.e.casa; this.guarnicion = ['conquistada', 'ruina'].includes(this.rel) ? this.mia : this.deEllos; this.vivo = true; }
   mete(m) { this.grupos.push(m); this.z.escena.add(m.m); return m; }
@@ -18,6 +18,7 @@ export class Hueste {
     const o = this.z.obra, h = await hornea(this.guarnicion, ['marcha', 'vela', 'instruye', 'vitorea']); if (!this.vivo) return this; this.almenas(h, o); await this.columna(h); if (!this.vivo) return this; await this.formacion(h); if (!this.vivo) return this; if (this.rel === 'guerra') await this.campoDeBatalla(); if (this.vivo && this.z.d.agua != null) await this.flota(); this.listo = true; return this;
   }
   almenas(h, o) {
+    if (this.n.al <= 0) return;
     const j = this.z.d.inicio, l = o.col.filter(c => c.tipo === 'muralla' && !c.rad && c.hz > 4.5 && c.hx > .9 && c.y1 - o.alt(c.x, c.z) > 4.5).sort((a, b) => H(a.x - j[0], a.z - j[1]) - H(b.x - j[0], b.z - j[1])), si = []; for (const c of l) { if (si.length >= this.n.al) break; if (si.every(q => H(q.x - c.x, q.z - c.z) > 15)) si.push(c); } if (!si.length) return;
     this.al = this.mete(new Multitud(h, si.length)); this.al.l.forEach((f, i) => { const c = si[i]; f.c = c; f.u = azar(-1, 1) * (c.hz - 1); f.d = i % 2 ? 1 : -1; f.q = azar(0, 9); });
   }
@@ -45,6 +46,7 @@ export class Hueste {
     return { r, s, L: s.at(-1), patrulla: true };
   }
   async columna(h) {
+    if (this.n.col <= 0) return;
     const c = this.camino(); if (!c) return; if (H(c.r[0].x, c.r[0].y) < H(c.r.at(-1).x, c.r.at(-1).y)) { c.r.reverse(); const L = c.L; c.s = c.s.map(s => L - s).reverse(); } const m = this.mete(new Multitud(h, this.n.col)); this.co = { ...c, m, u: c.L * .35, d: -1, vel: 0, giro: 0, fin: max(20, c.L - 34) }; m.l.forEach((f, i) => { f.fila = i >> 1; f.lado = i % 2 ? 1 : -1; f.clip = 'marcha'; f.t = 0; f.ritmo = 1; }); this.co.pano = await this.pendon(h.id === this.mia ? this.e.casa : this.casa); this.z.escena.add(this.co.pano);
   }
   async pendon(casa) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, 3.6, 7), new THREE.MeshStandardMaterial({ color: '#4a3826', roughness: .9 })); p.position.y = 1.8; g.add(p); const t = casa === 'trono' ? null : await estandarte(casa), q = new THREE.PlaneGeometry(.95, 1.5, 8, 10); q.translate(.48, 2.7, 0); const m = new THREE.MeshStandardMaterial({ side: 2, roughness: .9, ...(t ? { map: t, alphaTest: .5 } : { color: '#7a1a20' }) }); m.onBeforeCompile = s => { s.uniforms.uT = viento; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=position.x*(.22*sin(uT*4.2-position.x*5.)+.08*sin(uT*7.+position.y*4.));'); }; m.customProgramCacheKey = () => 'pendon'; const f = new THREE.Mesh(q, m); f.castShadow = p.castShadow = true; g.add(f); return g; }
