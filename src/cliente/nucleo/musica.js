@@ -8,7 +8,8 @@ const CASAS = {
   martell: { raiz: 82.41, escala: [0, 1, 4, 5, 7, 8, 11], tempo: 96, onda: 'square', bajo: 'triangle', aire: 0.12, brillo: 0.36, pulso: 0.65, estilo: 'oud', motivo: [0, 1, 5, 7, 8, 4] },
   greyjoy: { raiz: 55, escala: [0, 1, 3, 5, 7, 8, 10], tempo: 70, onda: 'sawtooth', bajo: 'sine', aire: 0.1, brillo: 0.1, pulso: 0.58, estilo: 'canto', motivo: [0, 3, 7, 8, 5, 1] },
   arryn: { raiz: 92.5, escala: [0, 2, 4, 6, 7, 9, 11], tempo: 80, onda: 'sine', bajo: 'triangle', aire: 0.34, brillo: 0.46, pulso: 0.08, estilo: 'campana', motivo: [0, 4, 7, 11, 9, 6] },
-  tully: { raiz: 87.31, escala: [0, 2, 4, 5, 7, 9, 10], tempo: 82, onda: 'triangle', bajo: 'triangle', aire: 0.16, brillo: 0.24, pulso: 0.25, estilo: 'violin', motivo: [0, 5, 7, 9, 7, 4] }
+  tully: { raiz: 87.31, escala: [0, 2, 4, 5, 7, 9, 10], tempo: 82, onda: 'triangle', bajo: 'triangle', aire: 0.16, brillo: 0.24, pulso: 0.25, estilo: 'violin', motivo: [0, 5, 7, 9, 7, 4] },
+  portada: { raiz: 73.42, escala: [0, 2, 4, 5, 7, 9, 10], tempo: 78, onda: 'triangle', bajo: 'sine', aire: 0.2, brillo: 0.28, pulso: 0.2, estilo: 'neutral', motivo: [0, 4, 7, 9, 5, 2] }
 };
 const ESTADOS = {
   calma: { densidad: .48, grave: .55, percusion: 0, altura: 1, nivel: .72 },
@@ -42,14 +43,16 @@ export function crearMusica(ctx, salida, eco = null) {
   };
   const tocarPaso = (t, n, est) => {
     const s = ESTADOS[est] ?? ESTADOS.calma, c = cfg, escala = c.escala, compas = Math.floor(n / 8), pulso = n % 8;
-    const giro = (compas * 5 + Math.floor(n / 3)) % c.motivo.length;
+    const seccion = Math.floor(compas / 8) % 8;
+    const transposicion = [0, 0, 2, 5, 0, -2, 4, 0][seccion];
+    const giro = (compas * 5 + Math.floor(n / 3) + seccion * 2) % c.motivo.length;
     const grado = c.motivo[giro] + (Math.random() < .18 ? elige([-2, 2, 4]) : 0);
     if (pulso === 0) {
       nota(c.raiz * .5, 1.2, .045 * s.grave, c.bajo, t, 360, -.08, .12);
       if (est !== 'calma' && Math.random() < s.percusion) golpe(48 + (c.raiz % 22), t, .12 * s.percusion, .28);
       if (compas % 2 === 0) {
         const acorde = [0, escala[2], escala[4]];
-        acorde.forEach((v, i) => nota(hz(c.raiz, v + (i === 2 ? 12 : 0)), 2.1, .018 + c.brillo * .045, c.onda, t + i * .018, 1500, (i - 1) * .28, .18));
+        acorde.forEach((v, i) => nota(hz(c.raiz, v + transposicion + (i === 2 ? 12 : 0)), 2.1, .018 + c.brillo * .045, c.onda, t + i * .018, 1500, (i - 1) * .28, .18));
       }
     }
     if (pulso === 0) {
@@ -60,12 +63,13 @@ export function crearMusica(ctx, salida, eco = null) {
       else if (c.estilo === 'arpa') [0, 7, 12].forEach((v, i) => nota(hz(c.raiz, v + 12), .72, .027, 'sine', t + i * .12, 6800, .25, .012));
       else if (c.estilo === 'campana') nota(c.raiz * 4, 1.9, .028, 'sine', t, 7600, .35, .012);
       else if (c.estilo === 'violin') { nota(c.raiz * 2, 1.6, .035, 'triangle', t, 4200, -.12, .16); nota(c.raiz * 2.006, 1.6, .022, 'sawtooth', t, 3600, .12, .16); }
+      else if (c.estilo === 'neutral') { [0, 7, 12, 16].forEach((v, i) => nota(hz(c.raiz, v + 12), 1.8, .023, i % 2 ? 'triangle' : 'sine', t + i * .045, 4200, (i - 1.5) * .18, .16)); }
     }
     const prob = s.densidad * (pulso % 2 ? .72 : .48);
     if (Math.random() < prob) {
       const oct = est === 'vuelo' ? 24 : (pulso > 4 ? 12 : 0);
       const indice = ((grado + pulso) % escala.length + escala.length) % escala.length;
-      const f = hz(c.raiz, escala[indice] + oct) * s.altura;
+      const f = hz(c.raiz, escala[indice] + oct + transposicion) * s.altura;
       const tipo = est === 'batalla' && pulso % 2 === 0 ? c.bajo : c.onda;
       nota(f, est === 'calma' ? 1.35 : .72, .025 + c.brillo * .12, tipo, t, est === 'vuelo' ? 6200 : 3600, Math.sin(n * .73) * .5, .025);
       if (est === 'vuelo' && pulso % 2 === 0) nota(f * 2, .48, .008 + c.aire * .05, 'sine', t + .035, 7000, -.35, .02);
