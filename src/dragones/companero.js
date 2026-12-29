@@ -3,22 +3,19 @@ import * as THREE from 'three';
 import { estadoMontura } from './estado-montura.js';
 import { Dragon, Fuego } from './dragon.js';
 import { Polvo } from './polvo.js';
+import { ensilla, sienta } from './montura.js';
 import { BIOMAS } from '../mundo/paisaje.js';
 import { pulsada, raton, touchAxes } from '../cliente/nucleo/entrada.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
-import { materia } from '../cliente/nucleo/texturas.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), am = THREE.MathUtils.damp, dif = a => Math.atan2(Math.sin(a), Math.cos(a));
-/** Silla y cinchas de cuero, a la medida de cada lomo. */
-export function ensilla(dragon) { const d_ = dragon.d, g = d_.grosor, m = new THREE.MeshStandardMaterial({ ...materia('cuero'), color: '#3a2417', roughness: 1, metalness: 0 }), a = new THREE.Group(), s = new THREE.Mesh(new THREE.SphereGeometry(.34, 18, 10), m), b = new THREE.Mesh(new THREE.TorusGeometry(.96 * g, .045, 8, 40), m); s.scale.set(1, .4, 1.5); b.scale.set(.97 * d_.perfil[3], 1.2 * d_.perfil[3], 1); b.position.y = -1.08 * g * d_.perfil[3]; a.add(s, b); for (const k of [-1, 1]) { const q = new THREE.Mesh(new THREE.TorusGeometry(.3, .06, 7, 18, Math.PI), m); q.position.set(0, .02, k * .42); q.scale.y = .8; a.add(q); } a.position.set(0, d_.perfil[3] * d_.alto * g * 1.03, -.35); a.traverse(o => { if (o.isMesh) o.castShadow = true; }); dragon.pecho.add(a); return a; }
-/** Lleva a quien monta a su silla, con la inclinación del dragón. */
-export function sienta(asiento, raiz, y) { raiz.updateMatrixWorld(true); const q = asiento.getWorldQuaternion(new THREE.Quaternion()), a = asiento.localToWorld(V(0, .1, -.05)); y.raiz.quaternion.copy(q); y.raiz.position.copy(a).add(V(0, -(y.alto * .53), 0).applyQuaternion(q)); y.vel = 0; y.aire = 0; }
+export { ensilla, sienta };
 /** Lleva a `y` entre el suelo (`q.de`) y la silla donde ya está puesto, trepando por el ala. `q`: { t, T, de, sube }. Devuelve cierto mientras dura. */
 export function trepa(q, y, dt) {
   q.t += dt; const u = Math.min(1, q.t / q.T), k = q.sube ? u : 1 - u, s = THREE.MathUtils.smoothstep, silla = y.raiz.position.clone(), gs = y.raiz.quaternion.clone(), ho = s(k, .05, .8), ve = s(k, .12, .95);
   y.raiz.position.set(q.de.x + (silla.x - q.de.x) * ho, q.de.y + (silla.y - q.de.y) * ve + Math.sin(k * Math.PI) * .35, q.de.z + (silla.z - q.de.z) * ho); y.raiz.quaternion.setFromAxisAngle(V(0, 1, 0), Math.atan2(silla.x - q.de.x, silla.z - q.de.z)).slerp(gs, s(k, .7, 1)); if (q.sube ? u > .72 : u > .25) { y.monta = q.sube; y.haz?.(q.sube ? null : 'trepa'); } return u < 1;
 }
 export class Companero {
-  constructor(id, zona, son) { this.d = new Dragon(id); this.z = zona; this.son = son; this.fuego = new Fuego(zona.escena, this.d.d.fuego); zona.escena.add(this.d.raiz); this.d.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.polvo = new Polvo(zona.escena, zona.d?.bioma ? BIOMAS[zona.d.bioma].suelo[1] : undefined); this.modo = 'ronda'; this.ang = 2; this.rumbo = 0; this.t = 0; this.fuegoT = 0; this.p = this.d.raiz.position.set(70, 75, -40); this.meta = V(); this.vel = 17; this.aliento = 100; this.vy = 0; this.espera = 0; this.hab = 0; }
+  constructor(id, zona, son) { this.d = new Dragon(id); this.z = zona; this.son = son; this.fuego = new Fuego(zona.escena, this.d.d.fuego); zona.escena.add(this.d.raiz); this.d.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.polvo = new Polvo(zona.escena, zona.d?.bioma ? BIOMAS[zona.d.bioma].suelo[1] : undefined); this.modo = 'ronda'; this.ang = 2; this.rumbo = 0; this.t = 0; this.fuegoT = 0; this.p = this.d.raiz.position.set(70, 75, -40); this.meta = V(); this.vel = 17; this.aliento = 100; this.vy = 0; this.espera = 0; this.hab = 0; this.silla(); /* se ensilla con la zona aún cargando */ }
   /** Del suelo al aire: se encoge, salta y gana altura a golpe de ala antes de correr hacia ningún sitio. Devuelve true mientras aún no ha saltado. */
   salta(dt) { const D = this.d; this.desp += dt; if (this.desp < .42) { D.agacha = am(D.agacha ?? 0, 1, 9, dt); D.batir = 1.9; this.vel = 0; return true; } D.agacha = am(D.agacha ?? 0, 0, 13, dt); D.batir = 1.9; if (this.desp > 1.9) this.desp = null; return false; }
   /** Freno, polvo y asiento: lo que cambia al acercarse al suelo. */
@@ -153,7 +150,7 @@ export class Companero {
     for (let l = 12; l < alc; l += 3) if (o.y + m.y * l < this.nivel(o.x + m.x * l, o.z + m.z * l) + .5) { L = l; break; } return o.addScaledVector(m, Math.max(L, 26));
   }
   pinta(dt, cab, jug, posado) {
-    const D = this.d, R = D.raiz; R.rotation.set(cab - (D.freno ?? 0) * .46 * (1 - D.pose), this.rumbo, -(D.giro ?? 0) * (this.modo === 'montado' ? .6 : .8), 'YXZ'); this.fuegoT -= dt; const q = this.fuegoT > 0; this.fuego.on = D.sopla(q, dt); D.anima(dt); R.updateMatrixWorld(true); const b = D.boca(), dir = V(0, posado ? -.12 : -.35, 1).applyQuaternion(D.cabeza.getWorldQuaternion(new THREE.Quaternion())); if (posado) dir.set(Math.sin(this.rumbo), .02, Math.cos(this.rumbo)); if (this.modo === 'montado') { const c = Math.cos(jug.pitch - .12), m = V(Math.sin(jug.yaw) * c, -Math.sin(jug.pitch - .12), Math.cos(jug.yaw) * c); dir.set(Math.sin(this.rumbo), 0, Math.cos(this.rumbo)); if (dir.dot(m) > .2) dir.copy(this.enfila(jug, m)).sub(b); } if (this.apunta) dir.copy(this.apunta).sub(b); dir.normalize(); this.fuego.paso(dt, b, dir, this.modo === 'montado' ? this.vel : 0, this.nivel(b.x, b.z)); if (this.fuego.on) this.alQuemar?.(b, dir, dt);
+    const D = this.d, R = D.raiz; R.rotation.set(cab - (D.freno ?? 0) * .46 * (1 - D.pose), this.rumbo, -(D.giro ?? 0) * (this.modo === 'montado' ? .6 : .8), 'YXZ'); this.fuegoT -= dt; const q = this.fuegoT > 0; this.fuego.on = D.sopla(q, dt); D.anima(dt); R.updateMatrixWorld(true); this.asiento?.riendas.tensa(null, null); const b = D.boca(), dir = V(0, posado ? -.12 : -.35, 1).applyQuaternion(D.cabeza.getWorldQuaternion(new THREE.Quaternion())); if (posado) dir.set(Math.sin(this.rumbo), .02, Math.cos(this.rumbo)); if (this.modo === 'montado') { const c = Math.cos(jug.pitch - .12), m = V(Math.sin(jug.yaw) * c, -Math.sin(jug.pitch - .12), Math.cos(jug.yaw) * c); dir.set(Math.sin(this.rumbo), 0, Math.cos(this.rumbo)); if (dir.dot(m) > .2) dir.copy(this.enfila(jug, m)).sub(b); } if (this.apunta) dir.copy(this.apunta).sub(b); dir.normalize(); this.fuego.paso(dt, b, dir, this.modo === 'montado' ? this.vel : 0, this.nivel(b.x, b.z)); if (this.fuego.on) this.alQuemar?.(b, dir, dt);
   }
   quita() { this.d.raiz.removeFromParent(); this.fuego.quita(); this.polvo.quita(); this.d.raiz.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } }); }
   voz(k = 1) { this.d.ruge(); this.son?.voz(this.d.d.voz, k); }

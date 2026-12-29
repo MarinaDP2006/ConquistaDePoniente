@@ -197,7 +197,7 @@ export class Persona {
       this.brazo(n, l, v(0, 0) - ab2 + q * br * k + corre * .12 * k + oc - aire * .3, v(0, 1), v(0, 2) + ab2 * .35 + corre * .06 * k + aire * .5, v(1, 0) - (.12 + .34 * Math.max(0, -qr) + corre * (1.22 + .42 * -qr)) * k, v(1, 1) - corre * .35 * k, v(1, 2)); this.gira(n + 'Hand', v(2, 0), l * v(2, 1), l * v(2, 2));
     }
     this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
-    const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') ? 1 : Math.max(gu, gb ? 1 : 0) * .55, Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : 0 }, suelta = .28 + corre * .5 * a;
+    const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a;
     for (const [b, e, q, puno, L] of this.ejes) { Q.setFromAxisAngle(e, L1(suelta * q, puno, cierra[L])); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
     // mirada
     let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a), pt = Math.sin(t * .31) * .04;
