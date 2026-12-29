@@ -1,5 +1,5 @@
-# La versión para gafas (Meta Quest 3): https://conquistaponiente.onrender.com
-# Solo ficheros estáticos; las salas y las partidas son las del servidor de siempre, que sigue en render.yaml.
+# Servicio WebXR independiente para Meta Quest 3: https://conquistaponiente.onrender.com
+# Aplicación estática WebXR independiente. El único proxy es el guardado personal.
 services:
   - type: web
     name: conquistaponiente

@@ -1,4 +1,4 @@
-name: Validación del mundo global
+name: Validación del mundo individual
 on:
   push:
     branches:
@@ -10,7 +10,7 @@ concurrency:
   group: global-world-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build-and-world-tests:
+  build-and-single-player-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -25,33 +25,15 @@ jobs:
         run: npm ci
       - name: Compilar web
         run: npm run build
+      - name: Comprobar modo individual, reglas de transporte y silencio
+        run: npm run prueba:individual
       - name: Validar aterrizaje y desmontaje independiente
         run: npm run prueba:montura
       - name: Validar escoltas de personajes no soldados
         run: npm run prueba:escolta
       - name: Probar vuelo y terreno
         run: npm run prueba:mundo
-      - name: Probar salas y servidor multijugador
-        run: npm run prueba:multijugador
-
-      - name: Preparar Chromium para E2E gráfico
-        run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
-
-      - name: Probar dos navegadores en una misma partida y escena
-        run: npm run prueba:multijugador:navegador
-
-      - name: Guardar capturas del multijugador
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-multijugador-capturas
-          path: artifacts/multijugador/
-          if-no-files-found: ignore
-
-      - name: Probar sincronización remota de partidas
+      - name: Probar sincronización personal de partidas
         run: npm run prueba:guardado-remoto
-
-      - name: Probar persistencia Supabase
+      - name: Probar persistencia personal Supabase
         run: npm run prueba:supabase

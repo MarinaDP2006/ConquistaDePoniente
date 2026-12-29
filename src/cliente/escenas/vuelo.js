@@ -5,8 +5,6 @@ import { ajustes } from '../nucleo/ajustes.js';
 import { Persona } from '../../personajes/persona.js';
 import { Fuego } from '../../dragones/dragon.js';
 import { ensilla, sienta, trepa } from '../../dragones/companero.js';
-import { multiplayer } from '../nucleo/multijugador.js';
-import { Remotos } from '../../personajes/remoto.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
@@ -75,8 +73,6 @@ export class VistaVuelo {
     this.velCamYaw = 0; this.velCamPitch = 0; this.zoomObjetivo = 58;
     this.foco = new THREE.Vector3();
     this.telemetria = this.mundo.telemetry();
-    this.remoteStates = new Map();
-    this.offRemote = multiplayer.onRemoteUpdate(list => { this.remoteStates = new Map(list.map(p => [p.id, p])); });
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
   async sube() {
@@ -127,7 +123,6 @@ export class VistaVuelo {
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.mueve(dt, { forward, turn, climb });
     this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.rocas.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.2); this.campina.avanza(ojo, this.mundo.elapsed < 1.5 ? 6 : 1.2, this.arbolado.borde ?? 300); this.marea(cam); this.trajin.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie'); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
-    this.actualizaRemotos(dt);
     this.alActualizar?.(this.telemetria, dt);
     if (this.fase === 'pie') return this.camaraPie(dt, cam);
     const p = this.telemetria.position, h = this.telemetria.heading + this.yawCam;
@@ -201,12 +196,10 @@ export class VistaVuelo {
   sitio(id) { const n = NODOS.find(n => n.id === id); return mapToWorld(n.x, n.y); }
   /** El lugar explorable más cercano, con la distancia en metros. */
   lugar() { const p = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.state.position; let m = null, d = 1e9; for (const n of NODOS) { if (!n.zona) continue; const q = mapToWorld(n.x, n.y), k = Math.hypot(q.x - p.x, q.z - p.z); if (k < d) { d = k; m = { n, d: k, lx: p.x - q.x, lz: p.z - q.z }; } } return m; }
-  actualizaRemotos(dt) { this.remoteStates = new Map(multiplayer.remoteSnapshot().map(p => [p.id, p])); this.remotos ??= new Remotos(this.escena, s => s.sessionId === multiplayer.session?.id && s.mode === 'flight' && s.zone === multiplayer.session?.zone); this.remotos.paso(dt, this.remoteStates); }
   /** Si está en tierra junto a un lugar con recinto, cuál. */
   lugarAterrizaje() { if (this.fase !== 'tierra' && this.fase !== 'pie') return null; const l = this.lugar(); return l && l.d < 900 ? { ...l.n, lx: l.lx, lz: l.lz } : null; }
   suelta() {
-    this.offRemote?.();
-    this.remotos?.quita(); this.escolta?.quita();
+this.escolta?.quita();
     this.vida.quita(); this.trajin.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); this.campina.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }
