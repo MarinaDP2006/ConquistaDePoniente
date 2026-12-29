@@ -60,8 +60,11 @@ assert.match(hueste, /lin: SOLDADOS_POR_EJERCITO/);
 assert.match(naves, /export const SOLDADOS_EMBARCADOS = 10/);
 assert.match(naves, /new Multitud\(h, SOLDADOS_EMBARCADOS\)/);
 
-assert.doesNotMatch(persona, /this\.voz|di\(seg\)|mouthFunnel',\s*this\.voz/,
-  'los personajes no tienen voz ni sincronización de labios');
+assert.match(persona, /di\(\) \{ \/\* Las conversaciones usan texto/,
+  'las conversaciones no activan la voz ni sincronizan los labios');
+assert.match(persona, /const habla = 0/);
+assert.match(persona, /const hb = 0/);
+assert.match(persona, /setExpression\('mouthFunnel', 0\)/);
 assert.match(persona, /const habla = 0/);
 assert.match(persona, /const hb = 0/);
 const antesDeDialogo = gente.slice(0, gente.indexOf('  habla(k) {'));
