@@ -149,7 +149,7 @@ export class Persona {
   /** Largo de muslo y espinilla, en metros del propio cuerpo. */
   mideP() { const p = n => new THREE.Vector3().setFromMatrixPosition(this.reposo[n]), k = this.f.enano ? .66 : 1; return { m: p('LeftUpLeg').distanceTo(p('LeftLeg')) * k, e: p('LeftLeg').distanceTo(p('LeftFoot')) * k }; }
   ponHumor(h, k = 1) { this.humorA = Object.fromEntries(Object.entries(HUMORES[h] ?? {}).map(([a, b]) => [a, b * k])); }
-  di(seg) { this.vozT = seg; }
+  di() { /* Las conversaciones usan texto; los personajes nunca sincronizan labios con una voz. */ }
   /** Se pone a hacer algo (un clip de clips.js) o lo deja con `null`. Entra y sale con peso: sentarse y levantarse salen de ahí. */
   haz(n) { if ((this.clip?.n ?? null) === (n ?? null)) return; if (!n) { this.clip = null; return; } const c = CLIPS[n]; if (!c) return; this.clip = { n, c, t: 0 }; this.rasgo ??= Math.random(); if (this.tieneUtil !== c.util) { this.util?.removeFromParent(); this.util = null; this.tieneUtil = c.util; if (c.util && this.agarre) { this.util = util(c.util); this.enMano(this.util, 'Right', EMPUNA_); } } }
   haceGesto(g) { this.gesto = { g, t: 0 }; }
