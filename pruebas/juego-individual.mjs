@@ -73,14 +73,26 @@ assert.match(hud, /this\.nombres\.style\.display = 'none'/,
 assert.doesNotMatch(dialogo, /\.di\s*\(/,
   'el texto de diálogo no mueve la boca con voz simulada');
 const persona = await lee('src/personajes/persona.js');
+const dragonConfig = await lee('src/dragones/dragon.js');
+const audio = await lee('src/cliente/nucleo/audio.js');
 assert.match(persona, /di\(\) \{ \/\* Las conversaciones usan texto/,
   'los personajes no hacen lip-sync ni siquiera si otra escena pide di()');
 assert.match(persona, /const habla = 0/,
   'la cabeza no anima sílabas ni frases habladas');
+assert.doesNotMatch(persona, /this\.vozT|this\.voz\s*=/,
+  'Persona no conserva estado de voz para futuras emisiones');
+assert.match(persona, /this\.av\.setExpression\('mouthFunnel', 0\)/,
+  'la boca permanece inmóvil cuando el texto aparece en diálogo');
 assert.match(persona, /const hb = 0/,
   'la mandíbula no se abre con una pista vocal');
 assert.doesNotMatch(persona, /di\(seg\) \{ this\.vozT = seg; \}/,
   'no se puede activar sincronización labial de diálogo');
+assert.doesNotMatch(combate, /garganta|this\.tono\s*=/,
+  'el combate no conserva perfiles de garganta o timbres vocales de personajes');
+assert.doesNotMatch(dragonConfig, /\bvoz\s*:/,
+  'los dragones no configuran perfiles de voz');
+assert.doesNotMatch(audio, /son\.(?:voz|habla|grito|duele|gemido|quejido|murmullo)\s*:/,
+  'el motor de audio no expone efectos de voz de personajes');
 assert.doesNotMatch(combate, /son\.(grito|aviso|duele)\s*\(/,
   'el combate no reproduce gritos ni quejidos humanos');
 
@@ -119,7 +131,7 @@ for (const url of modulos) {
   const source = await readFile(url, 'utf8');
   const nombre = url.pathname;
   assert.doesNotMatch(source, /murmullo\s*\(/, `no debe haber voces de personajes en ${nombre}`);
-  assert.doesNotMatch(source, /(?:son|this\.son)\??\.(?:voz|gruñe|ruge|grito|aviso|duele)\s*\(|\.(?:ruge|gruñe)\s*\(/, `no debe haber llamadas vocales en ${nombre}`);
+  assert.doesNotMatch(source, /(?:son|this\.son)\??\.(?:voz|habla|gruñe|grito|duele|gemido|quejido|murmullo)\s*\(/, `no debe haber llamadas vocales de personajes en ${nombre}`);
   if (!nombre.endsWith('/personajes/persona.js')) {
     assert.doesNotMatch(source, /\.di\s*\(/, `no debe haber labios sincronizados con voz en ${nombre}`);
   }
