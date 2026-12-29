@@ -186,13 +186,13 @@ try{
   a=await inspect(host);b=await inspect(guest);
   assert.equal(a.zone,'rocacasterly');
   assert.equal(a.zone,b.zone);
-  await host.screenshot({path:join(artifacts,'anfitrion.png'),fullPage:true});
-  await guest.screenshot({path:join(artifacts,'invitada.png'),fullPage:true});
+  await host.screenshot({path:join(artifacts,'anfitrion.png'),fullPage:false,animations:'disabled',timeout:90000});
+  await guest.screenshot({path:join(artifacts,'invitada.png'),fullPage:false,animations:'disabled',timeout:90000});
   console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',pageErrors:errors,screenshots:artifacts},null,2));
 }catch(error){
   await Promise.allSettled([
-    host.screenshot({path:join(artifacts,'fallo-anfitrion.png'),fullPage:true}),
-    guest.screenshot({path:join(artifacts,'fallo-invitada.png'),fullPage:true})
+    host.screenshot({path:join(artifacts,'fallo-anfitrion.png'),fullPage:false,animations:'disabled',timeout:15000}),
+    guest.screenshot({path:join(artifacts,'fallo-invitada.png'),fullPage:false,animations:'disabled',timeout:15000})
   ]);
   throw error;
 }finally{
