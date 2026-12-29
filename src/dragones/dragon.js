@@ -190,6 +190,28 @@ export class Dragon {
     }
     const f = dt ? 1 - Math.exp(-3.5 * dt) : 1; L.p += (P - L.p) * f; L.r += (B - L.r) * f; L.y += (Y - L.y) * f; L.q += (Q - L.q) * f; R.rotation.x -= L.p * k; R.rotation.z += L.r * k;
   }
+  /** Dónde se pone el pie para subir por el lado `l`: junto a la zarpa del ala apoyada; si ahí no cabe, más afuera. */
+  estribos(l) {
+    this.raiz.updateMatrixWorld(true); const A = this.alas.find(a => a[3] === l), e = this.raiz.matrixWorld.elements, L = Math.hypot(e[0], e[2]) || 1, fx = e[8] / L, fz = e[10] / L, X = e[0] / L * l, Z = e[2] / L * l, m = A[2].matrixWorld.elements, u = this.d.tam;
+    return [[.35, .55], [.7, 0], [0, .9], [1.2, .3]].map(([a, b]) => [m[12] + (X * a + fx * b) * u, m[14] + (Z * a + fz * b) * u]);
+  }
+  /** Puntos del brazo del ala por los que se trepa: del suelo a la silla por muñeca, codo y hombro. */
+  huellas(lado, silla) {
+    this.raiz.updateMatrixWorld(true); const A = this.alas.find(a => a[3] === (lado < 0 ? -1 : 1)), [h, c, m] = [0, 1, 2].map(i => new THREE.Vector3().setFromMatrixPosition(A[i].matrixWorld));
+    return [[m, c, .12], [m, c, .4], [m, c, .68], [m, c, .92], [c, h, .1], [c, h, .35], [c, h, .6], [c, h, .85], [h, silla, .12], [h, silla, .4], [h, silla, .7]].map(([a, b, k]) => a.clone().lerp(b, k));
+  }
+  /** Cuánto sobresale la piel por encima de cada punto, medido sobre la malla tal como está ahora. Una pasada por los vértices, no un rayo por punto: con la piel animada, cada rayo la recalcula entera. */
+  grosorRampa(lado, silla) {
+    const u = this.d.tam, P = this.huellas(lado, silla), alto = P.map(() => -Infinity), v = new THREE.Vector3(), r = 2.5 * u; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const p of P) { x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r); z0 = Math.min(z0, p.z - r); z1 = Math.max(z1, p.z + r); }
+    this.raiz.traverse(o => {
+      if (!o.isSkinnedMesh || !o.visible) return; const g = o.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index, n = pos.count, X = new Float32Array(n * 3), H = o.skeleton.bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, o.skeleton.boneInverses[i]).multiply(o.bindMatrix).elements);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i); let x = 0, y = 0, z = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (!w) continue; const e = H[si.getComponent(i, k)]; x += w * (e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12]); y += w * (e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13]); z += w * (e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14]); } X[i * 3] = x; X[i * 3 + 1] = y; X[i * 3 + 2] = z; }
+      for (let t = 0, T = ix ? ix.count : n; t < T; t += 3) { const a = (ix ? ix.getX(t) : t) * 3, b = (ix ? ix.getX(t + 1) : t + 1) * 3, c = (ix ? ix.getX(t + 2) : t + 2) * 3, ax = X[a], az = X[a + 2]; if (ax < x0 || ax > x1 || az < z0 || az > z1) continue; const bx = X[b] - ax, bz = X[b + 2] - az, cx = X[c] - ax, cz = X[c + 2] - az, d = bx * cz - cx * bz; if (Math.abs(d) < 1e-9) continue;
+        for (let q = 0; q < P.length; q++) { const px = P[q].x - ax, pz = P[q].z - az, f = (px * cz - cx * pz) / d, h = (bx * pz - px * bz) / d; if (f < 0 || h < 0 || f + h > 1) continue; const y = X[a + 1] + f * (X[b + 1] - X[a + 1]) + h * (X[c + 1] - X[a + 1]) - P[q].y; if (y > alto[q] && y < 1.6 * u && y > -.4 * u) alto[q] = y; } }
+    }); return alto.map(h => h > -Infinity ? h : .25 * u);
+  }
+  /** Camino del suelo a la silla por encima del brazo del ala, donde esté en este cuadro. */
+  rampa(lado, de, silla, grosor) { return new THREE.CatmullRomCurve3([de.clone(), ...this.huellas(lado, silla).map((p, i) => p.setY(p.y + grosor[i])), silla.clone()], false, 'centripetal'); }
   /** Metros entre el cuerpo y el morro con el cuello tendido: a esa distancia se planta quien viene a saludar. */
   get frente() { return (this.cabeza.userData.abs.z * .85 + this.d.cabeza[2] * this.d.testa) * this.d.tam; }
   /** Baja la cabeza hasta la cota `saluda` (la cara de una persona) y la deja a nivel. Mide dónde quedó el cuadro anterior y corrige: vale para cualquier cuello y cualquier cuesta. */
