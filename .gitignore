@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-vr/
 data/saves/
 .env
 .env.*
