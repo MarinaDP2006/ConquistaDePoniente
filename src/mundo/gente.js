@@ -58,7 +58,7 @@ export class Gente {
     else if (this.lio && (this.paz += dt) > 2.5) this.calma();
     // la banda
     const vivos = this.banda.filter(k => !k.fuera && k.h); if (vivos.length && !this.batalla && !act && !c.habla) { const p = vivos[0].raiz.position; if (!j.monta && vivos.some(k => plano(k.raiz.position, j.p) < 13)) { this.ataca(); } else if (this.t > 150 && !this.tregua && !this.asalto && !j.monta) { const v = this.l.filter(k => k.pueblo && !k.sol && !this.oculto(k)).sort((a, b) => plano(a.raiz.position, p) - plano(b.raiz.position, p))[0]; this.asalto = true; if (v) { this.ataca(this.presa(v)); } } }
-    // guardias en tierra enemiga: primero la voz, luego el acero
+    // guardias en tierra enemiga: detectan al jugador y activan la alerta sin diálogos automáticos
     this.aviso = Math.max(0, this.aviso - dt); if (this.rel === 'guerra' && !this.tregua && !act && !j.monta && !this.alzados && !c.habla) { const g = this.l.find(k => k.guardia && !k.sol && !this.oculto(k) && plano(k.raiz.position, j.p) < 11); if (g && !this.dado) { this.dado = this.t; g.ponHumor('ira', 1); this.alarma(); } else if (g && this.t - this.dado > 7) { this.alarma(); } else if (!g && this.dado && this.t - this.dado > 25) this.dado = 0; }
     for (const k of this.l) {
       if (!k.h) continue; const q = k.raiz.position, d = plano(q, j.p), ve = !this.oculto(k); k.raiz.visible = ve && d < (k.malo ? 110 : 75); { const so = d < 22; if (k.so !== so) { k.so = so; k.raiz.traverse(o => { if (o.isMesh) o.castShadow = so; }); } } if (!ve || k.sol) continue;
