@@ -1,7 +1,7 @@
 // Todo lo que tiene puerta se puede abrir: casas, torres, salones, la cripta y la cueva. npm run build && node pruebas/puertas.mjs [filtro]
-import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { preview } from 'vite'; import { NODOS } from '../src/mapa/geografia.js';
+import { preview } from 'vite'; import { NODOS } from '../src/mapa/geografia.js';
 import { chromium } from './playwright.mjs';
-filtro = new RegExp(process.argv[2] || '.');
+const filtro = new RegExp(process.argv[2] || '.');
 const srv = await preview({ configFile: new URL('../vite.config.js', import.meta.url).pathname, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), url = `http://127.0.0.1:${srv.httpServer.address().port}/?prueba`, nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const cola = NODOS.map(n => n.id).filter(i => filtro.test(i)); let mal = 0, bien = 0, puertas = 0;
 await Promise.all([0, 1, 2].map(async () => {
