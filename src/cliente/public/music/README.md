@@ -24,4 +24,20 @@ Cada casa tiene un título propio en español, registrado también en `src/clien
 | Arryn | Donde reinan las alturas |
 | Tully | El juramento de las aguas |
 
-El motor de audio ya genera un motivo instrumental distinto para cada casa mediante sus modos y pulsos propios. Estos títulos identifican los temas; no significan que existan nueve archivos MP3 independientes. Para sustituir los motivos generados por grabaciones completas, habrá que incorporar los audios autorizados correspondientes.
+### Versiones elegidas
+
+| Casa | Alternativa seleccionada | Estado |
+|---|---:|---|
+| Targaryen | 1 | Elegida |
+| Stark | 3 | Elegida |
+| Lannister | 1 | Elegida |
+| Baratheon | 2 | Elegida |
+| Tyrell | 2 | Elegida |
+| Martell | 2 | Elegida |
+| Greyjoy | 2 | Elegida |
+| Arryn | Pendiente | Sin grabación generada |
+| Tully | Pendiente | Sin grabación generada |
+
+Las elecciones de las siete primeras casas están registradas en `src/cliente/datos/casas.js` mediante `alternativaMusica`. Arryn y Tully conservan `null` hasta disponer de sus grabaciones reales.
+
+El motor de audio actual genera motivos instrumentales distintos mediante sus modos y pulsos propios. Los títulos y números de alternativa no significan que existan nueve archivos MP3 independientes. Para reproducir las grabaciones completas elegidas, hay que incorporar los archivos de audio autorizados correspondientes.
