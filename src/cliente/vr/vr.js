@@ -9,6 +9,8 @@ import { Agarre } from './agarre.js';
 import './servidor.js';
 // Las gafas llevan un procesador de móvil: se parte siempre del perfil ligero, y sin pausar al perder el foco, que en VR se pierde solo.
 if (ajustes.calidad !== 'baja') ajusta('calidad', 'baja'); if (ajustes.pausaOculta) ajusta('pausaOculta', false); ajustes.fps = '0';
+// Volando, el visor corta a 22 cm para que lo lejano no tiemble, y se llevaba por delante los antebrazos: se veían huecos. Lo que esté más cerca se aprieta en una rendija de profundidad, en orden, en vez de cortarse.
+THREE.ShaderChunk.project_vertex += '\n if (projectionMatrix[2][3] == -1.0 && gl_Position.w > 0.0) gl_Position.z = max(gl_Position.z, gl_Position.w * (-1.0 + .002 * min(gl_Position.w / .22, 1.0)));\n';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), dif = a => Math.atan2(Math.sin(a), Math.cos(a)), am = THREE.MathUtils.damp;
 export const vr = { sesion: null, cuadros: 0, ms: 0, medio: false };
 export function instala(motor, c) {
