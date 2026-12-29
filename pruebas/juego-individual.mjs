@@ -47,6 +47,11 @@ assert.match(hueste, /tr: SOLDADOS_POR_EJERCITO/);
 assert.match(hueste, /lin: SOLDADOS_POR_EJERCITO/);
 assert.match(naves, /export const SOLDADOS_EMBARCADOS = 10/);
 assert.match(naves, /new Multitud\(h, SOLDADOS_EMBARCADOS\)/);
+const huesteNaval = await lee('src/mundo/hueste.js');
+assert.match(huesteNaval, /\[\[a\.rem, c\], \[b\.rem, c\]\]/,
+  'el combate naval reutiliza la misma tripulación de diez soldados, sin duplicarla');
+assert.doesNotMatch(huesteNaval, /new Multitud\(h, 2\)/,
+  'no se crean soldados extra durante el abordaje');
 
 for (const [file, text] of [
   ['principal.js',principal],['dialogo.js',dialogo],['paseantes.js',paseantes]
