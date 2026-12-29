@@ -117,7 +117,7 @@ export class Companero {
     const q = this.ataque; if (!q) return false;
     if (q.fase === 'golpe') {
       q.t += dt;
-      if (!q.hecho && q.t >= .27) { q.hecho = true; this.alGarra?.(this.p, this.rumbo, q.montado); this.son?.zarpa?.(1); }
+      if (!q.hecho && q.t >= .27) { q.hecho = true; this.alGarra?.(this.p, this.rumbo, q.montado); }
       if (q.t >= .82) { this.ataque = null; this.apunta = null; if (!q.montado) this.modo = 'ronda'; }
       return true;
     }
@@ -146,7 +146,7 @@ export class Companero {
       case 'Sōvēs': this.modo = 'ronda'; this.son?.aleteo(); this.voz(); break;
       case 'Dohaerās': this.modo = 'baja'; { const s = this.sitio(jug); if (!s) { this.modo = 'ronda'; return 'No encuentra sitio donde posarse. Llévalo a terreno abierto.'; } this.meta.copy(s); } this.voz(); break;
       case 'Lykirī': this.fuegoT = 0; this.calma = 12; break;
-      case 'Angōs': { const b = this.presas(jug); if (!b.length) { this.voz(.8); return 'Busca a quién y no encuentra a nadie. Casi parece decepción.'; } this.ataque = { pasa: 3 }; this.modo = 'adelante'; this.meta.copy(b[0]); this.son?.aleteo(); this.voz(1.2); break; }
+      case 'Angōs': { const b = this.presas(jug)[0]; if (!b) { this.voz(.8); return 'Busca a quién y no encuentra a nadie.'; } this.ataque = { fase:'aproxima', montado:false, t:0, hecho:false }; this.modo = 'adelante'; this.fuegoT = 0; this.son?.aleteo(); this.voz(1.2); break; }
       case 'Rȳbās': this.fuegoT = 0; if (this.modo === 'ronda' || this.modo === 'adelante') { this.modo = 'cernido'; this.meta.set(jug.p.x - Math.sin(jug.rumbo) * -16, 0, jug.p.z - Math.cos(jug.rumbo) * -16); this.meta.y = this.nivel(this.meta.x, this.meta.z) + 17 * this.d.d.tam / 2; } this.voz(.6); break;
       case 'Umbās': if (this.modo === 'ronda' || this.modo === 'adelante') { this.modo = 'cernido'; this.meta.copy(this.p); } else this.modo = this.modo === 'baja' ? 'baja' : 'espera'; break;
       case 'Naejot': this.modo = 'adelante'; this.meta.set(jug.p.x + Math.sin(jug.rumbo) * 95, 0, jug.p.z + Math.cos(jug.rumbo) * 95); this.meta.y = this.nivel(this.meta.x, this.meta.z) + 32; this.son?.aleteo(); break;
