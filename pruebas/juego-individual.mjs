@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 const lee = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
 const [
@@ -70,5 +70,28 @@ assert.match(dragon, /fase:'aproxima', montado:T/,
   'Angōs tiene estados separados para aproximarse y golpear, montado o libre');
 assert.match(dragonModel, /limite = 62/,
   'las partículas de Dracarys deben aceptar una distancia de seguridad');
+
+const srcRoot = new URL('../src/', import.meta.url);
+async function recorre(dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes:true })) {
+    const child = new URL(encodeURIComponent(entry.name) + (entry.isDirectory() ? '/' : ''), dir);
+    if (entry.isDirectory()) out.push(...await recorre(child));
+    else if (/\.(?:js|mjs)$/.test(entry.name)) out.push(child);
+  }
+  return out;
+}
+const modulos = await recorre(srcRoot);
+for (const url of modulos) {
+  const source = await readFile(url, 'utf8');
+  const nombre = url.pathname;
+  if (!nombre.endsWith('/nucleo/audio.js')) {
+    assert.doesNotMatch(source, /murmullo\s*\(/, `no debe haber voces de personajes en ${nombre}`);
+  }
+  assert.doesNotMatch(source, /son\.(?:grito|aviso|duele)\s*\(/, `no debe haber gritos ni quejidos humanos en ${nombre}`);
+  if (!nombre.endsWith('/personajes/persona.js')) {
+    assert.doesNotMatch(source, /\.di\s*\(/, `no debe haber labios sincronizados con voz en ${nombre}`);
+  }
+}
 
 console.log('Juego individual: sin salas ni WebSocket; cinco opciones; dragones Targaryen; caballo/barco controlables; 100 soldados por ejército, diez embarcados; sin voces ni saludos automáticos.');
