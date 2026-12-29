@@ -1,7 +1,8 @@
 // Censo de manos: todo personaje, soldado y vecino tiene dos manos y diez dedos a la vista, con guante o sin él.
 // Uso: node pruebas/manos.mjs [parte/de] — por ejemplo 1/2 y 2/2 para repartirlo en dos.
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { fileURLToPath } from 'url'; import { createServer } from 'vite';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), [yo, de] = (process.argv[2] ?? '1/1').split('/').map(Number), raiz = fileURLToPath(new URL('..', import.meta.url));
+import { chromium } from './playwright.mjs';
+import { fileURLToPath } from 'node:url'; import { createServer } from 'vite';
+const [yo, de] = (process.argv[2] ?? '1/1').split('/').map(Number), raiz = fileURLToPath(new URL('..', import.meta.url));
 const sv = await createServer({ server: { port: 5190 + yo, host: '127.0.0.1', hmr: false }, cacheDir: `node_modules/.vite-manos-${yo}`, logLevel: 'error' }); await sv.listen();
 const url = sv.resolvedUrls.local[0], nav = await chromium.launch(), p = await nav.newPage(), err = []; p.setDefaultTimeout(120000); p.on('pageerror', e => err.push(e.message));
 await p.route('**/censo', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><script type="module">import { FICHAS } from '/@fs${raiz}src/personajes/fichas.js'; import '/@fs${raiz}src/personajes/tropas.js'; import { Persona } from '/@fs${raiz}src/personajes/persona.js'; window.F = FICHAS; window.P = Persona;</script>` }));

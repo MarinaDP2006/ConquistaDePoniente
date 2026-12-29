@@ -1,7 +1,8 @@
 // Los efectos visuales, dentro del juego: que estén en la escena que se juega, que respondan y que se aparten donde el equipo no llega.
 // Uso: node pruebas/efectos.mjs [tierra|vuelo|campina|baja]
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { preview } from 'vite';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), que = process.argv.slice(2), quiere = n => !que.length || que.includes(n);
+import { chromium } from './playwright.mjs';
+import { preview } from 'vite';
+const que = process.argv.slice(2), quiere = n => !que.length || que.includes(n);
 const sv = await preview({ preview: { port: +(process.env.PUERTO ?? 4207), host: '127.0.0.1' }, logLevel: 'error' }), url = sv.resolvedUrls.local[0] + '?prueba', nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let mal = 0; const ok = (n, v, d = '') => { if (!v) mal++; console.log(v ? '  bien ' : '  MAL  ', n, v ? '' : d); };
 const abre = async a => { const p = await nav.newPage({ viewport: { width: 480, height: 270 } }), err = []; p.setDefaultTimeout(180000); p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text().slice(0, 400))); await p.addInitScript(x => localStorage.setItem('poniente.ajustes', x), JSON.stringify({ escala: 50, sombras: 'no', aa: 'no', vegetacion: 'baja', pausaOculta: false, reducir: false, ...a })); await p.goto(url); await p.waitForFunction(() => window.poniente && !poniente.ocupado); await p.evaluate(() => { const e = poniente.nueva('targaryen', 'daenerys'); e.hechos['fin-p1'] = true; poniente.entra(e); }); await p.waitForTimeout(300); await p.waitForFunction(() => poniente.campo && !poniente.ocupado && !document.querySelector('.carga')); return [p, err]; };

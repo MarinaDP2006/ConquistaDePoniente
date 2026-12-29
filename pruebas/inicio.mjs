@@ -1,6 +1,7 @@
 // Pantalla de inicio y camino hasta el mundo, en tres tamaños de pantalla de PC. npm run build && node pruebas/inicio.mjs [filtro]
-import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { preview } from 'vite';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), filtro = new RegExp(process.argv[2] || '.');
+import { preview } from 'vite';
+import { chromium } from './playwright.mjs';
+const filtro = new RegExp(process.argv[2] || '.');
 const srv = await preview({ configFile: new URL('../vite.config.js', import.meta.url).pathname, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), base = `http://127.0.0.1:${srv.httpServer.address().port}/`, nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let fallos = 0;
 const POCO = { calidad: 'personal', escala: 50, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', fps: '0.3', pausaOculta: false };
 const PANTALLAS = { 'PC 1280×720': { viewport: { width: 1280, height: 720 } }, 'portátil 1366×768': { viewport: { width: 1366, height: 768 } }, 'monitor 1920×1080': { viewport: { width: 1920, height: 1080 } } };

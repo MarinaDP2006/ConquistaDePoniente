@@ -48,7 +48,7 @@ function vistePais(m) {
   m.customProgramCacheKey = () => 'pais'; m.needsUpdate = true;
 }
 export class VistaVuelo {
-  /** `desde`: de dónde sale, en metros del mundo ({ x, y, z, rumbo, vel }). Quien no es jinete vuela detrás de quien lo es: a la silla la elige el dragón. */
+  /** `desde`: de dónde sale, en metros del mundo ({ x, y, z, rumbo, vel }). El personaje elegido lleva las riendas aunque no sea el jinete canónico del dragón. */
   constructor({ estado, dragonId, viajeroId = null, riderId = DRAGONES[dragonId].jinete, render, cielo = 'claro', desde = null }) {
     this.estado = estado;
     this.escena = new THREE.Scene();

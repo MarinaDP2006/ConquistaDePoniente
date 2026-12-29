@@ -14,7 +14,7 @@ export class MundoVolable {
   constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
     if (!scene?.isScene) throw new TypeError('MundoVolable necesita una THREE.Scene');
     if (!DRAGON_HANDLING[dragonId] || !DRAGONES[dragonId]) throw new RangeError('Dragón no reconocido: ' + dragonId);
-    if (!DRAGONES[dragonId].jinete || DRAGONES[dragonId].jinete !== riderId) throw new Error('Montura no autorizada por canon: ' + dragonId + ' requiere a ' + (DRAGONES[dragonId].jineteCanon ?? DRAGONES[dragonId].jinete ?? 'un jinete canónico'));
+    if (typeof riderId !== 'string' || !riderId.trim()) throw new Error('MundoVolable necesita el identificador del personaje que lleva las riendas');
     const node = locationById(startLocation);
     if (!node) throw new RangeError('Lugar inicial no reconocido: ' + startLocation);
     this.scene = scene;
