@@ -4,7 +4,7 @@ import { pulsada, raton, touchAxes } from '../nucleo/entrada.js';
 import { ajustes } from '../nucleo/ajustes.js';
 import { Persona } from '../../personajes/persona.js';
 import { Fuego } from '../../dragones/dragon.js';
-import { ensilla, sienta, trepa } from '../../dragones/companero.js';
+import { ensilla, sienta, trepa, vistaTrepa } from '../../dragones/companero.js';
 import { multiplayer } from '../nucleo/multijugador.js';
 import { Remotos } from '../../personajes/remoto.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
@@ -130,10 +130,12 @@ export class VistaVuelo {
     this.actualizaRemotos(dt);
     this.alActualizar?.(this.telemetria, dt);
     if (this.fase === 'pie') return this.camaraPie(dt, cam);
-    const p = this.telemetria.position, h = this.telemetria.heading + this.yawCam;
-    const cp = Math.cos(this.pitchCam), sp = Math.sin(this.pitchCam);
-    const offset = new THREE.Vector3(-Math.sin(h) * cp, sp, -Math.cos(h) * cp).multiplyScalar(this.distCam);
-    const target = new THREE.Vector3(p.x, p.y + 8, p.z);
+    // trepando, la cámara va con quien trepa y no con el dragón entero
+    const e = this.esc, kt = this.kt = damp(this.kt ?? 0, e ? 1 : 0, e ? 3.5 : 2.2, dt); if (e) this.ladoT = e.lado < 0 ? -1 : 1;
+    const p = this.telemetria.position, h0 = this.telemetria.heading + this.yawCam, a = vistaTrepa(this.telemetria.heading, this.ladoT ?? 1) - h0, h = this.yawT = h0 + Math.atan2(Math.sin(a), Math.cos(a)) * (kt > .004 ? kt : 0), pit = THREE.MathUtils.lerp(this.pitchCam, .24, kt);
+    const cp = Math.cos(pit), sp = Math.sin(pit);
+    const offset = new THREE.Vector3(-Math.sin(h) * cp, sp, -Math.cos(h) * cp).multiplyScalar(THREE.MathUtils.lerp(this.distCam, 9, kt));
+    const target = new THREE.Vector3(p.x, p.y + 8, p.z); if (e || kt > .004) { const o = this.yo.raiz.position; this.ojoT = (this.ojoT ?? new THREE.Vector3()).set(o.x, o.y + 1.2, o.z); target.lerp(this.ojoT, kt); }
     const desired = target.clone().add(offset);
     cam.position.lerp(desired, 1 - Math.exp(-7.2 * dt));
     this.foco.lerp(target, 1 - Math.exp(-9.5 * dt));
@@ -160,7 +162,7 @@ export class VistaVuelo {
   /** Se baja quien juega; el dragón espera donde está. */
   desmonta() { if (this.esc) return ''; const D = this.mundo.dragon, h = this.mundo.state.heading, p = D.raiz.position, u = D.d.tam; for (const l of [1, -1]) for (const [x, z] of D.estribos(l)) { if (terrainHeightAtWorld(x, z) == null || this.tropieza(x, this.cota(x, z) + 1, z, .6, 1)) continue; this.esc = { t: 0, T: 3, D, lado: l, de: new THREE.Vector3(x, this.cota(x, z), z), sube: false }; D.gesto('desmonta', l < 0); son.cuero(); son.gruñe(D.d.voz); return ''; } return 'No hay dónde poner el pie.'; }
   /** Ya tiene los dos pies en el suelo. */
-  pisaTierra() { const y = this.yo, h = this.mundo.state.heading; y.monta = false; y.haz(null); y.raiz.rotation.set(0, 0, 0); y.raiz.position.copy(this.esc.de); this.esc = null; this.fase = 'pie'; y.pisa = (a, b) => this.cota(a, b); y.cercano = true; this.pie = { r: h, v: 0, dist: 5, foco: y.raiz.position.clone() }; this.yawCam = h; this.pitchCam = .2; this.ven = false; if (debeLlevarEscolta(this.yo.id, FICHAS[this.yo.id])) { const pisa = (a, b) => { const z = terrainHeightAtWorld(a, b); return z != null && z > -3 && !this.tropieza(a, z + 1, b, .45, .7) && !this.arbolado.toca(a, b, .6); }; this.escolta = new Escolta(FICHAS[this.yo.id].casa ?? this.estado.casa, this.escena, { suelo: (a, b) => this.cota(a, b), pisa }); this.escolta.llega(y.raiz.position, h, 13).catch(e => console.warn('escolta', e)); } }
+  pisaTierra() { const y = this.yo, h = this.mundo.state.heading; y.monta = false; y.haz(null); y.raiz.rotation.set(0, 0, 0); y.raiz.position.copy(this.esc.de); this.esc = null; this.fase = 'pie'; { const o = this.mundo.dragon.raiz.position; this.miraD = Math.atan2(o.x - y.raiz.position.x, o.z - y.raiz.position.z); } y.pisa = (a, b) => this.cota(a, b); y.cercano = true; this.pie = { r: this.miraD, v: 0, dist: 9, foco: y.raiz.position.clone() }; this.yawCam = this.kt > .5 ? this.yawT : this.miraD + .5; this.kt = 0; this.pitchCam = .2; this.ven = false; if (debeLlevarEscolta(this.yo.id, FICHAS[this.yo.id])) { const pisa = (a, b) => { const z = terrainHeightAtWorld(a, b); return z != null && z > -3 && !this.tropieza(a, z + 1, b, .45, .7) && !this.arbolado.toca(a, b, .6); }; this.escolta = new Escolta(FICHAS[this.yo.id].casa ?? this.estado.casa, this.escena, { suelo: (a, b) => this.cota(a, b), pisa }); this.escolta.llega(y.raiz.position, h, 13).catch(e => console.warn('escolta', e)); } }
   monta() { const y = this.yo, D = this.mundo.dragon, p = y.raiz.position; y.vel = 0; const h = this.mundo.state.heading, o = D.raiz.position, l = Math.sin(Math.atan2(p.x - o.x, p.z - o.z) - h) < 0 ? -1 : 1, q = this.esc = { t: 0, T: 3, D, lado: l, de: p.clone(), sube: true };
     for (const [x, z] of D.estribos(l)) { /* andando hasta la zarpa del ala, como en las fortalezas */ const L = Math.hypot(x - p.x, z - p.z); if (terrainHeightAtWorld(x, z) == null || this.tropieza(x, this.cota(x, z) + 1, z, .6, 1)) continue; if (L > 1.2) { const v = L > 6 ? 3.6 : 1.8; q.anda = { t: 0, T: L / v, v, de: p.clone(), suelo: (a, b) => this.cota(a, b) }; q.de = new THREE.Vector3(x, this.cota(x, z), z); } break; }
     q.llega = () => { this.saludo = false; y.haz('trepa'); D.gesto('monta', l < 0); son.cuero(); son.gruñe(D.d.voz); }; if (!q.anda) q.llega(); this.escolta?.quita(); this.escolta = null; this.fase = 'tierra'; this.tB = 0; this.yawCam = 0; this.pitchCam = .35; }
