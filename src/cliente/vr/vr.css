@@ -4,7 +4,7 @@
 .vr-boton { font-size: 1.5rem; padding: .7em 1.6em; }
 .vr-mano { max-height: 94vh; overflow: auto; }
 .vr-acciones, .vr-prefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .7rem; margin: .9rem 0; }
-.vr-acciones .boton { font-size: 1.2rem; min-height: 3.2rem; text-align: center; }
+.vr-acciones .boton { font-size: 1.2rem; min-height: 3.2rem; text-align: center; min-width: 0; padding-inline: 1em; white-space: normal; line-height: 1.15; text-wrap: balance; }
 .vr-pref { display: grid; gap: .1rem; text-align: center; } .vr-pref span { font: 400 1.05rem/1.2 var(--dato); }
 .vr-ayuda { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 2.4rem; font: 400 1.05rem/1.35 var(--dato); }
 .vr-ayuda dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem .9rem; align-content: start; } .vr-ayuda h3 { grid-column: 1 / -1; } .vr-ayuda dt { font-weight: 700; } .vr-manos { grid-column: 1 / -1; } .vr-manos ul { margin: .2rem 0 0; padding-left: 1.2rem; }

@@ -9,6 +9,8 @@ import { Agarre } from './agarre.js';
 import './servidor.js';
 // Las gafas llevan un procesador de móvil: se parte siempre del perfil ligero, y sin pausar al perder el foco, que en VR se pierde solo.
 if (ajustes.calidad !== 'baja') ajusta('calidad', 'baja'); if (ajustes.pausaOculta) ajusta('pausaOculta', false); ajustes.fps = '0';
+// Volando, el visor corta a 22 cm para que lo lejano no tiemble, y se llevaba por delante los antebrazos: se veían huecos. Lo que esté más cerca se aprieta en una rendija de profundidad, en orden, en vez de cortarse.
+THREE.ShaderChunk.project_vertex += '\n if (projectionMatrix[2][3] == -1.0 && gl_Position.w > 0.0) gl_Position.z = max(gl_Position.z, gl_Position.w * (-1.0 + .002 * min(gl_Position.w / .22, 1.0)));\n';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), dif = a => Math.atan2(Math.sin(a), Math.cos(a)), am = THREE.MathUtils.damp;
 export const vr = { sesion: null, cuadros: 0, ms: 0, medio: false };
 export function instala(motor, c) {
@@ -90,7 +92,7 @@ export function instala(motor, c) {
     if (vista && c.modo === 'juego' && !c.vuelo && c.campo) dieta.avanza(dt, vista.escena, gente(), carro.position); if (vista && c.modo === 'juego') coloca(dt); else { previa = null; carro.position.set(0, 0, 0); carro.rotation.y = 0; }
     brazos(marco, dt, est); pantallas(dt, est); siente(); const E1 = !esc || telon.visible ? vacio : esc.escena; if (carro.parent !== E1) E1.add(carro); if (rotulos.g.parent !== E1) E1.add(rotulos.g); focoMano.visible = E1 === vacio;
     carro.updateMatrixWorld(true); ojo.matrixWorld.copy(carro.matrixWorld); ojo.getWorldPosition(W); V.copy(cabeza.p).applyMatrix4(carro.matrixWorld); rotulos.g.visible = !panel.m.visible; if (rotulos.g.visible) rotulos.avanza(c.vuelo ? null : c.campo, c.hud, V);
-    apunta(o, dt); venda.material.opacity = Math.max(0, venda.material.opacity - dt * 4.5); venda.visible = venda.material.opacity > .01; { const k = prefs.vineta && est !== 'menu' ? Math.min(1, Math.max(0, (vel - (montado() ? 14 : 2.6)) / (montado() ? 60 : 6)) + giroVel * .55) : 0, u = anteojera.material.uniforms.k; u.value = am(u.value, k * .95, 6, dt); anteojera.visible = u.value > .03; }
+    apunta(o, dt); venda.material.opacity = Math.max(0, venda.material.opacity - dt * 4.5); venda.visible = venda.material.opacity > .01; { const vuela = montado() && !(c.vuelo ? c.vuelo.esc : c.campo?.j.monta?.trepa) /* trepar por el ala también mueve el mundo bajo los pies */, k = prefs.vineta && est !== 'menu' ? Math.min(1, Math.max(0, (vel - (vuela ? 14 : 2.6)) / (vuela ? 60 : 6)) + giroVel * .55) : 0, u = anteojera.material.uniforms.k; u.value = am(u.value, k * .95, 6, dt); anteojera.visible = u.value > .03; }
     r.info.reset(); if (E1 !== vacio) { respira(E1); if (cont++ % 4 === 0 && E1.userData.cielo) { const on = xr.enabled; xr.enabled = false; E1.userData.cielo.nubla(r, motor.cam.position); xr.enabled = on; } } else if (telon.visible) { respira(vista.escena); if (cont++ % 2 === 0) plano(cine, vista.escena, motor.cam); }
     if (E1 !== vacio) E1.userData.ventanal?.pinta(r, ojo);
     r.render(E1, ojo); const ms = performance.now() - t0; if (ms < 200) vr.ms += (ms - vr.ms) * .03; if (vr.cuadros % 180 === 0 && est !== 'menu') vr.medio = vr.medio ? vr.ms > 6.5 : vr.ms > 11.5; motor.fps = Math.round(1000 / (motor.media += (dt * 1000 - motor.media) * .05));

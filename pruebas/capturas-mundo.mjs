@@ -1,7 +1,7 @@
 // Capturas del mundo abierto con el juego de verdad: mapa, vuelo, plazas vivas, guaridas, batallas y mando.
 // Uso: node pruebas/capturas-mundo.mjs <carpeta> [mapa|vuelo|plaza|cama|tierra|mar]…   (URL=… para apuntar a otra versión)
 import { createRequire } from 'module'; import { execSync } from 'child_process'; import { mkdirSync } from 'fs'; import { preview } from 'vite';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), [dir = 'pruebas/capturas/despues', ...que] = process.argv.slice(2), PUERTO = +(process.env.PUERTO ?? 4198), quiere = n => !que.length || que.includes(n); mkdirSync(dir, { recursive: true });
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), [dir = 'pruebas/capturas/mundo', ...que] = process.argv.slice(2), PUERTO = +(process.env.PUERTO ?? 4198), quiere = n => !que.length || que.includes(n); mkdirSync(dir, { recursive: true });
 if (!process.env.URL) await preview({ preview: { port: PUERTO, host: '127.0.0.1' }, logLevel: 'error' }); const URL_ = process.env.URL ?? `http://127.0.0.1:${PUERTO}`;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }); p.setDefaultTimeout(180000); p.on('pageerror', e => console.log('ERROR', e.message));
 await p.addInitScript(() => localStorage.setItem('poniente.ajustes', JSON.stringify({ calidad: 'personal', escala: 50, sombras: 'media', aa: 'msaa2', vegetacion: 'media', pausaOculta: false, reducir: true })));
