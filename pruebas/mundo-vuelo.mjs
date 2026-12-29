@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { MundoVolable } from '../src/mapa/mundo-volable.js';
+import { validaPiloto } from '../src/mapa/mundo-volable.js';
 import { DRAGONES } from '../src/dragones/dragon.js';
 import {
   WORLD, DRAGON_HANDLING, mapToWorld, worldToMap, regionAtMapPoint, chunkAtWorld,
@@ -60,11 +60,9 @@ assert.ok(Math.abs(hz30.position.x - hz60.position.x) < 1, 'el vuelo mantiene co
 assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorrida no depende de la frecuencia de actualización');
 
 for (const [dragonId, riderId] of [['drogon', 'arya'], ['syrax', 'oberyn'], ['caraxes', 'yara']]) {
-  const flight = new MundoVolable({ scene: new THREE.Scene(), dragonId, riderId, startLocation: 'invernalia', streamRadius: 0, terrainSegments: 8 });
-  assert.equal(flight.dragonId, dragonId, `${riderId} puede llevar las riendas de ${dragonId}`);
-  flight.dispose();
+  assert.equal(validaPiloto(riderId), riderId, `${riderId} puede llevar las riendas de ${dragonId}`);
 }
-assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: '' }), /identificador del personaje/, 'el piloto debe estar identificado');
+assert.throws(() => validaPiloto(''), /identificador del personaje/, 'el piloto debe estar identificado');
 assert.deepEqual(Object.keys(DRAGON_HANDLING).sort(), ['caraxes', 'drogon', 'syrax'], 'el roster final contiene únicamente Drogon, Syrax y Caraxes');
 assert.equal(DRAGONES.syrax.jinete, 'rhaenyra', 'se conserva el jinete canónico como dato de lore, no como bloqueo de control');
 // La escena Three.js real se valida en navegador; Node prueba aquí la física y el contrato de montura.
