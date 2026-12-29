@@ -69,7 +69,8 @@ export class Hueste {
     const t=this.tr,s=sin(t.ry),c=cos(t.ry);
     if((t.t-=dt)<=0){t.fase=(t.fase+1)%4;t.t=[azar(6,10),azar(14,20),azar(4,6),99][t.fase];const anim=['vela','instruye','vitorea','marcha'][t.fase];for(const f of t.m.l){t.m.pon(f,anim,t.fase===1?(t.esparcida?0:-f.base[1]*.04+1):t.fase===3?0:undefined);f.ritmo=t.fase===1||t.fase===3?1:azar(.92,1.08);}}
     if(t.esparcida){
-      for(let i=0;i<t.m.l.length;i++){const f=t.m.l[i],p=t.sitios[i],balance=t.fase===3?Math.sin((t.u+=dt*.4)+i*.33)*.12:0;f.p.set(p.x+Math.sin(t.ry)*balance,p.y,p.z+Math.cos(t.ry)*balance);f.r+=dif(t.ry-f.r)*min(1,5*dt);}
+      if(t.fase===3)t.u+=dt*.4;
+      for(let i=0;i<t.m.l.length;i++){const f=t.m.l[i],p=t.sitios[i],balance=t.fase===3?Math.sin(t.u+i*.33)*.12:0;f.p.set(p.x+Math.sin(t.ry)*balance,p.y,p.z+Math.cos(t.ry)*balance);f.r+=dif(t.ry-f.r)*min(1,5*dt);}
       t.m.avanza(dt);t.pano?.position.set(t.x,this.z.terr.y(t.x,t.z),t.z);if(t.pano)t.pano.rotation.y=t.ry+.4;return;
     }
     if(t.fase===3){t.vel=am(t.vel,1.4,3,dt);t.u+=t.vel*t.d*dt;if(t.u*t.d>5){t.d*=-1;t.t=0;t.fase=3;}}else t.vel=am(t.vel,0,5,dt);
