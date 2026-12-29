@@ -40,7 +40,7 @@ export function ambiente(bioma, cielo, mar, fuego, lugar = '') {
   if (mar) { capa('lowpass', 260, .4, .17, .09, .4); cada(2.6, 5.2, () => ola(.24)); } if (cielo === 'tormenta') { capa('highpass', 2600, .3, .075, .3, .2); capa('bandpass', 900, .5, .06, .21, .3); cada(11, 30, trueno); }
   if (fuego) { capa('lowpass', 420, .6, .035, 2.3, .5); cada(.25, 1.5, () => chasca(lado(bus.ambiente), .05)); } if (bioma === 'volcan') { capa('lowpass', 70, 1, .5, .07, .6); cada(14, 34, () => lenta(45, 80, 38, azar(3, 6), .6, bus.ambiente, 'lowpass', .4)); }
   if (['verde', 'dominio', 'norte'].includes(bioma) && cielo !== 'tormenta') cada(1.4, 5.5, () => trino(lado(bus.ambiente, undefined, azar(.1, .7)), .016)); if (['norte', 'nieve', 'montana', 'volcan'].includes(bioma)) cada(9, 26, () => cuervo(lado(bus.ambiente, undefined, .5))); if (mar || bioma === 'costa') cada(5, 15, () => gaviota(lado(bus.ambiente, undefined, .4))); if (bioma === 'desierto') cada(.9, 2.6, () => { const s = lado(bus.ambiente, undefined, .3); for (let i = 0; i < 9; i++) nota(4700, .025, .006, 'sine', s, i * .036); }); if (fuego) cada(16, 45, yunque);
-  const sitio = String(lugar).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  const sitio = String(lugar).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/salon|sala|habitacion|camara|torre|cripta|cueva|interior/.test(sitio)) {
     capa('lowpass', 240, .8, .045, .08, .35);
     if (/cripta|cueva/.test(sitio)) cada(3.5, 8.5, () => soplo(1250, .12, .035, lado(bus.ambiente, azar(-.5, .5), .55), 'bandpass', 5, 420));
