@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadHumanPackage, HumanAvatar } from './humanforge/runtime.ts';
 import { Taller } from './taller.js';
 import { FICHAS } from './fichas.js';
-import { CLIPS, util } from './clips.js';
+import { CLIPS, util, coloca, A_DOS } from './clips.js';
 import { mechones } from './piezas.js';
 import { volumen } from '../mundo/recorte.js';
 
@@ -121,7 +121,7 @@ export class Persona {
     for (let i = 0; i < ix.length; i += 3) { const v = [mh[ix[i]], mh[ix[i + 1]], mh[ix[i + 2]]]; if (v.some(a => barbaEn(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], estilo) > .1)) tri.push(v); }
     const y0 = this.taller.h.Head.pos.y;
     const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? Math.min(.42, .0065 / largo) : .4 + .6 * barbaEn(...c, estilo)) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
-    if (!r) return; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
+    if (!r) return; r.m.name = 'barba'; r.m.userData.largo = largo; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
   }
   dedos() {
     this.ejes = []; const w = n => this.h[n].getWorldPosition(new THREE.Vector3()), giro = this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -151,7 +151,7 @@ export class Persona {
   ponHumor(h, k = 1) { this.humorA = Object.fromEntries(Object.entries(HUMORES[h] ?? {}).map(([a, b]) => [a, b * k])); }
   di(seg) { this.vozT = seg; }
   /** Se pone a hacer algo (un clip de clips.js) o lo deja con `null`. Entra y sale con peso: sentarse y levantarse salen de ahí. */
-  haz(n) { if ((this.clip?.n ?? null) === (n ?? null)) return; if (!n) { this.clip = null; return; } const c = CLIPS[n]; if (!c) return; this.clip = { n, c, t: 0 }; this.rasgo ??= Math.random(); if (this.tieneUtil !== c.util) { this.util?.removeFromParent(); this.util = null; this.tieneUtil = c.util; if (c.util && this.agarre) { this.util = util(c.util); this.enMano(this.util, 'Right', EMPUNA_); } } }
+  haz(n) { if ((this.clip?.n ?? null) === (n ?? null)) return; if (!n) { this.clip = null; return; } const c = CLIPS[n]; if (!c) return; this.clip = { n, c, t: 0 }; this.rasgo ??= Math.random(); if (this.tieneUtil !== c.util) { this.util?.removeFromParent(); this.util = null; this.tieneUtil = c.util; if (c.util && this.agarre) { this.util = this.trastos?.[c.util] ?? util(c.util); this.enMano(this.util, 'Right', EMPUNA_); } } }
   haceGesto(g) { this.gesto = { g, t: 0 }; }
 
   /** Quien cae queda tendido sobre la ladera que hay, no horizontal y medio enterrado. */
@@ -253,7 +253,7 @@ export class Persona {
       this.brazo(n, l, v(0, 0) - ab2 + q * br * k + corre * .12 * k + oc - aire * .3, v(0, 1), v(0, 2) + ab2 * .35 + corre * .06 * k + aire * .5, v(1, 0) - (.12 + .34 * Math.max(0, -qr) + corre * (1.22 + .42 * -qr)) * k, v(1, 1) - corre * .35 * k, v(1, 2)); this.gira(n + 'Hand', v(2, 0), l * v(2, 1), l * v(2, 2));
     }
     this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
-    const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a;
+    const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') || this.util?.visible && A_DOS[this.tieneUtil] ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a;
     for (const [b, e, q, puno, L] of this.ejes) { Q.setFromAxisAngle(e, L1(suelta * q, puno, cierra[L])); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
     if (ti > .2) this.posaCaido();
     // mirada
@@ -262,6 +262,8 @@ export class Persona {
     if (po_?.cabeza) { yw = L1(yw, po_.cabeza[1], wc * (this.mira ? .35 : 1)); pt = L1(pt, po_.cabeza[0], wc * (this.mira ? .4 : 1)); }
     this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); const habla = this.voz * .05 * Math.sin(t * 5.3), incl = f.cabeza ?? 0;
     this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
+    if (this.util?.visible) coloca(this);
+    if (this.av.regazo) { const r = this.av.regazo.value; r.z = this.postP?.sienta ? wc * (1 - a) : 0; if (r.z > .01) { const b = this.h.LeftLeg; b.updateWorldMatrix(true, false); this.raiz.worldToLocal(V.setFromMatrixPosition(b.matrixWorld)); r.x = V.y + .06; r.y = V.z; } }
     // cara
     this.parp -= dt; const pz = this.parp < .16 ? Math.sin(Math.max(0, this.parp) / .16 * Math.PI) : 0; if (this.parp < 0) this.parp = 1.6 + Math.random() * 4.2;
     this.vozT = Math.max(0, this.vozT - dt); this.voz = amortigua(this.voz, this.vozT > 0 ? 1 : 0, 12, dt); const hb = this.voz * (.16 + .2 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1)));

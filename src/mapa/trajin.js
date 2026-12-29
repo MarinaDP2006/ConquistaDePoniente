@@ -15,7 +15,7 @@ import { tramos } from './suelo-cercano.js';
 const { sin, cos, max, min, abs, floor, round, hypot: H, atan2, PI } = Math, dif = a => atan2(sin(a), cos(a)), MAR = -4, fijo = (a, b) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - floor(s); }, al = (a, b) => a + Math.random() * (b - a);
 const TOPE = { baja: { gente: 10, aldeas: 1, naves: 1, velas: 24, via: 8, aves: 8 }, media: { gente: 20, aldeas: 1, naves: 3, velas: 60, via: 16, aves: 14 }, alta: { gente: 30, aldeas: 2, naves: 4, velas: 90, via: 26, aves: 20 }, ultra: { gente: 44, aldeas: 2, naves: 6, velas: 130, via: 36, aves: 28 } };
 const DE = { norte: 'stark', hierro: 'greyjoy', rios: 'tully', valle: 'arryn', occidente: 'lannister', corona: 'trono', tormentas: 'baratheon', dominio: 'tyrell', dorne: 'martell', rocadragon: 'targaryen' };
-const GENTE = ['anda', 'espera', 'habla1', 'escucha', 'siembra', 'acarrea', 'hachea', 'senala', 'corre', 'refugia'], VIAJE = ['anda', 'espera', 'senala', 'corre', 'refugia'], LADRON = ['pelea', 'acomete', 'corre', 'vela', 'cae'], ESCOLTA = ['pelea', 'acomete', 'vela', 'vitorea', 'cae'];
+const GENTE = ['anda', 'espera', 'habla1', 'escucha', 'siembra', 'acarrea', 'porta', 'hachea', 'senala', 'corre', 'refugia'], VIAJE = ['anda', 'espera', 'senala', 'corre', 'refugia'], LADRON = ['pelea', 'acomete', 'corre', 'vela', 'cae'], ESCOLTA = ['pelea', 'acomete', 'vela', 'vitorea', 'cae'];
 const CASTILLOS = NODOS.filter(n => LUGARES[n.id]).map(n => ({ id: n.id, casa: LUGARES[n.id].casa, ...mapToWorld(n.x, n.y) }));
 const tierraDe = (x, z) => { const m = worldToMap({ x, z }); return landRegionAtMapPoint(m.x, m.y); }, costaDe = (x, z) => CASTILLOS.reduce((a, b) => H(b.x - x, b.z - z) < H(a.x - x, a.z - z) ? b : a).casa;
 const seco = (x, z) => { const y = terrainHeightAtWorld(x, z); return y == null || y < -2.5 ? null : y; };
@@ -40,7 +40,7 @@ class Aldea {
       if (f.miedo > 0) { const k = this.t.puerta(f); if (k && lleva(f, k[0], k[1], 4.2, dt) > 1) clip = 'corre'; else clip = 'refugia'; }
       else if (L < 260 && h < 160 && f.of !== 2) { clip = 'senala'; f.r += dif(atan2(dragon.x - f.p.x, dragon.z - f.p.z) - f.r) * min(1, 3 * dt); }
       else if (f.of < 2) { if (lleva(f, ...f.a, 1.3, dt) > .2) clip = 'anda'; else { clip = (f.t0 / 6 | 0) % 2 === (m.h2 ? 1 : 0) ? 'habla1' : 'escucha'; const [x, z] = this.en(0, 0), g = this.v.g, w = -(f.p.x - x) * sin(g) + (f.p.z - z) * cos(g); f.r += dif((w > 0 ? atan2(sin(g), -cos(g)) : atan2(-sin(g), cos(g))) - f.r) * min(1, 4 * dt); } }
-      else { const d = f.vuelta ? f.a : f.b; if ((f.para = (f.para ?? 0) - dt) > 0) clip = f.of === 4 ? f.obra : 'espera'; else if (lleva(f, d[0], d[1], f.brio, dt) > .3) clip = 'anda'; else { f.vuelta = !f.vuelta; f.para = f.of === 4 ? al(9, 20) : al(2, 7); } }
+      else { const d = f.vuelta ? f.a : f.b; if ((f.para = (f.para ?? 0) - dt) > 0) clip = f.of === 4 ? f.obra : 'espera'; else if (lleva(f, d[0], d[1], f.brio, dt) > .3) clip = f.of === 4 && f.obra === 'acarrea' ? 'porta' : 'anda'; else { f.vuelta = !f.vuelta; f.para = f.of === 4 ? al(9, 20) : al(2, 7); } }
       this.t.aparta(f.p, .45); posa(f, i, this.k, dt); m.pon(f, clip); }); m.avanza(dt); }
     for (const r of this.r ?? []) r.avanza(dt, mi);
   }
