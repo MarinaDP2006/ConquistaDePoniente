@@ -22,7 +22,7 @@ function lado(sal, x = azar(-.8, .8), lejos = 0) { const p = c.createStereoPanne
 function desde(en) { if (!en) return bus.efectos; const g = c.createGain(); g.gain.value = en[0]; g.connect(bus.efectos); return lado(g, en[1], (1 - en[0]) * .75); }
 const oido = en => viva() && !(en && en[0] < .03);
 /** Fondo continuo de ruido con dos vaivenes que nunca cuadran entre sí: así una ráfaga no se parece a la anterior. */
-const capa = (tipo, f, q, g, lfo, prof, barre = 0) => { const s = c.createBufferSource(), fi = c.createBiquadFilter(), ga = c.createGain(); s.buffer = ruido; s.loop = true; s.playbackRate.value = .9 + Math.random() * .2; fi.type = tipo; fi.frequency.value = f; fi.Q.value = q; ga.gain.value = g; for (const [v, k] of [[lfo, .6], [lfo * .377, .4]]) { const o = c.createOscillator(), og = c.createGain(), ob = c.createGain(); o.frequency.value = v * azar(.85, 1.15); og.gain.value = g * prof * k; ob.gain.value = f * barre * k; o.connect(og).connect(ga.gain); o.connect(ob).connect(fi.frequency); o.start(); amb.push(o); } s.connect(fi).connect(ga).connect(bus.ambiente); s.start(0, Math.random() * 3); amb.push(s); };
+const capa = (tipo, f, q, g, lfo, prof, barre = 0, salida = bus.ambiente) => { const s = c.createBufferSource(), fi = c.createBiquadFilter(), ga = c.createGain(); s.buffer = ruido; s.loop = true; s.playbackRate.value = .9 + Math.random() * .2; fi.type = tipo; fi.frequency.value = f; fi.Q.value = q; ga.gain.value = g; for (const [v, k] of [[lfo, .6], [lfo * .377, .4]]) { const o = c.createOscillator(), og = c.createGain(), ob = c.createGain(); o.frequency.value = v * azar(.85, 1.15); og.gain.value = g * prof * k; ob.gain.value = f * barre * k; o.connect(og).connect(ga.gain); o.connect(ob).connect(fi.frequency); o.start(); amb.push(o); } s.connect(fi).connect(ga).connect(salida); s.start(0, Math.random() * 3); amb.push(s); };
 const cada = (min, max, f) => { const o = { stop() { clearTimeout(this.i); } }, va = () => { o.i = setTimeout(() => { if (viva()) f(); va(); }, azar(min, max) * 1000); }; va(); amb.push(o); };
 /** Una ola: se hincha, rompe y se retira siseando entre los guijarros. */
 function ola(v) { const s = lado(bus.ambiente, azar(-.6, .6)), d = azar(3.6, 6); lenta(260, 1100, 420, d, v, s, 'lowpass', .45); lenta(2600, 5200, 3000, d * .9, v * .2, s, 'bandpass', .62, d * .28); }
@@ -42,9 +42,9 @@ export function ambiente(bioma, cielo, mar, fuego, lugar = '') {
   if (['verde', 'dominio', 'norte'].includes(bioma) && cielo !== 'tormenta') cada(1.4, 5.5, () => trino(lado(bus.ambiente, undefined, azar(.1, .7)), .016)); if (['norte', 'nieve', 'montana', 'volcan'].includes(bioma)) cada(9, 26, () => cuervo(lado(bus.ambiente, undefined, .5))); if (mar || bioma === 'costa') cada(5, 15, () => gaviota(lado(bus.ambiente, undefined, .4))); if (bioma === 'desierto') cada(.9, 2.6, () => { const s = lado(bus.ambiente, undefined, .3); for (let i = 0; i < 9; i++) nota(4700, .025, .006, 'sine', s, i * .036); }); if (fuego) cada(16, 45, yunque);
   const sitio = String(lugar).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/salon|sala|habitacion|camara|torre|cripta|cueva|interior/.test(sitio)) {
-    capa('lowpass', 240, .8, .045, .08, .35);
-    if (/cripta|cueva/.test(sitio)) cada(3.5, 8.5, () => soplo(1250, .12, .035, lado(bus.ambiente, azar(-.5, .5), .55), 'bandpass', 5, 420));
-    else cada(8, 19, () => soplo(620, .28, .018, lado(bus.ambiente, azar(-.4, .4), .45), 'bandpass', 2, 360));
+    capa('lowpass', 240, .8, .045, .08, .35, 0, bus.sala);
+    if (/cripta|cueva/.test(sitio)) cada(3.5, 8.5, () => soplo(1250, .12, .035, lado(bus.sala, azar(-.5, .5), .55), 'bandpass', 5, 420));
+    else cada(8, 19, () => soplo(620, .28, .018, lado(bus.sala, azar(-.4, .4), .45), 'bandpass', 2, 360));
   }
   if (/mercado|plaza|muelle|patio/.test(sitio)) {
     capa('bandpass', 780, 1.2, .025, .13, .5);
