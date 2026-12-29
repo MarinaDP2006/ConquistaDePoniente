@@ -1,7 +1,6 @@
 // Vuelo por todo Poniente en PC: la tecla monta, los mandos van hacia donde dicen y al volver a tierra la cámara queda como estaba.
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { preview } from 'vite';
+import { preview } from 'vite';
 import { chromium } from './playwright.mjs';
-;
 await preview({ preview: { port: 4191, host: '127.0.0.1' }, logLevel: 'error' });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errores = []; let mal = 0;
 const ok = (x, t) => { console.log(x ? '  bien ' : '  MAL  ', t); if (!x) mal++; };
