@@ -5,6 +5,7 @@ import { Polvo } from './polvo.js';
 import { BIOMAS } from '../mundo/paisaje.js';
 import { pulsada, raton, touchAxes } from '../cliente/nucleo/entrada.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
+import { estadoMontura } from './estado-montura.js';
 import { materia } from '../cliente/nucleo/texturas.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), am = THREE.MathUtils.damp, dif = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** Silla y cinchas de cuero, a la medida de cada lomo. */
@@ -76,7 +77,7 @@ export class Companero {
   get llama() { const a = this.d.d.aliento, k = this.hab > 0 && this.d.d.habilidad.id === 'negro' ? 1.4 : 1; return { alcance: a.alcance * k, cono: a.cono, dano: a.dano * (k > 1 ? 2.6 : 1) }; }
   /** Vuelo a mando: la cámara marca el rumbo; el cuerpo del dragón tarda lo suyo en obedecer. */
   vuela(dt, jug, cam) {
-    if (this.lleva) { this.avanza(dt, jug); if (this.desmontando) { if (this.escala(dt, jug)) { this.camara(dt, jug, cam); return; } this.desmonta(jug); this.camara(dt, jug, cam); return; } this.coloca(jug); this.camara(dt, jug, cam); return; }
+    if (this.lleva) { this.avanza(dt, jug); if (estadoMontura(this) === 'desmontando') { if (this.escala(dt, jug)) { this.camara(dt, jug, cam); return; } this.desmonta(jug); this.camara(dt, jug, cam); return; } this.coloca(jug); this.camara(dt, jug, cam); return; }
     if (this.trepa) { this.escala(dt, jug); this.camara(dt, jug, cam); return; }
     if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.coloca(jug); this.camara(dt, jug, cam); this.vy = 10; this.vel = 7; return; } }
     this.habilita(dt); const p = this.p, D = this.d, F = D.d.vuelo, pica = this.hab > 0 && D.d.habilidad.id === 'embestida', q = !jug.quieto, k = a => q && pulsada(a); jug.yaw += ((k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0) - (q ? touchAxes.x : 0)) * 1.15 * dt; const vq = pica ? 62 : k('adelante') || k('correr') || (q && touchAxes.y < -.35) ? F.max : k('atras') || (q && touchAxes.y > .35) ? 6 : F.crucero; let rum = jug.yaw; jug.borde = Math.max(0, (jug.borde ?? 0) - dt);
