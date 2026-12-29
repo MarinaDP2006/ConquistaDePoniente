@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const PORT = Number(process.env.PORT || 10000);
+const HOST = process.env.HOST || '0.0.0.0';
 const MAX_SAVE = 512 * 1024;
 const MIME = {
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
@@ -144,5 +145,5 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const server = createServer();
-  server.listen(PORT, '0.0.0.0', () => console.log('Conquista Westerros en puerto ' + PORT));
+  server.listen(PORT, HOST, () => console.log('Conquista Westerros en ' + HOST + ':' + PORT));
 }
