@@ -124,7 +124,7 @@ export class MonturaCaballo extends MonturaBase {
     this.silla.position.set(this.p.x,this.p.y,this.p.z);
     this.silla.rotation.y=this.rumbo;
     j.p.set(this.p.x,this.p.y+1.93,this.p.z); j.rumbo=this.rumbo;
-    j.persona.raiz.rotation.y=this.rumbo; j.persona.vel=Math.abs(this.vel); j.persona.anima(dt);
+    j.persona.raiz.rotation.y=this.rumbo; j.persona.vel=Math.abs(this.vel);
     j.foco.lerp(j.p,1-Math.exp(-8*dt)); j.camara(dt,cam);
   }
   quita(){this.caballo.quita();this.silla.removeFromParent();this.silla.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material??[]))m.dispose();});}
@@ -162,7 +162,7 @@ export class MonturaBarco extends MonturaBase {
     }
     if(libreAgua){this.p.x=nx;this.p.z=nz;}else this.vel=0;
     this.nave.pon(this.p.x,this.profundidad,this.p.z,this.rumbo,this.vel,dt,{boga:clamp(Math.abs(this.vel)/7.2,0,1)});
-    const asiento=this.p.clone().add(new THREE.Vector3(-Math.sin(this.rumbo)*this.nave.Lm*.72,0,-Math.cos(this.rumbo)*this.nave.Lm*.72));
+    const asiento=this.p.clone().add(new THREE.Vector3(2.2,0,-this.nave.Lm*.52).applyAxisAngle(new THREE.Vector3(0,1,0),this.rumbo));
     j.p.set(asiento.x,this.profundidad+3.45,asiento.z); j.rumbo=this.rumbo;
     j.persona.raiz.rotation.y=this.rumbo; j.persona.vel=Math.abs(this.vel)*.2;
     j.foco.lerp(j.p,1-Math.exp(-6*dt)); j.camara(dt,cam);
