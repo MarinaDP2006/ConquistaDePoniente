@@ -11,10 +11,15 @@ const clamp = THREE.MathUtils.clamp;
 const groundAt = (x, z) => terrainHeightAtWorld(x, z) ?? -4;
 
 export class MundoVolable {
-  constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
-    if (!scene?.isScene) throw new TypeError('MundoVolable necesita una THREE.Scene');
+  /** Quién puede volar qué: cualquier personaje, con tal de que se sepa quién es, sobre un dragón que exista. */
+  static admite(dragonId, riderId) {
     if (!DRAGON_HANDLING[dragonId] || !DRAGONES[dragonId]) throw new RangeError('Dragón no reconocido: ' + dragonId);
     if (typeof riderId !== 'string' || !riderId.trim()) throw new Error('MundoVolable necesita el identificador del personaje que lleva las riendas');
+    return true;
+  }
+  constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
+    if (!scene?.isScene) throw new TypeError('MundoVolable necesita una THREE.Scene');
+    MundoVolable.admite(dragonId, riderId);
     const node = locationById(startLocation);
     if (!node) throw new RangeError('Lugar inicial no reconocido: ' + startLocation);
     this.scene = scene;

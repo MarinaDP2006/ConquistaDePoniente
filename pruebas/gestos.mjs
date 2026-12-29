@@ -1,6 +1,6 @@
 // El dragón se mueve entero: en cada gesto trabajan cuello, tronco, alas, patas, cola y cabeza, y ningún hueso da saltos entre dos cuadros.
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { createServer } from 'vite'; import { resolve } from 'path';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), sv = await createServer({ server: { port: +(process.env.PUERTO ?? 5393), host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await sv.listen();
+import { chromium } from './playwright.mjs'; import { createServer } from 'vite'; import { resolve } from 'path';
+const sv = await createServer({ server: { port: +(process.env.PUERTO ?? 5393), host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await sv.listen();
 const b = await chromium.launch(), p = await b.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.route('**/vacia', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' })); await p.goto(sv.resolvedUrls.local[0] + 'vacia'); let mal = 0; const ok = (n, v, d) => { if (!v) mal++; console.log(v ? '  bien ' : '  MAL  ', n, v ? '' : JSON.stringify(d)); };
 for (const id of ['drogon', 'syrax', 'caraxes']) {
   const R = await p.evaluate(async ([id, ruta]) => { const { Dragon } = await import(ruta), D = new Dragon(id, { detalle: .5 }), r = D.raiz, dt = 1 / 60, L = { cuello: D.cuello, tronco: [D.pecho, D.cadera], cabeza: [D.cabeza, D.mandibula], cola: D.cola, alas: D.alas.flatMap(a => a.slice(0, 3)), patas: D.patas.flatMap(a => a.slice(0, 3)) }, T = Object.values(L).flat(); let salto = 0, donde = '';

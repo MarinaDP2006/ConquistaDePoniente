@@ -60,9 +60,8 @@ assert.ok(Math.abs(hz30.position.x - hz60.position.x) < 1, 'el vuelo mantiene co
 assert.ok(Math.abs(hz30.position.z - hz60.position.z) < 1, 'la distancia recorrida no depende de la frecuencia de actualización');
 
 for (const [dragonId, riderId] of [['drogon', 'arya'], ['syrax', 'oberyn'], ['caraxes', 'yara']]) {
-  const flight = new MundoVolable({ scene: new THREE.Scene(), dragonId, riderId, startLocation: 'invernalia', streamRadius: 0, terrainSegments: 8 });
-  assert.equal(flight.dragonId, dragonId, `${riderId} puede llevar las riendas de ${dragonId}`);
-  flight.dispose();
+  // Esculpir un dragón pide un lienzo de navegador: aquí se prueba la regla, y mundo-vivo.mjs lo hace volar de verdad con otras casas.
+  assert.equal(MundoVolable.admite(dragonId, riderId), true, `${riderId} puede llevar las riendas de ${dragonId}`);
 }
 assert.throws(() => new MundoVolable({ scene: new THREE.Scene(), dragonId: 'drogon', riderId: '' }), /identificador del personaje/, 'el piloto debe estar identificado');
 assert.deepEqual(Object.keys(DRAGON_HANDLING).sort(), ['caraxes', 'drogon', 'syrax'], 'el roster final contiene únicamente Drogon, Syrax y Caraxes');
