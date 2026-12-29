@@ -212,7 +212,7 @@ export class Persona {
     this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
     if (this.av.avance) this.av.avance.value = amortigua(this.av.avance.value, Math.min(1.1, v / 5.5), 3, dt);
   }
-  quita() { this.raiz.removeFromParent(); this.taller?.grupo.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.av?.dispose(); this.h = null; }
+  quita() { this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
 }
 
 const LIBRE = [[.16, 0, .46], [-1.02, -.05, 0]]; // sin escudo, el brazo libre equilibra atrás y a un lado: nunca se cruza con el de la espada
