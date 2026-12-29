@@ -99,9 +99,23 @@ export class Companero {
   }
   /** El suelo que cuenta: bajo Montedragón hay dos, y manda aquel sobre el que se está. */
   nivel(x, z) { const t = this.z.techado?.(x, z); if (t && this.p.y > t.techo + 1) return t.monte; return Math.max(this.z.terr.y(x, z), this.z.d.agua ?? -1e9); }
+  /** Cada orden tiene una respuesta corporal propia además de su trayectoria. */
+  animaOrden(o) {
+    const d = this.d;
+    switch (o) {
+      case 'Dracarys': this.alerta = 2.4; d.batir = Math.max(d.batir ?? 0, .9); break;
+      case 'Sōvēs': d.estira = 1; d.agacha = 0; d.batir = 1.9; break;
+      case 'Dohaerās': d.agacha = .28; d.batir = 1.8; break;
+      case 'Lykirī': this.alerta = 0; d.amenaza = 0; d.agacha = 0; d.estira = 0; d.fauces = 0; d.batir = .4; break;
+      case 'Angōs': this.alerta = 4; d.amenaza = 1; d.batir = 1.9; break;
+      case 'Rȳbās': d.agacha = 0; d.batir = .75; break;
+      case 'Umbās': d.agacha = 0; d.batir = .4; break;
+      case 'Naejot': d.estira = 1; d.agacha = 0; d.batir = 1.7; break;
+    }
+  }
   ordena(o, jug) {
-    const t = this.p.distanceTo(jug.p), quieto = this.modo === 'posado' || this.modo === 'espera'; if (o === 'Lykirī' && this.modo !== 'montado' && this.modo !== 'hostil') { this.fuegoT = 0; this.alerta = 0; this.ataque = this.apunta = null; if (!this.aCasa() && quieto && !this.plan) this.plan = [{ a: 'duerme' }]; return ''; }
-    if (quieto && this.plan && o !== 'Umbās') { if (this.plan.at(-1).a === 'fin') return ''; this.despierta(() => this.ordena(o, jug)); return ''; } this.vuelve = false; this.trasPosar = null; this.ataque = this.apunta = null; if (this.guarida?.ocupado === this) this.guarida.ocupado = false; switch (o) {
+    const t = this.p.distanceTo(jug.p), quieto = this.modo === 'posado' || this.modo === 'espera'; if (o === 'Lykirī' && this.modo !== 'montado' && this.modo !== 'hostil') { this.animaOrden(o); this.fuegoT = 0; this.alerta = 0; this.ataque = this.apunta = null; if (!this.aCasa() && quieto && !this.plan) this.plan = [{ a: 'duerme' }]; return ''; }
+    if (quieto && this.plan && o !== 'Umbās') { if (this.plan.at(-1).a === 'fin') return ''; this.despierta(() => this.ordena(o, jug)); return ''; } this.vuelve = false; this.trasPosar = null; this.ataque = this.apunta = null; if (this.guarida?.ocupado === this) this.guarida.ocupado = false; this.animaOrden(o); switch (o) {
       case 'Dracarys': this.fuegoT = 2.4; this.son?.fuego(); if (this.modo === 'posado' || this.modo === 'espera') this.mira = jug.rumbo; break;
       case 'Sōvēs': this.modo = 'ronda'; this.son?.aleteo(); this.voz(); break;
       case 'Dohaerās': this.modo = 'baja'; { const s = this.sitio(jug); if (!s) { this.modo = 'ronda'; return 'No encuentra sitio donde posarse. Llévalo a terreno abierto.'; } this.meta.copy(s); } this.voz(); break;
