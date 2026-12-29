@@ -1,7 +1,8 @@
 // Sonido sintetizado en vivo: ráfagas, olas que rompen, hoguera que chasca, pasos de talón y punta, acero que vibra y gargantas de dragón.
 // Nada es una grabación: todo sale de fórmulas, así que no pesa, no se repite igual dos veces y no debe derechos a nadie.
 import { ajustes, alCambiar } from './ajustes.js';
-let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'targaryen';
+import { crearMusica } from './musica.js';
+let c, bus = {}, ruido, amb = [], casaMus = 'targaryen', motorMusica = null;
 const vol = () => { if (!c) return; for (const [k, a] of [['general', 'volGeneral'], ['musica', 'volMusica'], ['ambiente', 'volAmbiente'], ['efectos', 'volEfectos'], ['interfaz', 'volInterfaz']]) bus[k].gain.setTargetAtTime((ajustes[a] / 100) ** 1.6, c.currentTime, .05); };
 export function despierta() {
   if (c) { if (c.state === 'suspended') c.resume(); return; } const A = window.AudioContext; if (!A) return; c = new A();
@@ -31,22 +32,36 @@ const gaviota = sal => { const f = azar(900, 1150); for (let i = 0, n = 2 + Math
 const cuervo = sal => { for (let i = 0, n = 1 + Math.random() * 3 | 0; i < n; i++) { const r = i * .42; nota(520, .22, .025, 'sawtooth', sal, r, 390); soplo(1300, .24, .09, sal, 'bandpass', 3, 900, r); } };
 const trueno = () => { const s = lado(bus.ambiente, azar(-.9, .9)), d = azar(3, 6); if (Math.random() < .4) soplo(2600, .35, .3, s, 'bandpass', .6, 300); lenta(140, 90, 45, d, .75, s, 'lowpass', .12); lenta(70, 120, 40, d * 1.2, .5, s, 'lowpass', .3, .5); };
 const yunque = () => { const s = lado(bus.ambiente, azar(-.7, .7), .55), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) metal(1050 * azar(.985, 1.015), .5, i % 2 ? .014 : .026, s, i * azar(.5, .56)); };
-export function ambiente(bioma, cielo, mar, fuego) {
-  ultimoAmb = [bioma, cielo, mar, fuego]; if (!c) return; for (const n of amb) { try { n.stop(); } catch { /* ya callaba */ } } amb = []; son.llama(0); son.aire(0); if (!bioma) return;
+export function ambiente(bioma, cielo, mar, fuego, lugar = '') {
+  ultimoAmb = [bioma, cielo, mar, fuego, lugar]; if (!c) return; for (const n of amb) { try { n.stop(); } catch { /* ya callaba */ } } amb = []; son.llama(0); son.aire(0); if (!bioma && !lugar) return;
   capa('bandpass', { nieve: 420, montana: 520, desierto: 300, volcan: 220 }[bioma] ?? 360, .7, { montana: .3, nieve: .24, costa: .24, volcan: .16 }[bioma] ?? .12, .11, .6, .45); if (['nieve', 'norte', 'montana', 'volcan'].includes(bioma)) capa('bandpass', 1150, 14, .05, .07, .95, .3); if (['verde', 'dominio', 'norte'].includes(bioma)) capa('highpass', 3400, .3, .016, .17, .9);
   if (mar) { capa('lowpass', 260, .4, .17, .09, .4); cada(2.6, 5.2, () => ola(.24)); } if (cielo === 'tormenta') { capa('highpass', 2600, .3, .075, .3, .2); capa('bandpass', 900, .5, .06, .21, .3); cada(11, 30, trueno); }
   if (fuego) { capa('lowpass', 420, .6, .035, 2.3, .5); cada(.25, 1.5, () => chasca(lado(bus.ambiente), .05)); } if (bioma === 'volcan') { capa('lowpass', 70, 1, .5, .07, .6); cada(14, 34, () => lenta(45, 80, 38, azar(3, 6), .6, bus.ambiente, 'lowpass', .4)); }
   if (['verde', 'dominio', 'norte'].includes(bioma) && cielo !== 'tormenta') cada(1.4, 5.5, () => trino(lado(bus.ambiente, undefined, azar(.1, .7)), .016)); if (['norte', 'nieve', 'montana', 'volcan'].includes(bioma)) cada(9, 26, () => cuervo(lado(bus.ambiente, undefined, .5))); if (mar || bioma === 'costa') cada(5, 15, () => gaviota(lado(bus.ambiente, undefined, .4))); if (bioma === 'desierto') cada(.9, 2.6, () => { const s = lado(bus.ambiente, undefined, .3); for (let i = 0; i < 9; i++) nota(4700, .025, .006, 'sine', s, i * .036); }); if (fuego) cada(16, 45, yunque);
+  const sitio = String(lugar).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  if (/salon|sala|habitacion|camara|torre|cripta|cueva|interior/.test(sitio)) {
+    capa('lowpass', 240, .8, .045, .08, .35);
+    if (/cripta|cueva/.test(sitio)) cada(3.5, 8.5, () => soplo(1250, .12, .035, lado(bus.ambiente, azar(-.5, .5), .55), 'bandpass', 5, 420));
+    else cada(8, 19, () => soplo(620, .28, .018, lado(bus.ambiente, azar(-.4, .4), .45), 'bandpass', 2, 360));
+  }
+  if (/mercado|plaza|muelle|patio/.test(sitio)) {
+    capa('bandpass', 780, 1.2, .025, .13, .5);
+    cada(3.2, 7.8, () => garganta({ f: azar(105, 165), d: azar(.35, .72), v: .022, F: [[480, 720, 5, .5], [1050, 1450, 7, .22]], aire: .04, sal: lado(bus.ambiente, azar(-.75, .75), .55) }));
+  }
+  if (/herreria|forja|yunque/.test(sitio)) { cada(2.4, 5.2, yunque); cada(.8, 2.2, () => chasca(lado(bus.ambiente, azar(-.5, .5)), .025)); }
+  if (/puerto|muelle|astillero/.test(sitio)) { cada(5, 13, () => gaviota(lado(bus.ambiente, azar(-.8, .8), .35))); capa('lowpass', 180, .6, .07, .06, .35); }
+
 }
 function nota(f, d, v, tipo, sal, ret = 0, f2) { if (!c || c.state !== 'running') return; const t = c.currentTime + ret, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.02, d / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(sal); o.start(t); o.stop(t + d + .05); }
 function soplo(f, d, v, sal, tipo = 'bandpass', q = 1, f2, ret = 0) { if (!c || c.state !== 'running') return; const t = c.currentTime + ret, s = c.createBufferSource(), fi = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; fi.type = tipo; fi.frequency.setValueAtTime(f, t); if (f2) fi.frequency.exponentialRampToValueAtTime(f2, t + d); fi.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .08); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fi).connect(g).connect(sal); s.start(t, Math.random() * 3); s.stop(t + d + .05); }
-// --- música: cuerda pulsada y bordón, un modo y un pulso por casa
-const MODOS = { targaryen: [98, [0, 1, 4, 5, 7, 8, 10], .62], stark: [87.3, [0, 2, 3, 5, 7, 8, 10], .82], lannister: [110, [0, 2, 3, 5, 7, 8, 11], .66], baratheon: [98, [0, 2, 3, 5, 7, 9, 10], .5], tyrell: [130.8, [0, 2, 4, 5, 7, 9, 11], .5], martell: [110, [0, 1, 4, 5, 7, 8, 11], .44], greyjoy: [82.4, [0, 1, 3, 5, 7, 8, 10], .78], arryn: [123.5, [0, 2, 4, 6, 7, 9, 11], .74], tully: [116.5, [0, 2, 4, 5, 7, 9, 10], .58] };
-function cuerda(f, v, ret) { const t = c.currentTime + ret, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.setValueAtTime(f * 9, t); fi.frequency.exponentialRampToValueAtTime(f * 1.6, t + 1.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4); for (const [m, k] of [[1, 1], [2.003, .28]]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'triangle'; o.frequency.value = f * m; q.gain.value = k; o.connect(q).connect(fi); o.start(t); o.stop(t + 2.5); } fi.connect(g); g.connect(bus.musica); g.connect(bus.eco); }
-export function musica(casa) {
-  casaMus = casa; if (!c) return; if (mus?.casa === casa) return; if (mus) { clearInterval(mus.i); mus.g.gain.setTargetAtTime(0, c.currentTime, .6); const v = mus; setTimeout(() => v.o.forEach(o => o.stop()), 3000); }
-  const [r, m, p] = MODOS[casa] ?? MODOS.targaryen, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = 520; g.gain.value = 0; g.gain.setTargetAtTime(.055, c.currentTime, 2.5); const o = [r, r * 1.5, r * 2.004].map((f, i) => { const x = c.createOscillator(), h = c.createGain(); x.type = 'sawtooth'; x.frequency.value = f; h.gain.value = [1, .45, .3][i]; x.connect(h).connect(fi); x.start(); return x; }); fi.connect(g); g.connect(bus.musica); g.connect(bus.eco);
-  let gr = 4, paso = 0; const i = setInterval(() => { if (c.state !== 'running') return; paso++; const sil = paso % 32 > 23; if (sil && Math.random() < .8) return; if (paso % 8 === 1) cuerda(r * [1, 1, 1.5, 4 / 3][(paso >> 3) % 4], .16, 0); if (Math.random() < (paso % 2 ? .72 : .4)) { gr = Math.max(0, Math.min(13, gr + [-2, -1, -1, 1, 1, 2, 3, -3][Math.random() * 8 | 0])); cuerda(r * 2 * 2 ** ((m[gr % 7] + 12 * (gr / 7 | 0)) / 12), .085, Math.random() * .02); } }, p * 1000); mus = { casa, i, g, o };
+// La música vive en un módulo separado; los efectos de combate conservan su bus y su API.
+export function musica(casa, estado = 'calma') {
+  casaMus = casa;
+  if (!c) return;
+  motorMusica ??= crearMusica(c, bus.musica, bus.eco);
+  motorMusica.casa(casa);
+  motorMusica.estado(estado);
+  motorMusica.iniciar();
 }
 /** Acero: parciales que no son armónicos, cada uno con su batido, y los agudos mueren antes. */
 function metal(f, d, v, sal, ret = 0) { [[1, 1], [1.483, .72], [2.09, .6], [2.76, .5], [3.61, .36], [4.93, .22], [6.31, .13]].forEach(([k, a]) => { const q = f * k * azar(.992, 1.008); nota(q, d / k ** .55, v * a, 'sine', sal, ret); nota(q * 1.0035, d / k ** .6, v * a * .5, 'sine', sal, ret); }); }
@@ -67,16 +82,18 @@ const ARMA = { // tono y largo del mazazo sordo · agudeza del aire que corta
 let ten = 0, tenV = 0, tenI = null;
 /** Tambores de pelea: 0 calla, 1 refriega, 2 hay un campeón delante. Se pide en cada cuadro; si dejan de pedirlo (pausa, viaje), calla solo. */
 export function tension(k) {
-  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0;
-  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((MODOS[casaMus] ?? MODOS.targaryen)[0] / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190);
+  ten = k; tenV = performance.now(); motorMusica?.estado(k > 1 ? 'batalla' : k ? 'tension' : 'calma'); motorMusica?.duck(k ? .34 : 1); if (!k || tenI || !c) return; let i = 0;
+  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; motorMusica?.estado('calma'); motorMusica?.duck(1); return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); }, 190);
 }
 const PISA = { // talón: tono y fuerza · suela: filtro, dureza y duración
-  nieve: { g: [70, .1], s: [1900, 1.2, .13, .3], grano: 5 }, arena: { g: [70, .07], s: [1500, .6, .14, .16], grano: 3 }, piedra: { g: [118, .16], s: [2300, 1.6, .035, .2], grano: 0 }, madera: { g: [185, .14], s: [900, 2.4, .05, .14], grano: 0 }, tierra: { g: [88, .16], s: [760, .8, .08, .17], grano: 2 },
+  nieve: { g: [70, .1], s: [1900, 1.2, .13, .3], grano: 5 }, arena: { g: [70, .07], s: [1500, .6, .14, .16], grano: 3 }, piedra: { g: [118, .16], s: [2300, 1.6, .035, .2], grano: 0 }, madera: { g: [185, .14], s: [900, 2.4, .05, .14], grano: 0 }, tierra: { g: [88, .16], s: [760, .8, .08, .17], grano: 2 }, barro: { g: [76, .13], s: [520, 1.1, .12, .22], grano: 4 }, agua: { g: [92, .09], s: [1150, .7, .16, .26], grano: 7 },
 };
 export const son = {
   pasa: () => nota(620, .06, .05, 'triangle', bus.interfaz), pulsa: () => { nota(330, .16, .1, 'triangle', bus.interfaz, 0, 220); soplo(1800, .07, .1, bus.interfaz, 'highpass'); }, abre: () => soplo(700, .35, .22, bus.interfaz, 'bandpass', .8, 2200), cierra: () => soplo(1900, .28, .2, bus.interfaz, 'bandpass', .8, 500), no: () => nota(150, .25, .14, 'triangle', bus.interfaz, 0, 110),
   jura: () => { for (const [i, k] of [1, 1.5, 2, 3].entries()) nota(196 * k, 2.2, .09, 'triangle', bus.interfaz, i * .12); if (c) metal(980, 1.8, .035, bus.interfaz); }, logro: () => [1, 1.25, 1.5, 2].forEach((k, i) => nota(392 * k, .7, .07, 'triangle', bus.interfaz, i * .1)), aro: () => { if (c) metal(1320, 1.3, .03, bus.interfaz); },
   paso: (t, r) => { if (!viva()) return; const p = PISA[t] ?? PISA.tierra, s = lado(bus.efectos, son.pie = son.pie > 0 ? -.12 : .12), k = (r ? 1.5 : 1) * azar(.8, 1.15), a = azar(.9, 1.12), dt = r ? .035 : .075; golpazo(p.g[0] * a, .09, p.g[1] * k, s); soplo(p.s[0] * a, p.s[2], p.s[3] * k, s, 'bandpass', p.s[1]); soplo(p.s[0] * a * 1.25, p.s[2] * .8, p.s[3] * k * .55, s, 'bandpass', p.s[1], undefined, dt); for (let i = 0; i < p.grano; i++) soplo(azar(1600, 4200), .02, p.s[3] * k * .4, s, 'bandpass', 3, undefined, azar(0, p.s[2])); },
+  puerta: (accion, material = 'madera', en) => { if (!viva() || !['abre', 'cierra'].includes(accion)) return; const s = en ? desde(en) : lado(bus.efectos, azar(-.12, .12)); const abrir = accion === 'abre'; if (material === 'hierro') { metal(abrir ? 760 : 540, abrir ? .8 : .58, .045, s); soplo(abrir ? 2100 : 1500, .42, .12, s, 'bandpass', 1.5, abrir ? 620 : 360); golpazo(abrir ? 115 : 82, .22, abrir ? .12 : .22, s, abrir ? .48 : .12); } else { soplo(abrir ? 420 : 260, abrir ? .55 : .32, .16, s, 'bandpass', .7, abrir ? 980 : 140); for (let i = 0; i < 3; i++) nota(abrir ? 180 + i * 47 : 120 + i * 31, .3, .035, 'triangle', s, i * .09); if (!abrir) golpazo(78, .18, .16, s, .16); } },
+  cue: nombre => motorMusica?.cue(nombre),
   salto: () => { soplo(500, .2, .13, bus.efectos); soplo(1500, .12, .08, bus.efectos, 'bandpass', .8, 2600); }, cae: f => { if (!viva()) return; const v = Math.min(.8, .25 + f * .06); golpazo(95, .22, v); soplo(420, .16, v * .5, bus.efectos, 'lowpass', .8, 120); soplo(2100, .08, v * .18, bus.efectos, 'bandpass', 1); }, agua: () => { if (!viva()) return; lenta(500, 1900, 600, .5, .2, bus.efectos, 'bandpass', .25); for (let i = 0; i < 4; i++) { const f = azar(380, 900); nota(f, .07, .05, 'sine', bus.efectos, azar(.05, .35), f * 1.7); } },
   duele: sexo => garganta({ f: azar(125, 145) * (sexo === 'f' ? 1.6 : 1), d: .34, v: .3, F: [[620, 760, 5, 1], [1150, 1250, 7, .6], [2500, 2500, 8, .2]], sube: 1.3, cae: .7, temblor: 60, aire: .25 }), habilidad: () => { soplo(300, .9, .35, bus.efectos, 'bandpass', 1.4, 2400); nota(220, 1, .1, 'triangle', bus.efectos, 0, 440); },
   desenvaina: () => { if (!viva()) return; lenta(2600, 6800, 7600, .38, .15, bus.efectos, 'bandpass', .8, 0, 5); metal(1980, .9, .022, bus.efectos, .3); }, tajo: (p, { arma = 'filo', en } = {}) => { if (!oido(en)) return; const m = ARMA[arma][3] * azar(.93, 1.07), s = en ? desde(en) : lado(bus.efectos, azar(-.3, .3)); lenta((p ? 260 : 480) * m, (p ? 1500 : 2500) * m, (p ? 300 : 600) * m, (p ? .42 : .24) / m ** .4, .34, s, 'bandpass', .45, 0, 1.6); if (arma !== 'mazo') lenta(3400 * m, 6200 * m, 3000 * m, p ? .3 : .17, .05, s, 'bandpass', .5, .02, 5); },
@@ -121,7 +138,7 @@ export const son = {
   /** El chorro mientras dura, de 0 a 1. Se llama en cada cuadro. */
   llama: k => { llama(k); if (k && viva() && c.currentTime > tCh) { tCh = c.currentTime + azar(.05, .2); chasca(bus.efectos, .11); } },
   /** El aire en la cara según se vuela, de 0 a 1. */
-  aire: k => aire(Math.round(k * 12) / 12),
+  aire: k => { motorMusica?.estado(k > .08 ? 'vuelo' : ten ? 'batalla' : 'calma'); aire(Math.round(k * 12) / 12); },
   aleteo: () => { if (!viva()) return; const s = lado(bus.efectos, azar(-.15, .15)); lenta(70, 330, 85, .62, .7, s, 'lowpass', .38); lenta(380, 1150, 450, .5, .34, s, 'bandpass', .42); golpazo(62, .22, .2, s, .16); for (let i = 0; i < 3; i++) soplo(azar(700, 1500), .03, .1, s, 'bandpass', 2, undefined, .2 + i * .03); },
 };
 const VOCAL = { a: [760, 1250], e: [480, 1850], i: [310, 2250], o: [500, 900], u: [340, 760] };
