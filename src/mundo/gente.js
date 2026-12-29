@@ -15,7 +15,7 @@ export class Gente {
   constructor(campo) { this.c = campo; this.e = campo.e; this.l = campo.vecinos; this.banda = []; this.t = 0; this.paz = 0; this.aviso = 0; this.pan = new Set(); const c = campo.z.d.casa, r = this.e.reino[c]; this.casa = c; this.rel = c === this.e.casa ? 'propia' : r?.est ?? 'neutral'; this.mandas = this.rel === 'propia' || this.rel === 'conquistada' || this.rel === 'ruina'; this.idG = c === 'trono' ? 'capadorada' : 'guardia-' + (this.mandas ? this.e.casa : c); }
   get ui() { return this.c.encargo.ui; }
   async carga() {
-    const c = this.c, perfil = ajustes.calidad === 'auto' ? (ajustes.perfilAuto ?? 'media') : ajustes.calidad, n = { baja: [2, 4], media: [3, 6], alta: [4, 8], ultra: [5, 10] }[perfil] ?? [3, 6], R = c.rejilla, z = 'pueblo' + this.e.zona, P = this.P = R.puntos(30, z, { min: 6, max: 58, sep: 7 }); if (P.length < 4) return; const cerca = [...P].sort((a, b) => plano(a, c.j.p) - plano(b, c.j.p));
+    const c = this.c, perfil = ajustes.calidad === 'auto' ? (ajustes.perfilAuto ?? 'media') : ajustes.calidad, n = { baja: [3, 4], media: [4, 7], alta: [6, 9], ultra: [8, 12] }[perfil] ?? [4, 7], R = c.rejilla, z = 'pueblo' + this.e.zona, P = this.P = R.puntos(30, z, { min: 6, max: 58, sep: 7 }); if (P.length < 4) return; const cerca = [...P].sort((a, b) => plano(a, c.j.p) - plano(b, c.j.p));
     const pon = async (id, p, o) => { const k = await recluta(id); if (!c.escena) { k.quita(); return null; } k.raiz.position.copy(p); k.ry = k.raiz.rotation.y = azar(-3, 3); Object.assign(k, { local: true, casa_: p.clone(), esp: azar(0, 9), cam: null, i: 0, act: 0, t: Math.random() * 20, nivel: 0 }, o); c.escena.add(k.raiz); this.l.push(k); return k; };
     if (this.rel !== 'ruina' || this.mandas) for (let i = 0; i < n[0]; i++) await pon(this.idG, i < 2 ? cerca[i] : P[i * 3 % P.length], { guardia: true, armada: true, puesto: i < 2, nombre: this.casa === 'trono' ? 'Capa dorada' : 'Guardia', nivel: i });
     const nv = this.rel === 'ruina' ? 2 : n[1]; for (let i = 0; i < nv; i++) { const s = i % 2 ? 'm' : 'f', of = OFICIOS[s][this.casa]; await pon((s === 'f' ? 'vecina-' : 'vecino-') + this.casa, cerca[(i * 2 + 2) % cerca.length], { pueblo: true, nombre: of[(i >> 1) % of.length], nivel: i }); }
@@ -24,7 +24,7 @@ export class Gente {
   /** Una banda monta el campamento lejos de la entrada, si no la echaste hace poco. */
   async acampa() {
     const c = this.c, b = banda(this.e.zona, this.casa), ya = this.e.limpias?.[this.e.zona]; if (!b || !this.e.hechos['fin-p1'] || c.hostil || this.tregua || ya != null && this.e.tiempo - ya < SIGLO) return; const R = c.rejilla, l = R.puntos(5, 'banda' + this.e.zona, { min: 60, max: 110, sep: 8 }).sort((x, y) => plano(y, c.j.p) - plano(x, c.j.p)), p = l[0]; if (!p || plano(p, c.j.p) < 38) return; this.nombreB = b[1];
-    for (const [i, q] of R.alrededor(p, 1.2, 4.5, ajustes.calidad === 'baja' ? 2 : 3).entries()) { const k = await recluta(b[0]); if (!c.escena) { k.quita(); return; } k.raiz.position.copy(q); k.ry = k.raiz.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); Object.assign(k, { local: true, malo: true, armada: true, enGuardia: false, t: i * 5 }); c.escena.add(k.raiz); this.banda.push(k); this.l.push(k); }
+    for (const [i, q] of R.alrededor(p, 1.2, 4.5, ajustes.calidad === 'baja' ? 3 : 4).entries()) { const k = await recluta(b[0]); if (!c.escena) { k.quita(); return; } k.raiz.position.copy(q); k.ry = k.raiz.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); Object.assign(k, { local: true, malo: true, armada: true, enGuardia: false, t: i * 5 }); c.escena.add(k.raiz); this.banda.push(k); this.l.push(k); }
   }
   /** ¿La misión se juega aquí y ahora? Entonces hay tregua: ni desafíos ni asaltos por sorpresa. */
   get tregua() { const f = this.c.encargo.f; return !!f && f.l === this.e.zona; }
@@ -62,7 +62,7 @@ export class Gente {
       if (k.tendido) { k.vel = 0; if (k.malo && (k.cae = (k.cae ?? 7) - dt) < 0) { k.quita(); continue; } if (d < 45) k.anima(dt); continue; }
       const hablo = c.habla === k; k.mira = null;
       if (hablo) { k.vel = 0; k.haz(null); k.mira = cam.position.clone(); k.raiz.rotation.y += dif(Math.atan2(j.p.x - q.x, j.p.z - q.z) - k.raiz.rotation.y) * Math.min(1, 6 * dt); }
-      else if (k.huye) { if (k.susto > 0) { k.susto -= dt; k.vel = 0; if (k.susto <= 0) k.haz(null); } else if (!this.anda(k, dt, 3.9)) { k.vel = 0; if (k.puerta && plano(q, k.puerta.p) < 2.6) k.adentro = true; /* llegó a la puerta y cierra por dentro */ else k.haz('refugia'); } }
+      else if (k.huye) { if (k.susto > 0) { k.susto -= dt; k.vel = 0; if (k.susto <= 0) k.haz(null); } else if (!this.anda(k, dt, 3.9)) { k.vel = 0; if (k.puerta && plano(q, k.puerta.p) < 2.6) { k.adentro = true; this.c.hojas?.cruza(k.puerta); } /* llegó a la puerta y cierra por dentro */ else k.haz('refugia'); } }
       else if (k.malo) k.vel = 0;
       else if (d < 3 && !c.pausado && !k.cam) { k.vel = 0; k.haz(null); k.raiz.rotation.y += dif(Math.atan2(j.p.x - q.x, j.p.z - q.z) - k.raiz.rotation.y) * Math.min(1, 4 * dt); }
       else if (k.cam) { k.haz(andando(k)); this.anda(k, dt, k.guardia ? 1.35 : 1.15); }

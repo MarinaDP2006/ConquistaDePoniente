@@ -31,7 +31,7 @@ Z.rocadragon = { entranas: ENTRANAS, sendero: ENTRANAS.sendero, nombre: 'Rocadra
     const m = 'negra', dr = (id, x, y, z, ry, s, pose = 1) => { const d = new Dragon(id, { piedra: '#43464e', detalle: o.nivel ? .3 : .7 }); d.pose = pose; d.t = x; const e = d.estatua(); e.scale.setScalar(s); e.position.set(x, y, z); e.rotation.y = ry; o.grupo.add(e); };
     anillo(o, m, 60, 9, 11, 3.4, { a0: T / 18, rt: 4.6, salta: [8], ht: 5, techo: 'puas' }); const g = [0, 58]; o.muro(m, sin(-T / 18) * 60, cos(T / 18) * 60, -9, 58, 11, 3.4); o.muro(m, 9, 58, sin(T / 18) * 60, cos(T / 18) * 60, 11, 3.4); o.puerta(m, ...g, 0, 'targaryen', { h: 13, r: 4 });
     // Tambor de Piedra: el gran torreón, con la Mesa Pintada arriba
-    const t = o.torre(m, 0, -26, 15, 36, { techo: 'puas' }); dr('drogon', 0, t + 3.5, -26, 0, 2.1); o.escalera('negra', 0, -4.5, Math.PI, 7, 17, 20); o.pano('targaryen', -6, -11.4, 37, -.42, 3.4, 9); o.pano('targaryen', 6, -11.4, 37, .42, 3.4, 9); o.pano('targaryen', 0, -9.9, 43, 0, 4, 11);
+    const t = o.torre(m, 0, -26, 15, 36, { techo: 'puas' }); dr('drogon', 0, t + 3.5, -26, 0, 2.1); o.pano('targaryen', -6, -11.4, 37, -.42, 3.4, 9); o.pano('targaryen', 6, -11.4, 37, .42, 3.4, 9); o.pano('targaryen', 0, -9.9, 43, 0, 4, 11);
     // Dragón del Mar y Torre del Dragón de los Vientos
     dr('syrax', -34, o.torre(m, -34, -8, 8, 27, { techo: 'almenas' }) + 2.6, -8, 1.1, 1.5); dr('caraxes', 36, o.torre(m, 36, -10, 8, 31, { techo: 'almenas' }) + 2.6, -10, -1.1, 1.35);
     o.casa(m, -30, 24, 1.1, 11, 20, 8, { teja: 'pizarra' }); o.casa(m, 32, 22, -1.0, 10, 17, 7, { teja: 'pizarra' }); o.casa('granitoOscuro', 26, -36, .5, 9, 14, 7, { teja: 'pizarra' });

@@ -82,7 +82,7 @@ export class VistaVuelo {
   async sube() {
     for (const d of this.vida.errantes) { d.carne(); await new Promise(r => setTimeout(r)); }
     const hace = async id => { const y = new Persona(id); await y.montar({ calidad: perfil() === 'baja' ? 'baja' : 'media' }); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); return y; };
-    this.jinete = await hace(this.riderId); this.asiento = ensilla(this.mundo.dragon); if (this.viajeroId) this.viajero = await hace(this.viajeroId); this.yo = this.viajero ?? this.jinete; this.sentados(0);
+    this.jinete = await hace(this.riderId); this.asiento = ensilla(this.mundo.dragon); if (this.viajeroId) this.viajero = await hace(this.viajeroId); this.yo = this.jinete; /* quien juega lleva las riendas; detrás va quien haya aceptado subir */ this.sentados(0);
   }
   sentados(dt) { const D = this.mundo.dragon; for (const y of [this.jinete, this.viajero]) { if (!y || y === this.yo && this.fase === 'pie') continue; y.anima(dt); sienta(this.asiento, D.raiz, y); if (y === this.viajero) y.raiz.position.add(new THREE.Vector3(0, .06, -.31).multiplyScalar(D.d.tam).applyQuaternion(y.raiz.quaternion)); if (y === this.yo && this.esc && !trepa(this.esc, y, dt)) { if (this.esc.sube) { this.esc = null; y.monta = true; y.haz(null); } else this.pisaTierra(); } } }
   arde(dt) {

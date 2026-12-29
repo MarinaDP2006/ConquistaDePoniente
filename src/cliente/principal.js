@@ -1,4 +1,5 @@
 // Dirección de escena: portada, elección, zona y todo lo que se abre encima.
+import { pasaje } from './datos/pasaje.js';
 import { autoria } from '../mundo/autoria.js';
 import './estilos/fuentes.css'; import './estilos/tema.css'; import './estilos/casas.css'; import { viste } from './estilos/marcos.js';
 import { multiplayer } from './nucleo/multijugador.js';
@@ -75,9 +76,14 @@ let oidos = new Set(), tc = 0, multiplayerTick = 0, flightNetTick = 0; function 
   if (!vuelo) { multiplayerTick += dt; if (multiplayerTick >= .1) { multiplayerTick = 0; multiplayer.sendState({ zone:e.zona, position:campo.dentro ? campo.calle.pos : { x:j.p.x, y:j.p.y, z:j.p.z }, heading:j.rumbo, mode:'foot' }); } } for (const t of K.pasa(e, dt)) avisa(t); relojAuto += dt; if (+ajustes.autoguardado && relojAuto > ajustes.autoguardado * 60) { relojAuto = 0; setTimeout(autoguarda); } if ((tc += dt) < .3) return; tc = 0; if (!e.hechos.anda && j.recorrido > 25) { e.hechos.anda = true; revisa(); const a = campo.npcs.find(n => !n.enc); if (a) hud.aconseja(`Acércate a ${FICHAS[a.id].nombre} y pulsa ${rotulo('interactuar')} para hablar. Los puntos de la brújula son los tuyos.`); }
   for (const n of campo.npcs) if (!campo.habla && !n.enc && !oidos.has(n.id) && !campo.combate.activo && n.raiz.position.distanceTo(j.p) < 5) { oidos.add(n.id); const t = VOCES[n.id]?.zona?.[0] ?? ['serio', '¿Necesitas algo? No todos los días pasa alguien por aquí.']; n.ponHumor?.(t[0], .9); n.di?.(3); murmullo(t[1], FICHAS[n.id]?.sexo === 'f' ? 1.75 : 1); hud.dice(FICHAS[n.id]?.nombre?.split(' ')[0] ?? n.nombre ?? 'Habitante', t[1], 6); }
 }
+/** Los de sangre valyria deciden si suben detrás de ti: cada cual mira algo distinto y puede decir que no. */
+function invita(e, n) {
+  const f = FICHAS[n.id]; if (f?.casa !== 'targaryen' || !VOCES[n.id] || n.id === e.persona || !propio(e)) return []; const s = pasaje(e, n.id);
+  return [{ t: '¿Vienes conmigo a lomos del dragón?', clase: 'jura', f: (dice, pinta) => { const m = (e.mundo ??= {}); if (m.pasajero === n.id) { m.pasajero = null; dice(s.baja, 'niega'); return; } if (!s.va) return dice(s.no, 'niega'); m.pasajero = n.id; son.jura(); dice(s.si, 'celebra'); avisa(`${f.nombre.split(' ')[0]} montará detrás de ti. Pulsa ${rotulo('montar')} para despegar.`, 'logro'); } }];
+}
 function interactua() { if (vuelo) { if (!ocupado && !hayPantalla()) entraDesdeVuelo(); return; }
   const q = campo?.cerca?.(); if (!q) return; if (typeof q.usa === 'function') { try { return q.usa(); } catch (error) { console.error('Falló la interacción del objeto:', error); return avisa('No se ha podido usar este objeto.'); } } const e = E.estado, n = q.persona; if (!n?.id) return avisa('No se ha podido identificar a este personaje.'); const voz = VOCES[n.id] ?? {}, l = voz.zona?.length ? voz.zona : [['serio', 'Los caminos están tranquilos. Por ahora.']]; campo.habla = n; pausa(); campo.pausado = false; let i = 0;
-  const c = conversa(n, { cierre: 'Despedirse', alCerrar: () => cierra(p), frase: voz.llega ?? l[0], extra: [{ t: '¿Qué se cuenta por aquí?', f: dice => { dice(l[i++ % l.length], 'explica'); } }] }), p = abre(h('div.charla.en-zona', { role: 'dialog', 'aria-label': 'Conversación' }, c.nodo), { nombre: 'charla', alCerrar: () => { finCharla(); if (!e.hablados.includes(n.id)) e.hablados.push(n.id); campo?.encargo.hablado(n.id); } }); corta = () => cierra(p);
+  const c = conversa(n, { cierre: 'Despedirse', alCerrar: () => cierra(p), frase: voz.llega ?? l[0], extra: [{ t: '¿Qué se cuenta por aquí?', f: dice => { dice(l[i++ % l.length], 'explica'); } }, ...invita(e, n)] }), p = abre(h('div.charla.en-zona', { role: 'dialog', 'aria-label': 'Conversación' }, c.nodo), { nombre: 'charla', alCerrar: () => { finCharla(); if (!e.hablados.includes(n.id)) e.hablados.push(n.id); campo?.encargo.hablado(n.id); } }); corta = () => cierra(p);
 }
 const viaja = n => { if (!n) return; if (campo?.combate.activo) return avisa('En mitad de un combate no se viaja. Se corre, como mucho.'); if (campo?.j.monta) return avisa('Aterriza antes de partir.'); if (multiplayer.room && multiplayer.session?.started) { multiplayer.requestTravel(n.id); return; } const e = E.estado; e.zona = n.id; e.pos = null; if (!e.visitados.includes(n.id)) e.visitados.push(n.id); entra(e); };
 let multiplayerSession = null;
@@ -118,7 +124,7 @@ async function montarDragon() {
 async function alMundo(id) {
   if (ocupado || vuelo || !campo) return; ocupado = true; const e = E.estado, j = campo.j, z = campo.z, mo = j.monta, q = mo ? mo.p : j.p, n = NODOS.find(x => x.id === e.zona), w = mapToWorld(n.x, n.y); anota();
   try {
-    const techo = Math.max(z.suelo(q.x, q.z, 1e4, 0), z.terr.y(q.x, q.z)), dragon = DRAGONES[id]; vuelo = new VistaVuelo({ estado: e, dragonId: id, riderId: e.persona, viajeroId: null, render: motor.r, desde: { x: w.x + q.x, y: mo ? q.y : techo + 22, z: w.z + q.z, rumbo: mo ? mo.rumbo : j.rumbo, vel: mo ? mo.vel : 14, sube: mo ? 2 : 12 } });
+    const techo = Math.max(z.suelo(q.x, q.z, 1e4, 0), z.terr.y(q.x, q.z)), dragon = DRAGONES[id]; vuelo = new VistaVuelo({ estado: e, dragonId: id, riderId: e.persona, viajeroId: campo.npcs.some(n => n.id === e.mundo?.pasajero) ? e.mundo.pasajero : null, render: motor.r, desde: { x: w.x + q.x, y: mo ? q.y : techo + 22, z: w.z + q.z, rumbo: mo ? mo.rumbo : j.rumbo, vel: mo ? mo.vel : 14, sube: mo ? 2 : 12 } });
     vuelo.iniciaCamara(motor.cam);
     const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m del suelo'), nota = h('p.suceso', { hidden: true });
     flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura, nota); raiz.append(flightHud); let mira = 0;
