@@ -1,0 +1,14 @@
+// Retratos de las nueve casas, dragones, sillas y manos de las gafas, con luz de taller. node pruebas/capturas-taller.mjs [filtro] [carpeta]   (con npx vite --port 5173 en marcha, o URL0)
+import { mkdirSync, writeFileSync } from 'node:fs'; import { dirname } from 'node:path'; import { chromium } from './playwright.mjs';
+const filtro = new RegExp(process.argv[2] || '.'), dir = process.argv[3] ?? 'pruebas/capturas', url = (process.env.URL0 ?? 'http://localhost:5173/') + 'taller/';
+const CASA = { targaryen: 'daenerys,rhaenyra,daemon', stark: 'ned,jon,arya', lannister: 'tyrion,jaime,cersei', baratheon: 'robert,stannis,renly', tyrell: 'margaery,olenna,loras', martell: 'oberyn,doran,arianne', greyjoy: 'euron,yara,theon', arryn: 'jonarryn,lysa,robin', tully: 'catelyn,edmure,brynden' };
+const L = { // nombre: [página, ancho, alto]
+  ...Object.fromEntries(Object.entries(CASA).flatMap(([c, ids], i) => [[`${i + 1}-${c}`, [`personas.html?vista=cara&mas=130&ids=${ids}`, 1280, 720]], [`ropa/${c}`, [`personas.html?giro=.35&mas=130&ids=${ids}`, 1280, 900]]])),
+  '26-tres-dragones': ['dragones.html?v=cara', 1500, 560], '27-dragones-cuerpo': ['dragones.html?v=perfil', 1500, 720],
+  ...Object.fromEntries(['drogon', 'syrax', 'caraxes'].flatMap(d => ['lado', 'atras'].map(v => [`monturas/${d}-${v}`, [`silla.html?id=${d}&v=${v}`, 1100, 720]]))), 'monturas/cabezal-syrax': ['silla.html?id=syrax&v=cabeza', 1100, 720],
+  'gafas/manos-de-cada-cual': ['mano.html?vr=daemon,jon,cersei,oberyn,arya,theon,margaery,jaime,daenerys&col=3', 1200, 900],
+};
+const cola = Object.entries(L).filter(([n]) => filtro.test(n)), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let mal = 0;
+await Promise.all([1, 2].map(async () => { for (let c; (c = cola.shift());) { const [n, [q, width, height]] = c, p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), err = []; p.on('pageerror', e => e.message !== 'fin' && err.push(e.message));
+  try { await p.addInitScript(k => { for (const e of ['innerWidth', 'innerHeight']) { const v = window[e] * k; Object.defineProperty(window, e, { get: () => v }); } }, 2); /* el lienzo sale al doble y se baja tal cual, sin pasar por la pantalla */ await p.goto(url + q); await p.waitForFunction(() => document.title === 'listo', null, { timeout: 150000 }); const d = await p.evaluate(() => document.querySelector('canvas').toDataURL('image/jpeg', .86)); if (err.length) throw new Error(err.join(' | ')); const f = `${dir}/${n}.jpg`; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log('  bien ', n); } catch (e) { mal++; console.log('  MAL  ', n, e.message.split('\n')[0]); } await p.close(); } }));
+await b.close(); process.exit(mal ? 1 : 0);
