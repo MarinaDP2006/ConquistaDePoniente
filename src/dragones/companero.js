@@ -11,9 +11,12 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), am = THREE.MathUt
 export { ensilla, sienta };
 /** Lleva a `y` entre el suelo (`q.de`) y la silla donde ya está puesto, trepando por el ala. `q`: { t, T, de, sube }. Devuelve cierto mientras dura. */
 export function trepa(q, y, dt) {
+  if (q.anda) { /* primero se camina hasta el costado; nadie se desliza por debajo del cuello */ const a = q.anda; a.t += dt; const v = Math.min(1, a.t / a.T), r = Math.atan2(q.de.x - a.de.x, q.de.z - a.de.z); y.raiz.position.lerpVectors(a.de, q.de, v); if (a.suelo) y.raiz.position.y = a.suelo(y.raiz.position.x, y.raiz.position.z, y.raiz.position.y + .4); y.raiz.quaternion.setFromAxisAngle(V(0, 1, 0), r); y.monta = false; y.vel = a.v; if (v >= 1) { y.vel = 0; q.anda = null; q.llega?.(); } return true; }
   q.t += dt; const u = Math.min(1, q.t / q.T), k = q.sube ? u : 1 - u, s = THREE.MathUtils.smoothstep, silla = y.raiz.position.clone(), gs = y.raiz.quaternion.clone(), ho = s(k, .05, .8), ve = s(k, .12, .95);
   y.raiz.position.set(q.de.x + (silla.x - q.de.x) * ho, q.de.y + (silla.y - q.de.y) * ve + Math.sin(k * Math.PI) * .35, q.de.z + (silla.z - q.de.z) * ho); y.raiz.quaternion.setFromAxisAngle(V(0, 1, 0), Math.atan2(silla.x - q.de.x, silla.z - q.de.z)).slerp(gs, s(k, .7, 1)); if (q.sube ? u > .72 : u > .25) { y.monta = q.sube; y.haz?.(q.sube ? null : 'trepa'); } return u < 1;
 }
+/** Pasos de plan con cabeza propia: duran lo que haga falta, y otra orden los corta. */
+const OFICIOS = ['acude', 'caza', 'abrasa'];
 export class Companero {
   constructor(id, zona, son) { this.d = new Dragon(id); this.z = zona; this.son = son; this.fuego = new Fuego(zona.escena, this.d.d.fuego); zona.escena.add(this.d.raiz); this.d.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.polvo = new Polvo(zona.escena, zona.d?.bioma ? BIOMAS[zona.d.bioma].suelo[1] : undefined); this.modo = 'ronda'; this.ang = 2; this.rumbo = 0; this.t = 0; this.fuegoT = 0; this.p = this.d.raiz.position.set(70, 75, -40); this.meta = V(); this.vel = 17; this.aliento = 100; this.vy = 0; this.espera = 0; this.hab = 0; this.silla(); /* se ensilla con la zona aún cargando */ }
   /** Del suelo al aire: se encoge, salta y gana altura a golpe de ala antes de correr hacia ningún sitio. Devuelve true mientras aún no ha saltado. */
@@ -22,7 +25,7 @@ export class Companero {
   suelo(dt, frena) { const D = this.d, p = this.p, y = this.nivel(p.x, p.z), h = p.y - this.alt - y; D.freno = am(D.freno ?? 0, frena ? 1 : 0, 2.6, dt); this.golpe = Math.max(0, (this.golpe ?? 0) - dt * 2.2); this.polvo.paso(dt, p.x, y, p.z, Math.max(this.golpe, h < 11 ? (1 - Math.max(0, h) / 11) * THREE.MathUtils.smoothstep(D.amp ?? 0, .3, .9) * (1 - D.pose * .9) : 0), 5 * this.d.d.tam, (this.z.d.agua ?? -1e9) >= y - .01); }
   // ---------- en tierra: ejecuta lo que se le pide paso a paso. Aquí no se decide nada; solo se cumple con peso y sin atajos.
   /** Lo que hace ahora mismo, con los nombres del contrato (DragonBrainState). */
-  get estado() { const a = this.plan?.[0]?.a; return this.ataque ? 'DEFEND' : this.modo === 'montado' ? 'MOUNTED' : this.modo === 'hostil' ? 'DEFEND' : (this.d.amenaza ?? 0) > .5 ? 'DEFEND' : a === 'duerme' ? 'ROOST_REST' : this.vuelve ? 'RETURN_HOME' : a === 'anda' ? (this.enCasa ? 'ROOST_EXIT' : 'PATROL_GROUND') : this.modo === 'baja' ? 'LAND' : this.modo === 'cernido' ? 'CIRCLE' : this.modo === 'posado' || this.modo === 'espera' ? this.enCasa ? 'ROOST_IDLE' : 'PERCH' : 'PATROL_AIR'; }
+  get estado() { const a = this.plan?.[0]?.a; return this.ataque ? 'DEFEND' : this.modo === 'montado' ? 'MOUNTED' : this.modo === 'hostil' ? 'DEFEND' : (this.d.amenaza ?? 0) > .5 ? 'DEFEND' : a === 'caza' || a === 'abrasa' ? 'DEFEND' : a === 'duerme' ? 'ROOST_REST' : this.vuelve ? 'RETURN_HOME' : a === 'anda' ? (this.enCasa ? 'ROOST_EXIT' : 'PATROL_GROUND') : this.modo === 'baja' ? 'LAND' : this.modo === 'cernido' ? 'CIRCLE' : this.modo === 'posado' || this.modo === 'espera' ? this.enCasa ? 'ROOST_IDLE' : 'PERCH' : 'PATROL_AIR'; }
   /** Vuelve a su guarida: vuela a la plaza, entra andando, se da la vuelta y se tumba. */
   aCasa() {
     const g = this.guarida; if (!g || this.modo === 'montado' || this.modo === 'hostil' || g.ocupado && g.ocupado !== this) return false; if (this.enCasa) { if (!this.plan) this.plan = [{ a: 'duerme' }]; return true; } g.ocupado = this; this.vuelve = true; const dentro = [...g.ruta.entrar.slice(1).map(p => ({ a: 'anda', p })), { a: 'gira', r: g.rumbo }, { a: 'casa' }, { a: 'duerme' }];
@@ -35,11 +38,40 @@ export class Companero {
   tierra(dt) {
     const D = this.d, M = D.d.tierra, q = this.plan?.[0]; let du = 0, es = 0, an = 0, vt = 0; D.amenaza = am(D.amenaza ?? 0, this.alerta > 0 && !(D.duerme > .1) ? 1 : 0, 2.4, dt); this.alerta = Math.max(0, (this.alerta ?? 0) - dt);
     if (q) { q.t0 = (q.t0 ?? 0) + dt; const sig = () => { this.plan.shift(); if (!this.plan.length) this.plan = null; };
-      if (q.a === 'duerme') du = 1; else if (q.a === 'levanta') { if ((D.duerme ?? 0) < .06) sig(); } else if (q.a === 'estira') { es = q.t0 < q.t - .5 ? 1 : 0; if (q.t0 > q.t + .5) sig(); } else if (q.a === 'casa') { this.enCasa = true; this.vuelve = false; sig(); } else if (q.a === 'fuera') { this.enCasa = false; if (this.guarida?.ocupado === this) this.guarida.ocupado = false; sig(); } else if (q.a === 'fin') { sig(); q.luego?.(); }
+      if (q.a === 'duerme') du = 1; else if (q.a === 'levanta') { if ((D.duerme ?? 0) < .06) sig(); } else if (q.a === 'estira') { es = q.t0 < q.t - .5 ? 1 : 0; if (q.t0 > q.t + .5) sig(); } else if (q.a === 'casa') { this.enCasa = true; this.vuelve = false; sig(); } else if (q.a === 'fuera') { this.enCasa = false; if (this.guarida?.ocupado === this) this.guarida.ocupado = false; sig(); } else if (q.a === 'fin') { sig(); q.luego?.(); } else if (OFICIOS.includes(q.a)) { const [A, W] = this[q.a](q, dt, sig); an = A; vt = W; }
       else if (q.a === 'gira') { this.gira(q.r, .75, dt); an = .7; vt = 1.6; if (Math.abs(dif(q.r - this.rumbo)) < .05) sig(); }
       else if (q.a === 'anda') { const dx = q.p.x - this.p.x, dz = q.p.z - this.p.z, L = Math.hypot(dx, dz), r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); this.gira(r, 1, dt); an = 1; vt = M.anda * (this.plan.at(-1)?.luego ? 2 /* si le llamas, trota */ : 1) * (fa > .8 ? .15 : 1) * Math.min(1, .35 + L * .3); this.p.x += Math.sin(this.rumbo) * vt * dt; this.p.z += Math.cos(this.rumbo) * vt * dt; this.meta.set(this.p.x, this.z.terr.y(this.p.x, this.p.z), this.p.z); if (L < 1.1 || q.t0 > 40) sig(); } else if (q.a === 'acude' || q.a === 'abrasa') { const [A,W] = this[q.a](q,dt,sig); an=A; vt=W; } }
     D.duerme = am(D.duerme ?? 0, du, du ? .8 : 1.3, dt); D.estira = am(D.estira ?? 0, es, 3, dt); D.andar = am(D.andar ?? 0, an, 4, dt); D.velTierra = am(D.velTierra ?? 0, vt, 4, dt); return !!q;
   }
+  /** Dónde posarse para quedar de frente a quien llama sin echársele encima: a un cuello de distancia, o donde se pueda. */
+  puesto(j) { const R = this.d.frente + 1.7, k = Math.max(0, R - 13), s = k && this.sitio({ p: V(j.p.x + Math.sin(j.rumbo) * k, j.p.y, j.p.z + Math.cos(j.rumbo) * k), rumbo: j.rumbo }); return s && Math.hypot(s.x - j.p.x, s.z - j.p.z) > R - 4 ? s : this.sitio(j); }
+  /** ¿Cabe un paso más hacia el rumbo `r` (s = -1, hacia atrás)? Ni agua, ni escalón, ni pared, ni gente. */
+  cabe(x, z, s = 1, r = this.rumbo) { const la = 3.4 * this.d.d.tam / 2; return [-.6, 0, .6].every(a => { const X = x + Math.sin(r + a) * la * s, Z = z + Math.cos(r + a) * la * s, y = this.z.terr.y(X, Z); return y > (this.z.d.agua ?? -1e9) + .3 && Math.abs(y - this.p.y + this.alt) < 2.6 && !this.z.obra.dentro(X, Z, y + .8); }) && Math.hypot(x, z) < 215; }
+  /** Anda a `v` m/s en su rumbo si cabe. Devuelve cierto si ha avanzado. */
+  avanzaPie(v, dt) { const p = this.p, x = p.x + Math.sin(this.rumbo) * v * dt, z = p.z + Math.cos(this.rumbo) * v * dt; if (!this.cabe(x, z, Math.sign(v))) return false; p.x = x; p.z = z; this.meta.set(x, this.z.terr.y(x, z), z); return true; }
+  /** «Ven a mí»: se acerca andando hasta tenerte delante del morro, baja la cabeza a la altura de tu cara y ahí se queda mientras sigas cerca. */
+  acude(q, dt, sig) {
+    const D = this.d, j = this.oye.p, dx = j.x - this.p.x, dz = j.z - this.p.z, L = Math.hypot(dx, dz), R = D.frente + 1.7, r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); if (q.t0 > 60 || L > 90 || q.para > 4) { D.saluda = null; sig(); return [0, 0]; }
+    q.lejos = q.lejos ? L > R + .5 : L > R + 4; const cerca = L < R - 1.5 && !q.lejos, giro = fa > (q.lejos ? .02 : .12); if (giro) this.gira(r, q.lejos ? 1 : .6, dt); D.saluda = q.lejos || !(fa < (D.saluda == null ? .3 : 1.2)) ? null : j.y + 1.5; /* primero se encara, luego se inclina */
+    if (q.lejos && fa < 1) { const v = D.d.tierra.anda * (L > R + 14 ? 2.2 : 1.3) * Math.min(1, .3 + (L - R) * .2) * (fa > .5 ? .3 : 1); if (this.avanzaPie(v, dt)) { q.para = 0; return [1, v]; } q.para = (q.para ?? 0) + dt; return [0, 0]; }
+    if (cerca && fa < .5 && this.avanzaPie(-1.3, dt)) return [1, 1.3]; return [giro && fa > .3 ? .7 : 0, giro ? 1.2 : 0];
+  }
+  /** «Ataca»: va a por el enemigo más cercano y le descarga la zarpa. Sin fuego: para eso está Dracarys. */
+  caza(q, dt, sig) {
+    const D = this.d, b = this.presas(this.oye)[0]; q.n ??= 5; q.cd = Math.max(0, (q.cd ?? 0) - dt); if (q.pega) { q.pega.t += dt; if (b && q.pega.t < .6 && b.distanceTo(q.pega.b) < 5) q.pega.b.copy(b); /* corrige mientras alza la zarpa; al descargarla ya no */ if (q.pega.t > .8) { this.zarpazo(q.pega.b); q.pega = null; } return [0, 0]; } if (!b || q.n <= 0 || q.para > 3) { if (q.cd > 0) return [0, 0]; sig(); return [0, 0]; }
+    const dx = b.x - this.p.x, dz = b.z - this.p.z, L = Math.hypot(dx, dz), r = Math.atan2(dx, dz), a = dif(r - this.rumbo), al = this.alcance; if (L > 2) this.gira(r, 1.5, dt);
+    if (L > al) { if (Math.abs(a) > 1.1) return [.8, 1.8]; const v = D.d.tierra.anda * 2.4 * Math.min(1, .3 + (L - al) * .25); if (this.avanzaPie(v, dt)) { q.para = 0; return [1, v]; } q.para = (q.para ?? 0) + dt; return [0, 0]; }
+    if (Math.abs(a) > .55 && L > 3) return [.8, 1.8]; if (q.cd <= 0) { D.gesto('Angōs', a < 0); q.pega = { t: 0, b: b.clone() }; q.cd = 2; q.n--; if (q.n % 2) this.voz(.9); } return [0, 0];
+  }
+  /** «Fuego»: se encara primero, coge aire y abrasa a quien tenga delante; sin enemigos, hacia donde miras. */
+  abrasa(q, dt, sig) {
+    const b = q.b, r = b ? Math.atan2(b.x - this.p.x, b.z - this.p.z) : q.r, a = Math.abs(dif(r - this.rumbo)); if (!q.ya) { this.gira(r, 1.5, dt); if (a > .12) return [.8, 1.8]; q.ya = true; this.mira = r; this.fuegoT = 2.4; this.apunta = b?.clone() ?? null; this.son?.fuego(); return [0, 0]; }
+    if (this.fuegoT <= 0) { this.apunta = null; sig(); } return [0, 0];
+  }
+  /** Hasta dónde llega la zarpa, desde el centro del cuerpo. */
+  get alcance() { const [a, b] = this.d.alas[0], A = a.userData.abs; return (A.z + b.userData.abs.distanceTo(A) * 1.05) * this.d.d.tam; }
+  /** El golpe en sí: hiere, empuja y rompe lo que haya bajo la garra. */
+  zarpazo(b) { this.son?.zarpa?.(1.3); this.golpe = Math.max(this.golpe ?? 0, .7); if (Math.hypot(b.x - this.p.x, b.z - this.p.z) < this.alcance + 3) this.alSacudir?.(V(b.x, b.y - 1, b.z), 1.7 * this.d.d.tam, 60, 9, new Set()); }
   /** Sobresalto cerca: quien duerme se despierta; quien vela planta cara. */
   alarma(t = 4) { if (this.modo !== 'posado' && this.modo !== 'espera') return; if (this.plan?.[0]?.a === 'duerme') this.despierta(() => { this.alerta = t;  }); else if (!this.plan) { if (!(this.alerta > 0))  this.alerta = t; } }
   /** Se pone la primera vez que alguien sube. */
@@ -59,7 +91,7 @@ export class Companero {
   pie() { const c = Math.cos(this.rumbo), s = Math.sin(this.rumbo), z = this.z; for (const l of [1, -1]) for (const d of [4.7, 5.3, 6]) { const u = this.d.d.tam, x = this.p.x + (c * l * d + s * 2) * u, k = this.p.z + (c * 2 - s * l * d) * u; /* más allá del ala plegada, a la altura del hombro */ if (!z.obra.dentro(x, k, z.terr.y(x, k)) && z.terr.y(x, k) > (z.d.agua ?? -1e9) + .4) return [x, k]; } return [this.p.x + c * 4, this.p.z - s * 4]; }
   /** En tierra y con jinete: anda, gira, echa fuego y espera. No despega ni descabalga a nadie si no se le pide. */
   pasea(dt, jug, cam) {
-    const D = this.d, M = D.d.tierra, p = this.p, q = !jug.quieto, k = a => q && pulsada(a); this.habilita(dt); const o = this.rienda; if (o && (o.t -= dt) <= 0) this.rienda = null;
+    const D = this.d, M = D.d.tierra, p = this.p, q = !jug.quieto, k = a => q && pulsada(a); this.habilita(dt); { const g = this.garra; if (g) { g.t += dt; this.gira(Math.atan2(g.b.x - p.x, g.b.z - p.z), 1.2, dt); if (g.t > .8) { this.zarpazo(g.b); this.garra = null; } } } const o = this.rienda; if (o && (o.t -= dt) <= 0) this.rienda = null;
     if (k('saltar')) return this.despega(); const giro = (k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0) - (q ? touchAxes.x : 0), av = Math.max(-1, Math.min(1, (k('adelante') ? 1 : 0) - (k('atras') ? .5 : 0) - (q ? touchAxes.y : 0) + (this.rienda?.o === 'Naejot' ? 1 : 0))), vt = av * M.anda * (k('correr') ? 2.1 : 1.3);
     this.rumbo += giro * .85 * dt; jug.yaw += giro * .85 * dt; this.d.giro = am(D.giro ?? 0, giro * .7, 3, dt); this.vt = am(this.vt ?? 0, vt, 3, dt);
     const x = p.x + Math.sin(this.rumbo) * this.vt * dt, z = p.z + Math.cos(this.rumbo) * this.vt * dt, s = Math.sign(this.vt), la = 3.4 * D.d.tam / 2, cabe = [-.6, 0, .6].every(a => { const X = x + Math.sin(this.rumbo + a) * la * s, Z = z + Math.cos(this.rumbo + a) * la * s, y = this.z.terr.y(X, Z); return y > (this.z.d.agua ?? -1e9) + .3 && Math.abs(y - p.y + this.alt) < 2.6 && !this.z.obra.dentro(X, Z, y + .8); }) && !this.estorba?.(x, z, la * s, this.rumbo) && Math.hypot(x, z) < 215;

@@ -8,7 +8,7 @@ export class Escolta {
   constructor(casa, escena, { suelo, empuja, pisa, n = 2 }) { this.casa = casa; this.escena = escena; this.suelo = suelo; this.empuja = empuja; this.pisa = pisa; this.n = n; this.l = []; this.vivo = true; this.rf = null; }
   /** Llegan andando desde detrás, no brotan del suelo. */
   async llega(p, r, lejos = 2) {
-    this.rf = r; for (let i = 0; i < this.n; i++) { const k = await recluta('guardia-' + this.casa); if (!this.vivo) { k.quita(); return this; } const l = i % 2 ? 1 : -1; let x = p.x - sin(r) * lejos + cos(r) * l, z = p.z - cos(r) * lejos - sin(r) * l; if (this.pisa && !this.pisa(x, z)) { x = p.x; z = p.z; } k.raiz.position.set(x, this.suelo(x, z, p.y + .5), z); k.raiz.rotation.y = r; k.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(k.raiz); this.l.push({ k, l, r, v: 0 }); } return this;
+    this.rf = r; for (let i = 0; i < this.n; i++) { const k = await recluta('guardia-' + this.casa); if (!this.vivo) { k.quita(); return this; } const l = i % 2 ? 1 : -1; let x = p.x - sin(r) * lejos + cos(r) * l, z = p.z - cos(r) * lejos - sin(r) * l; if (this.pisa && !this.pisa(x, z)) { x = p.x; z = p.z; } k.raiz.position.set(x, this.suelo(x, z, p.y + .5), z); k.raiz.rotation.y = r; k.pisa = (x, z, y) => this.suelo(x, z, y); k.cercano = true; k.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(k.raiz); this.l.push({ k, l, r, v: 0 }); } return this;
   }
   avanza(dt, p, r, vel = 0) {
     if (this.rf == null) this.rf = r; if (vel > .5) this.rf += dif(r - this.rf) * (1 - exp(-2.4 * dt));

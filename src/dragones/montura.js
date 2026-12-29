@@ -128,9 +128,17 @@ export function ensilla(D, dos = false) {
 export function sienta(asiento, raiz, y, detras = false) {
   raiz.updateMatrixWorld(true); const u = 1 / raiz.scale.x, q = asiento.getWorldQuaternion(new THREE.Quaternion()), a = asiento.localToWorld(V(0, detras ? .02 * u : 0, detras ? -.68 * u : -.02 * u)); y.raiz.quaternion.copy(q); y.raiz.position.copy(a).add(V(0, -(y.alto * .53), 0).applyQuaternion(q)); y.vel = 0; y.aire = 0;
   if (y.h?.LeftUpLeg && y.pata?.de !== asiento) { y.raiz.updateMatrixWorld(true); const k = raiz.scale.x, [c, r, t] = ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map(n => asiento.worldToLocal(y.h[n].getWorldPosition(V())).multiplyScalar(k)); if (y.av?.silla) y.av.silla.value.y = ALZA; y.pata = { de: asiento, a: piernas(asiento.piel, c, c.distanceTo(r), r.distanceTo(t)).a }; }
+  if (y.monta) mece(asiento, raiz, y, q);
   if (y.monta && !y.colgadas) enfunda(asiento, y, u, detras);
   if (detras) return;
   const R = asiento.riendas; if (!R) return; y.raiz.updateMatrixWorld(true); const coge = y.monta && y.h?.LeftHand; R.tensa(coge ? puño(y.h.LeftHand, y.h.LeftHandMiddle1, PI_) : null, coge ? puño(y.h.RightHand, y.h.RightHandMiddle1, PD) : null);
+}
+/** Lo que la silla le hace a quien va encima: cuánto se inclina (y él lo compensa) y cuánto sube y baja con cada aletazo, con la inercia de un cuerpo de verdad. */
+function mece(asiento, raiz, y, q) {
+  const v = y.vaiven ??= { x: 0, z: 0, y: 0, c: 0, vy: 0, h: null, t: performance.now() }, dt = Math.min(.05, Math.max(0, y.t - (v.r ?? y.t))); v.r = y.t; if (dt <= 0) return;
+  const D = V(0, 0, 1).applyQuaternion(q), L = V(1, 0, 0).applyQuaternion(q), pic = Math.asin(Math.max(-1, Math.min(1, D.y))), al = Math.asin(Math.max(-1, Math.min(1, L.y))), k = 1 - Math.exp(-5 * dt), c = (a, b) => Math.max(-b, Math.min(b, a));
+  v.x += (c(pic * .75, .55) - v.x) * k; v.z += (c(-al * .3, .3) - v.z) * k; v.c += (c(-al * .6, .5) - v.c) * k;
+  const h = asiento.getWorldPosition(D).y - raiz.position.y, ac = v.h == null ? 0 : c((h - v.h) / dt, 8); v.h = h; const w = v.vh ?? ac; v.vh = ac; v.vy += (-(v.y) * 90 - v.vy * 11 - c((ac - w) / dt, 60) * .22) * dt; v.y = c(v.y + v.vy * dt, .3);
 }
 /** Con el acero al cinto o a la espalda no hay quien se siente: al montar, las armas van tumbadas al costado de la silla, detrás de la pierna. `suelta` las devuelve a su sitio. */
 function enfunda(asiento, y, u, detras) {
