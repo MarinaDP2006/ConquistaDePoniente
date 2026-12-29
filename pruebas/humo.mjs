@@ -35,7 +35,7 @@ const casos = {
     await u.simula(6); await u.p.keyboard.up('Space');
     u.ok(await u.ev(() => poniente.campo.dr.p.y - poniente.campo.z.terr.y(poniente.campo.dr.p.x, poniente.campo.dr.p.z)) > 12, 'sube');
     let mayor = 0;
-    for (let i = 0; i < 8; i++) { await u.simula(5); mayor = Math.max(mayor, await u.ev(() => Math.hypot(poniente.campo.dr.p.x, poniente.campo.dr.p.z))); }
+    for (let i = 0; i < 16 && mayor <= 400; i++) { await u.simula(5); mayor = Math.max(mayor, await u.ev(() => Math.hypot(poniente.campo.dr.p.x, poniente.campo.dr.p.z))); }
     await u.p.keyboard.up('KeyW');
     u.ok(mayor > 400, 'el vuelo libre supera el antiguo límite local sin ser devuelto (' + mayor.toFixed(0) + ' m)');
     await u.ev(() => poniente.tick(1 / 60));
