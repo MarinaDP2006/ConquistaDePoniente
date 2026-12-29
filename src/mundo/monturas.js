@@ -51,6 +51,7 @@ class MonturaBase {
     this.rumbo=rumbo; this.vel=0; this.jug=null; this.tipo=''; this.radio=4;
     this.enTierra=true; this.lleva=false; this.trepa=false;
   }
+  usaHabilidad() { return null; }
   monta(j) {
     if(j.monta) return 'Ya estás montado.';
     this.jug=j; j.base={x:j.p.x,y:j.p.y,z:j.p.z,r:j.rumbo};
