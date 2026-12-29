@@ -24,7 +24,7 @@ export const DRAGONES = {
     tierra: { paso: 1.05, pulso: 1.1, ovillo: [.1, .1], reto: [-.05, .1], abre: .95, sueno: .55, anda: 3.1, genio: 'vigila', furia: { arq: .15, est: .8, barre: [.05, .9], yergue: .16, abre: .3, tiembla: 1 } }, /* clava las muñecas, carga desde el pecho y empuja con todo el peso */ // manda: duerme estirado con medio ojo abierto y se planta con las alas en alto
     aire: { amp: 1.02, lag: 1.05, cuerpo: 1.45, diedro: .1, codo: .05, muneca: .1, reposo: [-.3, .27], testa: .46, vaiven: .6, cola: .7 }, dibujo: 'brasa', metal: .1, brillo: .4, escama: 1.6, sierpe: .16, ritmo: .8,
     cabeza: [1.14, 1.12, 1.16], cuernos: 'erizo', lomo: 'vela', cola: 'abanico', dedos: [[9.3, 1.9], [9.9, -2.5], [8.1, -5.9], [5.1, -7.2]], feston: .31, roto: .19,
-    fuego: { claro: '#ffe2a0', medio: '#ff7a1c', borde: '#8a1c06', negro: 0, ancho: 1.1, vel: 1.15 }, fuegoHab: { claro: '#ff3a12', medio: '#b3080a', borde: '#120203', negro: 1 }, voz: 'grave',
+    fuego: { claro: '#ffe2a0', medio: '#ff7a1c', borde: '#8a1c06', negro: 0, ancho: 1.1, vel: 1.15 }, fuegoHab: { claro: '#ff3a12', medio: '#b3080a', borde: '#120203', negro: 1 },
     vuelo: { max: 29, crucero: 16, giro: 1.4, sube: 11 }, aliento: { alcance: 1.2, cono: 1, dano: 1.35, gasto: 32 }, coraza: .8,
     habilidad: { id: 'negro', nombre: 'Fuego negro', txt: 'Tres segundos de llama negra veteada de rojo: llega más lejos y no deja nada en pie.', dura: 3, espera: 26 }, rasgos: ['Fuego devastador', 'Grande y poderoso', 'Aguanta algún virote'],
   },
@@ -34,7 +34,7 @@ export const DRAGONES = {
     tierra: { paso: 1.2, pulso: .9, ovillo: [.27, .2], reto: [.12, -.05], abre: .8, sueno: 1, anda: 2.6, genio: 'cobija', furia: { arq: .11, est: .55, barre: [.17, 1.5], yergue: .1, abre: .65, tiembla: .6 } }, /* abre las alas y reparte la llama de lado a lado */ // se enrosca como un gato y, si hay peligro, baja la cabeza y cubre con las alas
     aire: { amp: .9, lag: .85, cuerpo: .9, diedro: .2, codo: -.03, muneca: -.05, reposo: [-.36, .4], testa: .2, vaiven: .8, cola: 1 }, dibujo: 'sillas', metal: .08, brillo: .4, escama: 1.25, sierpe: .22, ritmo: 1,
     cabeza: [1.3, 1.34, .88], cuernos: 'crestas', lomo: 'volantes', cola: 'timon', ala: 4.2, dedos: [[7.7, 2.7], [8.7, -.9], [8.1, -4.5], [5.7, -7.0]], feston: .1, roto: .02,
-    fuego: { claro: '#fff0b8', medio: '#ffa02a', borde: '#a63a08', negro: 0, ancho: 1.35, vel: 1.05 }, voz: 'clara',
+    fuego: { claro: '#fff0b8', medio: '#ffa02a', borde: '#a63a08', negro: 0, ancho: 1.35, vel: 1.05 },
     vuelo: { max: 31, crucero: 17, giro: 1.75, sube: 12 }, aliento: { alcance: 1, cono: 1.3, dano: 1, gasto: 22 }, coraza: .95,
     habilidad: { id: 'guarda', nombre: 'Guardiana', txt: 'Ruge por su jinete: tumba a la tropa cercana y durante cuatro segundos los virotes apenas te rozan.', dura: 4, espera: 24 }, rasgos: ['Protege a su jinete', 'Llama ancha y larga', 'Bien alimentada, poco rodada en batalla'],
   },
@@ -44,7 +44,7 @@ export const DRAGONES = {
     tierra: { paso: 1.35, pulso: 1.6, ovillo: [.42, .2], reto: [-.14, .16], abre: .45, sueno: .8, anda: 4.2, genio: 'acecha', furia: { arq: .27, est: .7, barre: [.08, 2.6], yergue: .26, abre: .15, tiembla: 1.5 } }, /* se recoge como una cobra y suelta el cuello de un latigazo */ // la serpiente: duerme en espiral, anda a tirones y amenaza irguiendo todo el cuello
     aire: { amp: 1.2, lag: 1.35, cuerpo: .7, diedro: .04, codo: .14, muneca: .2, reposo: [-.31, .33], testa: .5, vaiven: 1.7, cola: 1.6 }, dibujo: 'tigre', metal: .05, brillo: .35, escama: 1.7, sierpe: 1.15, ritmo: 1.28,
     cabeza: [1.08, 1.12, .9], cuernos: 'carnotauro', lomo: 'aletas', cola: 'hacha', faldon: true, dedos: [[10.4, -1.9], [8.5, -3.7], [6.1, -4.4], [3.8, -4.1]], feston: .2, roto: .09,
-    fuego: { claro: '#ffd98a', medio: '#ff5a16', borde: '#7a0d06', negro: .08, ancho: .7, vel: 1.45 }, voz: 'silbo',
+    fuego: { claro: '#ffd98a', medio: '#ff5a16', borde: '#7a0d06', negro: .08, ancho: .7, vel: 1.45 },
     vuelo: { max: 37, crucero: 20, giro: 2.2, sube: 15 }, aliento: { alcance: 1.05, cono: .8, dano: 1, gasto: 30 }, coraza: 1.15,
     habilidad: { id: 'embestida', nombre: 'Embestida', txt: 'Chilla, se lanza hacia donde miras y barre lo que encuentra a dentelladas.', dura: 1.5, espera: 16 }, rasgos: ['El más rápido y ágil', 'Llama fina y precisa', 'Teme a los escorpiones'],
   },
