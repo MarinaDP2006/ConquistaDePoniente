@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
 import { debeLlevarEscolta, formacionEscolta } from '../src/mundo/escolta.js';
+import { CASAS } from '../src/cliente/datos/casas.js';
+
+for (const [casa, datos] of Object.entries(CASAS)) {
+  for (const id of datos.orden) assert.equal(debeLlevarEscolta(id, {}), true, casa + '/' + id);
+  assert.equal(debeLlevarEscolta('guardia-' + casa, { soldado: true }), false, casa + ' guardia');
+  assert.equal(debeLlevarEscolta('capitan-' + casa, { soldado: true }), false, casa + ' capitán');
+}
 
 for (const [id, ficha, esperado] of [
   ['daenerys', { soldado: false }, true],
