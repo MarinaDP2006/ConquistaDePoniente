@@ -8,7 +8,7 @@ export class Agarre {
   /** Las vainas del personaje, en su sitio del cinto o de la espalda, colgadas de quien lleva las gafas. */
   ciñe(y) {
     if (this.de === y) return; this.de = y; this.cinto.clear(); this.vv = []; if (!y?.taller) return; y.raiz.updateWorldMatrix(true, true); const inv = y.raiz.matrixWorld.clone().invert();
-    for (const o of y.taller.vainas ?? []) { const g = o.clone(true); inv.clone().multiply(o.matrixWorld).decompose(g.position, g.quaternion, g.scale); g.visible = true; g.traverse(q => { q.frustumCulled = false; }); this.cinto.add(g); this.vv.push({ de: o, g }); }
+    for (const o of y.taller.vainas ?? []) { const g = o.clone(true); const c = y.colgadas?.find(c => c.o === o) /* montando va en la silla: aquí, donde la llevaría de pie */; inv.clone().multiply(c ? new THREE.Matrix4().compose(c.p, c.q, c.s).premultiply(c.de.matrixWorld) : o.matrixWorld).decompose(g.position, g.quaternion, g.scale); g.visible = true; g.traverse(q => { q.frustumCulled = false; }); this.cinto.add(g); this.vv.push({ de: o, g }); }
     // quien no lleva vaina a la vista tiene el arma al costado contrario, como todo el mundo
     this.puños = this.vv.length ? this.vv.map(v => v.g.position) : [new THREE.Vector3(.2, y.yCabeza - .62, .06)];
   }

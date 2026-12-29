@@ -128,7 +128,21 @@ export function ensilla(D, dos = false) {
 export function sienta(asiento, raiz, y, detras = false) {
   raiz.updateMatrixWorld(true); const u = 1 / raiz.scale.x, q = asiento.getWorldQuaternion(new THREE.Quaternion()), a = asiento.localToWorld(V(0, detras ? .02 * u : 0, detras ? -.68 * u : -.02 * u)); y.raiz.quaternion.copy(q); y.raiz.position.copy(a).add(V(0, -(y.alto * .53), 0).applyQuaternion(q)); y.vel = 0; y.aire = 0;
   if (y.h?.LeftUpLeg && y.pata?.de !== asiento) { y.raiz.updateMatrixWorld(true); const k = raiz.scale.x, [c, r, t] = ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map(n => asiento.worldToLocal(y.h[n].getWorldPosition(V())).multiplyScalar(k)); if (y.av?.silla) y.av.silla.value.y = ALZA; y.pata = { de: asiento, a: piernas(asiento.piel, c, c.distanceTo(r), r.distanceTo(t)).a }; }
+  if (y.monta && !y.colgadas) enfunda(asiento, y, u, detras);
   if (detras) return;
   const R = asiento.riendas; if (!R) return; y.raiz.updateMatrixWorld(true); const coge = y.monta && y.h?.LeftHand; R.tensa(coge ? puño(y.h.LeftHand, y.h.LeftHandMiddle1, PI_) : null, coge ? puño(y.h.RightHand, y.h.RightHandMiddle1, PD) : null);
+}
+/** Con el acero al cinto o a la espalda no hay quien se siente: al montar, las armas van tumbadas al costado de la silla, detrás de la pierna. `suelta` las devuelve a su sitio. */
+function enfunda(asiento, y, u, detras) {
+  y.colgadas = []; const caja = new THREE.Box3(), pz = new THREE.Box3();
+  for (const [i, o] of (y.taller?.vainas ?? []).entries()) {
+    const casa = { o, de: o.parent, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }; o.removeFromParent(); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1); o.updateMatrixWorld(true); caja.makeEmpty(); o.traverse(m => { if (m.isMesh) caja.union(pz.setFromObject(m)); });
+    const s = i % 2 ? -1 : 1, x = s * (.5 + (i >> 1) * .14 + (detras ? .16 : 0)), l = caja.max.y - caja.min.y, z0 = .3 - (detras ? .5 : 0), z1 = z0 - l, A = asiento.piel(x, z0, 0).clone(), B = asiento.piel(x * 1.05, z1, 0).clone(), d = B.clone().sub(A).normalize(); let sube = 0;
+    for (let k = 0; k <= 10; k++) { const p = A.clone().lerp(B, k / 10); for (const e of [-.05, 0, .05]) sube = Math.max(sube, asiento.piel(p.x + e, p.z, 0).y - p.y); }
+    // plana contra el costado: el ancho de la cruz sigue la caída del lomo
+    const f = asiento.piel(x + .08, (z0 + z1) / 2, 0).clone().sub(asiento.piel(x - .08, (z0 + z1) / 2, 0)).normalize(), n = new THREE.Vector3().crossVectors(d, f).normalize(); f.crossVectors(n, d).normalize(); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, d, new THREE.Vector3().crossVectors(f, d)));
+    o.scale.setScalar(u); o.position.copy(A).addScaledVector(d, -caja.min.y); o.position.y += sube + .035 + Math.max(caja.max.z, -caja.min.z); o.position.multiplyScalar(u); asiento.add(o); y.colgadas.push(casa);
+  }
+  y.descuelga = () => { for (const c of y.colgadas ?? []) { c.o.position.copy(c.p); c.o.quaternion.copy(c.q); c.o.scale.copy(c.s); c.de.add(c.o); } y.colgadas = null; };
 }
 const PI_ = V(), PD = V(), Q0 = V(), puño = (mano, dedo, v) => { mano.getWorldPosition(v); if (dedo) v.lerp(dedo.getWorldPosition(Q0), .85); return v; };
