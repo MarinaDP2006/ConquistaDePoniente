@@ -84,6 +84,16 @@ assert.match(dragon, /fase:'aproxima', montado:T/,
   'Angōs tiene estados separados para aproximarse y golpear, montado o libre');
 assert.match(dragonModel, /limite = 62/,
   'las partículas de Dracarys deben aceptar una distancia de seguridad');
+assert.match(dragon, /acude\(q,dt,sig\)/,
+  'Dohaerās ejecuta una aproximación terrestre al jugador');
+assert.match(dragon, /abrasa\(q,dt,sig\)/,
+  'Dracarys ejecuta un ataque de fuego dirigido');
+assert.match(dragon, /case 'Lykirī':[\s\S]*?this\.aCasa\(\)/,
+  'Lykirī llama al dragón a su guarida y permite que descanse');
+const monturas = await lee('src/mundo/monturas.js');
+assert.match(monturas, /usaHabilidad\(\) \{ return null; \}/,
+  'pulsar habilidad montado a caballo o en barco no provoca errores');
+
 
 const srcRoot = new URL('../src/', import.meta.url);
 async function recorre(dir) {
