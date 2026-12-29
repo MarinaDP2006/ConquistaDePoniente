@@ -82,7 +82,7 @@ export class Gente {
     for (const k of this.l) if (k.pueblo) { k.huye = false; k.agacha = 0; k.susto = 0; k.haz(null); k.adentro = false; k.puerta = null; if (k.tendido) k.tendido = false; k.ponHumor(k.f.humor, .7); k.esp = azar(1, 6); if (k.h && plano(k.raiz.position, k.casa_) > 6) this.ruta(k, k.casa_); }
   }
   // ---------- hablar
-  cerca(p) { let m = null, d = 2.6; for (const k of this.l) { if (!k.h || k.malo || k.tendido || k.huye || this.oculto(k) || k.sol && !k.sol.sigue) continue; const q = k.raiz.position.distanceTo(p); if (q < d) { d = q; m = k; } } return m && { txt: `Hablar con ${m.pueblo ? (m.f.sexo === 'f' ? 'la ' : 'el ') + m.nombre.toLowerCase() : 'el guardia'}`, usa: () => this.habla(m), persona: m }; }
+  cerca(p) { let m = null, d = 2.6; for (const k of this.l) { if (!k.h || k.malo || k.tendido || k.huye || this.oculto(k) || k.sol && !k.sol.sigue) continue; const q = k.raiz.position.distanceTo(p); if (q < d) { d = q; m = k; } } return m && { p: m.raiz.position, txt: `Hablar con ${m.pueblo ? (m.f.sexo === 'f' ? 'la ' : 'el ') + m.nombre.toLowerCase() : 'el guardia'}`, usa: () => this.habla(m), persona: m }; }
   /** Encargos que se resuelven aquí y que nadie está siguiendo: los cuenta quien los sufre. */
   problemas() { const e = this.e; return K.todas(e).filter(id => id[0] !== 'p' && id !== e.seguida && K.abierta(e, id) && K.fase(e, id)?.l === e.zona); }
   pista() {

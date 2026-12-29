@@ -7,7 +7,7 @@
 .vr-acciones .boton { font-size: 1.2rem; min-height: 3.2rem; text-align: center; }
 .vr-pref { display: grid; gap: .1rem; text-align: center; } .vr-pref span { font: 400 1.05rem/1.2 var(--dato); }
 .vr-ayuda { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 2.4rem; font: 400 1.05rem/1.35 var(--dato); }
-.vr-ayuda dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem .9rem; align-content: start; } .vr-ayuda h3 { grid-column: 1 / -1; } .vr-ayuda dt { font-weight: 700; } .vr-nota { grid-column: 1 / -1; }
+.vr-ayuda dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem .9rem; align-content: start; } .vr-ayuda h3 { grid-column: 1 / -1; } .vr-ayuda dt { font-weight: 700; } .vr-manos { grid-column: 1 / -1; } .vr-manos ul { margin: .2rem 0 0; padding-left: 1.2rem; }
 .vr-teclado { position: fixed; z-index: 70; left: 50%; bottom: 1.2rem; transform: translateX(-50%); display: grid; gap: .4rem; padding: .9rem; background: #171412; border: 1px solid #5b5248; }
 .vr-teclado > div { display: flex; gap: .4rem; justify-content: center; }
 .vr-tecla { min-width: 3.4rem; height: 3.2rem; text-align: center; font: 700 1.35rem/1 var(--dato); background: #37322d; color: var(--hueso); border-radius: .3rem; } .vr-tecla.ancha { min-width: 6rem; } .vr-tecla.larga { min-width: 16rem; }

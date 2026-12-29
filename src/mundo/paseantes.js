@@ -38,7 +38,7 @@ export class Paseantes {
       f.fuera = f.dentro || oculta; m.pon(f, clip);
     } m.avanza(dt); }
   }
-  cerca(p) { let q = null, d = 2.3; if (this.listo && !this.c.gente.sinP) for (const m of this.g) for (const f of m.l) { const L = f.p.distanceTo(p); if (!f.huye && !f.fuera && L < d) { d = L; q = f; } } return q && { txt: q.sexo === 'f' ? 'Hablar con la vecina' : 'Hablar con el vecino', usa: () => this.saluda(q) }; }
+  cerca(p) { let q = null, d = 2.3; if (this.listo && !this.c.gente.sinP) for (const m of this.g) for (const f of m.l) { const L = f.p.distanceTo(p); if (!f.huye && !f.fuera && L < d) { d = L; q = f; } } return q && { p: q.p, txt: q.sexo === 'f' ? 'Hablar con la vecina' : 'Hablar con el vecino', usa: () => this.saluda(q) }; }
   saluda(f) { const G = this.c.gente, l = [...(ANIMO[G.rel] ?? ANIMO.neutral)[1], ...TIERRA[G.casa] ?? []], t = l[(f.i + (f.dicho = (f.dicho ?? 0) + 1)) % l.length]; this.habla = f; this.rato = 5; f.cam = null; f.esp = azar(4, 8); G.ui.dice(f.sexo === 'f' ? 'Vecina' : 'Vecino', t, 5); murmullo(t, f.sexo === 'f' ? 1.75 : 1); }
   quita() { this.vivo = false; for (const m of this.g) m.quita(); }
 }

@@ -9,22 +9,28 @@ const MENU = 'Menú de mano';
 rotula.vr = (a, aire) => { const N = prefs.zurdo ? ZURDO : NOMBRE; if (a === 'andar') return prefs.zurdo ? 'Palanca der.' : 'Palanca izq.'; if (a === 'mantener') return 'Mantener ' + N.d0.toLowerCase(); if (['mapa', 'diario', 'consejo', 'dragon', 'tropa', 'recentrar'].includes(a) || a === 'agachar' && !aire) return MENU; if (a === 'adelante') return NOMBRE.i0; const M = aire ? AIRE : PIE; return N[Object.keys(M).find(k => M[k][0] === a)] ?? nombreTecla(ajustes.teclas[a]); };
 const muerta = v => Math.abs(v) < .17 ? 0 : (v - Math.sign(v) * .17) / .83;
 export class Mandos {
-  /** alGirar(ángulo a la derecha), alMenu(), alVista() */
+  /** alGirar(ángulo a la derecha), alMenu(), alVista(); `agarre`: lo que las manos cogen de verdad */
   constructor(o) { Object.assign(this, o); this.antes = {}; this.usa = new Map(); this.fijo = false; this.giro = true; this.fuentes = {}; this.palanca = { x: 0, y: 0 }; }
   manda(a, si) { if (a === 'golpe') raton.izq = si; else if (a === 'guardia') raton.der = si; else pulsaVirtual(a, si); }
-  suelta() { for (const a of this.usa.values()) this.manda(a, false); this.usa.clear(); if (this.fijo) this.manda('correr', false); this.fijo = false; setTouchAxes(0, 0); }
+  lleva(a, si) { this.manda(a, si); if (si) ejecutaVirtual(a); }
+  /** La guardia vale si la pide el gatillo o el brazo. */
+  guarda(si) { this.para = si; this.manda('guardia', si || [...this.usa.values()].includes('guardia')); }
+  suelta() { this.agarre?.sueltaTodo(); for (const a of this.usa.values()) this.manda(a, false); this.usa.clear(); if (this.fijo) this.manda('correr', false); this.fijo = false; setTouchAxes(0, 0); }
   vibra(mano, k, ms) { try { this.fuentes[mano]?.gamepad?.hapticActuators?.[0]?.pulse?.(k * Math.min(1, ajustes.vibracion / 100), ms); } catch { /* sin motor de vibración */ } }
+  /** El botón de agarre, pulsado y soltado sin haber cogido nada. */
+  toca(x) { if (x[0] === 'menu') this.alMenu(); else if (x[0] !== 'nada') ejecutaVirtual(x[0]); }
   /** estado: 'menu' | 'pie' | 'aire' | 'silla' | 'espera'. Devuelve lo que toca hacer con el menú. */
   lee(sesion, estado, dt) {
     const F = {}; for (const s of sesion.inputSources) if (s.gamepad && s.handedness !== 'none') F[(s.handedness === 'right') !== prefs.zurdo ? 'd' : 'i'] = s; this.fuentes = F; activa.mando = true; const M = estado === 'aire' ? AIRE : estado === 'silla' ? SILLA : PIE, juego = ['pie', 'aire', 'silla'].includes(estado), r = { clic: null, suelta: null, atras: false, rueda: 0 };
     if (!juego && (this.usa.size || this.fijo)) this.suelta();
     for (const m of ['d', 'i']) { const g = F[m]?.gamepad; for (const b of [0, 1, 3, 4, 5]) { const k = m + b, q = g?.buttons[b], si = !!q && (q.pressed || q.value > .55), era = !!this.antes[k]; if (si === era) continue; this.antes[k] = si;
       if (!juego) { if (b === 0 || b === 4) si ? r.clic = m : r.suelta = m; else if (si && (b === 5 || b === 1)) r.atras = true; continue; }
-      if (!si) { const a = this.usa.get(k); if (a) { this.manda(a, false); this.usa.delete(k); } continue; }
+      if (b === 1) { if (si ? this.agarre?.coge(m, estado) : !this.agarre?.suelta(m)) continue; if (!si) { this.toca(M[k]); if (M[k][0] === 'menu') return r; continue; } }
+      if (!si) { const a = this.usa.get(k); if (a) { this.manda(a, a === 'guardia' && this.para === true); this.usa.delete(k); } continue; }
       const x = M[k]; if (!x || x[0] === 'nada') continue; if (x[0] === 'menu') { this.alMenu(); return r; } if (x[0] === 'vista') { this.alVista(); continue; } if (x[1] === 'fijo') { this.fijo = !this.fijo; this.manda('correr', this.fijo); if (this.fijo) ejecutaVirtual('correr'); continue; } if (x[1]) { this.usa.set(k, x[0]); this.manda(x[0], true); } if (!['golpe', 'guardia'].includes(x[0])) ejecutaVirtual(x[0]); if (x[0] === 'golpe') this.vibra('d', .35, 40); } }
     const eje = (m, i) => { const a = F[m]?.gamepad?.axes; return a ? muerta(a[a.length > 2 ? i + 2 : i] ?? 0) : 0; }, x = eje('i', 0), y = eje('i', 1), cx = eje('d', 0), cy = eje('d', 1); this.palanca = { x, y };
     if (!juego) { this.giro = false; r.rueda = Math.abs(cy) > Math.abs(y) ? cy : y; return r; }
-    if (this.fijo && Math.hypot(x, y) < .1) { this.fijo = false; this.manda('correr', [...this.usa.values()].includes('correr')); } setTouchAxes(x, y);
+    if (this.fijo && Math.hypot(x, y) < .1) { this.fijo = false; this.manda('correr', [...this.usa.values()].includes('correr')); } { const g = this.agarre?.guia; setTouchAxes(x || (g?.x ?? 0), y || (g?.y ?? 0)); }
     if (prefs.giro === 'suave') { if (cx) this.alGirar(cx * Math.abs(cx) * 1.9 * dt); } else if (Math.abs(cx) > .6) { if (this.giro) { this.giro = false; this.alGirar(Math.sign(cx) * Math.PI / 6); } } else if (Math.abs(cx) < .25) this.giro = true; return r;
   }
 }

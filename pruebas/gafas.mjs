@@ -12,6 +12,8 @@ export async function abreGafas({ ancho = 1280, alto = 720, ajustes = {}, prefs 
     cuadros: async (n = 2) => { const c = await p.evaluate(() => vr.cuadros); await p.waitForFunction(([c, n]) => vr.cuadros >= c + n, [c, n]); },
     boton: async (mano, b, ms = 0) => { await p.evaluate(([m, b]) => gafas.controllers[m].updateButtonValue(b, 1), [mano, b]); await G.cuadros(2); if (ms) await p.waitForTimeout(ms); await p.evaluate(([m, b]) => gafas.controllers[m].updateButtonValue(b, 0), [mano, b]); await G.cuadros(2); },
     aprieta: (mano, b, v) => p.evaluate(([m, b, v]) => gafas.controllers[m].updateButtonValue(b, v), [mano, b, v]), palanca: (mano, x, y) => p.evaluate(([m, x, y]) => gafas.controllers[m].updateAxes('thumbstick', x, y), [mano, x, y]),
+    /** Lleva una mano a un sitio, medido desde los ojos (derecha, arriba, atrás). `q`: hacia dónde apunta. */
+    mano: async (m, x, y, z, q = [0, 0, 0, 1]) => { await p.evaluate(([m, x, y, z, q]) => { const c = gafas.controllers[m], e = gafas.position; c.position.set(e.x + x, e.y + y, e.z + z); c.quaternion.set(...q); }, [m, x, y, z, q]); await G.cuadros(3); },
     /** Gira la cabeza: grados a la izquierda y hacia arriba. */
     mira: (iz, ar = 0) => p.evaluate(([y, x]) => { const c = Math.cos, s = Math.sin; gafas.quaternion.set(s(x / 2) * c(y / 2), c(x / 2) * s(y / 2), -s(x / 2) * s(y / 2), c(x / 2) * c(y / 2)); }, [iz * Math.PI / 180, ar * Math.PI / 180]),
     /** Apunta con la derecha al centro de un elemento de la página, a través de la pantalla flotante. */
