@@ -22,6 +22,7 @@ import { VidaMundo, perfil } from '../../mapa/vida-mundo.js';
 import { Frentes } from '../../mapa/frentes.js';
 import { DRAGONES } from '../../dragones/dragon.js';
 import { mapToWorld } from '../../mapa/mundo-vuelo.js';
+import { Trajin } from '../../mapa/trajin.js';
 import { Escolta } from '../../mundo/acompana.js';
 import { debeLlevarEscolta } from '../../mundo/escolta.js';
 import { FICHAS } from '../../personajes/fichas.js';
@@ -65,7 +66,7 @@ export class VistaVuelo {
     vistePais(this.mundo.streamer.material); const st = this.mundo.streamer; this.suelo = new SueloCercano(this.escena, st.material, { fino: { baja: 16, media: 10.6667 }[perfil()] ?? 8, vias: [st.roads.userData.sharedMaterial, st.hydrography.userData.sharedMaterial] });
     { const v = perfil(), q = ajustes.calidad === 'auto' ? v : ajustes.vegetacion; this.arbolado = new Arbolado(this.escena, { baja: { n: 160, radio: 380 }, media: { n: 420, radio: 560 }, alta: { n: 800, radio: 700 } }[q === 'ultra' ? 'alta' : q] ?? {}); }
     this.fase = 'vuela'; this.viajeroId = viajeroId; this.frentes = new Frentes(estado); this.vida = new VidaMundo(this.escena, this.frentes, dragonId, this.mundo.streamer.landmarks); this.vida.alParte = (t, d) => this.alParte?.(t, d); this.apoyo = this.mundo.dragon.apoyo * this.mundo.dragon.d.tam;
-    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .5, { radio: 210000 }); water.geometry.dispose(); water.geometry = olas.geometry; water.rotation.x = 0; water.frustumCulled = false; water.material = olas.material; waterMaterial.dispose(); this.olas = olas.material; this.agua = water; this.rocas = new Rocas(this.escena); this.campina = new Campina(this.escena); this.arbolado.libre = (x, z) => this.campina.libre(x, z); this.campina.alSembrar = () => { this.arbolado.obra = null; this.arbolado.c.set(1e9, 0); }; }
+    { const { water, waterMaterial } = this.mundo.streamer, olas = mar(-4, '#1f4350', .5, { radio: 210000 }); water.geometry.dispose(); water.geometry = olas.geometry; water.rotation.x = 0; water.frustumCulled = false; water.material = olas.material; waterMaterial.dispose(); this.olas = olas.material; this.agua = water; this.rocas = new Rocas(this.escena); this.campina = new Campina(this.escena); this.arbolado.libre = (x, z) => this.campina.libre(x, z); this.campina.alSembrar = () => { this.arbolado.obra = null; this.arbolado.c.set(1e9, 0); }; this.trajin = new Trajin(this.escena, this.campina, perfil(), estado.mundo?.caravanas); this.trajin.alSalvar = c => { ((estado.mundo ??= {}).caravanas ??= []).push([...this.trajin.salvadas].at(-1)); this.alSalvar?.(c); }; }
     // Aliento y polvo. El fuego de aquí arriba se ve y alumbra; lo que arde y cae sigue estando en las zonas.
     const D = this.mundo.dragon; this.fuego = new Fuego(this.escena, D.d.fuego); this.aliento = 100; this.ahogo = false; this.polvo = new Polvo(this.escena); this.riderId = riderId;
     this.yawCam = 0;
@@ -101,10 +102,15 @@ export class VistaVuelo {
   }
   avanza(dt, cam) {
     { const ne = this.fase === 'pie' ? .35 : 2; if (cam.far < 40000 || cam.near !== ne) { cam.near = ne; cam.far = 40000; cam.updateProjectionMatrix(); } }
-    const forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y;
-    const turn = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x; // positivo = izquierda, como el rumbo
+    let forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y;
+    let turn = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x; // positivo = izquierda, como el rumbo
     this.mundo.dragon.giro = damp(this.mundo.dragon.giro ?? 0, turn * 1.4, 2.5, dt); // la cabeza entra antes en la curva
-    const climb = (pulsada('saltar') ? 1 : 0) - (pulsada('agachar') ? 1 : 0);
+    let climb = (pulsada('saltar') ? 1 : 0) - (pulsada('agachar') ? 1 : 0);
+    // «Volar hasta aquí»: el dragón pone rumbo solo hasta que el jinete vuelve a mandar o se llega
+    if (this.rumboSolo) {
+      if (!this.destino || this.fase !== 'vuela' || Math.hypot(forward, turn, climb) > .2) this.rumboSolo = false;
+      else { const m = mapToWorld(this.destino.x, this.destino.y), q = this.mundo.state.position, dx = m.x - q.x, dz = m.z - q.z, d = Math.hypot(dx, dz), da = Math.atan2(dx, dz) - this.mundo.state.heading, giro = Math.atan2(Math.sin(da), Math.cos(da)); let g = -4; for (const k of [0, 180, 420]) g = Math.max(g, this.cota(q.x + Math.sin(this.mundo.state.heading) * k, q.z + Math.cos(this.mundo.state.heading) * k)); turn = clamp(giro * 1.6, -1, 1); forward = Math.abs(giro) > 1.2 ? .35 : 1; climb = clamp((g + 110 - q.y) / 40, -1, 1); if (d < 420) { this.rumboSolo = false; this.alLlegar?.(this.destino); } }
+    }
     if (pulsada('recentrar')) { this.yawCam = damp(this.yawCam, 0, 4, dt); this.pitchCam = damp(this.pitchCam, .6, 4, dt); }
     if (raton.x || raton.y || raton.rueda) {
       const sensitivity = ajustes.sensibilidad / 100 * .00165;
@@ -120,7 +126,7 @@ export class VistaVuelo {
     this.velCamYaw *= amortigua; this.velCamPitch *= amortigua;
     this.distCam = damp(this.distCam, this.zoomObjetivo, 5.5, dt);
     this.mueve(dt, { forward, turn, climb });
-    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.rocas.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.2); this.campina.avanza(ojo, this.mundo.elapsed < 1.5 ? 6 : 1.2, this.arbolado.borde ?? 300); this.marea(cam); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
+    this.arde(dt); this.sentados(dt); const ojo = this.fase === 'pie' ? this.yo.raiz.position : this.mundo.dragon.raiz.position; this.suelo.avanza(ojo, this.mundo.elapsed < 1.5 ? 7 : 2.6); this.arbolado.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.4); this.rocas.avanza(ojo, this.mundo.elapsed < 1.5 ? 5 : 1.2); this.campina.avanza(ojo, this.mundo.elapsed < 1.5 ? 6 : 1.2, this.arbolado.borde ?? 300); this.marea(cam); this.trajin.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie'); this.vida.avanza(dt, ojo, this.mundo.dragon.raiz.position, this.fase === 'tierra' || this.fase === 'pie');
     this.actualizaRemotos(dt);
     this.alActualizar?.(this.telemetria, dt);
     if (this.fase === 'pie') return this.camaraPie(dt, cam);
@@ -201,7 +207,7 @@ export class VistaVuelo {
   suelta() {
     this.offRemote?.();
     this.remotos?.quita(); this.escolta?.quita();
-    this.vida.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); this.campina.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
+    this.vida.quita(); this.trajin.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); this.campina.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
     this.escena.clear();
   }
 }

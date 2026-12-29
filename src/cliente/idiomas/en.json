@@ -4126,5 +4126,8 @@
 "{0} de tropas": "{0} troops",
 "Este juego necesita JavaScript.": "This game needs JavaScript.",
 "Te ha parado el golpe. Mantén pulsado y le rompes la guardia.": "They blocked your strike. Hold the button to break their guard.",
-"Guardia rota.": "Guard broken."
+"Guardia rota.": "Guard broken.",
+"Los asaltantes huyen de {0} y la caravana sigue su camino.": "The raiders flee from {0} and the caravan goes on its way.",
+"Has llegado: {0}.": "You have arrived: {0}.",
+"Rumbo a {0}. Tu dragón conoce el camino: muévete cuando quieras y vuelves a llevarlo tú.": "Heading for {0}. Your dragon knows the way: move whenever you like and you take the reins again."
 }
