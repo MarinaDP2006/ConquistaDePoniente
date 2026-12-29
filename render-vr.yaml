@@ -1,8 +1,8 @@
-# La versión para gafas (Meta Quest 3): https://conquista-westerros-vr.onrender.com
+# Servicio WebXR independiente para Meta Quest 3: https://conquistaponiente.onrender.com
 # Aplicación estática WebXR independiente. El único proxy es el guardado personal.
 services:
   - type: web
-    name: conquista-westerros-vr
+    name: conquistaponiente
     runtime: static
     branch: main
     autoDeployTrigger: commit
