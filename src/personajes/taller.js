@@ -197,30 +197,46 @@ export class Taller {
     const s = Math.sin(a), c = Math.cos(a), f0 = Math.floor((y - banda) / .02), f1 = Math.floor((y + banda) / .02); let m = 0; const z0 = this.h.Hips.pos.z;
     for (let f = f0; f <= f1; f++) { const l = L.get(f); if (l) for (let i = 0; i < l.length; i += 2) m = Math.max(m, l[i] * s + (l[i + 1] - z0) * c); } return m;
   }
+  /** Altura del hombro (piel) bajo un punto en planta: donde se posa una capa. */
+  cima(x, z) {
+    const { d, P } = this, L = this._ci ??= [...new Set(d.tights)].filter(v => (d.zona[v] === TORSO && d.t[v] > .6) || (d.zona[v] === BRAZO && d.t[v] < .12)); let m = -9, c = 9, y = 0;
+    for (const v of L) { const D = Math.hypot(P[v * 3] - x, P[v * 3 + 2] - z); if (D < .028) m = Math.max(m, P[v * 3 + 1]); if (D < c) { c = D; y = P[v * 3 + 1]; } } return Math.max(m, y);
+  }
   /** Paño colgante: faldas, faldones, capas, cinturones. Ángulo 0 = delante. */
-  async pano({ de, a, ang = [-Math.PI, Math.PI], margen = .012, vuelo = 0, pliegues = 0, nP = 9, filas = 26, segs = 72, brazos = 0, tipo = 'falda', cola = 0, sube = 0, ribete, piernas = .8, ...e }) {
-    if (tipo === 'capa') this.capa = true; if (this.tosca) { filas = Math.ceil(filas * .5); segs = Math.ceil(segs * .55); }
+  async pano({ de, a, ang = [-Math.PI, Math.PI], margen = .012, vuelo = 0, pliegues = 0, nP = 9, filas = 26, segs = 72, brazos = 0, tipo = 'falda', cola = 0, sube = 0, pico = .95, ribete, piernas = .8, ...e }) {
+    if (tipo === 'capa') { this.capa = true; margen += .016; /* sobre la gola y el espaldar, no a ras */ } if (this.tosca) { filas = Math.ceil(filas * .5); segs = Math.ceil(segs * .55); }
     const y0 = de > 3 ? de - 10 : this.y(de), y1 = a > 3 ? a - 10 : this.y(a), mat = await this.material(e), esc = mat.userData.escala, cerrado = ang[1] - ang[0] > 6.2;
-    const pos = [], uv = [], pi = [], pw = [], idx = [], caida = [], R = new Float32Array(segs + 1), z0 = this.h.Hips.pos.z, H = this.h, L0 = Math.abs(y0 - y1); let largo = 0;
+    const pos = [], uv = [], pi = [], pw = [], idx = [], caida = [], R = new Float32Array(segs + 1), z0 = this.h.Hips.pos.z, H = this.h, L0 = Math.abs(y0 - y1); let largo = 0, yA = null;
+    if (tipo === 'capa') { // canesú: sale del cuello, se posa en los hombros y desde su borde cae el paño
+      const G = this.tosca ? 4 : 8, A = i => ang[0] + (ang[1] - ang[0]) * i / segs, yn = y0 + .045, bo = [], lomo = this.y(.93); yA = new Float32Array(segs + 1);
+      for (let i = 0; i <= segs; i++) { const an = A(i), rE = Math.max(this.apoyo(y0, an, { brazos, falda: false }), this.apoyo(lomo, an, { brazos, falda: false }) - .012); bo.push(rE); yA[i] = Math.min(y0 + .02, this.cima(Math.sin(an) * (rE - .014), z0 + Math.cos(an) * (rE - .014)) + margen * .3) - .034; }
+      for (let k = 0; k < 14; k++) { const y = yA.slice(), q = bo.slice(); for (let i = 1; i < segs; i++) { yA[i] = (y[i - 1] + y[i] * 2 + y[i + 1]) / 4; bo[i] = (q[i - 1] + q[i] * 2 + q[i + 1]) / 4; } }
+      const N = H.Neck.pos, m = segs + 1, X = [], Y = [], piso = [];
+      for (let g = 0; g < G; g++) for (let i = 0; i <= segs; i++) { const an = A(i), k = Math.sin(g / G * Math.PI / 2), mid = (ang[0] + ang[1]) / 2, av = mid + (an - mid) * (1 + (ang[0] < 1.7 ? pico : 0) * Math.cos(k * Math.PI / 2) / (mid - ang[0])) /* por delante del hombro, hasta la clavícula, donde se prende */, sx = Math.sin(av), cz = Math.cos(av), ex = sx * (bo[i] + margen), ez = z0 + cz * (bo[i] + margen), nx = N.x + sx * .083, nz = N.z + cz * .083, x = nx + (ex - nx) * k, z = nz + (ez - nz) * k, comba = Math.sqrt(1 - k * k), y = Math.max(yA[i] + (yn - yA[i]) * ((1 - k) * .42 + comba * .58), this.cima(x, z) + margen * (1 - .2 * k * k) + .009 * k); X.push(x, z); Y.push(y); piso.push(y - .006); uv.push((an + Math.PI) / (2 * Math.PI) * 1.4 / esc, (1 - k) * .16 / esc); caida.push(0); const S = Math.abs(sx) * k * .45; pi.push(H.Spine2.i, sx > 0 ? H.LeftShoulder.i : H.RightShoulder.i, H.Hips.i, 0); pw.push(1 - S, S, 0, 0); }
+      for (let v = 0; v < 12; v++) { const y = Y.slice(), e = (g, i) => g < 0 ? y[i] : g >= G ? yA[i] : y[g * m + i]; for (let g = 1; g < G; g++) for (let i = 0; i < m; i++) Y[g * m + i] = Math.max(piso[g * m + i], (e(g - 1, i) + e(g + 1, i) + e(g, Math.max(0, i - 1)) + e(g, Math.min(segs, i + 1)) + 2 * e(g, i)) / 6); } // la tela tensa no copia cada bulto
+      for (let v = 0; v < Y.length; v++) pos.push(X[v * 2], Y[v], X[v * 2 + 1]);
+      if (ang[0] < 1.7 && pico) { const g = Math.round(G * .5), P3 = (g, i) => new THREE.Vector3().fromArray(pos, (g * m + i) * 3); this.prendedor = {}; for (const [i, j] of [[1, 5], [segs - 1, segs - 5]]) { const a = P3(g, i), n = P3(g + 1, i).sub(a).cross(P3(g, j).sub(a)).normalize(); if (n.y < 0) n.negate(); n.z += .55; n.normalize(); this.prendedor[Math.sign(a.x)] = { p: a.addScaledVector(n, .014), n }; } }
+      R.set(bo.map(v => v + margen)); this.canesu = G;
+    } const G = yA ? this.canesu : 0;
     for (let f = 0; f <= filas; f++) {
       const s = f / filas, ss = tipo === 'capa' ? Math.pow(s, 1.45) : s, y = y0 + (y1 - y0) * ss, dy = f ? L0 * (ss - (tipo === 'capa' ? Math.pow((f - 1) / filas, 1.45) : (f - 1) / filas)) : 0; largo += dy;
-      const ap = new Float32Array(segs + 1); for (let i = 0; i <= segs; i++) ap[i] = this.apoyo(y, ang[0] + (ang[1] - ang[0]) * i / segs, { brazos, banda: tipo === 'cinto' ? .012 : .03, falda: tipo !== 'capa' }) + margen + (tipo === 'capa' ? .095 * paso(.12, .36, ss) : 0);
+      const ap = new Float32Array(segs + 1), yi = i => yA ? yA[i] + (y1 - yA[i]) * ss : y; for (let i = 0; i <= segs; i++) ap[i] = this.apoyo(yi(i), ang[0] + (ang[1] - ang[0]) * i / segs, { brazos, banda: tipo === 'cinto' ? .012 : .03, falda: tipo !== 'capa' }) + margen + (tipo === 'capa' ? .095 * paso(.12, .36, ss) : 0);
       for (let i = 0; i <= segs; i++) {
         const an = ang[0] + (ang[1] - ang[0]) * i / segs; let r = ap[i];
-        if (tipo !== 'cinto') { r = f ? Math.max(r, R[i] + dy * vuelo * (tipo === 'capa' ? paso(.1, .5, s) : 1)) : r; }
+        if (tipo !== 'cinto') { r = f || yA ? Math.max(r, R[i] + dy * vuelo * (tipo === 'capa' ? paso(.1, .5, s) : 1)) : r; }
         R[i] = r;
         const pl = pliegues * paso(.05, .7, s) * (.65 * Math.sin(an * nP * 2) + .35 * Math.sin(an * nP * 3.7 + 1.3)), atras = cola * paso(.55, 1, s) * paso(.3, 1, -Math.cos(an));
-        const rr = r + pl + atras; pos.push(Math.sin(an) * rr, y + sube * Math.max(0, Math.cos(an)) * s, z0 + Math.cos(an) * rr); uv.push((an + Math.PI) / (2 * Math.PI) * 1.4 / esc, (largo + (de > 3 ? 0 : 0)) / esc * -1); caida.push(tipo === 'cinto' ? 0 : s);
+        const rr = r + pl + atras; pos.push(Math.sin(an) * rr, yi(i) + sube * Math.max(0, Math.cos(an)) * s, z0 + Math.cos(an) * rr); uv.push((an + Math.PI) / (2 * Math.PI) * 1.4 / esc, (largo + (de > 3 ? 0 : 0)) / esc * -1); caida.push(tipo === 'cinto' ? 0 : s);
         if (tipo === 'capa') { const lado = Math.sin(an), k = 1 - paso(0, .35, s); const S = Math.abs(lado) * k * .45, C = paso(.35, .8, s) * .5; pi.push(H.Spine2.i, lado > 0 ? H.LeftShoulder.i : H.RightShoulder.i, H.Hips.i, 0); pw.push(1 - S - C, S, C, 0); }
         else if (tipo === 'cinto') { const sp = y > this.y(.18) ? H.Spine.i : H.Hips.i; pi.push(sp, 0, 0, 0); pw.push(1, 0, 0, 0); }
         else { const k = paso(H.LeftUpLeg.pos.y + .06, H.LeftLeg.pos.y + .1, y) * 0 + piernas * (1 - paso(H.LeftUpLeg.pos.y - .13, H.LeftUpLeg.pos.y + .05, y)), x = lim(.5 + .5 * Math.sin(an) * 1.5); const cint = y > this.y(.12) ? 1 : 0, yR = H.LeftLeg.pos.y, c = .8 * (1 - paso(yR - .16, yR + .07, y)); /* por debajo de la rodilla el bajo cuelga de la pantorrilla: al sentarse cae por delante en vez de abrirse */ if (y < yR + .09) { const m = .5 + (x - .5) * .8; pi.push(H.LeftUpLeg.i, H.RightUpLeg.i, H.LeftLeg.i, H.RightLeg.i); pw.push((1 - c) * m, (1 - c) * (1 - m), c * m, c * (1 - m)); continue; } pi.push(cint ? H.Spine.i : H.Hips.i, H.LeftUpLeg.i, H.RightUpLeg.i, 0); pw.push(1 - k, k * x, k * (1 - x), 0); }
       }
     }
-    for (let f = 0; f < filas; f++) for (let i = 0; i < segs; i++) { const p = f * (segs + 1) + i, q = p + segs + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+    filas += G; for (let f = 0; f < filas; f++) for (let i = 0; i < segs; i++) { const p = f * (segs + 1) + i, q = p + segs + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const n = g.attributes.normal;
     if (cerrado) for (let f = 0; f <= filas; f++) { const p = f * (segs + 1), q = p + segs; const v = new THREE.Vector3().fromBufferAttribute(n, p).add(new THREE.Vector3().fromBufferAttribute(n, q)).normalize(); n.setXYZ(p, v.x, v.y, v.z); n.setXYZ(q, v.x, v.y, v.z); }
     if (tipo !== 'cinto') this.ondea(mat, tipo === 'capa' ? 1 : .35);
-    const m = this.malla(pos, n.array, uv, pi, pw, idx, mat, { caida });
+    const m = this.malla(pos, n.array, uv, pi, pw, idx, mat, { caida }); if (tipo === 'capa') this.capaMalla = m;
     if (ribete) { const q = []; for (let f = 0; f < filas; f++) for (let i = 0; i < segs; i++) { const p = f * (segs + 1) + i, s = p + segs + 1; q.push(p, s, s + 1, p + 1); } const M = { pos, n: n.array, q, pi, pw }; if (cerrado) { for (let i = 0; i < q.length; i++) if (q[i] % (segs + 1) === segs) q[i] -= segs; } const c = await this.ribete(M, ribete); if (tipo !== 'cinto') { const cd = []; const T = new Set(this.bordes(M).flat()); for (const v of T) for (let k = 0; k <= 6; k++) cd.push(caida[v]); c.geometry.setAttribute('caida', new THREE.Float32BufferAttribute(cd, 1)); this.ondea(c.material, tipo === 'capa' ? 1 : .35); } }
     return m;
   }
@@ -265,6 +281,11 @@ export class Taller {
     return this.cuelga(g, 'Head', new THREE.Vector3());
   }
   /** Punto de la superficie del torso (con separación) a una altura y ángulo. */
+  /** Como `punto`, pero pegado a la superficie del cuerpo en vez de a su envolvente: lo que se prende no flota. */
+  sobre(h, ang, sep = .02) {
+    const y = this.y(h), { d, P } = this, s = Math.sin(ang), c = Math.cos(ang), z0 = this.h.Hips.pos.z; let m = 0; for (const v of this._tr ??= [...new Set(d.tights)].filter(v => d.zona[v] === TORSO)) { const x = P[v * 3], z = P[v * 3 + 2] - z0, l = x * s + z * c; if (Math.abs(P[v * 3 + 1] - y) < .022 && Math.abs(x * c - z * s) < .022 && l > m) m = l; }
+    return m ? new THREE.Vector3(s * (m + sep), y, z0 + c * (m + sep)) : this.punto(h, ang, sep);
+  }
   punto(h, ang, sep = .02) { const y = this.y(h), r = this.apoyo(y, ang, { banda: .02 }) + sep; return new THREE.Vector3(Math.sin(ang) * r, y, this.h.Hips.pos.z + Math.cos(ang) * r); }
   /** Cuelga un objeto rígido de un hueso, colocado en postura de reposo. */
   cuelga(obj, hueso, pos, rot = new THREE.Euler()) { const m = new THREE.Matrix4().compose(pos, rot instanceof THREE.Quaternion ? rot : new THREE.Quaternion().setFromEuler(rot), new THREE.Vector3(1, 1, 1)); m.premultiply(this.h[hueso].m.clone().invert()); m.decompose(obj.position, obj.quaternion, obj.scale); this.h[hueso].b.add(obj); obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); (this.av.colgados ??= []).push(obj); return obj; }
