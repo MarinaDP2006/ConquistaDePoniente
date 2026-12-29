@@ -13,6 +13,7 @@ const antes = await p.evaluate(() => [poniente.motor.cam.near, poniente.motor.ca
 await p.keyboard.press('KeyV'); await p.waitForFunction(() => poniente.vuelo && !poniente.ocupado, null, { timeout: 30000 }).catch(() => {});
 ok(await p.evaluate(() => !!poniente.vuelo), 'la tecla de montar despega');
 await p.waitForSelector('.en-vuelo', { timeout: 15000 }).catch(() => {});
+await p.setViewportSize({ width: 1280, height: 720 }); // el mapa se comprueba a tamaño de PC
 await p.keyboard.press('KeyM');
 await p.locator('.pantalla-mapa').waitFor({ timeout: 15000 });
 ok(await p.locator('.pantalla-mapa').getByRole('button', { name: 'Dónde estoy' }).count() === 1, 'el mapa se abre durante el vuelo y permite centrar la posición actual');
@@ -20,7 +21,7 @@ ok(await p.evaluate(() => !!poniente.vuelo && poniente.motor.congela), 'el vuelo
 await p.locator('.pantalla-mapa').getByRole('button', { name: 'Dónde estoy' }).click();
 await p.locator('.pantalla-mapa').getByRole('button', { name: 'Cerrar' }).click();
 await p.waitForFunction(() => !document.querySelector('.pantalla-mapa') && !poniente.motor.congela, null, { timeout: 15000 });
-ok(true, 'al cerrar el mapa se reanuda el vuelo');
+ok(true, 'al cerrar el mapa se reanuda el vuelo'); await p.setViewportSize({ width: 480, height: 270 });
 ok(await p.locator('.en-vuelo .mandos').textContent().then(t => /aterrizar/.test(t) && !/andar/.test(t)), 'los mandos en pantalla son los del vuelo');
 const gira = async k => { const a = await rumbo(); await p.keyboard.down('KeyW'); await p.keyboard.down(k); await p.waitForFunction(a => Math.abs(Math.sin((poniente.vuelo.telemetria.heading - a) / 2)) > .1, a, { timeout: 30000 }).catch(() => {}); await p.keyboard.up(k); await p.keyboard.up('KeyW'); return dif(await rumbo(), a); };
 ok(await gira('KeyD') < -.1, 'D gira a la derecha'); ok(await gira('KeyA') > .1, 'A gira a la izquierda');

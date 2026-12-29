@@ -4078,5 +4078,16 @@
 "Cruz izq.": "D-pad left",
 "Cruz der.": "D-pad right",
 "Palanca izq.": "Left stick",
-"Mantener RT": "Hold RT"
+"Mantener RT": "Hold RT",
+"Jugar": "Play",
+"jinete": "rider",
+"{0} jugadores": "{0} players",
+"Partida compartida iniciada. Entrando en Poniente…": "Shared game started. Entering Westeros…",
+"Invita a otra persona para poder iniciar la partida.": "Invite someone else to be able to start the game.",
+"Has entrado. Esperando a que el anfitrión inicie la partida.": "You are in. Waiting for the host to start the game.",
+"Sala lista. Puedes iniciar la partida.": "The room is ready. You can start the game.",
+"Partida compartida en marcha.": "Shared game under way.",
+"Preparando la partida compartida…": "Preparing the shared game…",
+"Abrir mapa": "Open map",
+"abrir mapa": "open map"
 }

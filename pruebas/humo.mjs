@@ -43,7 +43,7 @@ const casos = {
     u.ok(await u.ev(() => poniente.motor.vista === poniente.vuelo), 'al salir del recinto entra en el mapa global conservando el vuelo');
     const zona = await u.ev(() => poniente.estado.zona);
     await u.ev(() => poniente.viaja('rocadragon'));
-    u.ok(await u.ev(() => poniente.estado.zona === zona), 'no permite viajar por tierra mientras se está montado');
+    u.ok(await u.ev(() => poniente.estado.zona) === zona, 'no permite viajar por tierra mientras se está montado');
   },
   'Blasones y casa Arryn': async u => {
     const rotos = await u.ev(async () => { const m = []; for (const c of ['targaryen', 'stark', 'lannister', 'baratheon', 'tyrell', 'martell', 'greyjoy', 'arryn', 'tully']) for (const t of ['', '-carga', '-pano']) { const i = new Image(); i.src = `./blasones/${c}${t}.svg`; await i.decode().catch(() => m.push(c + t)); } return m; }); u.ok(!rotos.length, '27 blasones legibles ' + rotos);
