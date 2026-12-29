@@ -2,29 +2,33 @@
 
 **Actualizado: 29 de diciembre de 2026.**
 
-## Integración principal
+## Integración
 
-- `main` contiene las PR #39 y #40 fusionadas.
-- La PR #45, `codex/conquista-westerros`, reúne el cambio a juego individual, nueva portada, menú de cinco entradas, API de guardados personales, transporte no Targaryen, ejércitos y eliminación de las conexiones multijugador.
-- La PR #45 incorpora la rama de colisiones #43: la comparación de Git muestra que está 95 commits por delante de #43 y no le falta ningún commit de aquella rama. No fusionar #43 por separado.
-- Las últimas modificaciones de la PR #45 incluyen la retirada de avisos y etiquetas de NPC por proximidad. La validación de persistencia y el presupuesto de paquete han terminado correctamente; la matriz completa de PC/VR y la prueba específica de juego individual siguen pendientes/en cola para el último SHA. No declarar la PR terminada hasta ver esos resultados.
+- `main` ya contiene las mejoras de interfaz, animación y VR de las PR #39, #40, #44 y #46.
+- La rama `codex/westerros-individual-main` parte del `main` posterior a la #46 y prepara la nueva entrega individual **Conquista Westerros**. Se abrirá como PR nueva cuando la primera batería de validación esté configurada.
+- La PR #48 de Claude mejora el acecho y el zarpazo de los tres dragones. Su comportamiento de cabeza y cuello se ha integrado en la candidata individual y se añade una prueba de gestos.
+- Las antiguas PR #45 y #47 no son la candidata actual; quedaron por detrás de `main` y no deben fusionarse por separado.
+- La PR #43 de colisiones se cerró sin fusionar. Su barrido volumétrico 3D del cuerpo del dragón se ha trasladado a la candidata individual.
+- La PR #41 de música por casas sigue independiente y no se debe fusionar sin corregir su validación de niveles.
 
-## Otras PR abiertas
+## Alcance actual de la candidata
 
-- **#46, `claude/bajar-y-gafas`:** contiene la continuación de animaciones y órdenes de dragón; la comprobación Quest terminó correctamente, pero la matriz completa aún no había terminado en la última consulta.
-- **#44, `claude/vida-en-movimiento`:** está contenida en #46; #46 tiene cinco commits adicionales y no le faltan commits de #44. No fusionarlas por separado.
-- **#41, música por casas:** tiene conflictos y su prueba de sonido falló por niveles de salida demasiado bajos; no fusionar sin corregir y volver a validar.
-- **#43, colisiones 3D:** está incorporada en #45; no fusionar de forma independiente.
+- Campaña exclusivamente individual; sin lobby, salas, jugadores remotos ni WebSocket.
+- Se conservan los guardados personales locales y remotos.
+- Menú inicial con cinco opciones: Jugar, Cargar Partida, Ajustes, Créditos y Salir.
+- Portada 3D en la Sala de los Reyes, marca Conquista Westerros y tipografía Cinzel.
+- Solo Targaryen puede montar dragones. Las demás casas reciben caballo en tierra o barco en las zonas navegables.
+- Diez soldados embarcados por barco y cien soldados por ejército de base. La prueba de colisiones mide formaciones reales en nueve sedes.
+- Ninguna voz de personaje, dragón o combatiente; conversaciones escritas solo al interactuar. Sin saludos ni etiquetas flotantes por proximidad.
+- The Crown Realm, tema 2, está configurado como pista de inicio, pero el archivo MP3 autorizado aún no está dentro del repositorio.
+- PC es la plataforma principal. Meta Quest 3 tiene un sitio estático WebXR separado que ya existe en Render.
 
-La propiedad `mergeable` de GitHub solo informa sobre conflictos de texto. No sustituye a la validación de CI ni a la revisión de cambios que se solapan.
+## Servicios
 
-## Servicios Render
+- PC: https://conquista-de-poniente.onrender.com/
+- Quest 3: https://conquistaponiente.onrender.com/
+- No crear un segundo servicio VR. Tras integrar la candidata en `main`, comprobar el despliegue existente de WebXR y su proxy de guardados personales.
 
-- La web PC usa el servicio principal `conquista-de-poniente`.
-- El sitio WebXR independiente `conquistaponiente` ya existe y está en estado Live. Su última publicación comprobada se construyó desde el `main` anterior a la PR #45.
-- Al integrar la nueva versión, se debe reconstruir también el sitio WebXR y verificar que su proxy de `/api/*` llega al guardado personal del servicio principal.
-- No crear un segundo servicio VR ni eliminar el servicio principal: el juego y la API de guardado siguen necesitándolo.
+## Validación pendiente
 
-## Reglas actuales
-
-No reintroducir salas, lobby, WebSocket ni sincronización entre jugadores. El guardado remoto individual sí se conserva. PC es la plataforma principal; WebXR Quest es una experiencia separada; móvil queda fuera del alcance.
+La compilación, tests de modo individual, nueve bases, transporte, gestos, vuelo, rendimiento y WebXR deben ejecutarse sobre el SHA final de la PR candidata. La emulación IWER no sustituye una prueba física del Quest 3. No declarar que el archivo musical está reproduciéndose hasta incorporarlo y escucharlo en una build.
