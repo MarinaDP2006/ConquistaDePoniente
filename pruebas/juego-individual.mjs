@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 const lee = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
 const [
@@ -74,5 +74,45 @@ assert.match(paseantes, /usa: \(\) => this\.saluda\(q\)/,
   'el diálogo de peatones se abre mediante la acción Interactuar');
 assert.match(hud, /this\.nombres\.style\.display = 'none'/,
   'no hay nombres flotantes de personajes al acercarse');
+
+
+
+// No puede salir ninguna voz de personaje, dragón o combatiente por ninguna ruta.
+const [audio, dialogo, companero, dragon, encargo, combate, vuelo] = await Promise.all([
+  'src/cliente/nucleo/audio.js','src/cliente/pantallas/dialogo.js','src/dragones/companero.js',
+  'src/dragones/dragon.js','src/cliente/escenas/encargo.js','src/mundo/combate.js','src/cliente/escenas/vuelo.js'
+].map(lee));
+assert.doesNotMatch(audio, /function garganta|murmullo\s*\(/,
+  'el motor de audio no contiene un generador de voz');
+assert.match(audio, /musicaPortada/);
+assert.match(audio, /the-crown-realm-track-2\.mp3/,
+  'la portada carga el tema 2 elegido, sin sustituirlo por otra melodía');
+assert.doesNotMatch(dialogo, /murmullo|persona\?\.di\?\./,
+  'el diálogo presenta texto y gestos, nunca voz ni sincronía labial');
+for (const source of [companero, encargo, vuelo, combate]) {
+  assert.doesNotMatch(source, /(?:son\.(?:duele|aviso|grito|ruge|voz|gruñe)|son\?\.(?:duele|aviso|grito|ruge|voz|gruñe)|this\.son\?\.(?:duele|aviso|grito|ruge|voz|gruñe))\s*\(/,
+    'ningún sistema de personaje reproduce voces');
+}
+assert.doesNotMatch(dragon, /voz:\s*'(?:grave|clara|silbo)'/,
+  'los perfiles de dragón no contienen pistas vocales');
+
+// Recorre toda la carpeta src: impide que una llamada vocal se esconda en otra escena.
+const srcRoot = new URL('../src/', import.meta.url);
+async function recorre(dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes:true })) {
+    const child = new URL(encodeURIComponent(entry.name) + (entry.isDirectory() ? '/' : ''), dir);
+    if (entry.isDirectory()) out.push(...await recorre(child));
+    else if (/\.(?:js|mjs)$/.test(entry.name)) out.push(child);
+  }
+  return out;
+}
+for (const url of await recorre(srcRoot)) {
+  const source = await readFile(url, 'utf8');
+  assert.doesNotMatch(source, /murmullo\s*\(|function garganta\s*\(/,
+    'no debe existir síntesis de voz');
+  assert.doesNotMatch(source, /(?:son\.(?:duele|aviso|grito|ruge|voz|gruñe)|son\?\.(?:duele|aviso|grito|ruge|voz|gruñe)|this\.son\?\.(?:duele|aviso|grito|ruge|voz|gruñe))\s*\(/,
+    'no debe haber llamadas vocales');
+}
 
 console.log('Modo individual: menú de cinco acciones, sin WebSocket, dragones Targaryen, caballo/barco, 100 soldados por ejército, 10 tripulantes y NPCs mudos hasta interactuar.');
