@@ -37,6 +37,8 @@ assert.match(principal, /E\.estado\.casa !== 'targaryen'/,
   'el vuelo global debe reservarse a la casa Targaryen');
 assert.match(principal, /Los dragones son exclusivos de la casa Targaryen/,
   'los demás linajes deben recibir una explicación clara');
+assert.match(principal, /!\['caballo','barco'\]\.includes\(m\.tipo\)/,
+  'los caballos y barcos pueden continuar el viaje entre zonas por el mapa');
 assert.match(monturas, /class MonturaCaballo/);
 assert.match(monturas, /class MonturaBarco/);
 assert.match(monturas, /Acércate a la costa o a un puerto para desembarcar/,
