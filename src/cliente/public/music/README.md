@@ -2,11 +2,9 @@
 
 ## Música de la portada
 
-La pista elegida para el menú principal es **The Crown Realm, tema 2**. El juego espera el archivo autorizado en:
+La pista elegida para el menú principal es la grabación original compartida en SoundBreak: https://app.soundbreak.com/listen/9f66544a
 
-`src/cliente/public/music/the-crown-realm-track-2.mp3`
-
-El archivo original no forma parte del repositorio en este momento. No se incluye una copia no autorizada ni se sustituye por otra melodía.
+El archivo de audio descargable todavía no forma parte del repositorio. La referencia queda registrada, pero no se declara integrada ni se sustituye por otra melodía.
 
 ## Temas de las casas
 
