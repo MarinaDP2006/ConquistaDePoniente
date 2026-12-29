@@ -159,14 +159,14 @@ export class VistaVuelo {
   monta() { const y = this.yo, D = this.mundo.dragon, p = y.raiz.position; y.vel = 0; y.haz('trepa'); this.esc = { t: 0, T: 1.9, de: p.clone(), sube: true }; D.gesto('monta', Math.sin(Math.atan2(p.x - D.raiz.position.x, p.z - D.raiz.position.z) - this.mundo.state.heading) < 0); son.cuero(); /* respuesta visual sin voz */ this.escolta?.quita(); this.escolta = null; this.fase = 'tierra'; this.tB = 0; this.yawCam = 0; this.pitchCam = .35; }
   /** Las ocho órdenes en valyrio, en el aire, en tierra o a pie: cada una con su gesto y su consecuencia. */
   ordena(o) {
-    if (this.esc || this.fase === 'baja' || this.fase === 'salta') return ''; this.saludo = false; const D = this.mundo.dragon, f = this.fase, voz = () => { D.ruge(); }; if (f === 'pie' && this.yo.raiz.position.distanceTo(D.raiz.position) > 260) return 'Está lejos. Tardará en oírte.'; D.gesto(o); this.rienda = null; this.ven = false; if (o !== 'Lykirī') this.tB = Math.min(this.tB ?? 0, 1);
+    if (this.esc || this.fase === 'baja' || this.fase === 'salta') return ''; this.saludo = false; const D = this.mundo.dragon, f = this.fase, reacciona = () => { D.ruge(); }; if (f === 'pie' && this.yo.raiz.position.distanceTo(D.raiz.position) > 260) return 'Está lejos. Tardará en oírte.'; D.gesto(o); this.rienda = null; this.ven = false; if (o !== 'Lykirī') this.tB = Math.min(this.tB ?? 0, 1);
     switch (o) {
       case 'Dracarys': this.sopT = 2.4; son.fuego(); break;
-      case 'Sōvēs': if (f === 'tierra') this.despega(); else { voz(1); if (f === 'vuela') { this.rienda = { o, t: 2.6 }; son.aleteo(); } } break;
+      case 'Sōvēs': if (f === 'tierra') this.despega(); else { reacciona(); if (f === 'vuela') { this.rienda = { o, t: 2.6 }; son.aleteo(); } } break;
       case 'Dohaerās': if (f === 'vuela') return this.aterriza(); this.ven = f === 'pie'; /* respuesta visual sin voz */ break;
       case 'Lykirī': this.sopT = 0; if (f === 'vuela') this.rienda = { o, t: 6 }; else this.tB = 31; /* respuesta visual sin voz */ break;
-      case 'Angōs': voz(1.2); son.zarpa?.(1.2); if (f === 'vuela') this.rienda = { o, t: 2.2 }; break;
-      case 'Naejot': voz(.7); this.rienda = { o, t: 4 }; if (f === 'vuela') son.aleteo(); break;
+      case 'Angōs': reacciona(); son.zarpa?.(1.2); if (f === 'vuela') this.rienda = { o, t: 2.2 }; break;
+      case 'Naejot': reacciona(); this.rienda = { o, t: 4 }; if (f === 'vuela') son.aleteo(); break;
       default: this.rienda = { o, t: 6 }; /* respuesta visual sin voz */
     } return '';
   }
