@@ -1,14 +1,14 @@
 // Música original y procedural de Poniente. No descarga recursos ni utiliza muestras externas.
 const CASAS = {
-  targaryen: { raiz: 73.42, escala: [0, 1, 4, 5, 7, 8, 10], tempo: 76, onda: 'sawtooth', bajo: 'triangle', aire: 0.08, brillo: 0.22, pulso: 0.7, motivo: [0, 7, 8, 4, 1, 7] },
-  stark: { raiz: 65.41, escala: [0, 2, 3, 5, 7, 8, 10], tempo: 62, onda: 'triangle', bajo: 'sine', aire: 0.24, brillo: 0.08, pulso: 0.18, motivo: [0, 3, 7, 5, 2, 0] },
-  lannister: { raiz: 82.41, escala: [0, 2, 3, 5, 7, 8, 11], tempo: 84, onda: 'sawtooth', bajo: 'triangle', aire: 0.04, brillo: 0.3, pulso: 0.3, motivo: [0, 7, 11, 8, 5, 3] },
-  baratheon: { raiz: 73.42, escala: [0, 2, 3, 5, 7, 9, 10], tempo: 92, onda: 'square', bajo: 'sawtooth', aire: 0.03, brillo: 0.12, pulso: 0.85, motivo: [0, 5, 7, 3, 10, 7] },
-  tyrell: { raiz: 98, escala: [0, 2, 4, 5, 7, 9, 11], tempo: 88, onda: 'sine', bajo: 'triangle', aire: 0.28, brillo: 0.42, pulso: 0.12, motivo: [0, 4, 7, 9, 7, 4] },
-  martell: { raiz: 82.41, escala: [0, 1, 4, 5, 7, 8, 11], tempo: 96, onda: 'square', bajo: 'triangle', aire: 0.12, brillo: 0.36, pulso: 0.65, motivo: [0, 1, 5, 7, 8, 4] },
-  greyjoy: { raiz: 55, escala: [0, 1, 3, 5, 7, 8, 10], tempo: 70, onda: 'sawtooth', bajo: 'sine', aire: 0.1, brillo: 0.1, pulso: 0.58, motivo: [0, 3, 7, 8, 5, 1] },
-  arryn: { raiz: 92.5, escala: [0, 2, 4, 6, 7, 9, 11], tempo: 80, onda: 'sine', bajo: 'triangle', aire: 0.34, brillo: 0.46, pulso: 0.08, motivo: [0, 4, 7, 11, 9, 6] },
-  tully: { raiz: 87.31, escala: [0, 2, 4, 5, 7, 9, 10], tempo: 82, onda: 'triangle', bajo: 'triangle', aire: 0.16, brillo: 0.24, pulso: 0.25, motivo: [0, 5, 7, 9, 7, 4] }
+  targaryen: { raiz: 73.42, escala: [0, 1, 4, 5, 7, 8, 10], tempo: 76, onda: 'sawtooth', bajo: 'triangle', aire: 0.08, brillo: 0.22, pulso: 0.7, estilo: 'coro', motivo: [0, 7, 8, 4, 1, 7] },
+  stark: { raiz: 65.41, escala: [0, 2, 3, 5, 7, 8, 10], tempo: 62, onda: 'triangle', bajo: 'sine', aire: 0.24, brillo: 0.08, pulso: 0.18, estilo: 'cello', motivo: [0, 3, 7, 5, 2, 0] },
+  lannister: { raiz: 82.41, escala: [0, 2, 3, 5, 7, 8, 11], tempo: 84, onda: 'sawtooth', bajo: 'triangle', aire: 0.04, brillo: 0.3, pulso: 0.3, estilo: 'laud', motivo: [0, 7, 11, 8, 5, 3] },
+  baratheon: { raiz: 73.42, escala: [0, 2, 3, 5, 7, 9, 10], tempo: 92, onda: 'square', bajo: 'sawtooth', aire: 0.03, brillo: 0.12, pulso: 0.85, estilo: 'cuerno', motivo: [0, 5, 7, 3, 10, 7] },
+  tyrell: { raiz: 98, escala: [0, 2, 4, 5, 7, 9, 11], tempo: 88, onda: 'sine', bajo: 'triangle', aire: 0.28, brillo: 0.42, pulso: 0.12, estilo: 'arpa', motivo: [0, 4, 7, 9, 7, 4] },
+  martell: { raiz: 82.41, escala: [0, 1, 4, 5, 7, 8, 11], tempo: 96, onda: 'square', bajo: 'triangle', aire: 0.12, brillo: 0.36, pulso: 0.65, estilo: 'oud', motivo: [0, 1, 5, 7, 8, 4] },
+  greyjoy: { raiz: 55, escala: [0, 1, 3, 5, 7, 8, 10], tempo: 70, onda: 'sawtooth', bajo: 'sine', aire: 0.1, brillo: 0.1, pulso: 0.58, estilo: 'canto', motivo: [0, 3, 7, 8, 5, 1] },
+  arryn: { raiz: 92.5, escala: [0, 2, 4, 6, 7, 9, 11], tempo: 80, onda: 'sine', bajo: 'triangle', aire: 0.34, brillo: 0.46, pulso: 0.08, estilo: 'campana', motivo: [0, 4, 7, 11, 9, 6] },
+  tully: { raiz: 87.31, escala: [0, 2, 4, 5, 7, 9, 10], tempo: 82, onda: 'triangle', bajo: 'triangle', aire: 0.16, brillo: 0.24, pulso: 0.25, estilo: 'violin', motivo: [0, 5, 7, 9, 7, 4] }
 };
 const ESTADOS = {
   calma: { densidad: .48, grave: .55, percusion: 0, altura: 1, nivel: .72 },
@@ -52,6 +52,15 @@ export function crearMusica(ctx, salida, eco = null) {
         acorde.forEach((v, i) => nota(hz(c.raiz, v + (i === 2 ? 12 : 0)), 2.1, .018 + c.brillo * .045, c.onda, t + i * .018, 1500, (i - 1) * .28, .18));
       }
     }
+    if (pulso === 0) {
+      if (c.estilo === 'coro') [0, 7, 12].forEach((v, i) => nota(hz(c.raiz * .5, v), 2.4, .025, 'sawtooth', t, 850, (i - 1) * .22, .3));
+      else if (c.estilo === 'cello' || c.estilo === 'canto') nota(c.raiz * .5, 2.8, .045, c.estilo === 'cello' ? 'triangle' : 'sawtooth', t, 620, -.15, .24);
+      else if (c.estilo === 'laud' || c.estilo === 'oud') nota(c.raiz * 2, .48, .045, c.estilo === 'oud' ? 'square' : 'triangle', t, 2400, .18, .008);
+      else if (c.estilo === 'cuerno') nota(c.raiz, 1.5, .04, 'sawtooth', t, 1100, -.08, .18);
+      else if (c.estilo === 'arpa') [0, 7, 12].forEach((v, i) => nota(hz(c.raiz, v + 12), .72, .027, 'sine', t + i * .12, 6800, .25, .012));
+      else if (c.estilo === 'campana') nota(c.raiz * 4, 1.9, .028, 'sine', t, 7600, .35, .012);
+      else if (c.estilo === 'violin') { nota(c.raiz * 2, 1.6, .035, 'triangle', t, 4200, -.12, .16); nota(c.raiz * 2.006, 1.6, .022, 'sawtooth', t, 3600, .12, .16); }
+    }
     const prob = s.densidad * (pulso % 2 ? .72 : .48);
     if (Math.random() < prob) {
       const oct = est === 'vuelo' ? 24 : (pulso > 4 ? 12 : 0);
@@ -59,7 +68,7 @@ export function crearMusica(ctx, salida, eco = null) {
       const f = hz(c.raiz, escala[indice] + oct) * s.altura;
       const tipo = est === 'batalla' && pulso % 2 === 0 ? c.bajo : c.onda;
       nota(f, est === 'calma' ? 1.35 : .72, .025 + c.brillo * .12, tipo, t, est === 'vuelo' ? 6200 : 3600, Math.sin(n * .73) * .5, .025);
-      if (est === 'vuelo' && pulso % 2 === 0) nota(f * 2, .48, .018, 'sine', t + .035, 7000, -.35, .02);
+      if (est === 'vuelo' && pulso % 2 === 0) nota(f * 2, .48, .008 + c.aire * .05, 'sine', t + .035, 7000, -.35, .02);
     }
     if (est === 'batalla' && pulso % 2 === 1 && Math.random() < .7) {
       golpe(pulso === 3 ? 92 : 62, t, .055 + c.pulso * .08, .16);
