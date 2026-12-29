@@ -65,8 +65,6 @@ assert.match(persona, /di\(\) \{ \/\* Las conversaciones usan texto/,
 assert.match(persona, /const habla = 0/);
 assert.match(persona, /const hb = 0/);
 assert.match(persona, /setExpression\('mouthFunnel', 0\)/);
-assert.match(persona, /const habla = 0/);
-assert.match(persona, /const hb = 0/);
 const antesDeDialogo = gente.slice(0, gente.indexOf('  habla(k) {'));
 assert.doesNotMatch(antesDeDialogo, /this\.ui\.dice\s*\(/,
   'los guardias y grupos no lanzan subtítulos automáticos por proximidad');
@@ -118,4 +116,4 @@ for (const url of await recorre(srcRoot)) {
     'no debe haber llamadas vocales');
 }
 
-console.log('Modo individual: menú de cinco acciones, sin WebSocket, dragones Targaryen, caballo/barco, 100 soldados por ejército, 10 tripulantes y NPCs mudos hasta interactuar.');
+console.log('Conquista Westerros: cinco opciones, campaña individual, transporte por casa, ejércitos de cien y personajes sin voces.');
