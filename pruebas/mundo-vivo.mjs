@@ -1,7 +1,8 @@
 // Cualquier casa vuela por todo Poniente. Con las teclas de verdad: se despega desde bases distintas, se cruzan regiones, se aterriza donde haya un claro,
 // quien juega se baja, anda, vuelve a montar y regresa. De paso se cruza con ejércitos, flotas y los otros dragones. Uso: node pruebas/mundo-vivo.mjs [casa…]
+import { chromium } from './playwright.mjs';
 import { createRequire } from 'module'; import { execSync } from 'child_process'; import { preview } from 'vite';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), quiero = process.argv.slice(2);
+quiero = process.argv.slice(2);
 const VIAJES = [['stark', 'arya', 'drogon', 'nido', true], ['martell', 'oberyn', 'caraxes', 'altojardin', false], ['greyjoy', 'yara', 'syrax', 'rocadragon', false], ['targaryen', 'daenerys', null, 'castillonegro', false]].filter(v => !quiero.length || quiero.includes(v[0]));
 const PUERTO = +(process.env.PUERTO ?? 4196); await preview({ preview: { port: PUERTO, host: '127.0.0.1' }, logLevel: 'error' });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errores = []; let mal = 0;
