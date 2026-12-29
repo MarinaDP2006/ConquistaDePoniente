@@ -126,7 +126,7 @@ async function montarDragon() {
 async function alMundo(id) {
   if (ocupado || vuelo || !campo) return; ocupado = true; const e = E.estado, j = campo.j, z = campo.z, mo = j.monta, q = mo ? mo.p : j.p, n = NODOS.find(x => x.id === e.zona), w = mapToWorld(n.x, n.y); anota();
   try {
-    const techo = Math.max(z.suelo(q.x, q.z, 1e4, 0), z.terr.y(q.x, q.z)), dragon = DRAGONES[id]; vuelo = new VistaVuelo({ estado: e, dragonId: id, riderId: e.persona, viajeroId: campo.npcs.some(n => n.id === e.mundo?.pasajero) ? e.mundo.pasajero : null, render: motor.r, desde: { x: w.x + q.x, y: mo ? q.y : techo + 22, z: w.z + q.z, rumbo: mo ? mo.rumbo : j.rumbo, vel: mo ? mo.vel : 14, sube: mo ? 2 : 12 } });
+    const techo = Math.max(z.suelo(q.x, q.z, 1e4, 0), z.terr.y(q.x, q.z)), dragon = DRAGONES[id]; vuelo = new VistaVuelo({ estado: e, dragonId: id, riderId: e.persona, viajeroId: campo.npcs.some(n => n.id === e.mundo?.pasajero) ? e.mundo.pasajero : null, render: motor.r, desde: { x: w.x + q.x, y: mo ? q.y : techo + 22, z: w.z + q.z, rumbo: mo ? mo.rumbo : j.rumbo, vel: mo ? mo.vel : 14, sube: mo ? 2 : 12 } }); vuelo.alAviso = t => avisa(t);
     vuelo.iniciaCamara(motor.cam);
     const region = h('span.region', {}, 'Cargando región'), velocidad = h('span.dato', {}, '0 km/h'), altura = h('span.dato', {}, '0 m del suelo'), nota = h('p.suceso', { hidden: true });
     flightHud = h('aside.hud-vuelo', { role: 'status', 'aria-label': 'Telemetría de vuelo' }, region, velocidad, altura, nota); raiz.append(flightHud); let mira = 0;
