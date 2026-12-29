@@ -145,3 +145,85 @@ select { width: 100%; padding: .45em .7em; background: #171412; border: 1px soli
 /* Se juega, no se copia: arrastrar no pinta de azul los rótulos. Donde se escribe, sí se puede seleccionar. */
 #ui { user-select: none; -webkit-user-select: none; }
 #ui :is(input, textarea, [contenteditable], output, code) { user-select: text; -webkit-user-select: text; }
+
+
+/* Conquista Westerros: portada de la Sala de los Reyes */
+.menu-portada {
+  --sol: #d7ae69;
+  position: absolute; inset: 0; z-index: 20; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto;
+  overflow: hidden; color: #eee5d2;
+  background: linear-gradient(90deg, rgba(7,8,12,.94) 0%, rgba(7,8,12,.78) 28%, rgba(7,8,12,.22) 62%, rgba(7,8,12,.08) 100%),
+              linear-gradient(0deg, rgba(5,6,9,.88), transparent 25%, transparent 76%, rgba(5,6,9,.35));
+}
+.portada-izq {
+  grid-area: 1 / 1; align-self: center; display: grid; justify-items: start;
+  gap: clamp(.85rem, 2.4vh, 1.65rem); padding: 5vh 0 2vh clamp(2rem, 7.5vw, 8rem);
+  min-width: 0; pointer-events: none;
+}
+.portada-izq > nav { pointer-events: auto; }
+.nombre-juego { display: grid; justify-items: start; gap: .12em; margin: 0; color: #f3ead7; }
+.nombre-chico {
+  font: 700 clamp(.7rem, 1.05vw, .95rem)/1.4 'Alegreya Sans', sans-serif;
+  letter-spacing: .36em; color: #c3a979; text-shadow: 0 2px 12px #000;
+}
+.nombre-grande {
+  font: 400 clamp(2.6rem, 5.2vw, 5.7rem)/.92 'Cinzel Decorative', 'Cinzel', serif;
+  letter-spacing: .025em; color: #f1e7d3;
+  text-shadow: 0 4px 26px rgba(0,0,0,.95), 0 0 1px #fff;
+}
+.nombre-subtitulo {
+  font: 400 clamp(2.2rem, 4.65vw, 5rem)/.95 'Cinzel Decorative', 'Cinzel', serif;
+  letter-spacing: .24em; color: #c79b56; text-shadow: 0 4px 22px #000;
+}
+.portada-lema {
+  margin: 0 0 .25rem .12rem; max-width: 32rem;
+  color: #c5b9a2; font: 400 clamp(.73rem, 1.02vw, .94rem)/1.45 'Alegreya Sans', sans-serif;
+  letter-spacing: .2em; text-shadow: 0 2px 8px #000;
+}
+.menu-lista { display: grid; gap: .48rem; justify-items: start; margin: 0 0 0 -.5rem; }
+.menu-lista .opcion-principal {
+  position: relative; display: flex; align-items: center; min-width: clamp(15rem, 23vw, 22rem);
+  padding: .58em 2.4em .58em 1.05em; border-left: 2px solid rgba(201,155,86,.32);
+  background: linear-gradient(90deg, rgba(17,17,20,.78), rgba(17,17,20,.15) 86%, transparent);
+  color: #e8dfce; font: 400 clamp(1.05rem, 1.35vw, 1.34rem)/1.2 'Cinzel', serif;
+  letter-spacing: .12em; text-shadow: 0 2px 6px #000;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.menu-lista .opcion-principal::before { content: ''; position: absolute; left: 0; top: .22em; bottom: .22em; width: 2px; background: transparent; transition: background .18s ease; }
+.menu-lista .opcion-principal:hover, .menu-lista .opcion-principal:focus-visible {
+  color: #fff4dc; border-left-color: #d4ae70; background: linear-gradient(90deg, rgba(119,76,37,.62), rgba(35,27,22,.55) 82%, transparent);
+  transform: translateX(.35rem); outline: none;
+}
+.menu-lista .opcion-principal:hover::before, .menu-lista .opcion-principal:focus-visible::before { background: #e0b56d; }
+.portada-ornamento {
+  position: absolute; top: 5vh; left: clamp(2rem, 7.5vw, 8rem);
+  display: flex; align-items: center; gap: .75rem; opacity: .8; pointer-events: none;
+}
+.ornamento-linea { width: clamp(2.5rem, 6vw, 6rem); height: 1px; background: linear-gradient(90deg, transparent, #b99560); }
+.ornamento-linea:last-child { background: linear-gradient(90deg, #b99560, transparent); }
+.ornamento-sello { color: #c9a46c; font-size: .85rem; }
+.portada-pie {
+  grid-area: 2 / 1; padding: 0 clamp(2rem, 7.5vw, 8rem) max(2.2vh, 1rem);
+  color: rgba(224,211,189,.65); font: 400 .68rem/1.2 'Alegreya Sans', sans-serif;
+  letter-spacing: .3em; pointer-events: none;
+}
+@media (max-width: 760px) {
+  .menu-portada { background: linear-gradient(180deg, rgba(6,7,10,.5), rgba(6,7,10,.12) 24%, rgba(6,7,10,.9) 54%, rgba(6,7,10,.97)); }
+  .portada-ornamento { top: 4vh; left: 7vw; }
+  .portada-izq { align-content: end; padding: 14vh 7vw 4vh; gap: 1rem; }
+  .nombre-juego { justify-items: start; }
+  .nombre-grande { font-size: clamp(2.4rem, 12vw, 4rem); }
+  .nombre-subtitulo { font-size: clamp(2rem, 10.5vw, 3.5rem); letter-spacing: .16em; }
+  .portada-lema { font-size: .72rem; letter-spacing: .12em; }
+  .menu-lista { width: 100%; gap: .3rem; }
+  .menu-lista .opcion-principal { width: min(100%, 22rem); min-width: 0; min-height: 2.65rem; font-size: 1rem; }
+  .portada-pie { padding: 0 7vw 2vh; font-size: .58rem; }
+}
+@media (max-height: 680px) and (min-width: 761px) {
+  .portada-izq { padding-top: 7vh; gap: .65rem; }
+  .nombre-grande { font-size: clamp(2.4rem, 7vh, 4.5rem); }
+  .nombre-subtitulo { font-size: clamp(2rem, 6vh, 4rem); }
+  .menu-lista { gap: .22rem; }
+  .menu-lista .opcion-principal { padding-block: .38em; font-size: 1rem; }
+}
