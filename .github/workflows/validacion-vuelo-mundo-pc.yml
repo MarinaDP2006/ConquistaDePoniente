@@ -4,6 +4,7 @@ on:
     branches:
       - claude/animaciones-hud-tactil
       - codex/integracion-final-pc
+      - codex/integracion-final-pc-main
   pull_request:
     branches:
       - main
