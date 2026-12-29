@@ -88,7 +88,7 @@ export class Campo {
   }
   /** Lo que tienes al alcance de la tecla de interactuar. */
   cerca() {
-    const j = this.j, p = j.p; if (j.monta) return j.monta.lleva ? null : { txt: 'Aterrizar', usa: () => { const a = j.monta.aterriza(j); if (a) this.encargo.ui.avisa(a); } }; let m = null, d = 2.7; const lucha = this.combate.activo;
+    const j = this.j, p = j.p; if (j.monta) return j.monta.lleva ? { txt: 'Bajar del dragón', usa: () => { const a = j.monta.desmontaSolicitado(j); if (a) this.encargo.ui.avisa(a); } } : { txt: 'Aterrizar', usa: () => { const a = j.monta.aterriza(j); if (a) this.encargo.ui.avisa(a); } }; let m = null, d = 2.7; const lucha = this.combate.activo;
     if (!lucha) for (const n of this.npcs) { const q = n.raiz.position.distanceTo(p); if (q < d) { d = q; m = { txt: `${n.verbo ?? 'Hablar con'} ${n.nombre ?? FICHAS[n.id].nombre.split(' ')[0]}`, usa: n.usa, persona: n }; } }
     for (const k of this.cosas) { const q = Math.hypot(k.p.x - p.x, k.p.z - p.z); if (k.usa && q < k.r && q < Math.max(d, k.r > 2.7 ? k.r : 0) && Math.abs(k.p.y - p.y) < 3) { d = q; m = { txt: k.txt, usa: k.usa }; } }
     if (!m && !lucha && !this.refriega && !this.dentro) for (const k of [...this.z.puertas, ...(this.z.puertas.techos ?? [])]) { const q = Math.hypot(k.p.x - p.x, k.p.z - p.z); if (q < k.r && q < d && Math.abs(k.y - p.y) < 2) { d = q; m = { txt: k.txt, usa: () => this.entra(k) }; } } if (this.dentro) return m;
