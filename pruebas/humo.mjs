@@ -21,8 +21,26 @@ const casos = {
     await u.pulsa('Escape'); await u.clic('.pausa >> text=Ajustes'); await u.clic('.pestana >> text=Controles'); await u.clic('.tecla[aria-label^="Mapa"]'); await u.pulsa('KeyP'); await u.clic('.interruptor >> nth=0'); await u.clic('.pestana >> text=Accesibilidad'); await u.pon('#aj-texto', '130'); await u.pon('#aj-daltonismo', 'deuteranopia'); await u.clic('.pestana >> text=Gráficos'); for (const c of ['ultra', 'baja', 'media']) { await u.pon('#aj-calidad', c); await u.p.waitForTimeout(400); } await u.pon('#aj-calidad', 'baja'); await u.clic('footer >> text=Volver'); await u.p.waitForTimeout(400); await u.listo(); const g = await u.ev(() => JSON.parse(localStorage.getItem('poniente.ajustes'))); u.ok(g.teclas.mapa === 'KeyP' && g.invertirY && g.texto === 130 && g.daltonismo === 'deuteranopia' && g.calidad === 'baja', 'los ajustes se guardan'); if (await u.p.locator('.pausa').count()) await u.pulsa('Escape'); await u.pulsa('KeyM'); u.ok(await u.p.locator('.pantalla-mapa').count() === 0, 'la tecla vieja ya no abre'); await u.pulsa('KeyP'); u.ok(await u.p.locator('.pantalla-mapa').count() === 1, 'la nueva sí'); await u.pulsa('KeyP');
     await u.ev(() => { const c = poniente.campo; c.j.p.y += 45; c.j.suelo = false; c.j.cae0 = c.j.p.y; }); await u.simula(5); u.ok(await u.p.locator('.muerte').count() === 1, 'una caída mata'); await u.pulsa('Escape'); u.ok(await u.p.locator('.muerte').count() === 1, 'Escape no salta la muerte'); await u.clic('.muerte button'); await u.p.waitForTimeout(300); await u.listo(); u.ok(await u.ev(() => poniente.estado.vida >= 100 && poniente.estado.zona === 'rocadragon'), 'reaparece en su sede');
   },
-  'Volar solo dentro de la zona': async u => {
-    await u.juega('targaryen', 'daenerys'); await u.ev(() => poniente.campo.dr.ordena('Dohaerās', poniente.campo.j)); await u.simula(45); await u.ev(() => { const c = poniente.campo; c.j.coloca(c.dr.p.x + 5, c.dr.p.z, 0); }); u.ok(await u.ev(() => poniente.campo.cerca()?.txt) === 'Montar a Drogon', 'ofrece montar'); await u.ev(() => poniente.campo.cerca().usa()); await u.p.keyboard.down('KeyW'); await u.p.keyboard.down('Space'); await u.simula(4); await u.p.keyboard.up('Space'); u.ok(await u.ev(() => poniente.campo.dr.p.y - poniente.campo.z.terr.y(poniente.campo.dr.p.x, poniente.campo.dr.p.z)) > 12, 'sube'); let mayor = 0; for (let i = 0; i < 8; i++) { await u.simula(5); mayor = Math.max(mayor, await u.ev(() => Math.hypot(poniente.campo.dr.p.x, poniente.campo.dr.p.z))); } await u.p.keyboard.up('KeyW'); u.ok(mayor > 150 && mayor <= 237, 'el borde de la zona lo devuelve (' + mayor.toFixed(0) + ' m)'); await u.ev(() => poniente.viaja('rocadragon')); u.ok(await u.ev(() => !!poniente.campo.j.monta), 'no se viaja montado'); await u.simula(1); for (let i = 0; i < 12; i++) { await u.ev(() => { const c = poniente.campo; if (c.j.monta && !c.j.monta.lleva) c.cerca().usa(); }); await u.simula(6); } u.ok(await u.ev(() => !poniente.campo.j.monta), 'aterriza y desmonta');
+  'Vuelo libre cruza al mapa global': async u => {
+    await u.juega('targaryen', 'daenerys');
+    await u.ev(() => poniente.campo.dr.ordena('Dohaerās', poniente.campo.j));
+    await u.simula(45);
+    await u.ev(() => { const c = poniente.campo; c.j.coloca(c.dr.p.x + 5, c.dr.p.z, 0); });
+    u.ok(await u.ev(() => poniente.campo.cerca()?.txt) === 'Montar a Drogon', 'ofrece montar');
+    await u.ev(() => poniente.campo.cerca().usa());
+    await u.p.keyboard.down('KeyW'); await u.p.keyboard.down('Space');
+    await u.simula(4); await u.p.keyboard.up('Space');
+    u.ok(await u.ev(() => poniente.campo.dr.p.y - poniente.campo.z.terr.y(poniente.campo.dr.p.x, poniente.campo.dr.p.z)) > 12, 'sube');
+    let mayor = 0;
+    for (let i = 0; i < 8; i++) { await u.simula(5); mayor = Math.max(mayor, await u.ev(() => Math.hypot(poniente.campo.dr.p.x, poniente.campo.dr.p.z))); }
+    await u.p.keyboard.up('KeyW');
+    u.ok(mayor > 400, 'el vuelo libre supera el antiguo límite local sin ser devuelto (' + mayor.toFixed(0) + ' m)');
+    await u.ev(() => poniente.tick(1 / 60));
+    await u.espera(() => !!poniente.vuelo && !poniente.ocupado);
+    u.ok(await u.ev(() => poniente.motor.vista === poniente.vuelo), 'al salir del recinto entra en el mapa global conservando el vuelo');
+    const zona = await u.ev(() => poniente.estado.zona);
+    await u.ev(() => poniente.viaja('rocadragon'));
+    u.ok(await u.ev(() => poniente.estado.zona === zona), 'no permite viajar por tierra mientras se está montado');
   },
   'Blasones y casa Arryn': async u => {
     const rotos = await u.ev(async () => { const m = []; for (const c of ['targaryen', 'stark', 'lannister', 'baratheon', 'tyrell', 'martell', 'greyjoy', 'arryn', 'tully']) for (const t of ['', '-carga', '-pano']) { const i = new Image(); i.src = `./blasones/${c}${t}.svg`; await i.decode().catch(() => m.push(c + t)); } return m; }); u.ok(!rotos.length, '27 blasones legibles ' + rotos);
