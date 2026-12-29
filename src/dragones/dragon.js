@@ -181,8 +181,44 @@ export class Dragon {
     // la cola y la cabeza son peso colgado de un muelle: llegan tarde y se pasan un poco
     g.cv += ((g.yr - g.ct) * 16 - g.cv * 4.6) * dt; g.ct += g.cv * dt; g.pv += ((g.sube - g.pica - g.pt) * 14 - g.pv * 4) * dt; g.pt += g.pv * dt; this.imV = (this.imV ?? 0) - (g.im * 95 + (this.imV ?? 0) * 9.5) * dt; g.im = cl(g.im + this.imV * dt, -.22, 1); this.gritoT = Math.max(0, (this.gritoT ?? 0) - dt); g.gr = S(this.gritoT, 0, .7) * (1 - S(this.gritoT, 1.55, 1.9)); return g;
   }
+  /** El suelo no es una mesa: inclina el cuerpo y apoya las cuatro extremidades según la ladera. */
+  ladera(dt, cota, base) {
+    const L = this.lad ??= { p:0, r:0, y:0, q:0 }, k = this.pose, R = this.raiz, p = R.position;
+    const T = this.d.tam, g = this.d.grosor;
+    let P = 0, B = 0, Y = 0, Q = 0;
+    if (k > .3 && Math.abs(cota(p.x,p.z) - base) < 1.2) {
+      const [a,b] = this.alas[0], la = b.userData.abs.distanceTo(a.userData.abs);
+      const xa = 1.5*g + la*.3, za = this.zAla ??= a.userData.abs.z + la*.32;
+      const xp = .74*g, zp = this.patas[0][2].userData.abs.z;
+      const s = Math.sin(R.rotation.y), n = Math.cos(R.rotation.y);
+      const h = (x,z) => THREE.MathUtils.clamp((cota(p.x+(n*x+s*z)*T,p.z+(n*z-s*x)*T)-base)/T,-1.1,1.1);
+      const ai=h(xa,za), ad=h(-xa,za), pi=h(xp,zp), pd=h(-xp,zp);
+      P=THREE.MathUtils.clamp(Math.atan2((ai+ad-pi-pd)/2,za-zp),-.32,.32);
+      B=THREE.MathUtils.clamp(Math.atan2((ai-ad)*.7+(pi-pd)*.3,(xa*.7+xp*.3)*2),-.24,.24);
+      Y=(ai+ad+pi+pd)/4-Math.sin(P)*(za+zp)/2;
+      Q=THREE.MathUtils.clamp(((ai-ad)-2*xa*Math.tan(B))/2,-.45,.45);
+    }
+    const f=dt?1-Math.exp(-3.5*dt):1;
+    L.p+=(P-L.p)*f; L.r+=(B-L.r)*f; L.y+=(Y-L.y)*f; L.q+=(Q-L.q)*f;
+    R.rotation.x-=L.p*k; R.rotation.z+=L.r*k;
+  }
+  /** El cuello desciende hasta la altura de la persona que lo ha llamado. */
+  humilla(dt) {
+    const si=this.saluda!=null&&this.pose>.6?1:0;
+    this.sa=(this.sa??0)+(si-(this.sa??0))*(1-Math.exp(-(si?2:1.6)*dt));
+    if(this.sa<.004){this.sa=this.hb=this.hc=0;return;}
+    if(!si||dt<=0)return;
+    this.cabeza.updateWorldMatrix(true,false);
+    const m=this.cabeza.matrixWorld.elements, cl=THREE.MathUtils.clamp;
+    const e=(m[13]-this.saluda)/this.d.tam, fy=m[9]/(Math.hypot(m[8],m[9],m[10])||1);
+    this.hb=cl((this.hb??0)+cl(e*.2,-.22,.22)*dt*1.6,-.15,.75);
+    this.hc=cl((this.hc??0)-cl((fy+.12)*1.8,-.8,.8)*dt,-1.2,1.5);
+  }
+  get frente() { return (this.cabeza.userData.abs.z*.85 + this.d.cabeza[2]*this.d.testa)*this.d.tam; }
   /** pose 0 = volando, 1 = posado. */
   anima(dt) {
+    this.humilla(dt);
+    const sb=(this.sa??0)*(this.hb??0)*this.pose, sc=(this.sa??0)*(this.hc??0)*this.pose;
     const t = this.t += dt, k = this.pose, si = this.d.sierpe, R = this.d.aire, NCu = this.cuello.length, ex = 7 / NCu, bt = this.batir, fz = this.freno ?? 0, G = this.siente(dt), gs = gestea(this, dt), gl = this.gestoL ?? 1, F = this.d.tierra.furia, { ch, inh, em, im, gr, pica, sube, yr } = G, ag = Math.max(0, (this.agacha ?? 0) + im + gs.ag * k * .8 + (ch * .3 + inh * .2 + gr * .16) * k), gi = (this.giro ?? 0) * (1 - k);
     // lo que hace en tierra: dormir, desperezarse, andar o plantar cara. Cada uno a su manera (ver `tierra` en su ficha)
     const M = this.d.tierra, du = this.duerme ?? 0, es = this.estira ?? 0, am = this.amenaza ?? 0, an = this.andar ?? 0, sue = S(du, 0, 1), res = Math.sin(t * lerp(M.pulso, M.pulso * .42, sue)); const temb = Math.sin(t * 41) * (ch + gr * .8) * F.tiembla, barre = ch * F.barre[0] * Math.sin(t * F.barre[1] * 2); this.hunde = (ag * 1.05 + sue * (this.apoyo - this.d.grosor * this.d.perfil[3] * 1.02 - .38) - am * .25 + res * .03 * k) * lerp(1, k, sue); this.pasoF = (this.pasoF ?? 0) + dt * (this.velTierra ?? 0) * M.paso;
