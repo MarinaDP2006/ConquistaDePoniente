@@ -10,6 +10,12 @@ import { TerrainStreamer, terrainHeightAtWorld, landRegionAtMapPoint, seaNameAtM
 const clamp = THREE.MathUtils.clamp;
 const groundAt = (x, z) => terrainHeightAtWorld(x, z) ?? -4;
 
+/** Valida el identificador del personaje que pilota; el canon del dragón no limita el control del jugador. */
+export function validaPiloto(riderId) {
+  validaPiloto(riderId);
+  return riderId;
+}
+
 export class MundoVolable {
   constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
     if (!scene?.isScene) throw new TypeError('MundoVolable necesita una THREE.Scene');
