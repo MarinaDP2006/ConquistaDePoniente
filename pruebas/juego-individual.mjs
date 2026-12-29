@@ -60,4 +60,15 @@ assert.doesNotMatch(dialogo, /\.di\s*\(/,
 assert.doesNotMatch(combate, /son\.(grito|aviso|duele)\s*\(/,
   'el combate no reproduce gritos ni quejidos humanos');
 
+const dragon = await lee('src/dragones/companero.js');
+const dragonModel = await lee('src/dragones/dragon.js');
+assert.match(combate, /garra\(p, rumbo/,
+  'Angōs debe disponer de un zarpazo, no de otro ataque de fuego');
+assert.match(combate, /obra\.dentro\(x,z,y\)/,
+  'el zarpazo debe respetar la línea de visión de las estructuras');
+assert.match(dragon, /fase:'aproxima', montado:T/,
+  'Angōs tiene estados separados para aproximarse y golpear, montado o libre');
+assert.match(dragonModel, /limite = 62/,
+  'las partículas de Dracarys deben aceptar una distancia de seguridad');
+
 console.log('Juego individual: sin salas ni WebSocket; cinco opciones; dragones Targaryen; caballo/barco controlables; 100 soldados por ejército, diez embarcados; sin voces ni saludos automáticos.');
