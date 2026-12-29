@@ -17,6 +17,12 @@ export class Agarre {
   /** La mano `m` en el mundo, y si el brazo va estirado hacia fuera. */
   mundo(m, v) { const w = this.pose[m].w; if (!w) return null; return v.copy(w).applyMatrix4(this.carro.matrixWorld); }
   estirado(m) { const w = this.pose[m].w, c = this.cabeza.p; return !!w && Math.hypot(w.x - c.x, w.z - c.z) > .3; }
+  /** Con la cabeza del dragón abajo, la palma en su morro: entorna los ojos, gruñe bajo y se le nota respirar en la mano. */
+  acaricia(dt, pie) {
+    const { c } = this, D = pie ? c.vuelo ? c.vuelo.mundo.dragon : c.campo?.dr?.d : null; let toca = false;
+    if (D && D.sa > .6) for (const m of ['d', 'i']) if (this.mundo(m, W) && D.hastaMorro(W) < .18) { toca = true; /* toque silencioso: respuesta háptica, no vocal */ this.latido = (this.latido ?? 0) - dt; if (this.latido <= 0) { this.latido = .42; this.mandos.vibra(m, .16, 190); } }
+    if (this.mima && this.mima !== D) this.mima.mimo = 0; this.mima = D; if (D) D.mimo = toca ? 1 : 0; this.mimando = toca;
+  }
   /** Lo que la mano alcanza: 'vaina', 'dragon', 'cosa', 'rienda' o nada. */
   alcanza(m, est) {
     const { c } = this, k = c.campo?.combate; if (est === 'aire' || est === 'silla') { const w = this.pose[m].w, h = this.cabeza.p; return w && w.y < h.y - .12 && w.y > h.y - .85 && Math.hypot(w.x - h.x, w.z - h.z) < .75 ? 'rienda' : ''; }
@@ -38,7 +44,8 @@ export class Agarre {
   sueltaTodo() { this.rie.d = this.rie.i = null; this.guia.x = this.guia.y = 0; this.alza(0); if (this.para) { this.para = false; this.mandos.guarda(false); } }
   alza(n) { if (n === (this.alz ?? 0)) return; if (this.alz) this.mandos.lleva(this.alz > 0 ? 'saltar' : 'agachar', false); this.alz = n; if (n) this.mandos.lleva(n > 0 ? 'saltar' : 'agachar', true); }
   avanza(dt, est, primera) {
-    const { c, pose, cabeza } = this, y = this.yo(), k = c.campo?.combate, pie = est === 'pie', monta = est === 'aire' || est === 'silla'; if (est === 'menu') { this.sueltaTodo(); this.cinto.visible = false; return; }
+    const { c, pose, cabeza } = this, y = this.yo(), k = c.campo?.combate, pie = est === 'pie', monta = est === 'aire' || est === 'silla'; if (est === 'menu') { this.sueltaTodo(); this.acaricia(dt, false); this.cinto.visible = false; return; }
+    this.acaricia(dt, pie && primera);
     this.ciñe(primera && y?.h ? y : null); // la cintura gira detrás de la cabeza, no con ella
     const g = Math.atan2(Math.sin(cabeza.yaw - this.torso), Math.cos(cabeza.yaw - this.torso)); if (Math.abs(g) > .45) this.torso += (g - Math.sign(g) * .45); this.torso += g * (1 - Math.exp(-1.2 * dt)); if (y?.yCabeza) { this.cinto.position.set(cabeza.p.x, cabeza.p.y - y.yCabeza - .04, cabeza.p.z).addScaledVector(V.set(0, 0, 1).applyAxisAngle(Y, this.torso), .06); this.cinto.rotation.y = this.torso + Math.PI; } this.cinto.visible = pie && primera;
     for (const v of this.vv) { let n = 0; const vis = []; v.de.traverse(o => vis.push(o.visible)); v.g.traverse(o => { o.visible = vis[n++]; }); }
