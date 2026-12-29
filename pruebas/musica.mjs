@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
-const casas = ['targaryen', 'stark', 'lannister', 'baratheon', 'tyrell', 'martell', 'greyjoy', 'arryn', 'tully'];
+const casas = ['portada', 'targaryen', 'stark', 'lannister', 'baratheon', 'tyrell', 'martell', 'greyjoy', 'arryn', 'tully'];
 const sv = await createServer({ server: { port: +(process.env.PUERTO ?? 5392), host: '127.0.0.1', hmr: false }, logLevel: 'error' });
 await sv.listen();
 const browser = await chromium.launch();
