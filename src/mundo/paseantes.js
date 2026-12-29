@@ -5,7 +5,7 @@ import { refugio } from './rutina.js';
 import { TIERRA, ANIMO } from '../cliente/datos/pueblo.js';
 import { murmullo } from '../cliente/nucleo/audio.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
-const { sin, cos, max, min, hypot: H, atan2 } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), CLIPS = ['anda', 'espera', 'habla1', 'escucha', 'acarrea', 'barre', 'corre', 'refugia'], CUANTOS = { baja: 10, media: 20, alta: 32, ultra: 46 };
+const { sin, cos, max, min, hypot: H, atan2 } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), CLIPS = ['anda', 'espera', 'habla1', 'escucha', 'acarrea', 'porta', 'barre', 'corre', 'refugia'], CUANTOS = { baja: 10, media: 20, alta: 32, ultra: 46 };
 export class Paseantes {
   constructor(campo) { this.c = campo; this.g = []; this.cola = []; this.vivo = true; this.calma = 0; }
   async monta() {
@@ -29,10 +29,10 @@ export class Paseantes {
         if (!f.dentro) { if (f.cam || f.pide) { if (f.cam) { this.anda(f, 3.9, dt); clip = 'corre'; } else clip = 'refugia'; if (f.meta && H(f.meta.x - f.p.x, f.meta.z - f.p.z) < 1.8) f.dentro = true; } else clip = 'refugia'; }
         if (!susto && !this.calma) { f.huye = f.dentro = false; f.cam = null; f.esp = azar(1, 6); this.pide(f, f.casa); }
       } else if (this.habla === f) { f.r += dif(atan2(j.x - f.p.x, j.z - f.p.z) - f.r) * min(1, 6 * dt); clip = 'habla1'; if (dj > 5 || (this.rato -= dt) < 0) this.habla = null; }
-      else if (f.cam) { clip = 'anda'; this.anda(f, f.brio, dt); }
+      else if (f.cam) { clip = f.of === 2 && f.obra === 'acarrea' ? 'porta' : 'anda'; this.anda(f, f.brio, dt); }
       else if (!f.pide) {
         if (f.of === 0) { if (H(f.casa.x - f.p.x, f.casa.z - f.p.z) > 1) this.pide(f, f.casa); else { f.p.x += (f.casa.x - f.p.x) * min(1, 3 * dt); f.p.z += (f.casa.z - f.p.z) * min(1, 3 * dt); f.r += dif(f.mira - f.r) * min(1, 4 * dt); clip = ((this.q / 260 + f.i) | 0) % 2 === (f.sexo === 'm' ? 0 : 1) ? 'habla1' : 'escucha'; } }
-        else if ((f.esp -= dt) < 0) { f.esp = f.of === 1 ? azar(3, 11) : azar(14, 28); this.pide(f, f.of === 1 || Math.random() < .5 ? this.P[Math.random() * this.P.length | 0] : f.casa); } else clip = f.of === 2 ? f.obra : 'espera';
+        else if ((f.esp -= dt) < 0) { f.esp = f.of === 1 ? azar(3, 11) : f.obra === 'acarrea' ? azar(3, 7) : azar(14, 28); this.pide(f, f.of === 1 || Math.random() < .5 ? this.P[Math.random() * this.P.length | 0] : f.casa); } else clip = f.of === 2 ? f.obra : 'espera';
       }
       if (dj < .85 && dj > .01) { const e = (.85 - dj) / dj; f.p.x += (f.p.x - j.x) * e; f.p.z += (f.p.z - j.z) * e; } if (dj < 60 || (this.q + f.i) % 4 === 0) { z.empuja(f.p, .32); f.p.y += (z.suelo(f.p.x, f.p.z, f.p.y + .3) - f.p.y) * min(1, 12 * dt); }
       f.fuera = f.dentro || oculta; m.pon(f, clip);
