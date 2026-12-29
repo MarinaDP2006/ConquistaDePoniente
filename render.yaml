@@ -1,8 +1,7 @@
 services:
-  # Único servicio de Conquista de Poniente: sirve la web compilada y el WebSocket
-  # del multijugador desde el mismo proceso Node, en la región europea.
+  # Servicio principal para el juego individual y su API de guardado personal.
   - type: web
-    name: conquista-de-poniente
+    name: conquista-westerros
     runtime: node
     plan: free
     region: frankfurt
