@@ -1,33 +1,82 @@
-// La pantalla de inicio: título, menú, las nueve sedes sobre el mapa y los créditos.
-import { h, raiz, boton, abre, cierra, confirma, blason } from './ui.js';
-import { CASAS, ORDEN } from '../datos/casas.js'; import { NODOS, REGIONES } from '../../mapa/geografia.js'; import { NOMBRES } from '../../personajes/nombres.js';
-import { ajustes, pon } from '../nucleo/ajustes.js'; import { ultima, carga } from '../nucleo/guardado.js'; import { son } from '../nucleo/audio.js';
-import { abrePartidas } from './partidas.js'; import { abreAjustes } from './ajustes.js'; import { abreMultijugador } from '../nucleo/multijugador.js'; import { idioma, tr, alIdioma } from '../idiomas/idioma.js';
-// Poniente es donde se pone el sol: la O del nombre se hunde en el horizonte.
-const OCASO = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 58a42 42 0 0 1 84 0" fill="none" stroke="currentColor" stroke-width="7.500"/><path d="M27 58a23 23 0 0 1 46 0z" fill="var(--sol)"/><path d="M0 58h100" stroke="currentColor" stroke-width="3.600"/><path d="M14 70h72M24 80h52M37 90h26" stroke="var(--sol)" stroke-width="3.600"/></svg>';
-function titulo() { const [chico, grande] = idioma() === 'en' ? ['Conquest of', 'Westeros'] : ['Conquista de', 'Poniente'], i = idioma() === 'en' ? grande.lastIndexOf('o') : grande.indexOf('o'), t = h('h1.nombre-juego', { 'aria-label': 'Conquista de Poniente', translate: 'no' }, h('span.nombre-chico', { 'aria-hidden': 'true' }, chico), h('span.nombre-grande', { 'aria-hidden': 'true' }, h('span', {}, grande.slice(0, i)), h('span.ocaso', { html: OCASO }), h('span', {}, grande.slice(i + 1)))); return t; }
-const regionDe = c => c === 'targaryen' ? 'Rocadragón' : Object.values(REGIONES).find(r => r.casa === c).nombre;
-/** Partida que de verdad se puede retomar. */
-function retomable() { const u = ultima(); if (!u || !NOMBRES[u.estado.persona] || !CASAS[u.estado.casa]) return null; const z = NODOS.find(x => x.id === u.estado.zona); return z ? { u, z } : null; }
-export function abreCreditos() {
-  let p; const par = (a, b) => h('p', {}, h('b', {}, a), ' ', b);
-  p = abre(h('div.velo.centro', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Créditos' }, h('div.panel.medio.creditos', {}, h('header', {}, h('h2', {}, 'Créditos')), h('div.creditos-cuerpo', {}, par('El mundo', 'Canción de hielo y fuego, de George R. R. Martin. Juego de tronos y La casa del dragón son series de HBO.'), par('El juego', 'Proyecto de aficionados sin relación con el autor ni con HBO. No se vende.'), par('Los cuerpos', 'MakeHuman y HumanForge.'), par('La piedra y la madera', 'Fotografías de dominio público de Poly Haven y ambientCG.'), par('Los blasones', 'Cargas heráldicas de Wikimedia Commons, con las licencias de cada autor.'), par('Las letras', 'Fontsource, con licencia abierta SIL.'), par('El motor', 'Three.js.')), h('footer', {}, boton('Volver', () => cierra(p), { clase: 'boton.fuerte' })))));
+// Portada de Conquista Westerros: cinco acciones, sin modos en línea ni accesos secundarios.
+import { h, raiz, boton, abre, cierra, confirma } from './ui.js';
+import { son } from '../nucleo/audio.js';
+import { abrePartidas } from './partidas.js';
+import { abreAjustes } from './ajustes.js';
+import { idioma, alIdioma } from '../idiomas/idioma.js';
+
+function titulo() {
+  const es = idioma() !== 'en';
+  return h('h1.nombre-juego', { 'aria-label': es ? 'Conquista Westerros' : 'Conquest Westerros', translate: 'no' },
+    h('span.nombre-chico', {}, es ? 'LAS CORONAS DEL DESTINO' : 'CROWNS OF DESTINY'),
+    h('span.nombre-grande', {}, 'CONQUISTA'),
+    h('span.nombre-subtitulo', {}, 'WESTERROS'));
 }
-/** acc: { entra(estado), seleccion(casa), sale() } */
+
+export function abreCreditos() {
+  let p;
+  const par = (a, b) => h('p', {}, h('b', {}, a), ' ', b);
+  p = abre(h('div.velo.centro', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Créditos' },
+    h('div.panel.medio.creditos', {},
+      h('header', {}, h('h2', {}, 'Créditos')),
+      h('div.creditos-cuerpo', {},
+        par('El juego', 'Conquista Westerros es un proyecto de aficionados, sin relación comercial con los titulares de las obras que lo inspiran.'),
+        par('El mundo', 'Inspirado en Canción de hielo y fuego, de George R. R. Martin, y sus adaptaciones audiovisuales.'),
+        par('Los cuerpos', 'MakeHuman y HumanForge.'),
+        par('La piedra y la madera', 'Recursos visuales de Poly Haven y ambientCG, sujetos a sus licencias respectivas.'),
+        par('Los blasones', 'Recursos heráldicos de Wikimedia Commons, con las licencias de cada autor.'),
+        par('Las letras', 'Fontsource, con licencia abierta SIL.'),
+        par('El motor', 'Three.js.')),
+      h('footer', {}, boton('Volver', () => cierra(p), { clase: 'boton.fuerte' })))));
+}
+
 export function menuPortada(esc, motor, acc) {
-  raiz.querySelector('.menu-portada')?.remove(); const r = retomable(), op = (t, s, f) => boton([h('span', {}, t), s && h('small', {}, s)], f, { clase: 'opcion' }); let casa = null, vista = 0;
-  const ficha = h('section.ficha-region', { hidden: true, 'aria-live': 'polite' }), mandos = {}, pines = {};
-  const elige = c => { casa = c; esc.mira(c); n.classList.toggle('en-region', !!c); for (const k of ORDEN) mandos[k].setAttribute('aria-pressed', String(k === c)); ficha.hidden = !c; if (!c) return; const k = CASAS[c], nodo = NODOS.find(x => x.id === k.base), d = ficha.style; d.setProperty('--casa', k.color); d.setProperty('--casa-claro', k.claro); ficha.replaceChildren(h('header', {}, h('img', { src: blason(c), alt: '' }), h('div', {}, h('h2', { style: { 'font-family': `'${k.fuente}', serif` } }, k.nombre), h('p.lema', {}, k.lema))), h('p.ficha-sede', {}, h('b', {}, nodo.nombre), ' ', h('span', {}, nodo.texto)), h('dl', {}, h('div', {}, h('dt', {}, 'Su fuerza'), h('dd', {}, k.fuerte)), h('div', {}, h('dt', {}, 'Su grieta'), h('dd', {}, k.debil))), h('div.fila', {}, boton('Entrar en la casa', () => acc.seleccion(c), { clase: 'boton.fuerte', 'data-entrar': c }), boton('Volver al mapa', () => { const q = mandos[c]; elige(null); q.focus({ preventScroll: true }); }))); };
-  const sedes = h('nav.sedes', { 'aria-label': 'Las nueve casas' }, ORDEN.map(c => mandos[c] = boton([h('img', { src: blason(c), alt: '' }), h('span', {}, CASAS[c].nombre)], () => elige(casa === c ? null : c), { clase: 'sede-mando', 'data-region': c, 'aria-pressed': 'false', title: regionDe(c), style: { '--casa': CASAS[c].color } })));
-  const capa = h('div.pines', {}, ORDEN.map(c => pines[c] = boton([h('img', { src: blason(c), alt: '' }), h('span', {}, NODOS.find(x => x.id === CASAS[c].base).nombre)], () => elige(c), { clase: 'pin', tabIndex: -1, 'data-pin': c })));
-  const lengua = h('div.lengua', { role: 'group', 'aria-label': 'Idioma', translate: 'no' }, [['es', 'Español'], ['en', 'English']].map(([v, t]) => boton(t, () => pon('idioma', v), { clase: 'lengua-mando', lang: v, 'data-idioma': v, 'aria-pressed': String(idioma() === v) })));
+  raiz.querySelector('.menu-portada')?.remove();
+  const op = (texto, data, accion) => boton(h('span', {}, texto), accion, {
+    clase: 'opcion opcion-principal',
+    ...(data ? { 'data-menu': data } : {})
+  });
   let rotulo = titulo();
-  const n = h('main.menu-portada', {}, capa, h('div.portada-izq', {}, rotulo, h('nav.menu-lista', { 'aria-label': 'Menú principal' }, r && op('Continuar', `${NOMBRES[r.u.estado.persona]}, ${r.z.nombre}`, () => acc.entra(carga(r.u.id))), op('Un jugador', 'Nueva partida', () => acc.seleccion(casa ?? 'stark')), op('Multijugador', 'Servidor europeo', () => abreMultijugador()), r && op('Cargar partida', '', () => abrePartidas('carga', { alCargar: acc.entra })), op('Ajustes', '', () => abreAjustes()), op('Créditos', '', abreCreditos), op('Salir', '', () => confirma('Salir del juego', 'El trono seguirá aquí mañana. Tú, ya veremos.', 'Salir', acc.sale, 'Quedarme')))), ficha, h('footer.portada-pie', {}, sedes, lengua));
-  const quita = alIdioma(i => { if (!n.isConnected) return; const t = titulo(); rotulo.replaceWith(t); rotulo = t; lengua.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.idioma === i))); });
-  raiz.append(n); n.querySelector('.menu-lista button').focus({ preventScroll: true });
-  // cualquier gesto salta la entrada; el ratón mueve un poco la cámara
-  const gesto = () => esc.salta(), mueve = e => { if (e.pointerType === 'mouse') esc.raton.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); }, tecla = e => { gesto(); if (e.key === 'Escape' && casa && n.isConnected && !n.hasAttribute('inert') && !raiz.querySelector('.velo')) { son.cierra(); elige(null); } };
-  addEventListener('pointerdown', gesto); addEventListener('pointermove', mueve); addEventListener('keydown', tecla);
-  const sigue = () => { if (!n.isConnected) { quita(); removeEventListener('pointerdown', gesto); removeEventListener('pointermove', mueve); removeEventListener('keydown', tecla); return; } requestAnimationFrame(sigue); if (++vista % 2) return; for (const c of ORDEN) { const b = pines[c], q = casa || esc.intro < 1 ? null : esc.punto(c, motor.cam), ok = q && q[0] > innerWidth * .36 && q[1] > 60 && q[1] < innerHeight * .8; b.classList.toggle('visible', !!ok); if (ok) b.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-100%)`; } };
-  sigue(); return n;
+  const n = h('main.menu-portada', {},
+    h('div.portada-ornamento', { 'aria-hidden': 'true' },
+      h('span.ornamento-linea'), h('span.ornamento-sello', {}, '✦'), h('span.ornamento-linea')),
+    h('div.portada-izq', {},
+      rotulo,
+      h('p.portada-lema', {}, idioma() === 'en' ? 'THE FATE OF KINGDOMS IS IN YOUR HANDS' : 'EL DESTINO DE LOS REINOS ESTÁ EN TUS MANOS'),
+      h('nav.menu-lista', { 'aria-label': 'Menú principal' },
+        op('Jugar', 'jugar', () => acc.seleccion('stark')),
+        op('Cargar Partida', 'cargar', () => abrePartidas('carga', { alCargar: acc.entra })),
+        op('Ajustes', 'ajustes', () => abreAjustes()),
+        op('Créditos', 'creditos', abreCreditos),
+        op('Salir', 'salir', () => confirma('Salir del juego', '¿Quieres cerrar Conquista Westerros?', 'Salir', acc.sale, 'Quedarme')))),
+    h('div.portada-pie', {}, h('span', {}, 'UNA TIERRA. NUEVE CASAS. UNA CORONA.')));
+  const quita = alIdioma(() => {
+    if (!n.isConnected) return;
+    const t = titulo();
+    rotulo.replaceWith(t);
+    rotulo = t;
+    const lema = n.querySelector('.portada-lema');
+    if (lema) lema.textContent = idioma() === 'en' ? 'THE FATE OF KINGDOMS IS IN YOUR HANDS' : 'EL DESTINO DE LOS REINOS ESTÁ EN TUS MANOS';
+    const pie = n.querySelector('.portada-pie span');
+    if (pie) pie.textContent = idioma() === 'en' ? 'ONE LAND. NINE HOUSES. ONE CROWN.' : 'UNA TIERRA. NUEVE CASAS. UNA CORONA.';
+  });
+  raiz.append(n);
+  n.querySelector('[data-menu="jugar"]')?.focus({ preventScroll: true });
+  const gesto = () => esc.salta();
+  const mueve = e => {
+    if (e.pointerType === 'mouse') esc.raton.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+  };
+  addEventListener('pointerdown', gesto);
+  addEventListener('pointermove', mueve);
+  const sigue = () => {
+    if (!n.isConnected) {
+      quita();
+      removeEventListener('pointerdown', gesto);
+      removeEventListener('pointermove', mueve);
+      return;
+    }
+    requestAnimationFrame(sigue);
+  };
+  sigue();
+  return n;
 }
