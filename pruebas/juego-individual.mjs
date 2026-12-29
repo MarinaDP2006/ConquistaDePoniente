@@ -90,7 +90,7 @@ assert.match(audio, /the-crown-realm-track-2\.mp3/,
 assert.doesNotMatch(dialogo, /murmullo|persona\?\.di\?\./,
   'el diálogo presenta texto y gestos, nunca voz ni sincronía labial');
 for (const source of [companero, encargo, escenaVuelo, combate]) {
-  assert.doesNotMatch(source, /(?:son\.(?:duele|aviso|grito|ruge|voz|gruñe)|son\?\.(?:duele|aviso|grito|ruge|voz|gruñe)|this\.son\?\.(?:duele|aviso|grito|ruge|voz|gruñe))\s*\(/,
+  assert.doesNotMatch(source, /(?:this\.)?son(?:\?\.)?(?:duele|aviso|grito|ruge|voz|gruñe)(?:\?\.)?\s*\(/,
     'ningún sistema de personaje reproduce voces');
 }
 assert.doesNotMatch(dragon, /voz:\s*'(?:grave|clara|silbo)'/,
@@ -111,7 +111,7 @@ for (const url of await recorre(srcRoot)) {
   const source = await readFile(url, 'utf8');
   assert.doesNotMatch(source, /murmullo\s*\(|function garganta\s*\(/,
     'no debe existir síntesis de voz');
-  assert.doesNotMatch(source, /(?:son\.(?:duele|aviso|grito|ruge|voz|gruñe)|son\?\.(?:duele|aviso|grito|ruge|voz|gruñe)|this\.son\?\.(?:duele|aviso|grito|ruge|voz|gruñe))\s*\(/,
+  assert.doesNotMatch(source, /(?:this\.)?son(?:\?\.)?(?:duele|aviso|grito|ruge|voz|gruñe)(?:\?\.)?\s*\(/,
     'no debe haber llamadas vocales');
 }
 
