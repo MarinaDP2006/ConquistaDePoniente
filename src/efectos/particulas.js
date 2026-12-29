@@ -20,7 +20,7 @@ export class Particulas {
       fragmentShader: `uniform vec3 a,b,co;uniform float negro,t,luz;varying float k,z,q;varying vec3 vc;${RUIDO}void main(){vec2 p=gl_PointCoord-.5;float D=length(p)*2.;if(D>1.)discard;
         if(q>1.5&&q<2.5){float f=smoothstep(1.,.0,D);gl_FragColor=vec4(vc*f*f*(3.4*(1.-k))*(.7+.3*sin(t*21.+z*90.)),0.);return;}
         float an=z*6.28+k*(z-.5)*3.;p=mat2(cos(an),-sin(an),sin(an),cos(an))*p;float r=n(p*5.+z*40.+k)*.6+n(p*11.-z*17.)*.4,w=smoothstep(1.,.15,D+(r-.45)*.9);if(w<.01)discard;
-        if(q<.5){float v=1.-k;w*=smoothstep(0.,.25,v);float ca=clamp(v*1.25-.35+(r-.5)*.8,0.,1.);vec3 l=mix(co,b,smoothstep(0.,.45,ca));l=mix(l,a,smoothstep(.5,1.,ca));l+=a*pow(v,5.)*.6;float ne=negro*smoothstep(.4,.62,n(p*3.+z*90.)*.7+z*.45);gl_FragColor=vec4(mix(l*w*.6,l*w*.05,ne),w*mix(.12+.25*k,.6,ne));return;}
+        if(q<.5){float v=1.-k;w*=smoothstep(0.,.25,v);/* dentro de cada bocanada hay vetas blancas y huecos fríos: la llama se rasga en vez de teñirse entera */float ve=n(p*8.+vec2(z*61.,-t*3.))*.6+n(p*19.+z*13.)*.4,ca=clamp(v*1.3-.36+(ve-.5)*1.9,0.,1.);vec3 na=b*vec3(1.,1.75,1.3)+vec3(0.,.035,.004),l=mix(co*.55,na*.8,smoothstep(.02,.5,ca));l=mix(l,a*1.12,smoothstep(.5,.95,ca));l+=a*pow(v,5.)*.5;w*=mix(1.,smoothstep(.22,.6,ve+v*.4),k);float ne=negro*smoothstep(.4,.62,n(p*3.+z*90.)*.7+z*.45);gl_FragColor=vec4(mix(l*w*.6,l*w*.05,ne),w*mix(.17+.42*k,.6,ne));return;}
         float A=q<2.?w*.2*smoothstep(0.,.12,k)*(1.-k)*(1.-k):w*.34*smoothstep(0.,.15,k)*smoothstep(1.,.65,k);vec3 l=vc*luz*(.75+.45*r+.3*p.y);if(q<2.)l+=b*pow(1.-k,7.)*.5;gl_FragColor=vec4(l*A,A);}` }));
     this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 4; escena.add(this.m);
   }

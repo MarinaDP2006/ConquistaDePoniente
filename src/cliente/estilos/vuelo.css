@@ -7,3 +7,6 @@
 .hud-vuelo .suceso { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: .35rem 0 0; font: 600 var(--t-s)/1.4 var(--dato); color: var(--hueso); white-space: nowrap; }
 @media (max-width: 640px) { .hud-vuelo .suceso { white-space: normal; width: 90vw; text-align: center; } }
 .monturas .boton.montura { display: grid; gap: .15rem; flex: 1 1 9rem; text-align: center; } .monturas .montura span { font-size: var(--t-s); color: var(--ceniza); }
+
+/* Con el mapa u otra pantalla delante, los datos del vuelo se callan. */
+#ui:has(> [role="dialog"]) .hud-vuelo { visibility: hidden; }

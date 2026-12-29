@@ -141,3 +141,7 @@ select { width: 100%; padding: .45em .7em; background: #171412; border: 1px soli
   .panel { padding: 1rem; } .panel.medio, .panel.grande { width: calc(100vw - 1.4rem); max-width: 100%; box-sizing: border-box; max-height: 96dvh; overflow: auto; } .velo.centro { padding-inline: .7rem; box-sizing: border-box; } .dos { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .ajuste { grid-template-columns: 1fr; gap: .35rem; }
   html[data-casa] .pausa { grid-template-columns: minmax(0, 1fr); } .pausa-datos { display: none; } .dialogo { left: 4vw; right: 4vw; width: auto; top: auto; bottom: 2.5dvh; transform: none; max-height: 76dvh; overflow: auto; } .destinos { grid-template-columns: 1fr; }
 }
+
+/* Se juega, no se copia: arrastrar no pinta de azul los rótulos. Donde se escribe, sí se puede seleccionar. */
+#ui { user-select: none; -webkit-user-select: none; }
+#ui :is(input, textarea, [contenteditable], output, code) { user-select: text; -webkit-user-select: text; }
