@@ -23,6 +23,8 @@ jobs:
             pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:peleas prueba:persigue prueba:sonido prueba:efectos prueba:multijugador:navegador
           - parte: lugares y humo
             pruebas: prueba prueba:zonas prueba:puertas prueba:mando prueba:arranque prueba:ingles
+          - parte: gafas
+            pruebas: prueba:vr
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
@@ -35,7 +37,7 @@ jobs:
         run: npm ci
       - name: Instalar Playwright y Chromium
         run: |
-          npm install --no-save --package-lock=false playwright@1.66.1
+          npm install --no-save --package-lock=false playwright@1.66.1 iwer@2.10.0
           npx playwright install --with-deps chromium
       - name: Compilar
         run: npm run build

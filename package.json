@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:vr": "vite build --mode vr --outDir ../../dist-vr",
     "preview": "vite preview --host 0.0.0.0",
     "prueba": "node pruebas/campana.mjs && node pruebas/humo.mjs",
     "prueba:fases": "node pruebas/fases.mjs",
@@ -42,7 +43,8 @@
     "prueba:multijugador:navegador": "node pruebas/e2e-multijugador-navegador.mjs",
     "prueba:e2e-remoto": "node pruebas/e2e-multijugador-remoto.mjs",
     "prueba:escolta": "node pruebas/escolta.mjs",
-    "prueba:montura": "node pruebas/montura.mjs"
+    "prueba:montura": "node pruebas/montura.mjs",
+    "prueba:vr": "npm run build:vr && node pruebas/vr.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",

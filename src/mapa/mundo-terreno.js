@@ -95,10 +95,39 @@ const ridges = (x, y, mole) => {
   const rx = x + noise(x, y, 7) * 2.2, ry = y + noise(y, x, 7) * 2.2, a = crest(rx, ry, 11), b = crest(rx + 40, ry - 17, 4.6), c = crest(x - 9, y + 31, 1.7);
   return mole * libre * (a * a * .95 + b * a * .55 + c * a * .13 - .25);
 };
+// Lomas y vaguadas: sin ellas el país es una mesa. Los caminos y los ríos van por lo llano, así que junto a ellos se aplanan.
+const VADO = 2, anchura = Math.ceil(WORLD.mapWidth / VADO) + 2, libres = new Float32Array(anchura * (Math.ceil(WORLD.mapDepth / VADO) + 2)).fill(-1);
+const libreEn = (i, j) => { const k = j * anchura + i; if (!(k >= 0 && k < libres.length)) return 1; if (libres[k] < 0) { let d = 1e9; for (const [a, b] of PASOS) d = Math.min(d, distanceToSegment([i * VADO, j * VADO], a, b)); libres[k] = smooth((d - 1.6) / 4); } return libres[k]; };
+const lomas = (x, y, region) => {
+  const gx = clamp(x / VADO, 0, anchura - 2), gy = Math.max(0, y / VADO), i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, libre = THREE.MathUtils.lerp(THREE.MathUtils.lerp(libreEn(i, j), libreEn(i + 1, j), fx), THREE.MathUtils.lerp(libreEn(i, j + 1), libreEn(i + 1, j + 1), fx), fy);
+  if (!libre) return 0;
+  // Rocadragón es un volcán que asoma del mar: aristas de basalto, no una bandeja
+  if (region === 'rocadragon') { const a = crest(x + noise(x, y, 3) * .9, y, 7.5), b = crest(x - 31, y + noise(y, x, 3) * .8, 2.9); return libre * (a * a * 150 + a * b * 70 - 18); }
+  return libre * (Math.max(0, noise(x + 71, y - 23, 19) + .2) * (noise(x, y + 9, 5.2) * .5 + .55) * 34 + noise(x - 5, y, 2.3) * 2.4);
+};
 const LANDMARK_SITES = NODOS.filter(node => node.zona && LUGARES[node.id]).map(node => {
   const point = mapToWorld(node.x, node.y);
   return { id: node.id, x: point.x, z: point.z, altura: LUGARES[node.id].alt, radio: 200, borde: 90 };
 });
+
+/**
+ * Cada puerto trae su trozo de mar, pero en el mapa casi todos quedan a un par de kilómetros tierra adentro: volando se veía un foso
+ * redondo alrededor del castillo. Se abre una bahía desde el muelle hasta la costa más cercana, y lo que no da a ella vuelve a ser tierra.
+ */
+const LARGO_MAX = 7600, BAHIAS = LANDMARK_SITES.map(site => {
+  const L = LUGARES[site.id]; if (L.agua !== 0) return null; let sx = 0, sz = 0, moja = 0;
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; for (const r of [130, 165, 200]) if (site.altura(Math.sin(a) * r, Math.cos(a) * r) < -1) { sx += Math.sin(a); sz += Math.cos(a); moja++; } }
+  if (!moja) return null; const eje = Math.atan2(sx, sz), centrada = Math.hypot(sx, sz) / moja > .3; let mejor = null;
+  // un río que cruza el lugar moja por los dos lados: ese no tiene bahía
+  if (centrada) for (let i = -12; i <= 12; i++) { const a = eje + i * .1; for (let r = 300; r < LARGO_MAX; r += 60) { const m = worldToMap({ x: site.x + Math.sin(a) * r, z: site.z + Math.cos(a) * r }); if (landRegionAtMapPoint(m.x, m.y)) continue; const coste = r * (1 + Math.abs(i) * .035); if (!mejor || coste < mejor.coste) mejor = { a, largo: r, coste }; break; } }
+  return { x: site.x, z: site.z, s: mejor && Math.sin(mejor.a), c: mejor && Math.cos(mejor.a), largo: mejor?.largo ?? 0 };
+});
+/** Cuánto es bahía este punto: 0 tierra, 1 agua honda. */
+const enBahia = (b, x, z) => {
+  if (!b?.largo) return 0; const dx = x - b.x, dz = z - b.z, u = dx * b.s + dz * b.c; if (u < -260 || u > b.largo + 400) return 0;
+  const k = Math.min(1, Math.max(0, u / b.largo)), v = Math.abs(dx * b.c - dz * b.s), w = 235 + 260 * k + noise(x / 90, z / 90, 4) * 70 + noise(z / 90, x / 90, 1.3) * 24; if (v > w) return 0;
+  return smooth((w - v) / 120) * smooth((u + 260) / 200);
+};
 
 export function terrainHeightAtWorld(x, z) {
   const { x: mx, y: my } = worldToMap({ x, z });
@@ -111,12 +140,14 @@ export function terrainHeightAtWorld(x, z) {
   const northernSnow = my < 650 ? 12 : 0;
   const dorneDry = my > 1580 ? 2 : 0;
   const base = Math.max(2, 8 + broad + medium + fine + mountains + northernSnow + dorneDry);
-  let height = base, sierra = ridges(mx, my, mountains);
+  let height = base, sierra = ridges(mx, my, mountains) + lomas(mx, my, region);
   if (sierra) { for (const site of LANDMARK_SITES) sierra *= smooth((Math.hypot(x - site.x, z - site.z) - 300) / 900); height = Math.max(2, base + sierra); }
-  for (const site of LANDMARK_SITES) {
-    const dx = x - site.x, dz = z - site.z, distance = Math.hypot(dx, dz);
+  for (const b of BAHIAS) { const k = enBahia(b, x, z); if (k) height += (-15 - height) * k; }
+  for (let i = 0; i < LANDMARK_SITES.length; i++) {
+    const site = LANDMARK_SITES[i], dx = x - site.x, dz = z - site.z, distance = Math.hypot(dx, dz);
     if (distance >= site.radio + site.borde) continue;
-    const local = site.altura(dx, dz); if (!Number.isFinite(local)) continue;
+    let local = site.altura(dx, dz); if (!Number.isFinite(local)) continue;
+    if (BAHIAS[i] && local < 4) { const seco = (1 - enBahia(BAHIAS[i], x, z)) * smooth((distance - 105) / 70) * smooth((4 - local) / 5); local += (Math.max(4, Math.min(base, 14)) - local) * seco; }
     const blend = smooth((distance - site.radio) / site.borde); height = local * (1 - blend) + height * blend;
   }
   return height;
