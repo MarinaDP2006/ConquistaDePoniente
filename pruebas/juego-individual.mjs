@@ -65,8 +65,10 @@ assert.doesNotMatch(dialogo, /\.di\s*\(/,
 const persona = await lee('src/personajes/persona.js');
 assert.match(persona, /di\(\) \{ \/\* Las conversaciones usan texto/,
   'los personajes no hacen lip-sync ni siquiera si otra escena pide di()');
-assert.match(persona, /const hb = this\.voz \* /,
-  'el movimiento de boca solo puede proceder de una pista vocal, que no se genera nunca');
+assert.match(persona, /const habla = 0/,
+  'la cabeza no anima sílabas ni frases habladas');
+assert.match(persona, /const hb = 0/,
+  'la mandíbula no se abre con una pista vocal');
 assert.doesNotMatch(persona, /di\(seg\) \{ this\.vozT = seg; \}/,
   'no se puede activar sincronización labial de diálogo');
 assert.doesNotMatch(combate, /son\.(grito|aviso|duele)\s*\(/,
