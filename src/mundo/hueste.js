@@ -8,6 +8,7 @@ import { estandarte } from '../cliente/nucleo/texturas.js';
 import { llamas } from '../cliente/escenas/encargo.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { son } from '../cliente/nucleo/audio.js';
+import { aplicaImpactoNaval } from './daño-naval.js';
 const { sin, cos, max, min, abs, hypot: H, atan2, PI } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), V = new THREE.Vector3(), am = THREE.MathUtils.damp;
 const CUANTOS = { baja: { al: 4, col: 8, lin: 10, naves: 1 }, media: { al: 8, col: 12, lin: 16, naves: 2 }, alta: { al: 12, col: 18, lin: 24, naves: 3 }, ultra: { al: 16, col: 24, lin: 32, naves: 3 } };
 export class Hueste {
@@ -73,7 +74,7 @@ export class Hueste {
   }
   flechas(dt) {
     const f = this.fl, [a, b] = this.naves, p = f.m.geometry.attributes.position; f.prox -= dt; const d = H(a.x - b.x, a.z - b.z); b.arde = max(0, (b.arde ?? 0) - dt); if (f.prox <= 0) { f.prox = azar(3.5, 6); const de = Math.random() < .55 ? a : b, al = de === a ? b : a; f.al = al; let n = 0; for (const q of f.l) if (q.t > q.T || !q.T) { q.t = -azar(0, .7); q.T = 1.2 + d * .02; q.a = [de.x + azar(-3, 3), de.z + azar(-3, 3)]; q.b = [al.x + azar(-5, 5), al.z + azar(-5, 5)]; q.al = al; if (++n > 3) break; } }
-    f.l.forEach((q, i) => { q.t += dt; if (q.T && q.t >= 0 && q.t < q.T) { const u = q.t / q.T; p.setXYZ(i, q.a[0] + (q.b[0] - q.a[0]) * u, this.z.d.agua + 3 + sin(u * PI) * (6 + d * .16), q.a[1] + (q.b[1] - q.a[1]) * u); } else { p.setXYZ(i, 0, -999, 0); if (q.T && q.t >= q.T && !q.dado) { q.dado = true; const al = q.al; if (al && !al.hundida) { al.integridad = max(0, (al.integridad ?? 100) - azar(8, 13)); al.hundimiento = 1 - al.integridad / 100; al.arde = max(al.arde ?? 0, al.integridad < 38 ? 12 : 5); if (al.integridad <= 0) { al.hundida = true; al.arde = 0; } son.madera?.(); if (al.integridad < 38 && !al.hundida) son.arde?.(); } } } if (q.t < 0) q.dado = false; }); p.needsUpdate = true;
+    f.l.forEach((q, i) => { q.t += dt; if (q.T && q.t >= 0 && q.t < q.T) { const u = q.t / q.T; p.setXYZ(i, q.a[0] + (q.b[0] - q.a[0]) * u, this.z.d.agua + 3 + sin(u * PI) * (6 + d * .16), q.a[1] + (q.b[1] - q.a[1]) * u); } else { p.setXYZ(i, 0, -999, 0); if (q.T && q.t >= q.T && !q.dado) { q.dado = true; const al = q.al; if (al && !al.hundida) { aplicaImpactoNaval(al, azar(8, 13), 5); son.madera?.(); if (al.integridad < 38 && !al.hundida) son.arde?.(); } } } if (q.t < 0) q.dado = false; }); p.needsUpdate = true;
   }
   quita() { this.vivo = false; for (const g of this.grupos) g.quita(); for (const n of this.naves) n.quita(); }
 }
