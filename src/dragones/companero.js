@@ -163,7 +163,7 @@ export class Companero {
   protegeBarrido(desde, rumboInicial, dt, jug) {
     const p = this.p, resultado = this.libreEnBarrido(desde, p.clone(), rumboInicial, this.rumbo);
     if (resultado.libre) { this.avisoBloqueo = false; return true; }
-    p.copy(resultado.seguro); this.meta.copy(p); this.vel = 0; this.vy = 0; this.fuegoT = 0;
+    p.copy(resultado.seguro); this.rumbo = rumboInicial; this.d.giro = 0; this.meta.copy(p); this.vel = 0; this.vy = 0; this.fuegoT = 0;
     this.ataque = this.apunta = null; this.vuelve = false; this.modo = 'cernido';
     if (!this.avisoBloqueo) { this.avisoBloqueo = true; this.alBloquear?.(); }
     this.pinta(dt, 0, jug, false);
