@@ -67,6 +67,7 @@ export class Campo {
       const rumbo = recorrido > .001 ? Math.atan2(dx, dz) : j.rumbo;
       p.raiz.rotation.y += dif(rumbo - p.raiz.rotation.y) * (1 - Math.exp(-8 * Math.max(dt, .016)));
       p.vel = dt > 0 ? recorrido / dt : 0;
+      if (p.vel > .45) { p.pasoT = (p.pasoT ?? 0) + dt; const cada = p.vel > 3 ? .34 : .52; if (p.pasoT >= cada) { p.pasoT %= cada; son.paso?.(this.dentro ? 'madera' : this.z.d.agua != null ? 'piedra' : 'tierra', p.vel > 3); } } else p.pasoT = 0;
       p.anima(dt);
     }
   }
