@@ -51,3 +51,15 @@ jobs:
             echo "::group::$t"; npm run "$t" || mal="$mal $t"; echo "::endgroup::"
           done
           if [ -n "$mal" ]; then echo "Fallan:$mal"; exit 1; fi
+      - name: Exportar muestras musicales de 30 segundos
+        if: matrix.parte == 'vuelo y batallas'
+        env:
+          WAV_MUSICA: ${{ runner.temp }}/muestras-musicales
+        run: node pruebas/musica.mjs
+      - name: Publicar muestras musicales para escucha
+        if: always() && matrix.parte == 'vuelo y batallas'
+        uses: actions/upload-artifact@v4
+        with:
+          name: muestras-musicales-poniente
+          path: ${{ runner.temp }}/muestras-musicales/*.wav
+          if-no-files-found: warn
