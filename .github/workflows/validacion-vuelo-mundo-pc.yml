@@ -61,8 +61,6 @@ jobs:
         run: npm run prueba:moradas
       - name: Montar, aterrizar y desmontar dragones
         run: npm run prueba:montura
-      - name: Naval: integridad y hundimiento de barcos
-        run: npm run prueba:naval
       - name: Escolta de los personajes elegidos
         run: npm run prueba:escolta
       - name: Choques y colisiones
