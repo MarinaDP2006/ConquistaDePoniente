@@ -27,6 +27,7 @@
     "prueba:manos": "node pruebas/manos.mjs",
     "prueba:choques": "node pruebas/choques.mjs",
     "prueba:gestos": "node pruebas/gestos.mjs",
+    "prueba:batallas": "node pruebas/batallas.mjs",
     "prueba:sonido": "node pruebas/sonido.mjs",
     "prueba:efectos": "node pruebas/efectos.mjs",
     "prueba:mando": "node pruebas/mando.mjs",

@@ -78,6 +78,20 @@ export const son = {
     else if (v === 'clara') { garganta({ f: 118, d: 2.1, v: .8 * k, F: [[420, 820, 4, 1], [980, 1650, 6, .75], [2300, 2900, 7, .28]], sube: 1.7, cae: .55, temblor: 17, aire: .35 }); garganta({ f: 236, d: 1.5, v: .16 * k, F: [[800, 1500, 6, 1]], sube: 1.8, cae: .6, temblor: 9, aire: .1, ret: .1 }); }
     else { garganta({ f: 58, d: 2.9, v: 1.05 * k, F: [[250, 520, 2.4, .8], [620, 1150, 3, 1], [1600, 2400, 4, .42]], sube: 1.35, cae: .55, temblor: 21, aire: .6 }); garganta({ f: 87, d: 2.1, v: .35 * k, F: [[330, 700, 3, 1], [1200, 1500, 5, .4]], temblor: 33, ret: .12 }); if (viva()) golpazo(48, 1.6, .25 * k); }
   },
+  /** Lo que contesta un dragón a media voz: ni rugido ni silencio. */
+  gruñe: v => { const f = v === 'silbo' ? 122 : v === 'clara' ? 84 : 46; garganta({ f, d: azar(.9, 1.3), v: .5, F: v === 'silbo' ? [[700, 1100, 6, 1], [1900, 2400, 9, .5]] : [[210, 340, 3, 1], [560, 760, 4, .4]], sube: 1.12, cae: .7, temblor: v === 'silbo' ? 30 : 15, aire: .5 }); if (viva()) lenta(300, 700, 200, 1.1, .16, bus.efectos, 'bandpass', .7, .2); },
+  /** Una pata que cae. `k`: lo que pesa. */
+  zarpa: (k = 1) => { if (!viva()) return; const s = lado(bus.efectos, azar(-.4, .4)); golpazo(52, .3, .3 * k, s); soplo(240, .22, .5 * k, s, 'lowpass', .8, 90); for (let i = 0; i < 3; i++) soplo(azar(900, 2400), .03, .08 * k, s, 'bandpass', 3, undefined, azar(.02, .14)); },
+  /** Cuero, hebillas y mano en la escama: quien sube o baja de la silla. */
+  cuero: () => { if (!viva()) return; lenta(520, 1100, 640, .34, .12, bus.efectos, 'bandpass', .5, 0, 6); metal(azar(2300, 2900), .2, .012, bus.efectos, .12); soplo(1500, .06, .12, bus.efectos, 'bandpass', 2, undefined, .05); },
+  /** Acero que resbala por acero cuando dos filos se traban. */
+  traba: () => { if (!viva()) return; const s = lado(bus.efectos, azar(-.3, .3)); metal(azar(1500, 2300), .4, .045, s); lenta(4200, 7400, 3600, .26, .12, s, 'bandpass', .35, .02, 5); },
+  /** Una batalla o un abordaje que suena a lo lejos. `k`: 0..1 según lo cerca que esté; `x`: a qué lado. */
+  refriega: (k, x = 0) => { if (!viva() || k < .02) return; const s = lado(bus.efectos, x + azar(-.25, .25), 1 - k), r = Math.random(); if (r < .55) metal(azar(1100, 2400), azar(.25, .7), .05 * k, s); else if (r < .75) golpazo(azar(90, 160), .14, .25 * k, s); else garganta({ f: azar(115, 175), d: azar(.3, .8), v: .2 * k, F: [[600, 820, 5, 1], [1150, 1400, 7, .5]], sube: 1.3, cae: .75, temblor: azar(8, 40), aire: .3, sal: s }); },
+  /** Andanada: cuerdas primero, silbido después. */
+  andanada: (k, x = 0) => { if (!viva() || k < .02) return; const s = lado(bus.efectos, x, 1 - k); for (let i = 0; i < 6; i++) nota(azar(150, 230), .1, .07 * k, 'triangle', s, azar(0, .3), 110); lenta(3800, 2400, 1100, 1.1, .16 * k, s, 'bandpass', .3, .15, 3); },
+  /** Madera que cruje, se parte y se va al fondo. */
+  naufragio: (k, x = 0) => { if (!viva() || k < .02) return; const s = lado(bus.efectos, x, 1 - k); for (let i = 0; i < 5; i++) { const f = azar(120, 420), r = azar(0, 1.6); nota(f, .35, .16 * k, 'triangle', s, r, f * .7); soplo(azar(700, 2000), .06, .3 * k, s, 'bandpass', 3, undefined, r); } lenta(160, 700, 90, 3, .5 * k, s, 'lowpass', .5, .4); },
   fuego: () => { if (!viva()) return; lenta(120, 1500, 420, .9, .8, bus.efectos, 'lowpass', .22); golpazo(62, .4, .5); },
   /** El chorro mientras dura, de 0 a 1. Se llama en cada cuadro. */
   llama: k => { llama(k); if (k && viva() && c.currentTime > tCh) { tCh = c.currentTime + azar(.05, .2); chasca(bus.efectos, .11); } },

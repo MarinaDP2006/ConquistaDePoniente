@@ -1,4 +1,8 @@
 {
+"andar": "walk",
+"órdenes": "commands",
+"desmontar": "dismount",
+"Desmontar": "Dismount",
 "Poniente se juega en ordenador": "Westeros is played on a computer",
 "Abre esta página en un PC con Windows, Mac o Linux, con teclado y ratón o con mando.": "Open this page on a Windows, Mac or Linux computer, with keyboard and mouse or a gamepad.",
 "Quien corre sin mirar el aguante acaba andando con cara de arrepentido.": "Run without watching your stamina and you end up walking with a face full of regret.",

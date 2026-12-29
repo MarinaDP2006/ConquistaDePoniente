@@ -11,7 +11,10 @@ const TOMAS = {
   corre: { n: 12, T: .7, antes: p => { p.vel = 4.2; p.haz('retirada'); }, ciclo: true },
   vela: { n: 14, T: 7, antes: p => p.haz('espera') },
   pelea: { n: 26, T: 2.6, antes: p => { p.enGuardia = p.armada = true; }, durante: (p, i) => { if (i === 2) p.golpe('tajo'); if (i === 10) { p.bloquea = true; } if (i === 14) { p.bloquea = false; p.golpe('reves'); } } },
-  cae: { n: 10, T: .9, unaVez: true, antes: p => { p.enGuardia = p.armada = true; }, durante: (p, i) => { if (i === 1) p.tendido = true; } },
+  cae: { n: 10, T: .9, unaVez: true, antes: p => { p.enGuardia = p.armada = true; }, durante: (p, i) => { if (i === 1) { p.caida = 0; p.tendido = true; } } },
+  bruces: { n: 10, T: .95, unaVez: true, antes: p => { p.enGuardia = p.armada = true; }, durante: (p, i) => { if (i === 1) { p.caida = 1; p.tendido = true; } } },
+  acomete: { n: 28, T: 3.1, antes: p => { p.enGuardia = p.armada = true; }, durante: (p, i) => { if (i === 1) p.golpe('alto'); if (i === 9) p.golpe('empuje'); if (i === 16) p.golpe('estocada'); if (i === 23) p.bloquea = true; if (i === 27) p.bloquea = false; } },
+  instruye: { n: 26, T: 4, antes: p => { p.enGuardia = p.armada = true; }, durante: (p, i) => { if (i === 2) p.golpe('estocada'); if (i === 10) p.golpe('tajo'); if (i === 17) p.bloquea = true; if (i === 22) p.bloquea = false; } },
   vitorea: { n: 14, T: 2.2, antes: p => p.haz('celebra') },
   rema: { n: 16, T: 2.5, antes: p => { p.rasgo = .5; p.haz('rema'); } },
 };
@@ -34,7 +37,7 @@ async function cuece(id, clips, celda) {
   const vistos = new Set(), idx = []; for (let i = 0; i < ix.length; i += 3) { const k = [ix[i], ix[i + 1], ix[i + 2]].sort((a, b) => a - b).join(); if (!vistos.has(k)) { vistos.add(k); idx.push(ix[i], ix[i + 1], ix[i + 2]); } }
   const N = rep.length, F = clips.reduce((a, n) => a + toma(n).n, 0), W = 1024, alto = Math.ceil(N * F * 2 / W), d = new Float32Array(W * alto * 4), tomas = {}, nor = new Float32Array(N * 3), pos = new Float32Array(N * 3), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let f0 = 0;
   for (const n of clips) {
-    const q = toma(n), une = q.ciclo || q.unaVez ? 0 : COSE; Object.assign(p, { vel: 0, vs: 0, gu: 0, bl: 0, ti: 0, wc: 0, clip: null, gp: null, tendido: false, enGuardia: false, armada: !/^veci/.test(id), bloquea: false }); q.antes(p); for (let i = 0; i < 40; i++) p.anima(.05); let T = q.T; if (q.ciclo) { const f1 = p.fase; p.anima(.05); T = T2 / Math.max(.1, (p.fase - f1) / .05); } tomas[n] = [f0, q.n, T, q.unaVez ? 1 : 0]; if (p.util) p.util.visible = false;
+    const q = toma(n), une = q.ciclo || q.unaVez ? 0 : COSE; Object.assign(p, { vel: 0, vs: 0, gu: 0, bl: 0, ti: 0, wc: 0, clip: null, gp: null, tendido: false, enGuardia: false, armada: !/^veci/.test(id), bloquea: false, caida: null }); q.antes(p); for (let i = 0; i < 40; i++) p.anima(.05); let T = q.T; if (q.ciclo) { const f1 = p.fase; p.anima(.05); T = T2 / Math.max(.1, (p.fase - f1) / .05); } tomas[n] = [f0, q.n, T, q.unaVez ? 1 : 0]; if (p.util) p.util.visible = false;
     for (let i = 0; i < q.n + une; i++) { q.durante?.(p, i); p.anima(T / q.n); if (p.util) p.util.visible = false; p.raiz.updateMatrixWorld(true); prepara();
       for (let v = 0; v < N; v++) { const m = mats[de[v]], x = crudo[v * 3], y = crudo[v * 3 + 1], z = crudo[v * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let j = 0; j < 4; j++) { const w = pe[v * 4 + j]; if (!w) continue; const b = hu[v * 4 + j] * 12; X += w * (m[b] * x + m[b + 1] * y + m[b + 2] * z + m[b + 3]); Y += w * (m[b + 4] * x + m[b + 5] * y + m[b + 6] * z + m[b + 7]); Z += w * (m[b + 8] * x + m[b + 9] * y + m[b + 10] * z + m[b + 11]); } pos[v * 3] = X; pos[v * 3 + 1] = Y; pos[v * 3 + 2] = Z; }
       nor.fill(0); for (let t = 0; t < idx.length; t += 3) { const [a, b, e] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3]; A.fromArray(pos, a); B.fromArray(pos, b).sub(A); C.fromArray(pos, e).sub(A); B.cross(C); for (const k of [a, b, e]) { nor[k] += B.x; nor[k + 1] += B.y; nor[k + 2] += B.z; } }
