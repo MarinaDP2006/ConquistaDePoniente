@@ -47,18 +47,17 @@ if not exist "node_modules\vite" (
 if not exist "data\saves" mkdir "data\saves"
 
 echo Iniciando el servidor local de guardado de partidas...
-start "Westerros - servidor local" /D "%~dp0" cmd /k "set PORT=10000 && set SAVE_DIR=data/saves && npm.cmd start"
+start "Westerros - servidor local" /D "%~dp0" cmd /k "set PORT=10000 && set HOST=127.0.0.1 && set SAVE_DIR=data/saves && npm.cmd start"
 
 timeout /t 2 /nobreak >nul
 
 echo Iniciando la web local...
-start "Westerros - juego local" /D "%~dp0" cmd /k "npm.cmd run dev -- --host 0.0.0.0 --open"
+start "Westerros - juego local" /D "%~dp0" cmd /k "npm.cmd run dev -- --host 127.0.0.1 --open"
 
 echo.
 echo El juego se abrira en el navegador.
 echo No cierres las ventanas del servidor ni de Vite mientras juegas.
 echo Direccion local: http://localhost:5173/
-echo En tu red local tambien podras usar la IP de este ordenador con el puerto 5173.
 echo.
 exit /b 0
 
