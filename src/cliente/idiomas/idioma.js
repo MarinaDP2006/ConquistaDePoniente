@@ -25,7 +25,7 @@ function busca(t) { const x = dic.get(t); if (x != null) return x; const M = sub
 function nucleo(t, hondo = 0) {
   if (!LETRA.test(t)) return t; const x = busca(t); if (x != null) return x; if (hondo > 4) return null;
   for (const m of moldes) { const g = m.re.exec(t); if (!g) continue; const pon = {}; m.ids.forEach((ids, i) => ids.forEach((n, j) => { pon[n] = j ? '' : trozo(g[i + 1], hondo + 1); })); return m.v.replace(/\{(\d+)\}/g, (_, n) => pon[n] ?? ''); }
-  for (const corte of [/(?<=[.!?…»)])(\s+)/, /(\s*[·|]\s*|: |, )/]) { const p = t.split(corte); if (p.length < 2) continue; let algo = false; const r = p.map((q, i) => { if (i % 2 || !LETRA.test(q)) return q; const z = nucleo(q, hondo + 1); if (z != null) algo = true; return z ?? q; }); if (algo) return r.join(''); }
+  for (const corte of [/(?<=[.!?…»)])(\s+)/, /(\s*[·|]\s*|: |, )/]) { const p = t.split(corte); if (p.length < 2) continue; let algo = false; const falta = [], r = p.map((q, i) => { if (i % 2 || !LETRA.test(q)) return q; const z = nucleo(q, hondo + 1); if (z != null) algo = true; else falta.push(q); return z ?? q; }); if (algo) { for (const q of falta) sueltos.add(q); return r.join(''); } }
   return null;
 }
 const trozo = (t, hondo) => { const [, a, c, z] = /^(\s*)([\s\S]*?)(\s*)$/.exec(t); return c ? a + (nucleo(c, hondo) ?? c) + z : t; };

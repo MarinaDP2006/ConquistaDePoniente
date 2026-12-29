@@ -22,7 +22,7 @@ jobs:
           - parte: vuelo y batallas
             pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:persigue prueba:sonido prueba:efectos prueba:multijugador:navegador
           - parte: lugares y humo
-            pruebas: prueba prueba:zonas prueba:puertas prueba:mando
+            pruebas: prueba prueba:zonas prueba:puertas prueba:mando prueba:arranque prueba:ingles
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
