@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'; import { dirname } from 'nod
 const filtro = new RegExp(process.argv[2] || '.'), dir = process.argv[3] ?? 'pruebas/capturas', url = (process.env.URL0 ?? 'http://localhost:5173/') + 'taller/';
 const CASA = { targaryen: 'daenerys,rhaenyra,daemon', stark: 'ned,jon,arya', lannister: 'tyrion,jaime,cersei', baratheon: 'robert,stannis,renly', tyrell: 'margaery,olenna,loras', martell: 'oberyn,doran,arianne', greyjoy: 'euron,yara,theon', arryn: 'jonarryn,lysa,robin', tully: 'catelyn,edmure,brynden' };
 const L = { // nombre: [página, ancho, alto]
-  ...Object.fromEntries(Object.entries(CASA).flatMap(([c, ids], i) => [[`${i + 1}-${c}`, [`personas.html?vista=cara&mas=130&ids=${ids}`, 1280, 720]], [`ropa/${c}`, [`personas.html?giro=.35&mas=130&ids=${ids}`, 1280, 900]]])),
+  ...Object.fromEntries(Object.entries(CASA).flatMap(([c, ids], i) => [[`${i + 1}-${c}`, [`personas.html?vista=cara&mas=${c === 'baratheon' ? 112 : 130}&ids=${ids}`, 1280, 720]], [`ropa/${c}`, [`personas.html?giro=.35&mas=130&ids=${ids}`, 1280, 900]]])),
   '26-tres-dragones': ['dragones.html?v=cara', 1500, 560], '27-dragones-cuerpo': ['dragones.html?v=perfil', 1500, 720],
   ...Object.fromEntries(['drogon', 'syrax', 'caraxes'].flatMap(d => ['lado', 'atras'].map(v => [`monturas/${d}-${v}`, [`silla.html?id=${d}&v=${v}`, 1100, 720]]))), 'monturas/cabezal-syrax': ['silla.html?id=syrax&v=cabeza', 1100, 720],
   'gafas/manos-de-cada-cual': ['mano.html?vr=daemon,jon,cersei,oberyn,arya,theon,margaery,jaime,daenerys&col=3', 1200, 900],
