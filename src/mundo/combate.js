@@ -20,17 +20,16 @@ export const ARMAS = {
 /** Cómo suena lo que empuña cada cual, y lo que lleva puesto quien lo recibe. */
 const TIPO = { tyrion: 'hacha', euron: 'hacha', yara: 'hacha', robert: 'mazo', oberyn: 'punta', arya: 'fino', arianne: 'fino' }, sobre = id => /^espectro/.test(id) ? 'hueso' : /^(capa|capitan)/.test(id) || FICHAS[id]?.soldado ? 'placa' : /^(bandido|mercenario|pirata|clan|salvaje|frey)/.test(id) || FICHAS[id]?.sexo === 'f' ? 'cuero' : 'malla';
 const empuña = p => { let t = 'filo'; p.h?.RightHand.traverse(o => { if (o.name === 'hacha') t = 'hacha'; if (o.name === 'lanza') t = 'punta'; }); return t; };
-const garganta = id => /^espectro/.test(id) ? azar(56, 68) : FICHAS[id]?.sexo === 'f' ? azar(195, 225) : azar(98, 148);
 export const pelea = id => id in ARMAS || !!FICHAS[id].generica;
 const FUERZA = { bandido: [52, 8, 1], mercenario: [66, 10, 1], pirata: [58, 9, 1.05], salvaje: [66, 11, 1], clan: [66, 11, 1], espectro: [44, 9, .82], capadorada: [66, 10, 1], capablanca: [165, 15, 1.05], frey: [62, 10, 1], bolton: [66, 11, 1], guardia: [64, 10, 1], capitan: [150, 13, 1] }, CAMPEON = [390, 13, 1.1];
 const COMBO = ['tajo', 'reves', 'bajo', 'estocada', 'giro'], TROPA = ['tajo', 'reves', 'estocada', 'bajo', 'alto', 'tajo'], uno = l => l[Math.random() * l.length | 0], CHISPA = new THREE.Color('#ffd79a'), AVISO = new THREE.Color('#ff5a2a'), TIERRA = new THREE.Color('#6f6350');
 const datos = id => FUERZA[id] ?? FUERZA[id.split('-')[0]] ?? [110, 11, 1];
 
 class Soldado {
-  constructor(p, bando, o = {}) { const [v, d, vel] = o.campeon ? CAMPEON : datos(p.id); this.p = p; this.q = p.raiz.position; this.bando = bando; this.max = this.vida = v * (o.duro ?? 1); this.golpe = d; this.velo = vel; this.campeon = !!o.campeon; this.nombre = o.nombre; this.fija = !!o.fija; this.cd = azar(.6, 1.8); this.aturde = 0; this.lado = Math.random() < .5 ? -1 : 1; this.v = new THREE.Vector3(); this.pie = true; this.cae = 0; p.enGuardia = true; p.armada = true; this.r = p.raiz.rotation.y; this.sobre = sobre(p.id); this.arma = TIPO[p.id] ?? empuña(p); this.tono = garganta(p.id); this.abierto = 0; this.paraT = azar(0, 2); }
+  constructor(p, bando, o = {}) { const [v, d, vel] = o.campeon ? CAMPEON : datos(p.id); this.p = p; this.q = p.raiz.position; this.bando = bando; this.max = this.vida = v * (o.duro ?? 1); this.golpe = d; this.velo = vel; this.campeon = !!o.campeon; this.nombre = o.nombre; this.fija = !!o.fija; this.cd = azar(.6, 1.8); this.aturde = 0; this.lado = Math.random() < .5 ? -1 : 1; this.v = new THREE.Vector3(); this.pie = true; this.cae = 0; p.enGuardia = true; p.armada = true; this.r = p.raiz.rotation.y; this.sobre = sobre(p.id); this.arma = TIPO[p.id] ?? empuña(p); this.abierto = 0; this.paraT = azar(0, 2); }
 }
 export class Combate {
-  constructor(campo) { this.c = campo; this.enemigos = []; this.aliados = []; this.escolta = []; this.combo = 0; this.reloj = 0; this.marca = 0; this.fuera = []; this.objetivos = []; const id = campo.yo.id; this.lucho = pelea(id); this.arma = this.lucho ? ARMAS[id] ?? [E({}), 1] : null; this.tipo = TIPO[id] ?? 'filo'; this.tono = garganta(id); this.lenta = 0; }
+  constructor(campo) { this.c = campo; this.enemigos = []; this.aliados = []; this.escolta = []; this.combo = 0; this.reloj = 0; this.marca = 0; this.fuera = []; this.objetivos = []; const id = campo.yo.id; this.lucho = pelea(id); this.arma = this.lucho ? ARMAS[id] ?? [E({}), 1] : null; this.tipo = TIPO[id] ?? 'filo'; this.lenta = 0; }
   /** Cuánto se oye algo desde donde estás, y por qué lado. */
   oye(q) { const j = this.c.j, x = q.x - j.p.x, z = q.z - j.p.z, d = Math.hypot(x, z); return [d > 48 ? 0 : 1 / (1 + (Math.max(0, d - 2.5) / 9) ** 1.6), -Math.sin(Math.atan2(x, z) - (j.yaw ?? 0)) * Math.min(1, d / 4) * .85]; }
   get activo() { return this.enemigos.some(s => s.pie); }
