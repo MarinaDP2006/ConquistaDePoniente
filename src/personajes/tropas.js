@@ -8,7 +8,7 @@ import { volumen } from '../mundo/recorte.js';
 const { calzas, botas, cinto, hebilla, guantes, capa, falda, pieles, placas, grebas, enMano, enCabeza, enPecho, alCinto, R, P } = util;
 const DERECHO = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.42, 0, .22, 'YXZ')).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.25, -.55, 0, 'YXZ'))).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08, .25, 0))));
 const EMPUNA = R(Math.PI / 2 + .3, 0, 0), T = {};
-const pon = (id, casa, nombre, d) => T[id] = FICHAS[id] = { id, casa, nombre, sexo: 'm', humor: 'serio', generica: true, porte: { pose: 'natural', ritmo: 1.3 }, ...d };
+const pon = (id, casa, nombre, d) => T[id] = FICHAS[id] = { id, casa, nombre, sexo: 'm', humor: 'serio', generica: true, soldado: true, porte: { pose: 'natural', ritmo: 1.3 }, ...d };
 const cara = (n, o = {}) => ({ age: [.12, .25, .36, .2][n % 4], muscle: .62, weight: [.5, .56, .47, .52][n % 4], height: [.5, .56, .6, .46][n % 4], skin: ['young_caucasian_male', 'middleage_caucasian_male', 'middleage_caucasian_male', 'young_caucasian_male2'][n % 4], eyes: ['blue', 'grey', 'green', 'blue'][n % 4], eyebrows: 'eyebrow012', eyebrowColor: '#3b2c22', hair: 'short04', hairColor: ['#3a2a20', '#54402e', '#2a211c', '#6a4c33'][n % 4], detalle: { jaw: .1 * (n % 4), noseLength: .15 * (n % 3), browDepth: .3, cheekVolume: -.1 * (n % 4), noseWidth: .1 * (n % 3) }, ...o });
 const casco = (t, tipo, color) => enCabeza(t, A.yelmo(tipo, color), .128, .022, -.06);
 const armado = async (t, arma, casa, color) => { enMano(t, arma, 'Right', EMPUNA); if (casa !== undefined) { const e = await A.escudo(casa, color); e.name = 'escudo'; enMano(t, e, 'Left', DERECHO); } };
