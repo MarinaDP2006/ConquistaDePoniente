@@ -27,7 +27,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     fs: { allow: [r('.')] },
-    // En desarrollo, Vite sirve la web y reenvía API/WebSocket al servidor Node local.
+    // En desarrollo, Vite sirve la web y reenvía la API al servidor Node local.
     proxy: {
       '/api': { target: servidorLocal, changeOrigin: true },
       '/healthz': { target: servidorLocal, changeOrigin: true }
