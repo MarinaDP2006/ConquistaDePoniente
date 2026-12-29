@@ -51,7 +51,7 @@ export class Campo {
     if (this.habla) return false; let toca = false; const fuera = (x, z, r) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d >= r) return false; const k = d > 1e-3 ? r / d : 0; if (k) { p.x = x + dx * k; p.z = z + dz * k; } else p.x += r; return true; };
     let pega = null; for (const k of this.dentro ? this.dentro.gente ?? [] : [...this.npcs, ...this.gente.l]) { const q = k.raiz?.position; if (!q || !k.raiz.visible || k.sol || k.tendido || Math.abs(q.y - p.y) > 1.5 || this.pasa?.k === k && this.pasa.t > 0) continue; if (fuera(q.x, q.z, .56)) { pega = k; toca = true; } }
     if (pega) { this.empujon = this.empujado === pega ? (this.empujon ?? 0) + dt : 0; this.empujado = pega; if (this.empujon > .75) { this.pasa = { k: pega, t: 1.2 }; this.empujon = 0; } } else this.empujon = 0; if (this.pasa) this.pasa.t -= dt;
-    if (!this.dentro) for (const d of this.drs) { if (d.modo !== 'posado' && d.modo !== 'espera' || d === this.j.monta || Math.hypot(d.p.x - p.x, d.p.z - p.z) > 40) continue; for (const [b, r] of d.d.bultos()) { const y = Math.max(p.y + .15, Math.min(p.y + 1.6, b.y)) - b.y; if (Math.abs(y) < r) toca = fuera(b.x, b.z, Math.sqrt(r * r - y * y) + .26) || toca; } }
+    if (!this.dentro) for (const d of this.drs) { if (d.modo !== 'posado' && d.modo !== 'espera' || d === this.j.monta || Math.hypot(d.p.x - p.x, d.p.z - p.z) > 40) continue; for (const [b, r] of d.d.bultos()) { const y = Math.max(p.y + .15, Math.min(p.y + 1.6, b.y)) - b.y; if (Math.abs(y) < r) toca = fuera(b.x, b.z, Math.sqrt(r * r - y * y) + .4 /* respira y se mece: hay que dejarle el aire */) || toca; } }
     return toca;
   }
   /** Nadie tapa la cámara: quien se cruza a un palmo del ojo deja de dibujarse mientras estorba. */
