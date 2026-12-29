@@ -46,7 +46,7 @@ if not exist "node_modules\vite" (
 
 if not exist "data\saves" mkdir "data\saves"
 
-echo Iniciando el servidor local de partidas y multijugador...
+echo Iniciando el servidor local de partidas...
 start "Poniente - servidor local" /D "%~dp0" cmd /k "set PORT=10000 && set SAVE_DIR=data/saves && npm.cmd start"
 
 timeout /t 2 /nobreak >nul
