@@ -77,7 +77,7 @@ export function musicaPortada() {
   musica(null);
   if (typeof Audio === 'undefined') return false;
   if (!pistaPortada) {
-    pistaPortada = new Audio('https://app.soundbreak.com/listen/9f66544a');
+    pistaPortada = new Audio('/music/the-crown-realm-track-2.mp3');
     pistaPortada.loop = true;
     pistaPortada.preload = 'auto';
     pistaPortada.addEventListener('error', () => { pistaPortada = null; }, { once: true });
