@@ -220,10 +220,16 @@ export class Fuego {
   /** Drogon guarda dos llamas: la de la serie y la negra de los libros. */
   tinte(f) { if (this.t_ === f) return; this.t_ = f; const u = this.m.material.uniforms; u.a.value.set(f.claro); u.b.value.set(f.medio); u.co.value.set(f.borde); u.negro.value = f.negro; this.luz.color.set(f.medio); }
   /** La boca solo suelta llama, humo y ascuas; el recorrido lo hace la gráfica. `suelo`: cota donde la llama se aplasta y se abre. */
-  paso(dt, boca, dir, mas = 0, suelo = -1e6) {
+  paso(dt, boca, dir, mas = 0, suelo = -1e6, limite = 62) {
     const f = this.f, Q = this.q, A = () => Math.random() - .5; if (this.on) for (this.debe += dt * segun({ baja: 230, media: 460, alta: 760 }) * Math.min(1.5, this.fuerza); this.debe >= 1; this.debe--) {
-      const k = Math.random(), a = 4 * f.ancho * (k > .94 ? 2.4 : 1), v = (18 + Math.random() * 9) * f.vel * this.fuerza * (k > .84 && k < .94 ? .75 : 1) + mas, s = Math.random() * v * dt, tam = 1 + (f.ancho - 1) * .6;
-      Q.nace(k > .94 ? ASCUA : k > .84 ? HUMO : LLAMA, boca.x + dir.x * s, boca.y + dir.y * s, boca.z + dir.z * s, dir.x * v + A() * a, dir.y * v + A() * a, dir.z * v + A() * a, k > .94 ? 1.6 + Math.random() * 1.4 : k > .84 ? 2.6 : 1.15, k > .94 ? .09 : k > .84 ? 3.6 : (2.3 + Math.random() * 1.6) * tam, k > .94 ? this.luz.color : HOLLIN, suelo); }
+      const k = Math.random(), humo = k > .84 && k < .94, brasa = k > .94;
+      const vida = brasa ? 3 : humo ? 2.6 : 1.15;
+      const ancho = 4 * f.ancho * (brasa ? 2.4 : 1);
+      const bruto = (18 + Math.random() * 9) * f.vel * this.fuerza * (humo ? .75 : 1) + mas;
+      const v = Math.min(bruto, Math.max(.35, limite / vida));
+      const a = ancho * Math.min(1, limite / 8), s = Math.min(Math.random() * v * dt, Math.max(0, limite * .12)), tam = 1 + (f.ancho - 1) * .6;
+      Q.nace(brasa ? ASCUA : humo ? HUMO : LLAMA, boca.x + dir.x * s, boca.y + dir.y * s, boca.z + dir.z * s, dir.x * v + A() * a, dir.y * v + A() * a, dir.z * v + A() * a, brasa ? 1.6 + Math.random() * 1.4 : humo ? 2.6 : 1.15, brasa ? .09 : humo ? 3.6 : (2.3 + Math.random() * 1.6) * tam, brasa ? this.luz.color : HOLLIN, suelo);
+    }
     Q.paso(dt); this.luz.intensity = THREE.MathUtils.lerp(this.luz.intensity, this.on ? 420 * this.fuerza : 0, .15); this.luz.position.copy(boca).addScaledVector(dir, 5);
   }
   quita() { this.q.quita(); this.luz.removeFromParent(); }
