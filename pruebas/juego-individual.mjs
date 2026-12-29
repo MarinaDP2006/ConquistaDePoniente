@@ -48,7 +48,10 @@ assert.match(hueste, /export const SOLDADOS_POR_EJERCITO = 100/);
 assert.match(hueste, /tr: SOLDADOS_POR_EJERCITO/);
 assert.match(hueste, /lin: SOLDADOS_POR_EJERCITO/);
 assert.match(naves, /export const SOLDADOS_EMBARCADOS = 10/);
-assert.match(naves, /new Multitud\(h, SOLDADOS_EMBARCADOS\)/);
+assert.equal((naves.match(/new Multitud\(h, SOLDADOS_EMBARCADOS\)/g) ?? []).length, 1,
+  'cada barco crea una sola tripulación de diez NPC');
+assert.doesNotMatch(naves, /new Multitud\(h, 10\)/,
+  'no se crea un segundo grupo de diez soldados en cubierta');
 const huesteNaval = await lee('src/mundo/hueste.js');
 assert.match(huesteNaval, /\[\[a\.rem, c\], \[b\.rem, c\]\]/,
   'el combate naval reutiliza la misma tripulación de diez soldados, sin duplicarla');
@@ -95,7 +98,7 @@ assert.match(dragon, /acude\(q,dt,sig\)/,
   'Dohaerās ejecuta una aproximación terrestre al jugador');
 assert.match(dragon, /abrasa\(q,dt,sig\)/,
   'Dracarys ejecuta un ataque de fuego dirigido');
-assert.match(dragon, /case 'Lykirī':[\s\S]*?this\.aCasa\(\)/,
+assert.match(dragon, /if\(o==='Lykirī'[\s\S]*?this\.aCasa\(\)/,
   'Lykirī llama al dragón a su guarida y permite que descanse');
 assert.match(monturas, /usaHabilidad\(\) \{ return null; \}/,
   'pulsar habilidad montado a caballo o en barco no provoca errores');
