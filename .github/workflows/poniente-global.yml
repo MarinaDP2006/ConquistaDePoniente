@@ -2,14 +2,13 @@ name: Validación del mundo global
 on:
   push:
     branches:
-      - codex/flujo-terreno-sin-picos
-      - codex/shared-session-multiplayer
-      - codex/integracion-final-pc
-      - codex/integracion-final-pc-main
+      - main
   pull_request:
     branches:
       - main
-      - codex/shared-session-multiplayer
+concurrency:
+  group: global-world-validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-and-world-tests:
     runs-on: ubuntu-latest
