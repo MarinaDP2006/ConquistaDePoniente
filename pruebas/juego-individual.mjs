@@ -4,12 +4,12 @@ import { readFile, readdir } from 'node:fs/promises';
 const lee = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
 const [
   principal, campo, vuelo, servidor, vite, menu, dialogo, paseantes, combate,
-  monturas, hueste, naves, paquete, workflow
+  monturas, hueste, naves, gente, hud, paquete, workflow
 ] = await Promise.all([
   'src/cliente/principal.js','src/cliente/escenas/campo.js','src/cliente/escenas/vuelo.js',
   'servidor/index.mjs','vite.config.js','src/cliente/pantallas/portada.js',
   'src/cliente/pantallas/dialogo.js','src/mundo/paseantes.js','src/mundo/combate.js',
-  'src/mundo/monturas.js','src/mundo/hueste.js','src/mundo/naves.js','package.json',
+  'src/mundo/monturas.js','src/mundo/hueste.js','src/mundo/naves.js','src/mundo/gente.js','src/cliente/pantallas/hud.js','package.json',
   '.github/workflows/validacion-vuelo-mundo-pc.yml'
 ].map(lee));
 
@@ -55,6 +55,11 @@ for (const [file, text] of [
 }
 assert.doesNotMatch(principal, /murmullo|oidos\s*=\s*new Set/,
   'no debe haber saludo ni subtítulo automático por proximidad');
+const tramoAntesDeInteractuar = gente.slice(0, gente.indexOf('  habla(k) {'));
+assert.doesNotMatch(tramoAntesDeInteractuar, /this\\.ui\\.dice\\s*\\(/,
+  'guardias y grupos no generan subtítulos automáticos por proximidad o combate');
+assert.match(hud, /this\\.nombres\\.style\\.display = 'none'/,
+  'no aparecen etiquetas flotantes de personajes al acercarse');
 assert.doesNotMatch(dialogo, /\.di\s*\(/,
   'el texto de diálogo no mueve la boca con voz simulada');
 const persona = await lee('src/personajes/persona.js');
