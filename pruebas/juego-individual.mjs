@@ -57,6 +57,11 @@ assert.doesNotMatch(principal, /murmullo|oidos\s*=\s*new Set/,
   'no debe haber saludo ni subtítulo automático por proximidad');
 assert.doesNotMatch(dialogo, /\.di\s*\(/,
   'el texto de diálogo no mueve la boca con voz simulada');
+const persona = await lee('src/personajes/persona.js');
+assert.match(persona, /di\(\) \{ this\.vozT = 0; this\.voz = 0; \}/,
+  'los personajes no hacen lip-sync ni siquiera si otra escena pide di()');
+assert.match(persona, /const hb = 0/,
+  'la mandíbula no se abre con una pista vocal');
 assert.doesNotMatch(combate, /son\.(grito|aviso|duele)\s*\(/,
   'el combate no reproduce gritos ni quejidos humanos');
 
