@@ -1,4 +1,4 @@
-// Una persona de Poniente: cuerpo, cara, vestimenta, andares, mirada y voz (gesto) propios.
+// Una persona de Poniente: cuerpo, cara, vestimenta, andares, mirada y gestos propios.
 import * as THREE from 'three';
 import { loadHumanPackage, HumanAvatar } from './humanforge/runtime.ts';
 import { Taller } from './taller.js';
@@ -60,7 +60,7 @@ const peloSombreado = liso => sh => {
 export class Persona {
   constructor(id) {
     this.id = id; this.f = FICHAS[id]; this.raiz = new THREE.Group(); this.raiz.name = id; this.raiz.userData.persona = this;
-    this.t = Math.random() * 20; this.fase = 0; this.vel = 0; this.modo = 'reposo'; this.mira = null; this.cab = new THREE.Vector2(); this.parp = 2; this.humor = {}; this.humorA = {}; this.voz = 0; this.vozT = 0; this.giroCuerpo = 0; this.salto = 0; this.gesto = null; this.mezclaAndar = 0;
+    this.t = Math.random() * 20; this.fase = 0; this.vel = 0; this.modo = 'reposo'; this.mira = null; this.cab = new THREE.Vector2(); this.parp = 2; this.humor = {}; this.humorA = {}; this.giroCuerpo = 0; this.salto = 0; this.gesto = null; this.mezclaAndar = 0;
   }
   async montar({ calidad = 'alta' } = {}) {
     const pkg = await cargarHumanos(), f = this.f, av = this.av = new HumanAvatar(pkg);
@@ -264,9 +264,9 @@ export class Persona {
     this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
     // cara
     this.parp -= dt; const pz = this.parp < .16 ? Math.sin(Math.max(0, this.parp) / .16 * Math.PI) : 0; if (this.parp < 0) this.parp = 1.6 + Math.random() * 4.2;
-    this.vozT = 0; this.voz = 0; const hb = 0;
+    const hb = 0;
     for (const k of new Set([...Object.keys(this.humor), ...Object.keys(this.humorA)])) { const e = amortigua(this.humor[k] ?? 0, this.humorA[k] ?? 0, 5, dt || 1); this.humor[k] = e; this.av.setExpression(k, e); }
-    this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
+    this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', 0);
     if (this.av.avance) this.av.avance.value = amortigua(this.av.avance.value, Math.min(1.1, v / 5.5), 3, dt);
   }
   quita() { this.descuelga?.(); this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
