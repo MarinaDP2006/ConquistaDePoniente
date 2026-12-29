@@ -44,8 +44,8 @@ export class Encargo {
   // ---------- gente
   async actor(id, p, { nombre, r, rinde, copia } = {}) { let n; if (FICHAS[id].generica || copia) n = await recluta(id); else { n = new Persona(id); await n.montar({ calidad: ajustes.calidad }); } if (!this.c.escena) { n.quita(); return null; } n.raiz.position.copy(p); n.raiz.position.y = this.c.z.suelo(p.x, p.z, p.y + .4); n.ry = n.raiz.rotation.y = r ?? Math.atan2(this.c.j.p.x - p.x, this.c.j.p.z - p.z); n.nombre = nombre ?? FICHAS[id].nombre; n.enc = true; if (rinde) n.rinde = true; this.c.escena.add(n.raiz); this.lim.push(() => n.quita()); return n; }
   async tropa(id, n, o = {}) { const l = []; for (const p of this.c.rejilla.alrededor(o.cerca ?? this.c.j.p, o.a ?? 13, o.b ?? 25, n)) { const s = await this.c.combate.recluta(id, 0, p, { r: Math.atan2(this.c.j.p.x - p.x, this.c.j.p.z - p.z), ...o.s }); if (s) l.push(s); } return l; }
-  /** Los tuyos. Quien no empuña armas lleva siempre dos, y valen por cinco; quien es soldado no lleva a nadie. */
-  async escoltate() { const c = this.c.combate; if (c.lucho) return; await c.acompana(); c.rehace(); }
+  /** Los tuyos. Quien no empuña armas lleva siempre dos, y valen por cinco; quien es soldado de oficio no lleva a nadie. */
+  async escoltate() { const c = this.c.combate; await c.acompana(); c.rehace(); }
   cuenta(t) { this.ui.extra(t); }
   // ---------- fases tranquilas
   buscar(f) { const N = f.textos.length, p = this.puntos(N), l = this.prog; const di = () => this.cuenta(`${l.length} de ${N}`); p.forEach((q, i) => { if (l.includes(i)) return; const x = this.cosa(q, 'Revisar', () => { this.c.yo.haceGesto('explica'); son.pulsa(); this.quita(x); l.push(i); this.ui.dice('', f.textos[i], 7); di(); if (l.length >= N) this.hecho(); }); }); di(); if (l.length >= p.length) this.hecho(); }

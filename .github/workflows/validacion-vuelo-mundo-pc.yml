@@ -2,10 +2,13 @@ name: Validación completa de vuelo y mundo PC
 on:
   push:
     branches:
-      - claude/animaciones-hud-tactil
+      - main
   pull_request:
     branches:
       - main
+concurrency:
+  group: pc-world-validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   pc-world-validation:
     runs-on: ubuntu-latest
@@ -22,10 +25,16 @@ jobs:
         run: npm ci
       - name: Instalar Playwright y Chromium
         run: |
-          npm install --no-save --package-lock=false playwright
+          npm install --no-save --package-lock=false playwright@1.66.1
           npx playwright install --with-deps chromium
+      - name: Pruebas de fases con Chromium
+        run: npm run prueba:fases
+      - name: Pruebas de zonas con Chromium
+        run: npm run prueba:zonas
       - name: Compilar
         run: npm run build
+      - name: Presupuesto de rendimiento
+        run: npm run presupuesto:rendimiento
       - name: Pruebas de campaña y humo
         run: npm run prueba
       - name: Pruebas de vuelo, terreno y colisiones geográficas
@@ -42,5 +51,29 @@ jobs:
         run: npm run prueba:calidad-auto
       - name: Frentes, rutas y conflictos del mundo
         run: npm run prueba:frentes
+      - name: Guaridas y vida de dragones
+        run: npm run prueba:guaridas
+      - name: Puertas y transiciones de interiores
+        run: npm run prueba:puertas
+      - name: Inicio y flujo de creación de partida
+        run: npm run prueba:inicio
+      - name: Moradas y hogares
+        run: npm run prueba:moradas
+      - name: Montar, aterrizar y desmontar dragones
+        run: npm run prueba:montura
+      - name: Escolta de los personajes elegidos
+        run: npm run prueba:escolta
+      - name: Choques y colisiones
+        run: npm run prueba:choques
+      - name: Gestos y animaciones
+        run: npm run prueba:gestos
+      - name: Escolta, ejércitos y batallas de tierra y mar
+        run: npm run prueba:batallas
+      - name: Sonido
+        run: npm run prueba:sonido
+      - name: Efectos gráficos
+        run: npm run prueba:efectos
+      - name: Mandos de PC
+        run: npm run prueba:mando
       - name: Dos navegadores en el multijugador
-        run: npm run prueba:multijugador-navegadores
+        run: npm run prueba:multijugador:navegador

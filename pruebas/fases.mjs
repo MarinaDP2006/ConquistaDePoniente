@@ -1,7 +1,7 @@
 // Juega en 3D misiones enteras con el jugador de pruebas (bot.js). Sin dibujar: comprueba que cada tipo de fase se puede terminar.
 // node pruebas/fases.mjs [filtro]   URL0=http://localhost:5173/ usa un servidor ya abierto
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { readFileSync } from 'fs'; import { fileURLToPath } from 'url'; import { preview } from 'vite'; import { CASAS, ORDEN } from '../src/cliente/datos/casas.js'; import { CRONICAS } from '../src/cliente/datos/cronicas.js';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'); process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+import { chromium } from './playwright.mjs'; import { readFileSync } from 'fs'; import { fileURLToPath } from 'url'; import { preview } from 'vite'; import { CASAS, ORDEN } from '../src/cliente/datos/casas.js'; import { CRONICAS } from '../src/cliente/datos/cronicas.js';
+ process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const v = process.env.URL0 ? null : await preview({ preview: { port: 4188 } }), url = process.env.URL0 ?? 'http://localhost:4188/', bot = readFileSync('pruebas/bot.js', 'utf8'), filtro = process.argv[2];
 /** nombre, casa, persona, misión de salida, cuántas fases como mucho, preparación */
 const P = [

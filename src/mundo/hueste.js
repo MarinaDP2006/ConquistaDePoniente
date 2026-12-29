@@ -32,7 +32,18 @@ export class Hueste {
     const v = t.m.l.length / t.an * .75 + 2.2 + t.u, x = t.x + v * s, z = t.z + v * c; t.pano?.position.set(x, this.z.terr.y(x, z), z); if (t.pano) t.pano.rotation.y = t.ry + .4;
   }
   /** El camino más largo que haya, medido en metros. */
-  camino() { const l = (this.z.d.caminos ?? []).map(([p]) => p).filter(p => p.length > 1).map(p => { let q = p.map(([x, k]) => new THREE.Vector2(x, k)); const s = [0], r = [q[0]]; for (let i = 1; i < q.length; i++) { const L = q[i].distanceTo(q[i - 1]), n = Math.ceil(L / 4); for (let k = 1; k <= n; k++) { const v = q[i - 1].clone().lerp(q[i], k / n); if (H(v.x, v.y) > 225) continue; s.push(s.at(-1) + r.at(-1).distanceTo(v)); r.push(v); } } return { r, s, L: s.at(-1) }; }).sort((a, b) => b.L - a.L); return l[0]?.L > 45 ? l[0] : null; }
+  camino() {
+    const l = (this.z.d.caminos ?? []).map(([p]) => p).filter(p => p.length > 1).map(p => { let q = p.map(([x, k]) => new THREE.Vector2(x, k)); const s = [0], r = [q[0]]; for (let i = 1; i < q.length; i++) { const L = q[i].distanceTo(q[i - 1]), n = Math.ceil(L / 4); for (let k = 1; k <= n; k++) { const v = q[i - 1].clone().lerp(q[i], k / n); if (H(v.x, v.y) > 225) continue; s.push(s.at(-1) + r.at(-1).distanceTo(v)); r.push(v); } } return { r, s, L: s.at(-1) }; }).sort((a, b) => b.L - a.L);
+    if (l[0]?.L > 45) return l[0];
+    // Si la zona no trae un camino cartografiado, no desaparece la guarnición:
+    // se busca un claro comprobado y se patrulla en formación alrededor de él.
+    const claro = this.llano(48, 100);
+    if (!claro) return null;
+    const [x, , z] = claro, [ix, iz] = this.z.d.inicio, rumbo = atan2(ix - x, iz - z), sx = cos(rumbo), sz = -sin(rumbo);
+    const r = Array.from({ length: 11 }, (_, i) => new THREE.Vector2(x + sx * (i * 3 - 15), z + sz * (i * 3 - 15))), s = [0];
+    for (let i = 1; i < r.length; i++) s.push(s.at(-1) + r[i].distanceTo(r[i - 1]));
+    return { r, s, L: s.at(-1), patrulla: true };
+  }
   async columna(h) {
     const c = this.camino(); if (!c) return; if (H(c.r[0].x, c.r[0].y) < H(c.r.at(-1).x, c.r.at(-1).y)) { c.r.reverse(); const L = c.L; c.s = c.s.map(s => L - s).reverse(); } const m = this.mete(new Multitud(h, this.n.col)); this.co = { ...c, m, u: c.L * .35, d: -1, vel: 0, giro: 0, fin: max(20, c.L - 34) }; m.l.forEach((f, i) => { f.fila = i >> 1; f.lado = i % 2 ? 1 : -1; f.clip = 'marcha'; f.t = 0; f.ritmo = 1; }); this.co.pano = await this.pendon(h.id === this.mia ? this.e.casa : this.casa); this.z.escena.add(this.co.pano);
   }

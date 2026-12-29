@@ -1,6 +1,6 @@
 // Entra en los 31 lugares del mapa y comprueba que desde la entrada se puede andar y que caben las misiones. node pruebas/zonas.mjs
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { fileURLToPath } from 'url'; import { preview } from 'vite';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'); process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+import { chromium } from './playwright.mjs'; import { fileURLToPath } from 'url'; import { preview } from 'vite';
+ process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const v = process.env.URL0 ? null : await preview({ preview: { port: 4189 } }), url = (process.env.URL0 ?? 'http://localhost:4189/') + '?prueba', b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let mal = 0, bien = 0, cola;
 await Promise.all([0, 1, 2].map(async () => {
   const p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 200)));

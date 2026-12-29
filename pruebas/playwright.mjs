@@ -1,11 +1,13 @@
 // Resolución común de Playwright para pruebas locales y CI.
+// Prioriza la instalación del proyecto y admite instalaciones globales antiguas.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 const localRequire = createRequire(new URL('../package.json', import.meta.url));
 let playwright;
-try { playwright = localRequire('playwright'); }
-catch (localError) {
+try {
+  playwright = localRequire('playwright');
+} catch (localError) {
   try {
     const root = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['root', '-g'], { encoding: 'utf8' }).trim();
     playwright = createRequire(join(root, 'x.js'))('playwright');

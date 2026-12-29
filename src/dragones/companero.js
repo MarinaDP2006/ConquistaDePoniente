@@ -1,5 +1,6 @@
 // Tu dragón en la zona: vuela, se posa, espera y quema el aire cuando se lo pides en valyrio.
 import * as THREE from 'three';
+import { estadoMontura } from './estado-montura.js';
 import { Dragon, Fuego } from './dragon.js';
 import { Polvo } from './polvo.js';
 import { BIOMAS } from '../mundo/paisaje.js';
@@ -100,7 +101,7 @@ export class Companero {
   /** Vuelo a mando: la cámara marca el rumbo; el cuerpo del dragón tarda lo suyo en obedecer. */
   vuela(dt, jug, cam) {
     if (this.lleva) { this.avanza(dt, jug); if (this.modo === 'posado') { this.lleva = null; this.modo = 'montado'; this.enTierra = true; this.d.gesto('asienta'); } this.coloca(jug); this.camara(dt, jug, cam); return; }
-    if (this.trepa) { const baja = !this.trepa.sube; if (!this.escala(dt, jug) && baja) { this.desmonta(jug); return; } this.camara(dt, jug, cam); return; }
+    if (this.trepa) { const baja = estadoMontura({ lleva: jug, desmontando: !this.trepa.sube }) === 'desmontando'; if (!this.escala(dt, jug) && baja) { this.desmonta(jug); return; } this.camara(dt, jug, cam); return; }
     if (this.enTierra) return this.pasea(dt, jug, cam);
     if (this.desp != null) { if (this.salta(dt)) { this.suelo(dt, false); this.pinta(dt, 0, jug); this.coloca(jug); this.camara(dt, jug, cam); this.vy = 10; this.vel = 7; return; } }
     this.habilita(dt); const p = this.p, D = this.d, F = D.d.vuelo, pica = this.hab > 0 && D.d.habilidad.id === 'embestida', q = !jug.quieto, k = a => q && pulsada(a); jug.yaw += ((k('izquierda') ? 1 : 0) - (k('derecha') ? 1 : 0) - (q ? touchAxes.x : 0)) * 1.15 * dt; const ri = this.rienda, ro = ri?.o; if (ri && (ri.t -= dt) <= 0) this.rienda = null; const vq = pica ? 62 : ro === 'Umbās' || ro === 'Rȳbās' ? 2.5 : ro === 'Lykirī' ? 11 : ro === 'Naejot' || ro === 'Angōs' ? F.max : k('adelante') || k('correr') || (q && touchAxes.y < -.35) ? F.max : k('atras') || (q && touchAxes.y > .35) ? 6 : F.crucero; let rum = jug.yaw; jug.borde = Math.max(0, (jug.borde ?? 0) - dt);

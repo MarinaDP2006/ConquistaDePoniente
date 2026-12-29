@@ -1,12 +1,15 @@
 // Cualquier casa vuela por todo Poniente. Con las teclas de verdad: se despega desde bases distintas, se cruzan regiones, se aterriza donde haya un claro,
 // quien juega se baja, anda, vuelve a montar y regresa. De paso se cruza con ejércitos, flotas y los otros dragones. Uso: node pruebas/mundo-vivo.mjs [casa…]
 import { chromium } from './playwright.mjs';
+import { CASAS } from '../src/cliente/datos/casas.js';
 import { preview } from 'vite';
 const quiero = process.argv.slice(2);
-const VIAJES = [['stark', 'arya', 'drogon', 'nido', true], ['martell', 'oberyn', 'caraxes', 'altojardin', false], ['greyjoy', 'yara', 'syrax', 'rocadragon', false], ['targaryen', 'daenerys', null, 'castillonegro', false]].filter(v => !quiero.length || quiero.includes(v[0]));
+const DRAGONES_LIBRES = ['drogon', 'syrax', 'caraxes'], DESTINOS = ['nido', 'rocacasterly', 'lanzadelsol', 'altojardin', 'castillonegro'];
+const VIAJES = Object.entries(CASAS).filter(([, d]) => Array.isArray(d.orden) && d.orden.length).map(([casa, d], i) => [casa, d.orden[0], casa === 'targaryen' ? null : DRAGONES_LIBRES[i % DRAGONES_LIBRES.length], DESTINOS[i % DESTINOS.length], i % 3 === 0]).filter(v => !quiero.length || quiero.includes(v[0]));
 const PUERTO = +(process.env.PUERTO ?? 4196); await preview({ preview: { port: PUERTO, host: '127.0.0.1' }, logLevel: 'error' });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errores = []; let mal = 0;
 const ok = (x, t) => { console.log(x ? '  bien ' : '  MAL  ', t); if (!x) mal++; };
+ok(VIAJES.length === 9 || (quiero.length && VIAJES.length > 0), `casas incluidas en la batería: ${VIAJES.map(v => v[0]).join(', ')}`);
 p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
 await p.addInitScript(() => localStorage.setItem('poniente.ajustes', JSON.stringify({ calidad: 'personal', escala: 25, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', pausaOculta: false })));
 const listo = () => p.waitForFunction(() => window.poniente && !poniente.ocupado && !document.querySelector('.carga'), null, { timeout: 120000 });

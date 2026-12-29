@@ -1,7 +1,7 @@
 // Se juega entero con mando: andar, menús, montar, volar y posarse; y la leyenda en pantalla dice botones o teclas según lo que se use.
 // El mando es simulado (API Gamepad estándar). Uso: node pruebas/mando.mjs
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { preview } from 'vite';
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'), PUERTO = +(process.env.PUERTO ?? 4197); await preview({ preview: { port: PUERTO, host: '127.0.0.1' }, logLevel: 'error' });
+import { chromium } from './playwright.mjs'; import { preview } from 'vite';
+const PUERTO = +(process.env.PUERTO ?? 4197); await preview({ preview: { port: PUERTO, host: '127.0.0.1' }, logLevel: 'error' });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }), errores = []; let mal = 0; const ok = (x, t) => { console.log(x ? '  bien ' : '  MAL  ', t); if (!x) mal++; };
 p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
 await p.addInitScript(() => { localStorage.setItem('poniente.ajustes', JSON.stringify({ calidad: 'personal', escala: 25, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', pausaOculta: false })); const g = window.G = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) }; window.hayMando = false; navigator.getGamepads = () => hayMando ? [g] : []; });
