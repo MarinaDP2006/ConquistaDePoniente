@@ -1,4 +1,17 @@
-> ALCANCE VIGENTE: 10 horas, singleplayer y multijugador, sin caballos, dragón solo dentro de la zona, viaje rápido, mapa Poniente libros, UI realista, elección casa/personaje individuos, 20 principales y 5 secundarias, sin trajes, símbolos canon y todo fiel al canon. Manda sobre cualquier texto anterior que choque.
-
 # Dragones y valyrio
-Solo Targaryen. Drogon negro/rojo enorme, Meraxes plateada, Caraxes rojo largo y delgado, distintos como novelas/series. Privado: 1 Targaryen maneja 3 montando 1, órdenes seguir/atacar/defender/quemar/volver. Online: máximo 20 Targaryen, 3 jinetes 1 dragón cada uno, resto a pie/caballo, dragón libre vuelve a Rocadragón. Vuelo animado cámara 360, nivelado automático. Órdenes: Dracarys (Fuego de dragón), Sōvēs (Vuela), Dohaerās (Sirve/obedece), Lykirī (Calma), Umbās (Espera), Naejot (Adelante), traducción entre paréntesis debajo.
+
+Los dragones son exclusivos de la casa Targaryen. El repertorio acordado es **Drogon, Syrax y Caraxes**, cada uno con silueta, proporciones, carácter y animaciones diferenciadas.
+
+Un personaje Targaryen puede llamar, montar y dar órdenes a su dragón. Montar y desmontar son acciones independientes: aterrizar no desmonta automáticamente al jinete. El dragón debe reaccionar a obstáculos, terreno y órdenes sin atravesar estructuras.
+
+Las demás casas no montan dragones. Usan caballos por tierra o barcos en regiones costeras; los barcos llevan diez soldados de cubierta.
+
+Órdenes en alto valyrio:
+- **Dracarys:** fuego de dragón.
+- **Sōvēs:** vuela.
+- **Dohaerās:** sirve, obedece.
+- **Lykirī:** calma.
+- **Umbās:** espera.
+- **Naejot:** adelante.
+
+Las órdenes deben producir acciones mecánicas visibles y diferenciadas, no limitarse a reproducir un gesto. Las conversaciones de personajes son texto y solo aparecen al interactuar. No hay voces habladas ni subtítulos automáticos por proximidad.
