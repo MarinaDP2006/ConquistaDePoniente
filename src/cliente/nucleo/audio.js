@@ -2,16 +2,18 @@
 // Nada es una grabación: todo sale de fórmulas, así que no pesa, no se repite igual dos veces y no debe derechos a nadie.
 import { ajustes, alCambiar } from './ajustes.js';
 import { crearMusica } from './musica.js';
-let c, bus = {}, ruido, amb = [], casaMus = 'targaryen', motorMusica = null;
+let c, bus = {}, ruido, amb = [], casaMus = 'targaryen', motorMusica = null, audioEnPausa = false;
 const vol = () => { if (!c) return; for (const [k, a] of [['general', 'volGeneral'], ['musica', 'volMusica'], ['ambiente', 'volAmbiente'], ['efectos', 'volEfectos'], ['interfaz', 'volInterfaz']]) bus[k].gain.setTargetAtTime((ajustes[a] / 100) ** 1.6, c.currentTime, .05); };
 export function despierta() {
-  if (c) { if (c.state === 'suspended') c.resume(); return; } const A = window.AudioContext; if (!A) return; c = new A();
+  if (c) { if (c.state === 'suspended' && !audioEnPausa) c.resume(); return; } const A = window.AudioContext; if (!A) return; c = new A();
   bus.general = c.createGain(); const lim = c.createDynamicsCompressor(); bus.general.connect(lim).connect(c.destination); for (const k of ['musica', 'ambiente', 'efectos', 'interfaz']) (bus[k] = c.createGain()).connect(bus.general);
   const n = c.sampleRate * 4; ruido = c.createBuffer(1, n, c.sampleRate); const d = ruido.getChannelData(0); let b = 0; for (let i = 0; i < n; i++) { b = b * .97 + (Math.random() * 2 - 1) * .03; d[i] = (Math.random() * 2 - 1) * .35 + b * 4; }
   const L = c.sampleRate * 2.6, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); for (let i = 0; i < L; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.6; } bus.eco = c.createConvolver(); bus.eco.buffer = ir; const g = c.createGain(); g.gain.value = .3; bus.eco.connect(g).connect(bus.musica);
   const rf = bus.sala = c.createConvolver(), rg = c.createGain(); rf.buffer = ir; rg.gain.value = .16; bus.efectos.connect(rf).connect(rg).connect(bus.general); vol(); musica(casaMus); if (ultimoAmb) ambiente(...ultimoAmb);
 }
 alCambiar(vol); let ultimoAmb = null;
+export function pausaAudio() { audioEnPausa = true; if (c?.state === 'running') return c.suspend(); }
+export function reanudaAudio() { audioEnPausa = false; if (c?.state === 'suspended') return c.resume(); }
 const hace = {}, cabe = (n, s) => { const t = c.currentTime; if (t - (hace[n] ?? -9) < s) return false; hace[n] = t; return true; }; // veinte aceros a la vez no son una batalla, son un cajón de cubiertos
 const azar = (a, b) => a + Math.random() * (b - a), uno = l => l[Math.random() * l.length | 0], viva = () => c && c.state === 'running';
 /** Salida colocada a izquierda o derecha y más o menos lejos. */
