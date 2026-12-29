@@ -41,12 +41,40 @@ export function ambiente(bioma, cielo, mar, fuego) {
 function nota(f, d, v, tipo, sal, ret = 0, f2) { if (!c || c.state !== 'running') return; const t = c.currentTime + ret, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.02, d / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(sal); o.start(t); o.stop(t + d + .05); }
 function soplo(f, d, v, sal, tipo = 'bandpass', q = 1, f2, ret = 0) { if (!c || c.state !== 'running') return; const t = c.currentTime + ret, s = c.createBufferSource(), fi = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; fi.type = tipo; fi.frequency.setValueAtTime(f, t); if (f2) fi.frequency.exponentialRampToValueAtTime(f2, t + d); fi.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .08); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fi).connect(g).connect(sal); s.start(t, Math.random() * 3); s.stop(t + d + .05); }
 // --- música: cuerda pulsada y bordón, un modo y un pulso por casa
-const MODOS = { targaryen: [98, [0, 1, 4, 5, 7, 8, 10], .62], stark: [87.3, [0, 2, 3, 5, 7, 8, 10], .82], lannister: [110, [0, 2, 3, 5, 7, 8, 11], .66], baratheon: [98, [0, 2, 3, 5, 7, 9, 10], .5], tyrell: [130.8, [0, 2, 4, 5, 7, 9, 11], .5], martell: [110, [0, 1, 4, 5, 7, 8, 11], .44], greyjoy: [82.4, [0, 1, 3, 5, 7, 8, 10], .78], arryn: [123.5, [0, 2, 4, 6, 7, 9, 11], .74], tully: [116.5, [0, 2, 4, 5, 7, 9, 10], .58] };
+const MODOS = { portada: [73.42, [0, 2, 5, 7, 9, 10, 12], .5], targaryen: [98, [0, 1, 4, 5, 7, 8, 10], .62], stark: [87.3, [0, 2, 3, 5, 7, 8, 10], .82], lannister: [110, [0, 2, 3, 5, 7, 8, 11], .66], baratheon: [98, [0, 2, 3, 5, 7, 9, 10], .5], tyrell: [130.8, [0, 2, 4, 5, 7, 9, 11], .5], martell: [110, [0, 1, 4, 5, 7, 8, 11], .44], greyjoy: [82.4, [0, 1, 3, 5, 7, 8, 10], .78], arryn: [123.5, [0, 2, 4, 6, 7, 9, 11], .74], tully: [116.5, [0, 2, 4, 5, 7, 9, 10], .58] };
 function cuerda(f, v, ret) { const t = c.currentTime + ret, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.setValueAtTime(f * 9, t); fi.frequency.exponentialRampToValueAtTime(f * 1.6, t + 1.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4); for (const [m, k] of [[1, 1], [2.003, .28]]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'triangle'; o.frequency.value = f * m; q.gain.value = k; o.connect(q).connect(fi); o.start(t); o.stop(t + 2.5); } fi.connect(g); g.connect(bus.musica); g.connect(bus.eco); }
 export function musica(casa) {
   casaMus = casa; if (!c) return; if (mus?.casa === casa) return; if (mus) { clearInterval(mus.i); mus.g.gain.setTargetAtTime(0, c.currentTime, .6); const v = mus; setTimeout(() => v.o.forEach(o => o.stop()), 3000); }
   const [r, m, p] = MODOS[casa] ?? MODOS.targaryen, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = 520; g.gain.value = 0; g.gain.setTargetAtTime(.055, c.currentTime, 2.5); const o = [r, r * 1.5, r * 2.004].map((f, i) => { const x = c.createOscillator(), h = c.createGain(); x.type = 'sawtooth'; x.frequency.value = f; h.gain.value = [1, .45, .3][i]; x.connect(h).connect(fi); x.start(); return x; }); fi.connect(g); g.connect(bus.musica); g.connect(bus.eco);
-  let gr = 4, paso = 0; const i = setInterval(() => { if (c.state !== 'running') return; paso++; const sil = paso % 32 > 23; if (sil && Math.random() < .8) return; if (paso % 8 === 1) cuerda(r * [1, 1, 1.5, 4 / 3][(paso >> 3) % 4], .16, 0); if (Math.random() < (paso % 2 ? .72 : .4)) { gr = Math.max(0, Math.min(13, gr + [-2, -1, -1, 1, 1, 2, 3, -3][Math.random() * 8 | 0])); cuerda(r * 2 * 2 ** ((m[gr % 7] + 12 * (gr / 7 | 0)) / 12), .085, Math.random() * .02); } }, p * 1000); mus = { casa, i, g, o };
+  let gr = 4, paso = 0;
+  const i = setInterval(() => {
+    if (c.state !== 'running') return;
+    paso++;
+    if (casa === 'portada') {
+      // Tema de título: ostinato grave, cuerdas amplias, campanas y golpes de guerra.
+      const motivo = [0, 7, 9, 7, 5, 4, 2, 7, 0, 7, 12, 9, 5, 4, 2, 9, 0, 5, 7, 9, 7, 5, 4, 2, 0, 7, 9, 12, 10, 9, 7, 5];
+      const n = motivo[(paso - 1) % motivo.length], f = r * 2 ** (n / 12), compas = Math.floor((paso - 1) / 4) % 8;
+      if (paso % 4 === 1) {
+        const acordes = [[0, 7, 12], [5, 9, 12], [2, 7, 11], [0, 5, 9]][compas % 4];
+        for (const [j, semis] of acordes.entries()) cuerda(r * 2 ** (semis / 12), .12 + j * .025, j * .035);
+        golpazo(48, .42, .16, bus.musica);
+        soplo(82, .72, .09, bus.musica, 'lowpass', .7, 48, .02);
+      }
+      cuerda(f * (paso % 8 > 5 ? .5 : 1), .07 + (paso % 4 === 1 ? .035 : 0), .015);
+      if (paso % 8 === 5) metal(r * 8 * 2 ** (n / 12), 1.8, .025, bus.musica, .03);
+      if (paso % 16 === 1) {
+        const cuerno = c.createOscillator(), cg = c.createGain(), cf = c.createBiquadFilter(), t = c.currentTime + .025;
+        cuerno.type = 'sawtooth'; cuerno.frequency.setValueAtTime(r * .5, t); cuerno.frequency.linearRampToValueAtTime(r * .75, t + .28);
+        cf.type = 'lowpass'; cf.frequency.value = 620; cg.gain.setValueAtTime(.0001, t); cg.gain.linearRampToValueAtTime(.045, t + .25); cg.gain.exponentialRampToValueAtTime(.0001, t + 1.25);
+        cuerno.connect(cf).connect(cg).connect(bus.musica); cuerno.start(t); cuerno.stop(t + 1.3);
+      }
+      return;
+    }
+    const sil = paso % 32 > 23; if (sil && Math.random() < .8) return;
+    if (paso % 8 === 1) cuerda(r * [1, 1, 1.5, 4 / 3][(paso >> 3) % 4], .16, 0);
+    if (Math.random() < (paso % 2 ? .72 : .4)) { gr = Math.max(0, Math.min(13, gr + [-2, -1, -1, 1, 1, 2, 3, -3][Math.random() * 8 | 0])); cuerda(r * 2 * 2 ** ((m[gr % 7] + 12 * (gr / 7 | 0)) / 12), .085, Math.random() * .02); }
+  }, casa === 'portada' ? 520 : p * 1000);
+  mus = { casa, i, g, o };
 }
 /** Acero: parciales que no son armónicos, cada uno con su batido, y los agudos mueren antes. */
 function metal(f, d, v, sal, ret = 0) { [[1, 1], [1.483, .72], [2.09, .6], [2.76, .5], [3.61, .36], [4.93, .22], [6.31, .13]].forEach(([k, a]) => { const q = f * k * azar(.992, 1.008); nota(q, d / k ** .55, v * a, 'sine', sal, ret); nota(q * 1.0035, d / k ** .6, v * a * .5, 'sine', sal, ret); }); }
