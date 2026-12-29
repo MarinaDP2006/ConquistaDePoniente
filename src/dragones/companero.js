@@ -37,7 +37,7 @@ export class Companero {
     if (q) { q.t0 = (q.t0 ?? 0) + dt; const sig = () => { this.plan.shift(); if (!this.plan.length) this.plan = null; };
       if (q.a === 'duerme') du = 1; else if (q.a === 'levanta') { if ((D.duerme ?? 0) < .06) sig(); } else if (q.a === 'estira') { es = q.t0 < q.t - .5 ? 1 : 0; if (q.t0 > q.t + .5) sig(); } else if (q.a === 'casa') { this.enCasa = true; this.vuelve = false; sig(); } else if (q.a === 'fuera') { this.enCasa = false; if (this.guarida?.ocupado === this) this.guarida.ocupado = false; sig(); } else if (q.a === 'fin') { sig(); q.luego?.(); }
       else if (q.a === 'gira') { this.gira(q.r, .75, dt); an = .7; vt = 1.6; if (Math.abs(dif(q.r - this.rumbo)) < .05) sig(); }
-      else if (q.a === 'anda') { const dx = q.p.x - this.p.x, dz = q.p.z - this.p.z, L = Math.hypot(dx, dz), r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); this.gira(r, 1, dt); an = 1; vt = M.anda * (this.plan.at(-1)?.luego ? 2 /* si le llamas, trota */ : 1) * (fa > .8 ? .15 : 1) * Math.min(1, .35 + L * .3); this.p.x += Math.sin(this.rumbo) * vt * dt; this.p.z += Math.cos(this.rumbo) * vt * dt; this.meta.set(this.p.x, this.z.terr.y(this.p.x, this.p.z), this.p.z); if (L < 1.1 || q.t0 > 40) sig(); } }
+      else if (q.a === 'anda') { const dx = q.p.x - this.p.x, dz = q.p.z - this.p.z, L = Math.hypot(dx, dz), r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); this.gira(r, 1, dt); an = 1; vt = M.anda * (this.plan.at(-1)?.luego ? 2 /* si le llamas, trota */ : 1) * (fa > .8 ? .15 : 1) * Math.min(1, .35 + L * .3); this.p.x += Math.sin(this.rumbo) * vt * dt; this.p.z += Math.cos(this.rumbo) * vt * dt; this.meta.set(this.p.x, this.z.terr.y(this.p.x, this.p.z), this.p.z); if (L < 1.1 || q.t0 > 40) sig(); } else if (q.a === 'acude' || q.a === 'abrasa') { const [A,W] = this[q.a](q,dt,sig); an=A; vt=W; } }
     D.duerme = am(D.duerme ?? 0, du, du ? .8 : 1.3, dt); D.estira = am(D.estira ?? 0, es, 3, dt); D.andar = am(D.andar ?? 0, an, 4, dt); D.velTierra = am(D.velTierra ?? 0, vt, 4, dt); return !!q;
   }
   /** Sobresalto cerca: quien duerme se despierta; quien vela planta cara. */
@@ -75,7 +75,7 @@ export class Companero {
   riendas(o, jug) {
     if (this.lleva || this.trepa) return ''; const D = this.d; D.gesto(o); this.rienda = null; const T = this.enTierra;
     switch (o) {
-      case 'Dracarys': this.fuegoT = 2.4; this.son?.fuego(); break;
+      case 'Dracarys': { const b=this.presas(jug)[0]??null; this.apunta=b?.clone()??null; this.mira=b?Math.atan2(b.x-this.p.x,b.z-this.p.z):jug.rumbo; this.fuegoT=2.4; this.son?.fuego(); break; }
       case 'Sōvēs': if (T) this.despega(); else { this.rienda = { o, t: 2.6 }; this.son?.aleteo();  } break;
       case 'Dohaerās': if (!T) return this.aterriza(jug);  break;
       case 'Lykirī': this.fuegoT = 0; this.rienda = { o, t: 6 };  break;
@@ -137,20 +137,107 @@ export class Companero {
     }
     return true;
   }
+  /** El cuerpo ocupa espacio al caminar: ni agua, ni muros, ni escalones demasiado altos. */
+  cabe(x,z,s=1,r=this.rumbo) {
+    const la=3.4*this.d.d.tam/2;
+    return [-.6,0,.6].every(a=>{
+      const X=x+Math.sin(r+a)*la*s,Z=z+Math.cos(r+a)*la*s,y=this.z.terr.y(X,Z);
+      return y>(this.z.d.agua??-1e9)+.3 && Math.abs(y-this.p.y+this.alt)<2.6 && !this.z.obra.dentro(X,Z,y+.8);
+    }) && Math.hypot(x,z)<215;
+  }
+  avanzaPie(v,dt) {
+    const p=this.p,x=p.x+Math.sin(this.rumbo)*v*dt,z=p.z+Math.cos(this.rumbo)*v*dt;
+    if(!this.cabe(x,z,Math.sign(v))) return false;
+    p.x=x;p.z=z;this.meta.set(x,this.z.terr.y(x,z),z);return true;
+  }
+  /** Se coloca de frente al jugador, dejando espacio para el morro y las patas. */
+  puesto(jug) {
+    const R=this.d.frente+1.7,k=Math.max(0,R-13);
+    const s=k&&this.sitio({p:V(jug.p.x+Math.sin(jug.rumbo)*k,jug.p.y,jug.p.z+Math.cos(jug.rumbo)*k),rumbo:jug.rumbo});
+    return s&&Math.hypot(s.x-jug.p.x,s.z-jug.p.z)>R-4?s:this.sitio(jug);
+  }
+  /** Dohaerās: se acerca andando con cuidado y baja la cabeza a la altura de quien lo llamó. */
+  acude(q,dt,sig) {
+    const D=this.d,j=q.j,dx=j.p.x-this.p.x,dz=j.p.z-this.p.z,L=Math.hypot(dx,dz),R=D.frente+1.7,r=Math.atan2(dx,dz),fa=Math.abs(dif(r-this.rumbo));
+    if(q.t0>60||L>90){D.saluda=null;sig();return[0,0];}
+    q.lejos=q.lejos?L>R+.5:L>R+4;
+    const cerca=L<R-1.5&&!q.lejos,giro=fa>(q.lejos?.02:.12);
+    if(giro)this.gira(r,q.lejos?1:.6,dt);
+    D.saluda=q.lejos||!(fa<(D.saluda==null?.3:1.2))?null:j.p.y+1.5;
+    if(q.lejos&&fa<1){
+      const v=D.d.tierra.anda*(L>R+14?2.2:1.3)*Math.min(1,.3+(L-R)*.2)*(fa>.5?.3:1);
+      if(this.avanzaPie(v,dt)){q.para=0;return[1,v];}
+      q.para=(q.para??0)+dt;return[0,0];
+    }
+    if(cerca&&fa<.5&&this.avanzaPie(-1.3,dt))return[1,1.3];
+    return[giro&&fa>.3?.7:0,giro?1.2:0];
+  }
+  /** Dracarys: mira primero al blanco y mantiene el chorro en su dirección durante la preparación. */
+  abrasa(q,dt,sig) {
+    const b=q.b, r=b?Math.atan2(b.x-this.p.x,b.z-this.p.z):q.r, a=Math.abs(dif(r-this.rumbo));
+    if(!q.ya){this.gira(r,1.5,dt);if(a>.12)return[.8,1.8];q.ya=true;this.mira=r;this.fuegoT=2.4;this.apunta=b?.clone()??null;this.son?.fuego();return[0,0];}
+    if(this.fuegoT<=0){this.apunta=null;sig();}
+    return[0,0];
+  }
   /** El suelo que cuenta: bajo Montedragón hay dos, y manda aquel sobre el que se está. */
   nivel(x, z) { const t = this.z.techado?.(x, z); if (t && this.p.y > t.techo + 1) return t.monte; return Math.max(this.z.terr.y(x, z), this.z.d.agua ?? -1e9); }
   ordena(o, jug) {
-    const t = this.p.distanceTo(jug.p), quieto = this.modo === 'posado' || this.modo === 'espera'; if (this.modo === 'montado') return this.riendas(o, jug); this.d.gesto(o); if (o === 'Lykirī' && this.modo !== 'montado' && this.modo !== 'hostil') { this.fuegoT = 0; this.alerta = 0; this.ataque = this.apunta = null; if (!this.aCasa() && quieto && !this.plan) this.plan = [{ a: 'duerme' }]; return ''; }
-    if (quieto && this.plan && o !== 'Umbās') { if (this.plan.at(-1).a === 'fin') return ''; this.despierta(() => this.ordena(o, jug)); return ''; } if (o !== 'Dracarys')  this.vuelve = false; this.trasPosar = null; this.ataque = this.apunta = null; if (this.guarida?.ocupado === this) this.guarida.ocupado = false; switch (o) {
-      case 'Dracarys': this.fuegoT = 2.4; this.son?.fuego(); if (this.modo === 'posado' || this.modo === 'espera') this.mira = jug.rumbo; break;
-      case 'Sōvēs': this.modo = 'ronda'; this.son?.aleteo();  break;
-      case 'Dohaerās': this.modo = 'baja'; { const s = this.sitio(jug); if (!s) { this.modo = 'ronda'; return 'No encuentra sitio donde posarse. Llévalo a terreno abierto.'; } this.meta.copy(s); }  break;
-      case 'Lykirī': this.fuegoT = 0; this.calma = 12; break;
-      case 'Angōs': { const b = this.presas(jug)[0]; if (!b) {  return 'Busca a quién y no encuentra a nadie.'; } this.ataque = { fase:'aproxima', montado:false, t:0, hecho:false }; this.modo = 'adelante'; this.fuegoT = 0; this.son?.aleteo();  break; }
-      case 'Rȳbās': this.fuegoT = 0; if (this.modo === 'ronda' || this.modo === 'adelante') { this.modo = 'cernido'; this.meta.set(jug.p.x - Math.sin(jug.rumbo) * -16, 0, jug.p.z - Math.cos(jug.rumbo) * -16); this.meta.y = this.nivel(this.meta.x, this.meta.z) + 17 * this.d.d.tam / 2; }  break;
-      case 'Umbās': if (this.modo === 'ronda' || this.modo === 'adelante') { this.modo = 'cernido'; this.meta.copy(this.p); } else this.modo = this.modo === 'baja' ? 'baja' : 'espera'; break;
-      case 'Naejot': this.modo = 'adelante'; this.meta.set(jug.p.x + Math.sin(jug.rumbo) * 95, 0, jug.p.z + Math.cos(jug.rumbo) * 95); this.meta.y = this.nivel(this.meta.x, this.meta.z) + 32; this.son?.aleteo(); break;
-    } return t > 260 ? 'Está lejos. Tardará en oírte.' : '';
+    const t=this.p.distanceTo(jug.p),quieto=this.modo==='posado'||this.modo==='espera';
+    if(this.modo==='montado')return this.riendas(o,jug);
+    this.d.saluda=null;this.d.gesto(o);
+    if(o==='Lykirī'&&this.modo!=='hostil'){
+      this.fuegoT=0;this.alerta=0;this.ataque=this.apunta=null;this.plan=null;
+      if(!this.aCasa()&&quieto)this.plan=[{a:'duerme'}];
+      return '';
+    }
+    if(quieto&&this.plan&&o!=='Umbās'){
+      if(this.plan.at(-1)?.a==='fin')return '';
+      this.despierta(()=>this.ordena(o,jug));return '';
+    }
+    if(o!=='Dracarys')this.vuelve=false;
+    this.trasPosar=null;this.plan=null;this.ataque=this.apunta=null;
+    if(this.guarida?.ocupado===this)this.guarida.ocupado=false;
+    switch(o){
+      case 'Dracarys': {
+        const b=this.presas(jug)[0]??null;
+        if(quieto){this.plan=[{a:'abrasa',b:b?.clone()??null,r:jug.rumbo}];this.modo='posado';}
+        else {this.apunta=b?.clone()??null;this.mira=b?Math.atan2(b.x-this.p.x,b.z-this.p.z):jug.rumbo;this.fuegoT=2.4;this.son?.fuego();}
+        break;
+      }
+      case 'Sōvēs': this.modo='ronda';this.son?.aleteo();break;
+      case 'Dohaerās': {
+        this.oye=jug;
+        if(quieto){this.plan=[{a:'acude',j:jug,t0:0,para:0}];this.modo='posado';this.enCasa=false;}
+        else {
+          const s=this.puesto(jug);
+          if(!s){this.modo='ronda';return 'No encuentra un claro seguro cerca de ti.';}
+          this.modo='baja';this.meta.copy(s);this.trasPosar=[{a:'acude',j:jug,t0:0,para:0}];
+        }
+        break;
+      }
+      case 'Angōs': {
+        const b=this.presas(jug)[0];
+        if(!b)return 'Busca a quién y no encuentra a nadie.';
+        this.ataque={fase:'aproxima',montado:false,t:0,hecho:false};this.modo='adelante';this.fuegoT=0;this.son?.aleteo();break;
+      }
+      case 'Rȳbās':
+        this.fuegoT=0;
+        if(this.modo==='ronda'||this.modo==='adelante'){
+          this.modo='cernido';
+          this.meta.set(jug.p.x+Math.sin(jug.rumbo)*16,0,jug.p.z+Math.cos(jug.rumbo)*16);
+          this.meta.y=this.nivel(this.meta.x,this.meta.z)+17*this.d.d.tam/2;
+        }
+        break;
+      case 'Umbās':
+        if(this.modo==='ronda'||this.modo==='adelante'){this.modo='cernido';this.meta.copy(this.p);}
+        else this.modo=this.modo==='baja'?'baja':'espera';
+        break;
+      case 'Naejot':
+        this.modo='adelante';
+        this.meta.set(jug.p.x+Math.sin(jug.rumbo)*95,0,jug.p.z+Math.cos(jug.rumbo)*95);
+        this.meta.y=this.nivel(this.meta.x,this.meta.z)+32;this.son?.aleteo();break;
+    }
+    return t>260?'Está lejos. Tardará en oírte.':'';
   }
   /** Busca un claro llano cerca del jugador donde quepa. */
   sitio(j, dy = 14) { let m = null, mv = 1e9; for (let r = dy > 14 ? 2 : 13; r < 70; r += 5) for (let a = 0; a < 16; a++) { const g = j.rumbo + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * .39, x = j.p.x + Math.sin(g) * r, z = j.p.z + Math.cos(g) * r, y = this.z.terr.y(x, z); if (y < (this.z.d.agua ?? -1e9) + .6 || Math.abs(y - j.p.y) > dy || this.z.techado?.(x, z)) continue; let ok = true, d = 0; for (let k = 0; k < 10 && ok; k++) for (const q of [3.5, 7.5]) { const X = x + Math.sin(k * .628) * q, Z = z + Math.cos(k * .628) * q; if (this.z.obra.dentro(X, Z, y + .8)) ok = false; d = Math.max(d, Math.abs(this.z.terr.y(X, Z) - y)); } const v = d * 6 + r * .25; if (ok && d < 3.4 && v < mv) { mv = v; m = V(x, y, z); } } return m; }
