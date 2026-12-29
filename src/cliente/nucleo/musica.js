@@ -25,7 +25,7 @@ export function crearMusica(ctx, salida, eco = null) {
   maestro.gain.value = 0;
   duck.gain.value = 1;
   maestro.connect(duck).connect(salida);
-  let casa = 'targaryen', estado = 'calma', paso = 0, reloj = null, siguiente = 0, cambio = null;
+  let casa = 'targaryen', estado = 'calma', pendiente = null, paso = 0, reloj = null, siguiente = 0, cambio = null;
   let cfg = CASAS[casa];
   const nota = (f, dur, nivel, onda, t, filtro = 5200, pan = 0, ataque = .035) => {
     if (!Number.isFinite(f) || f < 20 || f > 12000 || nivel <= .0001) return;
@@ -88,15 +88,17 @@ export function crearMusica(ctx, salida, eco = null) {
   };
   const setState = nombre => {
     const nuevo = ESTADOS[nombre] ? nombre : 'calma';
-    if (nuevo === estado) return;
+    if (nuevo === estado || nuevo === pendiente) return;
     if (cambio) clearTimeout(cambio);
+    pendiente = nuevo;
     const espera = Math.max(0, (siguiente || ctx.currentTime) - ctx.currentTime);
     cambio = setTimeout(() => {
-      estado = nuevo;
+      estado = nuevo; pendiente = null; cambio = null;
       maestro.gain.setTargetAtTime(.055 * ESTADOS[estado].nivel, ctx.currentTime, 1.8);
     }, espera * 1000);
   };
   const cue = nombre => {
+    if (ctx.state === 'suspended' || ctx.state === 'closed') return;
     const t = ctx.currentTime + .04, r = cfg.raiz;
     const secuencias = {
       victoria: [0, 4, 7, 12], derrota: [0, -2, -5], mision: [0, 5, 7, 12], coronacion: [0, 7, 12, 16, 19]
