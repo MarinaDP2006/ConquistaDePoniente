@@ -56,6 +56,7 @@ export function musica(casa) {
     return;
   }
   if (pistaPortada) { pistaPortada.pause(); pistaPortada = null; }
+  if (casa === casaMus && (temasGrabados[casa] ? !!pistaCasa : mus?.casa === casa)) return;
   casaMus = casa;
   if (pistaCasa) { pistaCasa.pause(); pistaCasa.currentTime = 0; pistaCasa = null; }
   if (!c) return;
