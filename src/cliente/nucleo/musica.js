@@ -57,11 +57,12 @@ export function crearMusica(ctx, salida, eco = null) {
     }
     if (pulso === 0) {
       if (c.estilo === 'coro') [0, 7, 12].forEach((v, i) => nota(hz(c.raiz * .5, v), 2.4, .025, 'sawtooth', t, 850, (i - 1) * .22, .3));
-      else if (c.estilo === 'cello' || c.estilo === 'canto') nota(c.raiz * .5, 2.8, .045, c.estilo === 'cello' ? 'triangle' : 'sawtooth', t, 620, -.15, .24);
+      else if (c.estilo === 'cello') nota(c.raiz * .5, 2.8, .045, 'triangle', t, 620, -.15, .24);
+      else if (c.estilo === 'canto') { nota(c.raiz * .5, 2.8, .045, 'sawtooth', t, 620, -.15, .24); nota(c.raiz * .75, 2.4, .018, 'triangle', t + .08, 880, .18, .28); }
       else if (c.estilo === 'laud' || c.estilo === 'oud') nota(c.raiz * 2, .48, .045, c.estilo === 'oud' ? 'square' : 'triangle', t, 2400, .18, .008);
       else if (c.estilo === 'cuerno') nota(c.raiz, 1.5, .04, 'sawtooth', t, 1100, -.08, .18);
       else if (c.estilo === 'arpa') [0, 7, 12].forEach((v, i) => nota(hz(c.raiz, v + 12), .72, .027, 'sine', t + i * .12, 6800, .25, .012));
-      else if (c.estilo === 'campana') nota(c.raiz * 4, 1.9, .028, 'sine', t, 7600, .35, .012);
+      else if (c.estilo === 'campana') { nota(c.raiz * 4, 1.9, .028, 'sine', t, 7600, .35, .012); nota(c.raiz * 2.5, 2.2, .014, 'triangle', t + .06, 4200, -.2, .24); nota(c.raiz * 3.01, 2, .01, 'sine', t + .12, 5600, .2, .28); }
       else if (c.estilo === 'violin') { nota(c.raiz * 2, 1.6, .035, 'triangle', t, 4200, -.12, .16); nota(c.raiz * 2.006, 1.6, .022, 'sawtooth', t, 3600, .12, .16); }
       else if (c.estilo === 'neutral') { [0, 7, 12, 16].forEach((v, i) => nota(hz(c.raiz, v + 12), 1.8, .023, i % 2 ? 'triangle' : 'sine', t + i * .045, 4200, (i - 1.5) * .18, .16)); }
     }
