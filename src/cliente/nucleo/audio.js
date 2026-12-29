@@ -61,6 +61,12 @@ export function musica(casa, estado = 'calma') {
   casaMus = casa;
   if (!c) return;
   motorMusica ??= crearMusica(c, bus.musica, bus.eco);
+  monitorTensionMusica ??= setInterval(() => {
+    if (!motorMusica) return;
+    const activa = !!ten && performance.now() - tenV <= 600;
+    if (activa) { motorMusica.estado(ten > 1 ? 'batalla' : 'tension'); motorMusica.duck(.34); tensionMusicaActiva = true; }
+    else if (tensionMusicaActiva) { motorMusica.estado(vueloMusical ? 'vuelo' : 'calma'); motorMusica.duck(1); tensionMusicaActiva = false; }
+  }, 190);
   motorMusica.casa(casa);
   motorMusica.estado(estado);
   motorMusica.iniciar();
@@ -81,11 +87,11 @@ const lazo = capas => { let n, v = 0; return k => { if (!c || k === v || !n && !
 const llama = lazo([['lowpass', 170, .7, .75, .5], ['bandpass', 520, .6, .42, .7], ['highpass', 2400, .3, .05, .4]]), aire = lazo([['bandpass', 240, .6, .3, 2.2], ['bandpass', 900, 2.2, .07, 1.2]]); let tCh = 0;
 const ARMA = { // tono y largo del mazazo sordo · agudeza del aire que corta
   filo: [128, .13, .34, 1], fino: [165, .09, .24, 1.45], hacha: [92, .18, .46, .74], mazo: [64, .28, .62, .55], punta: [142, .1, .32, 1.3] };
-let ten = 0, tenV = 0, tenI = null;
+let ten = 0, tenV = 0, tenI = null, monitorTensionMusica = null, tensionMusicaActiva = false, vueloMusical = false;
 /** Tambores de pelea: 0 calla, 1 refriega, 2 hay un campeón delante. Se pide en cada cuadro; si dejan de pedirlo (pausa, viaje), calla solo. */
 export function tension(k) {
-  ten = k; tenV = performance.now(); motorMusica?.estado(k > 1 ? 'batalla' : k ? 'tension' : 'calma'); motorMusica?.duck(k ? .34 : 1); if (!k || tenI || !c) return; let i = 0;
-  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; motorMusica?.estado('calma'); motorMusica?.duck(1); return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); }, 190);
+  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0;
+  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((MODOS[casaMus] ?? MODOS.targaryen)[0] / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190);
 }
 const PISA = { // talón: tono y fuerza · suela: filtro, dureza y duración
   nieve: { g: [70, .1], s: [1900, 1.2, .13, .3], grano: 5 }, arena: { g: [70, .07], s: [1500, .6, .14, .16], grano: 3 }, piedra: { g: [118, .16], s: [2300, 1.6, .035, .2], grano: 0 }, madera: { g: [185, .14], s: [900, 2.4, .05, .14], grano: 0 }, tierra: { g: [88, .16], s: [760, .8, .08, .17], grano: 2 }, barro: { g: [76, .13], s: [520, 1.1, .12, .22], grano: 4 }, agua: { g: [92, .09], s: [1150, .7, .16, .26], grano: 7 },
@@ -140,7 +146,7 @@ export const son = {
   /** El chorro mientras dura, de 0 a 1. Se llama en cada cuadro. */
   llama: k => { llama(k); if (k && viva() && c.currentTime > tCh) { tCh = c.currentTime + azar(.05, .2); chasca(bus.efectos, .11); } },
   /** El aire en la cara según se vuela, de 0 a 1. */
-  aire: k => { motorMusica?.estado(k > .08 ? 'vuelo' : ten ? 'batalla' : 'calma'); aire(Math.round(k * 12) / 12); },
+  aire: k => { vueloMusical = k > .08; motorMusica?.estado(vueloMusical ? 'vuelo' : ten ? 'batalla' : 'calma'); aire(Math.round(k * 12) / 12); },
   aleteo: () => { if (!viva()) return; const s = lado(bus.efectos, azar(-.15, .15)); lenta(70, 330, 85, .62, .7, s, 'lowpass', .38); lenta(380, 1150, 450, .5, .34, s, 'bandpass', .42); golpazo(62, .22, .2, s, .16); for (let i = 0; i < 3; i++) soplo(azar(700, 1500), .03, .1, s, 'bandpass', 2, undefined, .2 + i * .03); },
 };
 const VOCAL = { a: [760, 1250], e: [480, 1850], i: [310, 2250], o: [500, 900], u: [340, 760] };
