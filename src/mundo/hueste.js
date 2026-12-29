@@ -23,15 +23,59 @@ export class Hueste {
     const j = this.z.d.inicio, l = o.col.filter(c => c.tipo === 'muralla' && !c.rad && c.hz > 4.5 && c.hx > .9 && c.y1 - o.alt(c.x, c.z) > 4.5).sort((a, b) => H(a.x - j[0], a.z - j[1]) - H(b.x - j[0], b.z - j[1])), si = []; for (const c of l) { if (si.length >= this.n.al) break; if (si.every(q => H(q.x - c.x, q.z - c.z) > 15)) si.push(c); } if (!si.length) return;
     this.al = this.mete(new Multitud(h, si.length)); this.al.l.forEach((f, i) => { const c = si[i]; f.c = c; f.u = azar(-1, 1) * (c.hz - 1); f.d = i % 2 ? 1 : -1; f.q = azar(0, 9); });
   }
-  /** La tropa del lugar, siempre a la vista: forma, se instruye y desfila con su pendón. */
+  /** La tropa del lugar, siempre a la vista: formación compacta o despliegue de reserva seguro. */
   async formacion(h) {
-    const s = this.llano(38, 120, 62, [7, 13]) ?? this.llano(38, 165, 80, [6, 10]) ?? this.llano(10, 225, 55, [5, 9]); if (!s) { this.falloFormacion = 'No hay un claro seguro para formar el ejército de cien soldados.'; return; } const n = this.n.tr, an = Math.max(4, Math.round(Math.sqrt(n * 1.6))), j = this.z.d.inicio, m = this.mete(new Multitud(h, n)); this.tr = { m, x: s[0], z: s[2], ry: atan2(j[0] - s[0], j[1] - s[2]), an, fase: 0, t: 7, u: 0, vel: 0, d: 1 }; m.l.forEach((f, i) => { f.base = [(i % an - (an - 1) / 2) * 1.25, -(i / an | 0) * 1.5 + n / an * .75]; f.clip = 'vela'; f.r = this.tr.ry; f.ap = [0, 0]; }); this.tr.pano = await this.pendon(h.id === this.mia ? this.e.casa : this.casa); if (this.vivo) { this.z.escena.add(this.tr.pano); this.sueltos.push(this.tr.pano); }
+    const n = SOLDADOS_POR_EJERCITO, j = this.z.d.inicio;
+    const s = this.llano(38, 120, 62, [7, 13]) ?? this.llano(38, 165, 80, [6, 10]) ?? this.llano(10, 225, 55, [5, 9]);
+    const m = this.mete(new Multitud(h, n)), ry = s ? atan2(j[0] - s[0], j[1] - s[2]) : 0;
+    this.tr = { m, fase:0, t:7, u:0, vel:0, d:1, ry, an:Math.max(4, Math.round(Math.sqrt(n * 1.6))) };
+    if (s) {
+      this.tr.x=s[0]; this.tr.z=s[2];
+      m.l.forEach((f,i)=>{f.base=[(i%this.tr.an-(this.tr.an-1)/2)*1.25,-(i/this.tr.an|0)*1.5+n/this.tr.an*.75];f.clip='vela';f.r=ry;f.ap=[0,0];});
+    } else {
+      const sitios=this.posicionesReserva(n);
+      if (sitios.length<n) {
+        this.falloFormacion=`La sede solo encontró ${sitios.length} de ${n} posiciones despejadas para su ejército.`;
+        this.z.escena.remove(m.m); m.quita(); this.grupos=this.grupos.filter(g=>g!==m); this.tr=null; return;
+      }
+      this.tr.esparcida=true; this.tr.sitios=sitios;
+      const centro=sitios.reduce((a,p)=>{a.x+=p.x;a.z+=p.z;return a;},{x:0,z:0});
+      this.tr.x=centro.x/n; this.tr.z=centro.z/n;
+      for(let i=0;i<n;i++){const f=m.l[i],p=sitios[i];f.sitio=p;f.p.set(p.x,p.y,p.z);f.r=ry;f.clip='vela';f.t=i*.031;}
+    }
+    this.tr.pano=await this.pendon(h.id===this.mia?this.e.casa:this.casa);
+    if(this.vivo){this.z.escena.add(this.tr.pano);this.sueltos.push(this.tr.pano);}
+  }
+  /** Encuentra cien emplazamientos terrestres separados, fuera de sólidos y tejados. Solo se usa cuando no existe una explanada continua. */
+  posicionesReserva(total) {
+    const [ix,iz]=this.z.d.inicio, agua=this.z.d.agua??-1e9, sitios=[], minDist=1.05;
+    for(let radio=14;radio<=230&&sitios.length<total;radio+=1.7){
+      const pasos=Math.max(24,Math.ceil(2*Math.PI*radio/1.35));
+      for(let i=0;i<pasos&&sitios.length<total;i++){
+        const a=i/pasos*Math.PI*2, x=ix+Math.sin(a)*radio, z=iz+Math.cos(a)*radio, y=this.z.terr.y(x,z);
+        if(!Number.isFinite(y)||y<agua+1.1||this.z.techado?.(x,z)||this.z.obra.dentro(x,z,y+.8))continue;
+        let suave=true;
+        for(const [dx,dz] of [[.65,0],[-.65,0],[0,.65],[0,-.65]]){
+          const h=this.z.terr.y(x+dx,z+dz);
+          if(!Number.isFinite(h)||Math.abs(h-y)>1.05||h<agua+.8||this.z.obra.dentro(x+dx,z+dz,h+.6)){suave=false;break;}
+        }
+        if(!suave||sitios.some(p=>H(p.x-x,p.z-z)<minDist))continue;
+        sitios.push({x,y,z});
+      }
+    }
+    return sitios;
   }
   instruccion(dt, j) {
-    const t = this.tr, s = sin(t.ry), c = cos(t.ry); if ((t.t -= dt) <= 0) { t.fase = (t.fase + 1) % 4; t.t = [azar(6, 10), azar(14, 20), azar(4, 6), 99][t.fase]; const n = ['vela', 'instruye', 'vitorea', 'marcha'][t.fase]; for (const f of t.m.l) { t.m.pon(f, n, t.fase === 1 ? -f.base[1] * .04 + 1 : t.fase === 3 ? 0 : undefined); f.ritmo = t.fase === 1 || t.fase === 3 ? 1 : azar(.92, 1.08); } }
-    if (t.fase === 3) { t.vel = am(t.vel, 1.4, 3, dt); t.u += t.vel * t.d * dt; if (t.u * t.d > 5) { t.d *= -1; t.t = 0; t.fase = 3; } } else t.vel = am(t.vel, 0, 5, dt);
-    const r = t.ry + (t.fase === 3 && t.d < 0 ? PI : 0); for (const f of t.m.l) { const u = f.base[0], v = f.base[1] + t.u, x = t.x + u * c + v * s, z = t.z - u * s + v * c, a = x + f.ap[0] - j.x, b = z + f.ap[1] - j.z, e = H(a, b) || .01, k = e < 1 ? (1 - e) : 0; /* si te metes entre ellos, abren paso */ f.ap[0] = am(f.ap[0] + a / e * k, 0, .8, dt); f.ap[1] = am(f.ap[1] + b / e * k, 0, .8, dt); f.p.x = x + f.ap[0]; f.p.z = z + f.ap[1]; f.p.y = this.z.terr.y(f.p.x, f.p.z); f.r += dif(r - f.r) * min(1, 5 * dt); } t.m.avanza(dt);
-    const v = t.m.l.length / t.an * .75 + 2.2 + t.u, x = t.x + v * s, z = t.z + v * c; t.pano?.position.set(x, this.z.terr.y(x, z), z); if (t.pano) t.pano.rotation.y = t.ry + .4;
+    const t=this.tr,s=sin(t.ry),c=cos(t.ry);
+    if((t.t-=dt)<=0){t.fase=(t.fase+1)%4;t.t=[azar(6,10),azar(14,20),azar(4,6),99][t.fase];const anim=['vela','instruye','vitorea','marcha'][t.fase];for(const f of t.m.l){t.m.pon(f,anim,t.fase===1?(t.esparcida?0:-f.base[1]*.04+1):t.fase===3?0:undefined);f.ritmo=t.fase===1||t.fase===3?1:azar(.92,1.08);}}
+    if(t.esparcida){
+      for(let i=0;i<t.m.l.length;i++){const f=t.m.l[i],p=t.sitios[i],balance=t.fase===3?Math.sin((t.u+=dt*.4)+i*.33)*.12:0;f.p.set(p.x+Math.sin(t.ry)*balance,p.y,p.z+Math.cos(t.ry)*balance);f.r+=dif(t.ry-f.r)*min(1,5*dt);}
+      t.m.avanza(dt);t.pano?.position.set(t.x,this.z.terr.y(t.x,t.z),t.z);if(t.pano)t.pano.rotation.y=t.ry+.4;return;
+    }
+    if(t.fase===3){t.vel=am(t.vel,1.4,3,dt);t.u+=t.vel*t.d*dt;if(t.u*t.d>5){t.d*=-1;t.t=0;t.fase=3;}}else t.vel=am(t.vel,0,5,dt);
+    const r=t.ry+(t.fase===3&&t.d<0?PI:0);
+    for(const f of t.m.l){const u=f.base[0],v=f.base[1]+t.u,x=t.x+u*c+v*s,z=t.z-u*s+v*c,a=x+f.ap[0]-j.x,b=z+f.ap[1]-j.z,e=H(a,b)||.01,k=e<1?(1-e):0;f.ap[0]=am(f.ap[0]+a/e*k,0,.8,dt);f.ap[1]=am(f.ap[1]+b/e*k,0,.8,dt);f.p.x=x+f.ap[0];f.p.z=z+f.ap[1];f.p.y=this.z.terr.y(f.p.x,f.p.z);f.r+=dif(r-f.r)*min(1,5*dt);}
+    t.m.avanza(dt);const v=t.m.l.length/t.an*.75+2.2+t.u,x=t.x+v*s,z=t.z+v*c;t.pano?.position.set(x,this.z.terr.y(x,z),z);if(t.pano)t.pano.rotation.y=t.ry+.4;
   }
   /** El camino más largo que haya, medido en metros. */
   camino() {
