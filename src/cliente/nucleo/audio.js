@@ -91,7 +91,7 @@ function garganta({ f, d, v, F, sube = 1.25, cae = .5, temblor = 27, aire = .5, 
 const lazo = capas => { let n, v = 0; return k => { if (!c || k === v || !n && !k) return; v = k; n ??= capas.map(([tipo, f, q, g, sube]) => { const s = c.createBufferSource(), fi = c.createBiquadFilter(), ga = c.createGain(); s.buffer = ruido; s.loop = true; fi.type = tipo; fi.frequency.value = f; fi.Q.value = q; ga.gain.value = 0; s.connect(fi).connect(ga).connect(bus.efectos); s.start(0, Math.random() * 3); return { fi, ga, f, g, sube }; }); for (const x of n) { x.ga.gain.setTargetAtTime(x.g * k, c.currentTime, k ? .07 : .22); x.fi.frequency.setTargetAtTime(x.f * (1 + x.sube * k), c.currentTime, .2); } }; };
 const llama = lazo([['lowpass', 170, .7, .75, .5], ['bandpass', 520, .6, .42, .7], ['highpass', 2400, .3, .05, .4]]), aire = lazo([['bandpass', 240, .6, .3, 2.2], ['bandpass', 900, 2.2, .07, 1.2]]); let tCh = 0;
 const ARMA = { // tono y largo del mazazo sordo · agudeza del aire que corta
-  filo: [128, .13, .34, 1], fino: [165, .09, .24, 1.45], hacha: [92, .18, .46, .74], mazo: [64, .28, .62, .55], punta: [142, .1, .32, 1.3] };
+  filo: [128, .13, .34, 1], fino: [165, .09, .24, 1.45], hacha: [92, .18, .46, .74], mazo: [64, .28, .62, .55], punta: [142, .1, .32, 1.3], garra: [76, .2, .42, .62] };
 let ten = 0, tenV = 0, tenI = null;
 /** Tambores de pelea: 0 calla, 1 refriega, 2 hay un campeón delante. Se pide en cada cuadro; si dejan de pedirlo (pausa, viaje), calla solo. */
 export function tension(k) {
