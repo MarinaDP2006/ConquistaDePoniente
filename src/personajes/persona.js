@@ -11,7 +11,7 @@ const BASE = import.meta.env.BASE_URL + 'humanos';
 let paquete, ropa;
 export function cargarHumanos() { return paquete ??= Promise.all([loadHumanPackage(BASE), fetch(`${BASE}/ropa.json`).then(r => r.json())]).then(([p, r]) => { ropa = r; return p; }); }
 const amortigua = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), LADO = new THREE.Vector3(1, 0, 0), ARRIBA = new THREE.Vector3(0, 1, 0), dif = a => Math.atan2(Math.sin(a), Math.cos(a));
+const E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), Q4 = new THREE.Quaternion(), PA = new THREE.Vector3(), PB = new THREE.Vector3(), LADO = new THREE.Vector3(1, 0, 0), ARRIBA = new THREE.Vector3(0, 1, 0), dif = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Posturas: [adelante(-)/atrás(+), giro, separación] a partir del brazo colgando. Se escriben para el lado izquierdo y se reflejan.
 const POSES = {
@@ -161,6 +161,17 @@ export class Persona {
     if (!this.tumbado) { R.reorder('XZY'); const p = this.raiz.position, c = (x, z) => THREE.MathUtils.clamp(this.pisa(p.x + x, p.z + z, p.y) - p.y, -.6, .6), d = .75; this.tumbado = [-Math.atan2(c(0, d) - c(0, -d), 2 * d), Math.atan2(c(d, 0) - c(-d, 0), 2 * d)]; }
     R.x = this.tumbado[0] * ti; R.z = this.tumbado[1] * ti;
   }
+  /** Brazos y piernas de quien ha caído se posan en el suelo en vez de atravesarlo: el hueso que apunta bajo tierra gira lo justo para que su extremo quede encima. */
+  posaCaido() {
+    const en = (b, v) => { b.updateWorldMatrix(true, false); return v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(M); };
+    this.raiz.updateWorldMatrix(true, false); M.copy(this.raiz.matrixWorld).invert();
+    for (const [n, hijo, alto] of [['LeftArm', 'LeftForeArm', .055], ['LeftForeArm', 'LeftHand', .04], ['RightArm', 'RightForeArm', .055], ['RightForeArm', 'RightHand', .04], ['LeftUpLeg', 'LeftLeg', .075], ['LeftLeg', 'LeftFoot', .06], ['RightUpLeg', 'RightLeg', .075], ['RightLeg', 'RightFoot', .06]]) {
+      const b = this.h[n], A = en(b, PA), B = en(this.h[hijo], PB); if (B.y >= alto) continue; B.sub(A); const L = B.length(), h = Math.hypot(B.x, B.z); if (L < .01) continue;
+      const g = Math.asin(THREE.MathUtils.clamp((alto - A.y) / L, -1, 1)) - Math.atan2(B.y, h); if (g <= 0) continue; if (h > .02) V.set(-B.z / h, 0, B.x / h).negate(); else V.set(-1, 0, 0);
+      // giro en el mundo de la persona, llevado al hueso
+      Q2.setFromAxisAngle(V, -g); b.parent.matrixWorld.decompose(PA, Q3, PB); this.raiz.getWorldQuaternion(Q4).invert(); Q3.premultiply(Q4); b.quaternion.premultiply(Q3).premultiply(Q2).premultiply(Q3.invert());
+    }
+  }
   /** Los pies, en el suelo que hay: escalón, cuesta o adoquín. La cadera baja hasta el pie que menos llega y la otra rodilla dobla lo que sobra; la planta se inclina con la pendiente.
    *  `pisa(x, z, y)` da la cota del mundo; `cercano`, si alguien va a fijarse. */
   asienta(dt, aire, ti, mo, po, wc) {
@@ -244,6 +255,7 @@ export class Persona {
     this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
     const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a;
     for (const [b, e, q, puno, L] of this.ejes) { Q.setFromAxisAngle(e, L1(suelta * q, puno, cierra[L])); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+    if (ti > .2) this.posaCaido();
     // mirada
     let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a) + THREE.MathUtils.clamp(vg * .22, -.5, .5) /* los ojos llegan a la curva antes que los pies */, pt = Math.sin(t * .31) * .04 + jad * .06 * (1 - a);
     if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
