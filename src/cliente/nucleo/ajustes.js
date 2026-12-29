@@ -2,9 +2,9 @@
 const CLAVE = 'poniente.ajustes';
 export const TECLAS = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', saltar: 'Space', agachar: 'KeyC', interactuar: 'KeyE', esquivar: 'KeyX', tropa: 'KeyG', habilidad: 'KeyF', mapa: 'KeyM', diario: 'KeyJ', consejo: 'KeyB', dragon: 'KeyQ', montar: 'KeyV', recentrar: 'KeyR' };
 export const DEFECTO = {
-  calidad: 'auto', escala: 100, sombras: 'media', aa: 'msaa4', vegetacion: 'media', distancia: 100, pos: true, fov: 60, brillo: 100, fps: '0',
+  calidad: 'auto', escala: 100, sombras: 'media', aa: 'msaa4', vegetacion: 'media', distancia: 100, pos: true, estela: true, fov: 60, brillo: 100, fps: '0',
   volGeneral: 80, volMusica: 60, volAmbiente: 75, volEfectos: 80, volInterfaz: 60,
-  sensibilidad: 100, invertirY: false, correrFijo: false, dedosTam: 100, dedosVer: 100, dedosZurdo: false, teclas: { ...TECLAS },
+  sensibilidad: 100, invertirY: false, correrFijo: false, teclas: { ...TECLAS },
   idioma: 'auto', dificultad: 'normal', traduccion: true, consejos: true, autoguardado: '3', hud: true, pausaOculta: true,
   texto: 100, contraste: false, daltonismo: 'no', reducir: matchMedia('(prefers-reduced-motion: reduce)').matches, subtitulos: true, vibracion: 100,
 };

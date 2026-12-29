@@ -1,4 +1,4 @@
-// Castillos y ciudades listos para el mundo continuo. Contrato de docs/mundo-explorable-y-vuelo-continuo.md: aquí solo hay recursos; coordenadas, carga por sectores y vuelo son de src/mapa.
+// Castillos y ciudades listos para el mundo continuo. Contrato de documentacion/mundo-explorable-y-vuelo-continuo.md: aquí solo hay recursos; coordenadas, carga por sectores y vuelo son de src/mapa.
 // Ejes locales: x este, y altura, z sur; metros; pivote en el centro del recinto, cota 0 = nivel del mar.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

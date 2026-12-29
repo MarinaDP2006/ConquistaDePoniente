@@ -6,22 +6,34 @@ const acero = () => mt('acero', '#c9ced4'), oro = () => mt('martillado', '#d9a63
 const pieza = (g, m, p, r, s) => { const o = new THREE.Mesh(g, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); if (s) o.scale.set(...s); return o; };
 const grupo = (...o) => { const g = new THREE.Group(); g.add(...o.filter(Boolean)); return g; };
 const cil = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
-/** Hoja de sección romboidal con punta y acanaladura. */
-function hoja(l, w, e, punta = .12) {
-  const p = [], n = 12; for (let i = 0; i <= n; i++) { const s = i / n, k = s > 1 - punta ? Math.sqrt(Math.max(0, (1 - s) / punta)) : 1 - .22 * s, y = s * l; p.push([y, w * .5 * k, e * .5 * (k * .7 + .3 * k)]); }
-  const v = [], ix = []; for (const [y, a, b] of p) v.push(a, y, 0, 0, y, b, -a, y, 0, 0, y, -b);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const A = i * 4 + k, B = i * 4 + (k + 1) % 4; ix.push(A, B, A + 4, B, B + 4, A + 4); }
+/** Hoja forjada: filos a bisel, lomo con acanaladura que muere a dos tercios, y punta que se afila. `ac`: hasta dónde llega el canal (0, sin él). */
+function hoja(l, w, e, punta = .12, ac = 0) {
+  const v = [], ix = [], n = 26, C = 12; for (let i = 0; i <= n; i++) {
+    const s = i / n, k = s > 1 - punta ? Math.pow(Math.max(0, (1 - s) / punta), .62) : 1 - .24 * s, a = w * .5 * k, b = e * .5 * (k * .7 + .3 * Math.min(1, k * 1.4)), h = ac && s < ac ? Math.min(1, (ac - s) * 9) * .62 : 0, y = s * l;
+    // un lado: filo, bisel, lomo, canal, lomo, bisel; luego el otro
+    for (const [x, z] of [[1, 0], [.72, .62], [.34, 1], [0, 1 - h], [-.34, 1], [-.72, .62], [-1, 0], [-.72, -.62], [-.34, -1], [0, -1 + h], [.34, -1], [.72, -.62]]) v.push(a * x, y, b * z);
+  }
+  for (let i = 0; i < n; i++) for (let k = 0; k < C; k++) { const A = i * C + k, B = i * C + (k + 1) % C; ix.push(A, B, A + C, B, B + C, A + C); }
   let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g = g.toNonIndexed(); g.computeVertexNormals(); const u = []; const q = g.attributes.position; for (let i = 0; i < q.count; i++) u.push(q.getX(i) * 4, q.getY(i) * 2); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return g;
 }
+/** Acero pulido de verdad: el filo brilla más que el lomo. El valyrio, plegado mil veces, lleva sus aguas. */
+const pulido = (color, aguas) => { const m = mt('acero', color, { envMapIntensity: 1.5 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHo=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHo;').replace('#include <color_fragment>', aguas ? '#include <color_fragment>\nfloat ag=sin(vHo.y*150.+sin(vHo.x*230.+vHo.y*34.)*2.6+sin(vHo.y*47.)*2.);diffuseColor.rgb*=mix(.5,1.35,smoothstep(-.35,.6,ag));' : '#include <color_fragment>\ndiffuseColor.rgb*=.9+.12*sin(vHo.x*900.+vHo.y*70.);').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor*=${aguas ? 'mix(.72,.4,smoothstep(-.35,.6,ag))' : '.5'};`); }; m.customProgramCacheKey = () => 'hoja' + (aguas ? 1 : 0); return m; };
+/** Empuñadura: madera forrada de cuero con cordón en espiral, más gruesa en el centro. */
+function mango(g, puno, color, r = .0135) {
+  const p = [0, .2, .5, .8, 1].map(u => new THREE.Vector2(r * (.92 + .22 * Math.sin(u * Math.PI)), (u - .5) * puno)); g.add(pieza(new THREE.LatheGeometry(p, 12), cuero(color)));
+  const v = Math.round(puno / .012), c = new THREE.CatmullRomCurve3(Array.from({ length: v * 8 + 1 }, (_, i) => { const u = i / (v * 8), a = i / 8 * 2 * Math.PI, R = r * (.95 + .22 * Math.sin(u * Math.PI)); return new THREE.Vector3(Math.cos(a) * R, (u - .5) * puno * .94, Math.sin(a) * R); })); g.add(pieza(new THREE.TubeGeometry(c, v * 8, .0013, 4), mt('martillado', '#8b7a55')));
+}
+/** Guarda de brazos que se afinan y caen hacia la hoja, con su botón en cada punta. */
+function cruz(g, L, m, y, cae = .1) { for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([[0, 0], [.35, .01], [.75, .35], [1, 1]].map(([u, k]) => new THREE.Vector3(s * L / 2 * u, y + k * L * cae, 0))), t = new THREE.TubeGeometry(c, 14, .0085, 8), q = t.attributes.position; for (let i = 0; i < q.count; i++) { const k = 1.15 - .45 * Math.abs(q.getX(i)) / (L / 2); q.setZ(i, q.getZ(i) * k * 1.25); } t.computeVertexNormals(); g.add(pieza(t, m), pieza(new THREE.SphereGeometry(.011, 10, 8), m, [s * L / 2, y + L * cae, 0], null, [1, .85, 1])); } g.add(pieza(new THREE.CylinderGeometry(.017, .02, .026, 8), m, [0, y, 0], null, [1.15, 1, .85])); }
 export function espada({ l = .84, w = .05, puno = .13, color = '#b9bfc6', guarda = '#8d9096', pomo = 'disco', guardaL = .2, cuero: cu = '#2c1c14', piedra, vaina, valyrio } = {}) {
-  const g = new THREE.Group(), mg = mt('martillado', guarda), a = mt('acero', valyrio ? '#565d68' : color);
+  const g = new THREE.Group(), mg = mt('martillado', guarda), a = pulido(valyrio ? '#6b727e' : color, valyrio);
   if (vaina) { g.add(pieza(cil(w * .62, w * .42, l * .96, 10), cuero(vaina), [0, l * .48 + puno / 2, 0], null, [1, 1, .42]), pieza(cil(w * .66, w * .66, .05, 10), mg, [0, puno / 2 + .03, 0], null, [1, 1, .5]), pieza(cil(w * .46, w * .2, .07, 10), mg, [0, l * .96 + puno / 2, 0], null, [1, 1, .5])); }
-  else g.add(pieza(hoja(l, w, .012), a, [0, puno / 2, 0]));
-  g.add(pieza(cil(.0135, .0125, puno, 10), cuero(cu)), pieza(new THREE.BoxGeometry(guardaL, .018, .024), mg, [0, puno / 2, 0]), pieza(new THREE.SphereGeometry(.015, 8, 6), mg, [guardaL / 2, puno / 2, 0]), pieza(new THREE.SphereGeometry(.015, 8, 6), mg, [-guardaL / 2, puno / 2, 0]));
+  else g.add(pieza(hoja(l, w, w > .03 ? .0135 : .009, w > .03 ? .12 : .2, w > .03 ? .62 : 0), a, [0, puno / 2 - .004, 0]));
+  mango(g, puno, cu); cruz(g, guardaL, mg, puno / 2);
   const y = -puno / 2 - .014;
   if (pomo === 'lobo') g.add(pieza(new THREE.SphereGeometry(.024, 12, 10), mt('martillado', '#e8e6df'), [0, y, 0], null, [.85, 1, 1.1]), pieza(new THREE.ConeGeometry(.011, .034, 8), mt('martillado', '#e8e6df'), [0, y - .006, .028], [1.7, 0, 0]), ...[-1, 1].map(s => pieza(new THREE.ConeGeometry(.007, .02, 6), mt('martillado', '#e8e6df'), [s * .013, y + .02, -.006])));
   else if (pomo === 'leon') g.add(pieza(new THREE.SphereGeometry(.026, 14, 10), oro(), [0, y, 0]), pieza(new THREE.TorusGeometry(.022, .009, 7, 14), oro(), [0, y, .004]));
-  else g.add(pieza(cil(.024, .024, .02, 18), mg, [0, y, 0], [Math.PI / 2, 0, 0]));
+  else g.add(pieza(cil(.024, .024, .016, 20), mg, [0, y, 0], [Math.PI / 2, 0, 0]), ...[-1, 1].map(s => pieza(new THREE.TorusGeometry(.0165, .0035, 6, 20), mg, [0, y, s * .008])), pieza(new THREE.SphereGeometry(.006, 8, 6), mg, [0, y - .026, 0]));
   if (piedra) g.add(...[-1, 1].map(s => pieza(new THREE.SphereGeometry(.011, 12, 8), new THREE.MeshPhysicalMaterial({ color: piedra, roughness: .1, clearcoat: 1, emissive: piedra, emissiveIntensity: .15 }), [0, y, s * .011])));
   return g;
 }
@@ -54,7 +66,8 @@ export function parche() { const s = pieza(new THREE.SphereGeometry(.021, 18, 10
 /** Escudo de madera con las armas de la casa (o liso en sus colores si no hay blasón aprobado). */
 export async function escudo(casa, color = '#5a4632') {
   const c = document.createElement('canvas'); c.width = 256; c.height = 308; const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 256, 308); if (casa) g.drawImage(await imagen(urlEscudo(casa)), 0, 0, 256, 308); else { g.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 0; i < 6; i++) g.fillRect(i * 43, 0, 3, 308); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const f = new THREE.Shape(); f.moveTo(-.23, .28); f.lineTo(.23, .28); f.lineTo(.23, .02); f.quadraticCurveTo(.21, -.2, 0, -.32); f.quadraticCurveTo(-.21, -.2, -.23, .02); f.closePath(); const G = new THREE.ShapeGeometry(f, 14), q = G.attributes.position, u = []; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i); u.push((x + .25) / .5, (y + .32) / .6); q.setZ(i, -x * x * 1.1); } G.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G.computeVertexNormals();
+  // con trama por dentro, no solo contorno: así las armas se leen también en la versión ligera de las huestes
+  const media = y => { if (y >= .02) return .23; let a = 0, b = 1; for (let i = 0; i < 18; i++) { const t = (a + b) / 2, h = .02 * (1 - t) ** 2 - .4 * t * (1 - t) - .32 * t * t; h > y ? a = t : b = t; } return .23 * (1 - a) ** 2 + .42 * a * (1 - a); }, G = new THREE.PlaneGeometry(1, 1, 16, 20), q = G.attributes.position, u = []; for (let i = 0; i < q.count; i++) { const y = -.32 + (q.getY(i) + .5) * .6, x = q.getX(i) * 2 * media(y); u.push((x + .25) / .5, (y + .32) / .6); q.setXYZ(i, x, y, -x * x * 1.1); } G.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); G.computeVertexNormals();
   return grupo(pieza(G, new THREE.MeshStandardMaterial({ map: t, roughness: .62, side: 2 })), pieza(G.clone(), madera('#4a3625'), [0, 0, -.014], null, [1.04, 1.04, 1]));
 }
 /** Cascos: capelina de ala ancha, casco con nasal o yelmo cerrado. */

@@ -9,7 +9,7 @@ const calzas = (t, color, tela = 'lana') => t.prenda({ pierna: [0, 1.75], torso:
 const botas = (t, color, alto = 1.18, o = {}) => t.prenda({ pierna: [alto, 9], pie: true, grosor: (h, a, z) => z === 4 ? .011 : .012, alisa: 2, tela: 'cuero', color, escala: .16, brillo: .15, ribete: { tela: 'cuero', color, r: .004 }, ...o });
 const cinto = (t, color, h = .16, o = {}) => t.pano({ tipo: 'cinto', de: h + .045, a: h - .045, margen: .03, filas: 2, tela: 'cuero', color, escala: .12, ribete: { tela: 'cuero', color, r: .003 }, ...o });
 const hebilla = (t, color = '#c9a24a', h = .16, piedra) => t.cuelga(A.broche(color, .024, piedra), 'Spine', t.punto(h, 0, .036));
-const guantes = (t, color) => t.prenda({ brazo: [1.68, 9], grosor: .003, alisa: 0, sub: 0, tela: 'cuero', color, escala: .1 });
+const guantes = (t, color) => t.prenda({ piel: true, brazo: [1.68, 9], grosor: .0028, alisa: 0, sub: 0, tela: 'cuero', color, escala: .1 });
 const envaina = (t, obj, r) => ((t.vainas ??= []).push(obj), r);
 const alCinto = (t, obj, lado = 1, h = .13, ang = 1.45, inc = .28) => envaina(t, obj, t.cuelga(obj, 'Hips', t.punto(h, lado * ang, .045), R(Math.PI - inc, 0, lado * -.12)));
 const aLaEspalda = (t, obj, lado = 1, h = .98, inc = .55) => envaina(t, obj, t.cuelga(obj, 'Spine2', t.punto(h, Math.PI, .11).add(V(lado * .2, .12, 0)), R(.1, 0, lado * (Math.PI - inc))));
@@ -76,7 +76,7 @@ pon('ned', 'stark', 'Eddard Stark', { titulo: 'Señor de Invernalia', estilo: 'M
     aLaEspalda(t, A.espada({ l: 1.18, w: .075, puno: .3, guardaL: .27, valyrio: 1, vaina: '#4a382b', guarda: '#787c82' }), -1, .9, .5);
     await correas(t, '#2b1d14', 1); await correas(t, '#2b1d14', -1); await P.enCinto(t, 'bolsa', -.95, { color: '#3a281c', metal: '#a9adb2' });
   } });
-pon('jon', 'stark', 'Jon Nieve', { titulo: 'Hermano de la Guardia de la Noche', estilo: 'Duelo', sexo: 'm', humor: 'tristeza', barba: { estilo: 'cerrada', largo: .012, color: '#1f1814', n: 1300 }, porte: { pose: 'empunadura', cabeza: -.03, encorva: .06 },
+pon('jon', 'stark', 'Jon Nieve', { soldado: true, titulo: 'Hermano de la Guardia de la Noche', estilo: 'Duelo', sexo: 'm', humor: 'tristeza', barba: { estilo: 'cerrada', largo: .012, color: '#1f1814', n: 1300 }, porte: { pose: 'empunadura', cabeza: -.03, encorva: .06 },
   cuerpo: { age: .06, muscle: .6, weight: .42, height: .44, skin: 'young_caucasian_male', eyes: 'grey', eyebrows: 'eyebrow012', eyebrowColor: '#17110e', hair: 'rehmanpolanski_hair_bun_brown', hairColor: '#2b201b', detalle: { headHeight: .3, headWidth: -.25, noseLength: .1, noseWidth: -.15, lowerLip: .35, upperLip: .1, eyeTilt: -.2, browDepth: .25, cheekVolume: -.25, jaw: -.1, cheekBones: .2, eyeSize: .15, chinHeight: -.1 } },
   async viste(t) {
     await calzas(t, '#141416'); await botas(t, '#121113', 1.05); await t.prenda({ torso: [-.3, 1.05], cuello: 1.1, brazo: [0, 1.95], grosor: .013, tela: 'gambeson', color: '#232327', escala: .26 });
@@ -103,7 +103,7 @@ pon('tyrion', 'lannister', 'Tyrion Lannister', { titulo: 'El Gnomo', estilo: 'In
     await cinto(t, '#1a1011', .15); hebilla(t, '#d3a54a', .15); enPecho(t, A.broche('#d3a54a', .018), .84, .42, .03); enMano(t, A.copa(), 'Right');
     await P.botones(t, { ang: .2, n: 7, a: .3, r: .0075, color: '#d3a54a' }); await P.enCinto(t, 'bolsa', .75, { color: '#4a1218', metal: '#d3a54a' }); await P.cuelloAlto(t, { tela: 'cuero', color: '#231518', alto: .055, abre: .02 });
   } });
-pon('jaime', 'lannister', 'Jaime Lannister', { titulo: 'El Matarreyes, de la Guardia Real', estilo: 'Duelo', sexo: 'm', humor: 'burla', sombra: .28, porte: { pose: 'empunadura', pecho: .7, zancada: 1.05, ritmo: 1.3 },
+pon('jaime', 'lannister', 'Jaime Lannister', { soldado: true, titulo: 'El Matarreyes, de la Guardia Real', estilo: 'Duelo', sexo: 'm', humor: 'burla', sombra: .28, porte: { pose: 'empunadura', pecho: .7, zancada: 1.05, ritmo: 1.3 },
   cuerpo: { age: .2, muscle: .68, weight: .46, height: .6, skin: 'young_caucasian_male2', eyes: 'green', eyebrows: 'eyebrow010', eyebrowColor: '#8a6b3b', hair: 'short01', hairColor: '#e0b765', detalle: { headSquare: .35, jaw: .45, chinWidth: .2, chinCleft: .4, cheekBones: .5, noseLength: .1, noseBridge: .2, eyeOpening: -.1, lowerLip: .1, mouthCorners: .25, headHeight: .15, noseTipWidth: -.1, cheekVolume: -.2, eyeSpacing: .1 } },
   async viste(t) {
     await calzas(t, '#ded7c6'); await botas(t, '#5a4024', 1.1); await grebas(t, { tela: 'martillado', color: '#d7a548', ribete: { tela: 'martillado', color: '#f3dfae', r: .003 } });
@@ -164,7 +164,7 @@ pon('olenna', 'tyrell', 'Olenna Tyrell', { titulo: 'La Reina de las Espinas', es
     await t.prenda({ torso: [.1, .98], brazo: [0, .9], abierto: .35, grosor: .02, tela: 'terciopelo', color: '#7d6b3a', ribete: { tela: 'martillado', color: '#c9a550', r: .004 } }); await t.pano({ de: .2, a: 10.05, ang: [.45, 5.83], vuelo: .32, margen: .024, pliegues: .02, tela: 'terciopelo', color: '#7d6b3a', ribete: { tela: 'martillado', color: '#c9a550', r: .004 } }); await botas(t, '#3a3020', 1.7); enPecho(t, A.broche('#d8b04f', .028, '#3f7a45'), .8, 0, .02);
     await P.mangas(t, { tela: 'terciopelo', color: '#7d6b3a', forro: '#54603c', filo: '#c9a550', caida: .24 }); await P.collar(t, { h: .66, r: .006, sep: .034 });
   } });
-pon('loras', 'tyrell', 'Loras Tyrell', { titulo: 'El Caballero de las Flores', estilo: 'Duelo', sexo: 'm', humor: 'altivez', porte: { pose: 'empunadura', pecho: .6, zancada: 1, contoneo: 1.1 },
+pon('loras', 'tyrell', 'Loras Tyrell', { soldado: true, titulo: 'El Caballero de las Flores', estilo: 'Duelo', sexo: 'm', humor: 'altivez', porte: { pose: 'empunadura', pecho: .6, zancada: 1, contoneo: 1.1 },
   cuerpo: { age: 0, muscle: .6, weight: .4, height: .52, skin: 'young_caucasian_male2', eyes: 'brownlight', eyebrows: 'eyebrow009', eyebrowColor: '#5a3f2a', hair: 'culturalibre_hair_01', hairColor: '#8a623d', detalle: { headOval: .4, jaw: -.1, cheekBones: .55, noseWidth: -.25, noseTip: .15, upperLip: .3, lowerLip: .4, eyeSize: .25, chinHeight: -.1, chinWidth: -.2, headHeight: .15 } },
   async viste(t) {
     await calzas(t, '#2e4a34'); await botas(t, '#4a3a28', 1.05); await grebas(t, { tela: 'acero', color: '#dfe4e8', ribete: { tela: 'martillado', color: '#c7a24b', r: .003 } }); await t.prenda({ torso: [-.25, 1.05], cuello: 1.12, brazo: [0, 1.95], grosor: .01, tela: 'malla', color: '#b8bec4', escala: .09 });
@@ -258,7 +258,7 @@ pon('edmure', 'tully', 'Edmure Tully', { titulo: 'Heredero de Aguasdulces', esti
     await t.pano({ de: .18, a: -.9, vuelo: .24, margen: .012, tela: 'lana', color: '#2f4a78' }); await t.prenda({ brazo: [1.15, 1.86], grosor: .016, tela: 'acero', color: '#9aa1a9', ribete: { tela: 'cuero', color: '#2f1d16' } }); await cinto(t, '#33211a', .16); hebilla(t, '#c3cad2'); await capa(t, '#2f4a78', { ang: [1.4, 4.88] }); alCinto(t, A.espada({ vaina: '#5a1a20', guarda: '#b4bcc4' })); for (const s of [-1, 1]) enPecho(t, A.broche('#c3cad2', .026), .93, s * .55, .045);
     await P.lamas(t, { n: 4, perfil: 'concha', color: '#a3adb8', filo: '#7a1f27' }); await P.gorjal(t, { color: '#a3adb8', filo: '#7a1f27' }); await P.banda(t, { w: .045, tela: 'lana', color: '#2f4a78', pliegues: .003, lado: 1, sep: .042 });
   } });
-pon('brynden', 'tully', 'Brynden Tully', { titulo: 'El Pez Negro', estilo: 'Fuerza', sexo: 'm', humor: 'serio', barba: { estilo: 'cerrada', largo: .016, color: '#8b8782', n: 1500 }, porte: { pose: 'empunadura', peso: 1.2, brazos: .9, ritmo: 1.2 },
+pon('brynden', 'tully', 'Brynden Tully', { soldado: true, titulo: 'El Pez Negro', estilo: 'Fuerza', sexo: 'm', humor: 'serio', barba: { estilo: 'cerrada', largo: .016, color: '#8b8782', n: 1500 }, porte: { pose: 'empunadura', peso: 1.2, brazos: .9, ritmo: 1.2 },
   cuerpo: { age: .56, muscle: .64, weight: .46, height: .6, skin: 'old_caucasian_male', eyes: 'deepblue', eyebrows: 'eyebrow012', eyebrowColor: '#6e6a66', hair: 'short04', hairColor: '#8f8b86', detalle: { cheekBones: .5, cheekVolume: -.4, jaw: .45, browDepth: .5, noseLength: .25, noseHump: .3, eyeOpening: -.2, neckWidth: .2, shoulders: .2, headWidth: .1, chinWidth: .25, noseTipWidth: .1 } },
   async viste(t) {
     await calzas(t, '#1c1e22'); await botas(t, '#191513', 1.05); await grebas(t, { tela: 'acero', color: '#3a3f46', ribete: { tela: 'cuero', color: '#17120f' } }); await t.prenda({ torso: [-.25, 1.05], cuello: 1.12, brazo: [0, 1.95], grosor: .01, tela: 'malla', color: '#5b6067', escala: .09 }); await t.prenda({ torso: [-.12, .97], brazo: [0, .55], grosor: .023, tela: 'escamasGrandes', color: '#4a4f57', escala: .24, metal: 1.6, ribete: { tela: 'cuero', color: '#121011', r: .005 } });

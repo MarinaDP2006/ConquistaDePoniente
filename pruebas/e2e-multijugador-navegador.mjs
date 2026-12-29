@@ -75,9 +75,9 @@ try{
     hidden:document.hidden,
     visibility:document.visibilityState,
     remoteStates:[...window.poniente.campo.remoteStates.values()],
-    remoteCount:window.poniente.campo.remoteMeshes.size,
-    remoteMeshPositions:[...window.poniente.campo.remoteMeshes.entries()].map(([id,g])=>({id,visible:g.visible,x:g.position.x,y:g.position.y,z:g.position.z})),
-    visible:[...window.poniente.campo.remoteMeshes.values()].filter(g=>g.visible).length
+    remoteCount:window.poniente.campo.remotos?.l?.size ?? 0,
+    remoteFigurePositions:[...(window.poniente.campo.remotos?.l?.entries() ?? [])].map(([id,f])=>({id,visible:!!f.yo?.raiz?.visible,x:f.p.x,y:f.p.y,z:f.p.z})),
+    visible:[...(window.poniente.campo.remotos?.l?.values() ?? [])].filter(f=>!!f.yo?.raiz?.visible).length
   }));
   const waitForRemoteState=async(page,label)=>{
     const deadline=Date.now()+120000;
@@ -115,8 +115,8 @@ try{
     assert.equal(state.activeScene,true,label+' debe tener la escena de juego activa');
     assert.equal(state.motorFrozen,false,label+' no debe tener el motor congelado');
   }
-  await host.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000});
-  await guest.waitForFunction(()=>{const meshes=window.poniente?.campo?.remoteMeshes;return !!meshes&&meshes.size>=1&&[...meshes.values()].some(g=>g.visible);},null,{timeout:30000});
+  await host.waitForFunction(()=>{const figures=window.poniente?.campo?.remotos?.l;return !!figures&&figures.size>=1&&[...figures.values()].some(f=>!!f.yo?.raiz?.visible);},null,{timeout:30000});
+  await guest.waitForFunction(()=>{const figures=window.poniente?.campo?.remotos?.l;return !!figures&&figures.size>=1&&[...figures.values()].some(f=>!!f.yo?.raiz?.visible);},null,{timeout:30000});
   let a=await inspect(host),b=await inspect(guest);
   assert.equal(a.zone,b.zone,'ambos clientes deben cargar la misma zona');
   assert.equal(a.zone,'invernalia');
@@ -133,8 +133,8 @@ try{
   });
   await guest.waitForFunction(pos=>{
     const state=[...window.poniente.campo.remoteStates.values()].find(p=>p.id!==window.poniente.multiplayer.id&&p.position);
-    const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
-    return state&&Math.hypot(state.position.x-pos.x,state.position.z-pos.z)<0.5&&remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
+    const remote=[...window.poniente.campo.remotos.l.values()].find(f=>f.yo?.raiz?.visible);
+    return state&&Math.hypot(state.position.x-pos.x,state.position.z-pos.z)<0.5&&remote&&Math.hypot(remote.p.x-pos.x,remote.p.z-pos.z)<3;
   },hostPosition,{timeout:30000}).catch(async error=>{
     console.error('host -> guest movement diagnostic: '+JSON.stringify(await inspect(guest)));
     throw error;
@@ -156,8 +156,8 @@ try{
     throw error;
   });
   await host.waitForFunction(pos=>{
-    const remote=[...window.poniente.campo.remoteMeshes.values()].find(g=>g.visible);
-    return remote&&Math.hypot(remote.position.x-pos.x,remote.position.z-pos.z)<3;
+    const remote=[...window.poniente.campo.remotos.l.values()].find(f=>f.yo?.raiz?.visible);
+    return remote&&Math.hypot(remote.p.x-pos.x,remote.p.z-pos.z)<3;
   },guestPosition,{timeout:10000}).catch(async error=>{
     console.error('guest -> host rendered-avatar diagnostic: '+JSON.stringify(await inspect(host)));
     throw error;
@@ -186,6 +186,26 @@ try{
   a=await inspect(host);b=await inspect(guest);
   assert.equal(a.zone,'rocacasterly');
   assert.equal(a.zone,b.zone);
+
+  const waitForFlight=page=>page.waitForFunction(()=>!!window.poniente?.vuelo&&window.poniente.motor.vista===window.poniente.vuelo,null,{timeout:120000});
+  await Promise.all([host.evaluate(()=>window.poniente.alMundo('drogon')),guest.evaluate(()=>window.poniente.alMundo('syrax'))]);
+  await Promise.all([waitForFlight(host),waitForFlight(guest)]);
+  console.log('[E2E] Ambos jugadores han entrado en vuelo global.');
+  const inspectFlight=page=>page.evaluate(()=>({zone:window.poniente.estado.zona,sessionId:window.poniente.multiplayer.session?.id,states:[...window.poniente.vuelo.remoteStates.values()],figures:[...(window.poniente.vuelo.remotos?.l?.entries() ?? [])].map(([id,f])=>({id,visible:!!f.d?.raiz?.visible,x:f.p.x,z:f.p.z})),active:window.poniente.motor.vista===window.poniente.vuelo}));
+  const waitForFlightPeer=async(page,label)=>{const deadline=Date.now()+120000;let last=null;while(Date.now()<deadline){last=await inspectFlight(page);const matching=last.states.some(s=>s.sessionId===last.sessionId&&s.zone===last.zone&&s.mode==='flight');if(last.active&&matching&&last.figures.some(f=>f.visible)){console.log('[E2E] '+label+': dragón remoto visible en vuelo compartido.');return last;}await page.waitForTimeout(250);}throw new Error(label+': no aparece el dragón remoto en la misma sesión de vuelo: '+JSON.stringify(last));};
+  await Promise.all([waitForFlightPeer(host,'anfitriona'),waitForFlightPeer(guest,'invitada')]);
+  const hostFlightPosition=await host.evaluate(()=>{const m=window.poniente.vuelo.mundo;m.state.position.x+=120;m.syncDragon();return{x:m.state.position.x,z:m.state.position.z};});
+  await guest.waitForFunction(pos=>{const f=[...(window.poniente.vuelo.remotos?.l?.values() ?? [])].find(x=>x.d?.raiz?.visible);return f&&Math.hypot(f.p.x-pos.x,f.p.z-pos.z)<12;},hostFlightPosition,{timeout:30000});
+  const guestFlightPosition=await guest.evaluate(()=>{const m=window.poniente.vuelo.mundo;m.state.position.x-=90;m.syncDragon();return{x:m.state.position.x,z:m.state.position.z};});
+  await host.waitForFunction(pos=>{const f=[...(window.poniente.vuelo.remotos?.l?.values() ?? [])].find(x=>x.d?.raiz?.visible);return f&&Math.hypot(f.p.x-pos.x,f.p.z-pos.z)<12;},guestFlightPosition,{timeout:30000});
+  console.log('[E2E] Movimiento de dragones replicado en ambas direcciones.');
+  await host.keyboard.press('KeyM');await host.locator('.pantalla-mapa').waitFor({timeout:15000});
+  assert.equal(await host.locator('.pantalla-mapa').getByRole('button',{name:'Dónde estoy'}).count(),1,'el mapa debe abrirse durante el vuelo y centrar la posición actual');
+  assert.equal(await host.evaluate(()=>!!window.poniente.vuelo&&window.poniente.motor.congela),true,'el vuelo se pausa mientras se consulta el mapa');
+  await host.locator('.pantalla-mapa').getByRole('button',{name:'Dónde estoy'}).click();await host.locator('.pantalla-mapa').getByRole('button',{name:'Cerrar'}).click();
+  await host.waitForFunction(()=>!document.querySelector('.pantalla-mapa')&&!window.poniente.motor.congela,null,{timeout:15000});
+  console.log('[E2E] Mapa abierto y cerrado durante el vuelo sin perder la partida.');
+
   await host.screenshot({path:join(artifacts,'anfitrion.png'),fullPage:false,animations:'disabled',timeout:90000});
   await guest.screenshot({path:join(artifacts,'invitada.png'),fullPage:false,animations:'disabled',timeout:90000});
   console.log(JSON.stringify({ok:true,room:code,initialZone:'invernalia',remotePlayersVisible:true,movementBothDirections:true,sharedTravel:'rocacasterly',pageErrors:errors,screenshots:artifacts},null,2));

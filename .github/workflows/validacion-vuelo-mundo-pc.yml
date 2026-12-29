@@ -1,0 +1,53 @@
+name: Validación completa de vuelo y mundo PC
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+concurrency:
+  group: pc-world-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pc-world-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: misiones y mundo
+            pruebas: prueba:fases prueba:mundo prueba:multijugador prueba:manos prueba:calidad-auto prueba:frentes prueba:moradas prueba:montura prueba:escolta prueba:choques prueba:inicio
+          - parte: vuelo y batallas
+            pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:persigue prueba:sonido prueba:efectos prueba:multijugador:navegador
+          - parte: lugares y humo
+            pruebas: prueba prueba:zonas prueba:puertas prueba:mando
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias del juego
+        run: npm ci
+      - name: Instalar Playwright y Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Compilar
+        run: npm run build
+      - name: Presupuesto de rendimiento
+        run: npm run presupuesto:rendimiento
+      # Las pruebas de navegador sirven `dist`: siempre después de compilar. Se juegan todas aunque una falle.
+      - name: Pruebas (${{ matrix.parte }})
+        env:
+          PRUEBAS: ${{ matrix.pruebas }}
+        run: |
+          mal=""
+          for t in $PRUEBAS; do
+            echo "::group::$t"; npm run "$t" || mal="$mal $t"; echo "::endgroup::"
+          done
+          if [ -n "$mal" ]; then echo "Fallan:$mal"; exit 1; fi
