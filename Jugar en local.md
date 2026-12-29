@@ -2,7 +2,7 @@
 
 ## Inicio
 
-1. Clona o descarga el repositorio completo. Para probar los cambios nuevos, usa la rama que contiene la PR correspondiente; para jugar la versión integrada, usa `main`.
+1. Clona o descarga el repositorio completo. Para probar cambios de una PR, usa su rama; para la versión integrada, usa `main`.
 2. Instala Node.js 20.19 o posterior.
 3. Haz doble clic en `Jugar.cmd`.
 4. La primera vez, el lanzador instala las dependencias con `npm ci`.
@@ -24,7 +24,7 @@ El servidor Node local escucha en `127.0.0.1:10000`. El lanzador no expone el ju
 
 ## Modo de juego
 
-Conquista Westerros es una experiencia individual. No hay lobby, salas, jugadores remotos, sincronización entre clientes ni servidor WebSocket. La partida local es privada para el navegador que la ejecuta.
+Conquista Westerros es una experiencia individual. No hay lobby, salas, jugadores remotos, sincronización entre clientes ni servidor WebSocket.
 
 - Los personajes Targaryen pueden montar dragones.
 - Las demás casas usan un caballo en tierra o un barco en las zonas costeras.
