@@ -3,7 +3,7 @@ import { autoria } from '../mundo/autoria.js';
 import './estilos/fuentes.css'; import './estilos/tema.css'; import './estilos/casas.css'; import { viste } from './estilos/marcos.js';
 import { multiplayer } from './nucleo/multijugador.js';
 import { Motor } from './nucleo/motor.js'; import { ajustes, alCambiar, pon as ajusta } from './nucleo/ajustes.js'; import * as guardado from './nucleo/guardado.js';
-import { activa, alPulsar, enlazaRaton, suelta as sueltaTeclas } from './nucleo/entrada.js'; import { ambiente, despierta, musica, son, murmullo } from './nucleo/audio.js';
+import { activa, alPulsar, enlazaRaton, suelta as sueltaTeclas } from './nucleo/entrada.js'; import { ambiente, despierta, musica, pausaAudio, reanudaAudio, son, murmullo } from './nucleo/audio.js';
 import { h, raiz, boton, abre, cierra, cierraTodo, arriba, hayPantalla, alVaciar, confirma, avisa, blason } from './pantallas/ui.js'; import { abreAjustes } from './pantallas/ajustes.js'; import { abrePartidas } from './pantallas/partidas.js'; import { NODOS } from '../mapa/geografia.js';
 import { CASAS, ORDEN, RECURSOS } from './datos/casas.js';
 import { instalaMando, rotulo } from './nucleo/mando.js';
@@ -46,7 +46,7 @@ const entra = e => { if (!e) return avisa('Esa partida no se puede leer.'); if (
 const anota = () => { const e = E.estado, j = campo?.j; if (j) e.pos = { zona: e.zona, ...(campo.dentro ? campo.calle.pos : j.monta ? j.base : { x: j.p.x, y: j.p.y, z: j.p.z, r: j.rumbo }) }; return e; };
 let miniatura = null; const guardaFoto = () => { try { miniatura = motor.foto(); } catch { miniatura = null; } };
 function autoguarda(ya) { if (ajustes.autoguardado === '0' || !campo) return; guardaFoto(); guardado.guarda('auto', anota(), miniatura); if (!ya) avisa('Partida guardada automáticamente.'); }
-let raton; const pausa = () => { activa.juego = false; if (vuelo) motor.congela = true; sueltaTeclas(); raton.libera(); if (campo) campo.pausado = true; }, reanuda = () => { if (!campo || hayPantalla() || campo.habla) return; motor.congela = false; campo.pausado = false; sueltaTeclas(); activa.juego = true; raton.fija(); };
+let raton; const pausa = () => { pausaAudio(); activa.juego = false; if (vuelo) motor.congela = true; sueltaTeclas(); raton.libera(); if (campo) campo.pausado = true; }, reanuda = () => { if (!campo || hayPantalla() || campo.habla) return; reanudaAudio(); motor.congela = false; campo.pausado = false; sueltaTeclas(); activa.juego = true; raton.fija(); };
 alVaciar(() => { if (modo === 'juego') { cierraMapa = null; reanuda(); } });
 /** Cuenta lo que ha cambiado tras cumplir una fase y monta la siguiente. */
 function avanza(r) {
