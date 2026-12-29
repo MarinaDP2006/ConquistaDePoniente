@@ -88,7 +88,8 @@ export function crearMusica(ctx, salida, eco = null) {
   };
   const setState = nombre => {
     const nuevo = ESTADOS[nombre] ? nombre : 'calma';
-    if (nuevo === estado || nuevo === pendiente) return;
+    if (nuevo === pendiente) return;
+    if (nuevo === estado) { if (cambio) clearTimeout(cambio); cambio = null; pendiente = null; return; }
     if (cambio) clearTimeout(cambio);
     pendiente = nuevo;
     const espera = Math.max(0, (siguiente || ctx.currentTime) - ctx.currentTime);
