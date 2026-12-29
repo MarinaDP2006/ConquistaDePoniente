@@ -1,0 +1,40 @@
+// Dieta para gafas: dos ojos y un procesador de móvil no pueden pedir quince dibujos por vecino. De cerca, cada cual lleva su ropa entera; de lejos, la misma persona en una sola malla con los colores horneados.
+import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+const LEJOS = 9, V = new THREE.Vector3(), C = new THREE.Color(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), fotos = new WeakMap();
+/** Copia pequeña y legible de una textura; los colores salen en lineal. */
+function lee(t) {
+  if (!t?.image) return null; if (fotos.has(t)) return fotos.get(t); let r = null;
+  try { const c = document.createElement('canvas'), n = c.width = c.height = 128, g = c.getContext('2d', { willReadFrequently: true }); if (t.image.data) { const w = t.image.width, h = t.image.height, k = new OffscreenCanvas(w, h); k.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(t.image.data), w, h), 0, 0); g.drawImage(k, 0, 0, n, n); } else g.drawImage(t.image, 0, 0, n, n); r = { n, d: g.getImageData(0, 0, n, n).data }; } catch { /* textura que no se deja leer: se queda en su color */ } fotos.set(t, r); return r;
+}
+const vuelta = x => x - Math.floor(x);
+/** Una pieza de la persona, suelta: posición, normal, color y huesos en el espacio del esqueleto. */
+function pieza(m, E, inv) {
+  const g = m.geometry, P = g.attributes.position, n = P.count, q = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), mat = Array.isArray(m.material) ? m.material[0] : m.material, f = lee(mat.map), uv = g.attributes.uv, vc = mat.vertexColors && g.attributes.color, base = mat.color ?? C.set('#888'), metal = mat.metalness ?? 0;
+  let b = -1; if (m.isSkinnedMesh) M.copy(m.bindMatrix); else { let o = m.parent; while (o && !o.isBone) o = o.parent; b = E.bones.indexOf(o); if (b < 0) return null; M.copy(E.boneInverses[b]).invert(); V.set(0, 0, 0); const loc = new THREE.Matrix4().copy(o.matrixWorld).invert().multiply(m.matrixWorld); M.multiply(loc); }
+  N.getNormalMatrix(M); const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    V.fromBufferAttribute(P, i).applyMatrix4(M).toArray(pos, i * 3); if (g.attributes.normal) V.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(N).normalize().toArray(nor, i * 3);
+    c.setRGB(1, 1, 1); if (f && uv) { let u = V.set(uv.getX(i), uv.getY(i), 1); if (mat.map.matrixAutoUpdate) mat.map.updateMatrix(); u = u.applyMatrix3(mat.map.matrix); const y = vuelta(u.y), k = (Math.min(f.n - 1, (mat.map.flipY ? 1 - y : y) * f.n | 0) * f.n + Math.min(f.n - 1, vuelta(u.x) * f.n | 0)) * 4; c.setRGB(f.d[k] / 255, f.d[k + 1] / 255, f.d[k + 2] / 255, THREE.SRGBColorSpace); }
+    c.multiply(base); if (vc) { c.r *= vc.getX(i); c.g *= vc.getY(i); c.b *= vc.getZ(i); } c.multiplyScalar(1 - metal * .35); c.toArray(col, i * 3);
+    if (b >= 0) { si[i * 4] = b; sw[i * 4] = 1; } else for (let k = 0; k < 4; k++) { si[i * 4 + k] = g.attributes.skinIndex.getComponent(i, k); sw[i * 4 + k] = g.attributes.skinWeight.getComponent(i, k); }
+  }
+  q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); q.setAttribute('color', new THREE.BufferAttribute(col, 3)); q.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); q.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  const ix = g.index ? g.index.array : null, r = g.drawRange, a = r.start, z = Math.min(ix ? ix.length : n, r.count === Infinity ? 1e9 : a + r.count); q.setIndex(new THREE.BufferAttribute(ix ? Uint32Array.from(ix.subarray(a, z)) : Uint32Array.from({ length: z - a }, (_, i) => a + i), 1)); return q;
+}
+const colgado = (o, raiz, l) => { for (; o && o !== raiz; o = o.parent) if (l.has(o)) return true; return false; }, seVe = (o, raiz) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === raiz) return true; } return false; };
+function hornea(raiz, armas) {
+  raiz.updateWorldMatrix(true, true); const todas = []; raiz.traverse(o => { if (o.isMesh && !o.isInstancedMesh) todas.push(o); }); const E = todas.find(o => o.isSkinnedMesh)?.skeleton; if (!E) return null; const l = [], suyas = [];
+  raiz.traverse(o => { if (!o.isMesh || colgado(o, raiz, armas) || !seVe(o, raiz)) return; if (o.isInstancedMesh) { suyas.push(o); return; } if (o.isSkinnedMesh && o.skeleton !== E && o.skeleton.bones[0] !== E.bones[0]) return; const mat = [].concat(o.material)[0]; if (mat.transparent && mat.opacity < .3) { suyas.push(o); return; } const q = pieza(o, E); if (q) { l.push(q); suyas.push(o); } });
+  if (!l.length) return null; const g = mergeGeometries(l); l.forEach(q => q.dispose()); if (!g) return null; const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: 2 })), s = todas.find(o => o.isSkinnedMesh); m.name = 'de-lejos'; m.bind(E, new THREE.Matrix4()); m.boundingSphere = s.boundingSphere?.clone() ?? null; m.frustumCulled = !!m.boundingSphere; m.layers.mask = 0; s.parent.add(m); return { m, suyas, masc: suyas.map(o => o.layers.mask), lejos: false };
+}
+/** Aligera los materiales: brillos de más y dibujos dobles que en unas gafas solo dan calor. */
+export function aligera(esc) { esc.traverse(o => { for (const m of [].concat(o.material ?? [])) { if (m.userData.ligero) continue; m.userData.ligero = true; if (m.isMeshPhysicalMaterial) { m.sheen = 0; if (m.clearcoat && !/ojo|eye/i.test(o.name)) m.clearcoat = 0; m.needsUpdate = true; } if (m.transparent && m.side === 2) m.forceSinglePass = true; } }); }
+export class Dieta {
+  constructor() { this.t = 0; this.l = new Map(); this.esc = null; this.ms = 0; }
+  avanza(dt, esc, gente, ojo) {
+    if (esc !== this.esc) { this.esc = esc; this.l.clear(); }
+    this.t -= dt; if (this.t < 0) { this.t = .35; for (const k of gente) if (k?.raiz?.parent && k.h && !this.l.has(k)) { const t0 = performance.now(); aligera(k.raiz); let f = null; try { f = hornea(k.raiz, new Set((k.taller?.manos ?? []).map(q => q.obj).filter(Boolean))); } catch (e) { console.warn('dieta', e); } this.l.set(k, f); this.ms = performance.now() - t0; break; /* de uno en uno, que no dé tirones */ } }
+    for (const [k, f] of this.l) { if (!k.raiz.parent) { if (f) f.m.geometry.dispose(); this.l.delete(k); continue; } if (!f) continue; const d = k.raiz.getWorldPosition(V).distanceTo(ojo), lejos = d > (f.lejos ? LEJOS - 1 : LEJOS); if (lejos === f.lejos) continue; f.lejos = lejos; f.m.layers.mask = lejos ? 1 : 0; f.suyas.forEach((o, i) => { o.layers.mask = lejos ? 0 : f.masc[i]; }); }
+  }
+  suelta() { for (const f of this.l.values()) if (f) { f.m.layers.mask = 0; f.suyas.forEach((o, i) => { o.layers.mask = f.masc[i]; }); f.lejos = false; } }
+}
