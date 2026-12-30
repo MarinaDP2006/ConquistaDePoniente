@@ -6,6 +6,9 @@ import { Dragon, DRAGONES } from '../../src/dragones/dragon.js';
 import { GESTOS_DRAGON } from '../../src/dragones/gestos.js';
 import { ensilla } from '../../src/dragones/montura.js';
 import { graba, imagen, aPNG, base64, repasa } from './comun.js';
+import { ligeras } from './ligeras.js';
+
+const NIVELES = [{ n: 'media', desde: 25, tope: 26000, error: .0175 }, { n: 'lejos', desde: 70, tope: 8000, error: .05, una: true }, { n: 'minima', desde: 300, tope: 1500, error: .2, una: true }];
 
 const GESTO = { 'Sōvēs': 'orden_vuela', 'Dohaerās': 'orden_sirve', 'Lykirī': 'orden_calma', 'Angōs': 'orden_ataca', 'Rȳbās': 'orden_escucha', 'Umbās': 'orden_espera', 'Naejot': 'orden_adelante' };
 
@@ -47,9 +50,13 @@ export async function exporta(id, detalle = .62) {
   });
   (D.ojos ?? []).forEach(o => { o.material = Object.assign(new THREE.MeshStandardMaterial({ map: o.material.map, roughness: .1 }), { name: `${id}_ojo` }); });
   const vistos = new Set(); D.raiz.traverse(o => { for (const t of [].concat(o.material ?? [])) if (!vistos.has(t)) { vistos.add(t); t.name ||= `${id}_montura_${vistos.size}`; for (const k in t) if (t[k]?.isTexture) t[k] = imagen(t[k]); } });
+  // de lejos: un dragón de sesenta metros llena la vista a la distancia a la que una persona ya es un punto. La silla y los ojos solo van en las dos primeras
+  const enteros = mallas.map(o => [o.geometry.attributes.position.count, (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3]), escala = D.cuerpo.getWorldScale(new THREE.Vector3()).x; for (const o of mallas) if (o.parent !== mallas[0].parent || !o.bindMatrix.equals(mallas[0].bindMatrix) || !o.matrix.equals(mallas[0].matrix)) throw new Error(`${id}: las mallas no comparten sitio`);
+  const Lg = await ligeras(id, mallas.map(o => [o, null]), NIVELES, escala); for (const [o] of Lg.salen) { const m = mallas[0]; o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); m.parent.add(o); o.updateMatrixWorld(true); o.bind(D.esq, m.bindMatrix); }
+  const testigo = []; for (const o of mallas) { const n = o.geometry.attributes.position.count; for (let j = 0; j < n; j += Math.floor(n / 60)) { testigo.push({ o, j, malla: o.name, i: j }); for (const q of Lg.sigue(o.name, j)) testigo.push({ o, j, ...q }); } }
   const nombres = new Set(); D.esq.bones.forEach(b => { if (!b.name || nombres.has(b.name)) throw new Error(`${id}: hueso sin nombre propio (${b.name})`); nombres.add(b.name); });
   const piezas = [D.cuerpo, ...D.esq.bones, ...(D.ojos ?? [])], reposa = () => { Object.assign(D, LIMPIO, { t: 1, fase: 0, pasoF: 0, amp: 0 }); D.anima(0); D.raiz.updateMatrixWorld(true); return piezas.map(o => ({ p: o.position.toArray(), s: o.scale.toArray() })); };
-  for (let i = 0; i < 240; i++) { Object.assign(D, LIMPIO); D.anima(1 / 60); } const quieto = reposa(), G = movimientos(D).map(m => { Object.assign(D, LIMPIO, { t: 1, fase: 0, pasoF: 0, amp: null }, m.e); return graba({ m, piezas, quieto, huesos: D.esq.bones, paso() { for (let i = 0; i < 2; i++) { if (m.fuego) D.sopla(true, 1 / 60); D.anima(1 / 60); } D.raiz.updateMatrixWorld(true); } }); }); for (let i = 0; i < 240; i++) { Object.assign(D, LIMPIO); D.anima(1 / 60); } reposa().forEach((q, i) => { piezas[i].position.fromArray(quieto[i].p); piezas[i].scale.fromArray(quieto[i].s); }); D.raiz.updateMatrixWorld(true);
+  for (let i = 0; i < 240; i++) { Object.assign(D, LIMPIO); D.anima(1 / 60); } const quieto = reposa(), G = movimientos(D).map(m => { Object.assign(D, LIMPIO, { t: 1, fase: 0, pasoF: 0, amp: null }, m.e); return graba({ m, piezas, quieto, huesos: D.esq.bones, paso() { for (let i = 0; i < 2; i++) { if (m.fuego) D.sopla(true, 1 / 60); D.anima(1 / 60); } D.raiz.updateMatrixWorld(true); }, testigos: () => testigo.map(({ o, j, malla, i }) => ({ malla, i, p: o.localToWorld(o.getVertexPosition(j, new THREE.Vector3())) })) }); }); for (let i = 0; i < 240; i++) { Object.assign(D, LIMPIO); D.anima(1 / 60); } reposa().forEach((q, i) => { piezas[i].position.fromArray(quieto[i].p); piezas[i].scale.fromArray(quieto[i].s); }); D.raiz.updateMatrixWorld(true);
   const glb = await new GLTFExporter().parseAsync(D.raiz, { binary: true, animations: G.map(g => g.clip), onlyVisible: false });
   const revisa = await repasa(glb, G, D.esq.bones);
   const V = v => v.toArray().map(x => +x.toFixed(4)), W = o => V(o.getWorldPosition(new THREE.Vector3()));
@@ -57,6 +64,6 @@ export async function exporta(id, detalle = .62) {
     glb: await base64(glb), texturas: Object.fromEntries(await Promise.all(fisico.map(async ([n, t]) => [n, await aPNG(t)]))), revisa,
     ficha: { id, nombre: d.nombre, apodo: d.apodo, jinete: d.jinete, genio: d.tierra.genio, tam: d.tam, apoyo: +(D.apoyo * d.tam).toFixed(4), escama: d.escama, luzAla: d.luzAla, anda: d.tierra.anda, vuelo: d.vuelo, aliento: d.aliento, coraza: d.coraza, fuego: d.fuego, fuegoHab: d.fuegoHab ?? null, voz: d.voz, habilidad: { id: d.habilidad.id, nombre: d.habilidad.nombre, dura: d.habilidad.dura, espera: d.habilidad.espera },
       silla: silla ? { hueso: 'pecho', lugar: W(D.raiz.getObjectByName('montura') ?? D.pecho) } : null, boca: W(boca), choques: D.bultos().map(([p, r], i) => ({ hueso: [D.pecho, D.cadera, D.cabeza, ...D.cuello, ...D.cola, ...D.patas.flat()][i].name, radio: +r.toFixed(3) })),
-      movimientos: G.map(({ m, dura, ciclo }) => ({ nombre: m.n, dura: +dura.toFixed(4), ciclo })), vertices: mallas.reduce((s, o) => s + o.geometry.attributes.position.count, 0), triangulos: mallas.reduce((s, o) => s + o.geometry.index.count / 3, 0), huesos: D.esq.bones.length },
+      movimientos: G.map(({ m, dura, ciclo }) => ({ nombre: m.n, dura: +dura.toFixed(4), ciclo })), niveles: Lg.ficha, vertices: enteros.reduce((s, e) => s + e[0], 0), triangulos: enteros.reduce((s, e) => s + e[1], 0), huesos: D.esq.bones.length },
   };
 }
