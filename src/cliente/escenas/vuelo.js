@@ -50,7 +50,7 @@ function vistePais(m) {
   m.customProgramCacheKey = () => 'pais'; m.needsUpdate = true;
 }
 /** Inclinación de la vista con la que se vuela nivelado, y a qué parte de su velocidad se deja llevar el dragón cuando nadie manda. */
-const NIVEL = .6, CRUCERO = .22;
+const NIVEL = .34, CRUCERO = .22;
 export class VistaVuelo {
   /** `desde`: de dónde sale, en metros del mundo ({ x, y, z, rumbo, vel }). El personaje elegido lleva las riendas aunque no sea el jinete canónico del dragón. */
   constructor({ estado, dragonId, viajeroId = null, riderId = DRAGONES[dragonId].jinete, render, cielo = 'claro', desde = null }) {
@@ -70,7 +70,7 @@ export class VistaVuelo {
     // Aliento y polvo. El fuego de aquí arriba se ve y alumbra; lo que arde y cae sigue estando en las zonas.
     const D = this.mundo.dragon; this.fuego = new Fuego(this.escena, D.d.fuego); this.aliento = 100; this.ahogo = false; this.polvo = new Polvo(this.escena); this.riderId = riderId;
     this.yawCam = 0;
-    this.pitchCam = .6;
+    this.pitchCam = this.nivel = NIVEL;
     this.distCam = 58;
     this.velCamYaw = 0; this.velCamPitch = 0; this.zoomObjetivo = 58;
     this.foco = new THREE.Vector3();
