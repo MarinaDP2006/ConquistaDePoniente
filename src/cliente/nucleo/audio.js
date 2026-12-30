@@ -1,14 +1,17 @@
 // Sonido sintetizado en vivo: ráfagas, olas que rompen, hoguera que chasca, pasos de talón y punta, acero que vibra y gargantas de dragón.
 // Nada es una grabación: todo sale de fórmulas, así que no pesa, no se repite igual dos veces y no debe derechos a nadie.
 import { ajustes, alCambiar } from './ajustes.js';
-let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'targaryen';
-const vol = () => { if (!c) return; for (const [k, a] of [['general', 'volGeneral'], ['musica', 'volMusica'], ['ambiente', 'volAmbiente'], ['efectos', 'volEfectos'], ['interfaz', 'volInterfaz']]) bus[k].gain.setTargetAtTime((ajustes[a] / 100) ** 1.6, c.currentTime, .05); };
+let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'targaryen', pistaCasa = null, pistaPortada = null;
+const volumenPista = () => Math.min(1, Math.max(0, (ajustes.volGeneral / 100) ** 1.6 * (ajustes.volMusica / 100) ** 1.6));
+const detienePista = a => { if (!a) return; a.pause(); try { a.currentTime = 0; } catch { /* el archivo aún no está listo */ } };
+const detieneSintetizador = () => { if (!mus) return; clearInterval(mus.i); if (c) mus.g.gain.setTargetAtTime(0, c.currentTime, .35); const anterior = mus; mus = null; setTimeout(() => anterior.o.forEach(o => { try { o.stop(); } catch { /* ya terminó */ } }), 3000); };
+const vol = () => { const v = volumenPista(); if (pistaCasa) pistaCasa.volume = v; if (pistaPortada) pistaPortada.volume = v; if (!c) return; for (const [k, a] of [['general', 'volGeneral'], ['musica', 'volMusica'], ['ambiente', 'volAmbiente'], ['efectos', 'volEfectos'], ['interfaz', 'volInterfaz']]) bus[k].gain.setTargetAtTime((ajustes[a] / 100) ** 1.6, c.currentTime, .05); };
 export function despierta() {
-  if (c) { if (c.state === 'suspended') c.resume(); return; } const A = window.AudioContext; if (!A) return; c = new A();
+  if (c) { if (c.state === 'suspended') c.resume(); for (const a of [pistaCasa, pistaPortada]) if (a?.paused) a.play().catch(() => false); return; } const A = window.AudioContext; if (!A) return; c = new A();
   bus.general = c.createGain(); const lim = c.createDynamicsCompressor(); bus.general.connect(lim).connect(c.destination); for (const k of ['musica', 'ambiente', 'efectos', 'interfaz']) (bus[k] = c.createGain()).connect(bus.general);
   const n = c.sampleRate * 4; ruido = c.createBuffer(1, n, c.sampleRate); const d = ruido.getChannelData(0); let b = 0; for (let i = 0; i < n; i++) { b = b * .97 + (Math.random() * 2 - 1) * .03; d[i] = (Math.random() * 2 - 1) * .35 + b * 4; }
   const L = c.sampleRate * 2.6, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); for (let i = 0; i < L; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.6; } bus.eco = c.createConvolver(); bus.eco.buffer = ir; const g = c.createGain(); g.gain.value = .3; bus.eco.connect(g).connect(bus.musica);
-  const rf = bus.sala = c.createConvolver(), rg = c.createGain(); rf.buffer = ir; rg.gain.value = .16; bus.efectos.connect(rf).connect(rg).connect(bus.general); vol(); musica(casaMus); if (ultimoAmb) ambiente(...ultimoAmb);
+  const rf = bus.sala = c.createConvolver(), rg = c.createGain(); rf.buffer = ir; rg.gain.value = .16; bus.efectos.connect(rf).connect(rg).connect(bus.general); vol(); if (casaMus) musica(casaMus); for (const a of [pistaCasa, pistaPortada]) if (a?.paused) a.play().catch(() => false); if (ultimoAmb) ambiente(...ultimoAmb);
 }
 alCambiar(vol); let ultimoAmb = null;
 const hace = {}, cabe = (n, s) => { const t = c.currentTime; if (t - (hace[n] ?? -9) < s) return false; hace[n] = t; return true; }; // veinte aceros a la vez no son una batalla, son un cajón de cubiertos
@@ -43,10 +46,46 @@ function soplo(f, d, v, sal, tipo = 'bandpass', q = 1, f2, ret = 0) { if (!c || 
 // --- música: cuerda pulsada y bordón, un modo y un pulso por casa
 const MODOS = { targaryen: [98, [0, 1, 4, 5, 7, 8, 10], .62], stark: [87.3, [0, 2, 3, 5, 7, 8, 10], .82], lannister: [110, [0, 2, 3, 5, 7, 8, 11], .66], baratheon: [98, [0, 2, 3, 5, 7, 9, 10], .5], tyrell: [130.8, [0, 2, 4, 5, 7, 9, 11], .5], martell: [110, [0, 1, 4, 5, 7, 8, 11], .44], greyjoy: [82.4, [0, 1, 3, 5, 7, 8, 10], .78], arryn: [123.5, [0, 2, 4, 6, 7, 9, 11], .74], tully: [116.5, [0, 2, 4, 5, 7, 9, 10], .58] };
 function cuerda(f, v, ret) { const t = c.currentTime + ret, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.setValueAtTime(f * 9, t); fi.frequency.exponentialRampToValueAtTime(f * 1.6, t + 1.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4); for (const [m, k] of [[1, 1], [2.003, .28]]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'triangle'; o.frequency.value = f * m; q.gain.value = k; o.connect(q).connect(fi); o.start(t); o.stop(t + 2.5); } fi.connect(g); g.connect(bus.musica); g.connect(bus.eco); }
-export function musica(casa) {
-  casaMus = casa; if (!c) return; if (mus?.casa === casa) return; if (mus) { clearInterval(mus.i); mus.g.gain.setTargetAtTime(0, c.currentTime, .6); const v = mus; setTimeout(() => v.o.forEach(o => o.stop()), 3000); }
+const PISTAS_CASA = {
+  arryn: '/music/Arryn_Donde_reinan_las_alturas.mp3',
+  tully: '/music/Tully_El_juramento_de_las_aguas.mp3',
+};
+function musicaSintetica(casa) {
+  if (!c || mus?.casa === casa) return;
+  detieneSintetizador();
   const [r, m, p] = MODOS[casa] ?? MODOS.targaryen, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = 520; g.gain.value = 0; g.gain.setTargetAtTime(.055, c.currentTime, 2.5); const o = [r, r * 1.5, r * 2.004].map((f, i) => { const x = c.createOscillator(), h = c.createGain(); x.type = 'sawtooth'; x.frequency.value = f; h.gain.value = [1, .45, .3][i]; x.connect(h).connect(fi); x.start(); return x; }); fi.connect(g); g.connect(bus.musica); g.connect(bus.eco);
   let gr = 4, paso = 0; const i = setInterval(() => { if (c.state !== 'running') return; paso++; const sil = paso % 32 > 23; if (sil && Math.random() < .8) return; if (paso % 8 === 1) cuerda(r * [1, 1, 1.5, 4 / 3][(paso >> 3) % 4], .16, 0); if (Math.random() < (paso % 2 ? .72 : .4)) { gr = Math.max(0, Math.min(13, gr + [-2, -1, -1, 1, 1, 2, 3, -3][Math.random() * 8 | 0])); cuerda(r * 2 * 2 ** ((m[gr % 7] + 12 * (gr / 7 | 0)) / 12), .085, Math.random() * .02); } }, p * 1000); mus = { casa, i, g, o };
+}
+export function musica(casa) {
+  if (casa == null) { casaMus = null; detieneSintetizador(); detienePista(pistaCasa); pistaCasa = null; return; }
+  casaMus = casa;
+  if (pistaPortada) { detienePista(pistaPortada); pistaPortada = null; }
+  const ruta = PISTAS_CASA[casa];
+  if (ruta && typeof Audio !== 'undefined') {
+    detieneSintetizador();
+    if (pistaCasa?.dataset.casa === casa) { if (pistaCasa.paused) pistaCasa.play().catch(() => false); return; }
+    detienePista(pistaCasa);
+    const audio = new Audio(ruta);
+    audio.dataset.casa = casa; audio.loop = true; audio.preload = 'auto'; audio.volume = volumenPista();
+    audio.addEventListener('error', () => { if (pistaCasa === audio) { pistaCasa = null; console.error('No se pudo cargar la pista local de ' + casa); } }, { once: true });
+    pistaCasa = audio; audio.play().catch(() => false);
+    return;
+  }
+  detienePista(pistaCasa); pistaCasa = null;
+  musicaSintetica(casa);
+}
+/** The Crowned Realm, segunda versión elegida para el menú. No se sustituye por otra pista si falta el MP3 autorizado. */
+export function musicaPortada() {
+  casaMus = null; detieneSintetizador(); detienePista(pistaCasa); pistaCasa = null;
+  if (typeof Audio === 'undefined') return false;
+  if (!pistaPortada) {
+    const audio = new Audio('/music/the-crown-realm-track-2.mp3');
+    audio.loop = true; audio.preload = 'auto';
+    audio.addEventListener('error', () => { if (pistaPortada === audio) { pistaPortada = null; console.error('Falta el MP3 autorizado The Crowned Realm, tema 2.'); } }, { once: true });
+    pistaPortada = audio;
+  }
+  pistaPortada.volume = volumenPista();
+  return pistaPortada.play().catch(() => false);
 }
 /** Acero: parciales que no son armónicos, cada uno con su batido, y los agudos mueren antes. */
 function metal(f, d, v, sal, ret = 0) { [[1, 1], [1.483, .72], [2.09, .6], [2.76, .5], [3.61, .36], [4.93, .22], [6.31, .13]].forEach(([k, a]) => { const q = f * k * azar(.992, 1.008); nota(q, d / k ** .55, v * a, 'sine', sal, ret); nota(q * 1.0035, d / k ** .6, v * a * .5, 'sine', sal, ret); }); }
