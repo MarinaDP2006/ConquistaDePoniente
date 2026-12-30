@@ -25,7 +25,7 @@ const malas = await p.evaluate(l => {
   const huele = t => /[áéíóúñ¿¡]/i.test(t) || /(^|[^\p{L}])(el|la|los|las|un|una|de|del|al|que|en|con|por|para|tu|te|se|no hay|y|es|su|sus|sin|ya|más|lo|casa|dragón)(?=[^\p{L}]|$)/iu.test(t), r = [];
   for (const j of l) { const [f, t0] = JSON.parse(j), u = t0[0], t = t0.length > 1 || !/^ | $/.test(u) ? t0 : [...(u[0] === ' ' ? [''] : []), u, ...(u.at(-1) === ' ' ? [''] : [])], junto = t.join(''); if (!/\p{L}{2}/u.test(junto) || !/\s/.test(junto.trim()) || !huele(junto) || /[<>={}]|^\.|^[a-z-]+\.|px|rgba?\(/.test(junto)) continue; const s = t.join('Westeros'), x = poniente.tr(s); if (huele(x.replaceAll('Westeros', '')) && huele(poniente.tr(t.join('3')))) r.push(`${f}: «${s}» → «${x}»`); }
   // en los menús, una palabra suelta que no cambia también es un descuido, salvo nombres propios y las que son iguales
-  const IGUALES = /^(Ultra|Audio|Español|English|Protanopia|Deuteranopia|Tritanopia|Escape|Conquest of|Westeros|Three\.js\.|Arrow\w+)$/;
+  const IGUALES = /^(Ultra|Audio|Español|English|Protanopia|Deuteranopia|Tritanopia|Windows|Mac|Android|Escape|Conquest of|Westeros|Three\.js\.|Arrow\w+)$/;
   for (const j of l) { const [f, t] = JSON.parse(j); if (f.startsWith('cliente/pantallas/') && t.length === 1 && /^[A-ZÁÉÍÓÚ][\p{L}. ]{2,}$/u.test(t[0]) && !IGUALES.test(t[0]) && poniente.tr(t[0]) === t[0]) r.push(`${f}: «${t[0]}» no cambia`); }
   return r;
 }, [...frases]);

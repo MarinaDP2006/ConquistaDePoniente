@@ -44,6 +44,7 @@
     "prueba:supabase": "node pruebas/guardado-supabase.mjs",
     "presupuesto:rendimiento": "node pruebas/presupuesto-rendimiento.mjs",
     "prueba:escolta": "node pruebas/escolta.mjs",
+    "prueba:caballos": "node pruebas/caballos.mjs",
     "prueba:montura": "node pruebas/montura.mjs",
     "prueba:pilotaje": "node pruebas/pilotaje.mjs",
     "prueba:botones": "node pruebas/botones.mjs",
