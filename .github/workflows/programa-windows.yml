@@ -1,0 +1,74 @@
+name: Programa para Windows
+# En una PR lo empaqueta y lo prueba. En main, además, deja el .zip en la publicación «programa-windows», que es la que enlaza el menú del juego.
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'escritorio/**', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/programa-windows.yml']
+  pull_request:
+    branches: [main]
+    paths: ['src/**', 'escritorio/**', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/programa-windows.yml']
+concurrency:
+  group: programa-windows-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  programa:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            escritorio/package-lock.json
+      - name: Compilar el juego
+        run: npm ci && npm run build
+      - name: Empaquetar
+        working-directory: escritorio
+        run: npm ci && npm run empaqueta
+      - name: Jugar con el programa, sin red
+        working-directory: escritorio
+        env:
+          FOTO: ${{ runner.temp }}
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --package-lock=false playwright@1.66.1 && npm run prueba
+      - name: Comprimir
+        working-directory: escritorio/salida
+        shell: bash
+        run: |
+          mv "Conquista de Poniente-win32-x64" "Conquista de Poniente"
+          7z a -tzip -mx=7 Conquista-de-Poniente-Windows.zip "Conquista de Poniente" > /dev/null
+          ls -la *.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programa
+          path: escritorio/salida/Conquista-de-Poniente-Windows.zip
+          compression-level: 0
+          retention-days: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: ${{ runner.temp }}/programa-*.jpg
+          retention-days: 5
+  publica:
+    if: github.event_name == 'push'
+    needs: programa
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: programa
+      - name: Dejar el .zip en la publicación
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view programa-windows > /dev/null 2>&1 || gh release create programa-windows --target "$GITHUB_SHA" --title "Conquista de Poniente para Windows" --notes "Descomprime el archivo y abre «Poniente.exe». No necesita internet ni instalar nada. Proyecto de aficionados sin relación con George R. R. Martin ni con HBO. No se vende."
+          gh release upload programa-windows Conquista-de-Poniente-Windows.zip --clobber

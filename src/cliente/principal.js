@@ -6,7 +6,7 @@ import { Motor } from './nucleo/motor.js'; import { ajustes, alCambiar, pon as a
 import { activa, alPulsar, enlazaRaton, suelta as sueltaTeclas } from './nucleo/entrada.js'; import { ambiente, calla, despierta, musica, queSuena, son, murmullo } from './nucleo/audio.js';
 import { h, raiz, boton, abre, cierra, cierraTodo, arriba, hayPantalla, alVaciar, confirma, avisa, blason } from './pantallas/ui.js'; import { abreAjustes } from './pantallas/ajustes.js'; import { abrePartidas } from './pantallas/partidas.js'; import { NODOS } from '../mapa/geografia.js';
 import { CASAS, ORDEN, RECURSOS } from './datos/casas.js';
-import { instalaMando, rotulo } from './nucleo/mando.js'; import { instalaDedos } from './nucleo/dedos.js'; import { MOVIL } from '../mundo/recorte.js';
+import './nucleo/instala.js'; import { instalaMando, rotulo } from './nucleo/mando.js'; import { instalaDedos } from './nucleo/dedos.js'; import { MOVIL } from '../mundo/recorte.js';
 import { mapToWorld } from '../mapa/mundo-vuelo.js';
 import { Portada } from './escenas/portada.js'; import { menuPortada } from './pantallas/portada.js'; import { ponIdioma, region, tr, sinTraducir } from './idiomas/idioma.js';
 // El menú arranca solo con lo suyo. Todo lo demás (campaña, personas, dragones, castillos, vuelo) viaja en `juego.js`, que se pide en cuanto el menú está en pantalla.

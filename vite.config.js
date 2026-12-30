@@ -1,11 +1,29 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 
 const r = p => fileURLToPath(new URL(p, import.meta.url));
 
 const servidorLocal = 'http://127.0.0.1:10000';
 
+// `descarga.json`: la lista de archivos que se guarda quien pulsa «Descargar el juego», con su tamaño y su huella.
+function listaDeDescarga() {
+  let salida;
+  return {
+    name: 'lista-de-descarga', apply: 'build',
+    configResolved(c) { salida = resolve(c.root, c.build.outDir); },
+    closeBundle() {
+      const ficheros = readdirSync(salida, { recursive: true, withFileTypes: true }).filter(d => d.isFile()).map(d => join(d.parentPath, d.name)).map(f => { const b = readFileSync(f); return [relative(salida, f).split(sep).join('/'), b.length, createHash('sha256').update(b).digest('hex')]; }).filter(([f]) => !['sw.js', 'descarga.json'].includes(f)).sort((a, b) => a[0] < b[0] ? -1 : 1);
+      const version = createHash('sha256').update(JSON.stringify(ficheros)).digest('hex').slice(0, 12);
+      writeFileSync(join(salida, 'descarga.json'), JSON.stringify({ version, bytes: ficheros.reduce((n, f) => n + f[1], 0), ficheros }));
+    }
+  };
+}
+
 export default defineConfig({
+  plugins: [listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),
