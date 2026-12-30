@@ -10,6 +10,7 @@ node android/prueba.mjs                 # las instala en un emulador, sin red, y
 ```
 
 - Android 9 o posterior.
+- **Se pone al día sola**, igual que el programa de ordenador (`Actualiza.java`).
 - Atrás hace lo mismo que Escape. Dos veces seguidas, sale.
 - **La firma es pública.** `clave-publica.keystore` está en el repositorio a propósito, con la contraseña `poniente`, igual que la clave de depuración de Android: sirve para que una versión nueva se instale encima de la anterior sin perder las partidas, no para demostrar quién la hizo. Descárgala solo desde el menú del juego. Para subirla a una tienda haría falta una clave propia y secreta.
 - En Meta Quest se abre como pantalla plana. Para la realidad virtual hay que usar el navegador de las gafas.

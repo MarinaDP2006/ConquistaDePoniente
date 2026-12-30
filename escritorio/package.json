@@ -9,7 +9,7 @@
     "abre": "electron .",
     "empaqueta": "node empaqueta.mjs",
     "instalador": "node instalador.mjs",
-    "prueba": "node prueba.mjs"
+    "prueba": "node prueba-actualiza.mjs && node prueba.mjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

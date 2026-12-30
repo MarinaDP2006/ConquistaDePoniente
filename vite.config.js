@@ -18,7 +18,7 @@ function listaDeDescarga() {
     closeBundle() {
       const ficheros = readdirSync(salida, { recursive: true, withFileTypes: true }).filter(d => d.isFile()).map(d => join(d.parentPath, d.name)).map(f => { const b = readFileSync(f); return [relative(salida, f).split(sep).join('/'), b.length, createHash('sha256').update(b).digest('hex')]; }).filter(([f]) => !['sw.js', 'descarga.json'].includes(f)).sort((a, b) => a[0] < b[0] ? -1 : 1);
       const version = createHash('sha256').update(JSON.stringify(ficheros)).digest('hex').slice(0, 12);
-      writeFileSync(join(salida, 'descarga.json'), JSON.stringify({ version, bytes: ficheros.reduce((n, f) => n + f[1], 0), ficheros }));
+      writeFileSync(join(salida, 'descarga.json'), JSON.stringify({ version, fecha: new Date().toISOString(), programa: 1 /* lo que tiene que saber hacer el programa instalado: ver escritorio/actualiza.cjs */, bytes: ficheros.reduce((n, f) => n + f[1], 0), ficheros }));
     }
   };
 }

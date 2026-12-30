@@ -40,7 +40,7 @@ jobs:
       - name: Empaquetar y hacer el instalador
         working-directory: escritorio
         shell: bash
-        run: npm ci && npm run empaqueta && npm run instalador && npm install --no-save --package-lock=false playwright@1.66.1
+        run: npm ci && node prueba-actualiza.mjs && npm run empaqueta && npm run instalador && npm install --no-save --package-lock=false playwright@1.66.1
       - name: Instalar en Windows y jugar sin red
         if: runner.os == 'Windows'
         working-directory: escritorio

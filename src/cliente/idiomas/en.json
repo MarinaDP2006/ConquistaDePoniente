@@ -4357,5 +4357,10 @@
 "Lo has llamado. En cuanto baje la cabeza, le pondrás la mano en el morro.": "You have called it. As soon as it lowers its head, you will lay your hand on its snout.",
 "No tienes dragón al que acariciar.": "You have no dragon to stroke.",
 "{0}: volver a montar. {1}: acariciar": "{0}: mount again. {1}: stroke",
-"No hay sitio junto a su cabeza. Llámalo a un claro.": "There is no room beside its head. Call it to a clearing."
+"No hay sitio junto a su cabeza. Llámalo a un claro.": "There is no room beside its head. Call it to a clearing.",
+"Tu versión": "Your version",
+"Hay una versión nueva lista. Cierra el juego y vuelve a abrirlo para estrenarla.": "A new version is ready. Close the game and open it again to start using it.",
+"El juego se pone al día solo: si hay internet, baja lo nuevo mientras juegas y lo estrena la próxima vez que lo abres.": "The game updates itself: when there is internet, it downloads what is new while you play and uses it the next time you open it.",
+"Versión del {0}.": "Version of {0}.",
+"Hay una versión nueva. Se pondrá sola la próxima vez que abras el juego.": "There is a new version. It will be used the next time you open the game."
 }

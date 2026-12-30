@@ -1,6 +1,6 @@
 // Descargar el juego: guardarlo en el aparato, instalarlo, bajar el instalador y llevarse las partidas.
 import '../estilos/descarga.css';
-import { h, boton, abre, cierra, confirma, avisa } from './ui.js';
+import { region } from '../idiomas/idioma.js'; import { h, boton, abre, cierra, confirma, avisa } from './ui.js';
 import { instala, alInstalable } from '../nucleo/instala.js'; import { PROGRAMA, posible, guardada, lista, descarga, quita } from '../nucleo/descarga.js'; import { saca, mete } from '../nucleo/guardado.js';
 const PUBLICADO = 'https://api.github.com/repos/MarinaDP2006/ConquistaDePoniente/releases/tags/instaladores';
 const UA = navigator.userAgent, GAFAS = /OculusBrowser/.test(UA), IOS = /iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, ANDROID = /Android/.test(UA) && !GAFAS, WINDOWS = /Windows/.test(UA), MAC = /Macintosh/.test(UA) && !IOS;
@@ -33,10 +33,14 @@ export async function abreDescarga(alTraer = () => {}) {
     aqui.replaceChildren(...l.filter(Boolean));
   }
   const programa = async () => {
+    // el programa y la aplicación se ponen al día solos; solo si el juego pide un programa más nuevo hay que instalarlo a mano
+    const v = PROGRAMA ? await (await fetch('./_programa.json')).json() : null; if (v?.solo && !v.instala) {
+      pc.replaceChildren(h('h3', {}, 'Tu versión'), v.espera ? p('Hay una versión nueva lista. Cierra el juego y vuelve a abrirlo para estrenarla.') : p('El juego se pone al día solo: si hay internet, baja lo nuevo mientras juegas y lo estrena la próxima vez que lo abres.'), h('p.nota-ajuste', {}, `Versión del ${new Date(v.fecha).toLocaleDateString(region(), { day: 'numeric', month: 'long', year: 'numeric' })}.`)); pc.hidden = false; return;
+    }
     const r = await fetch(PUBLICADO).catch(() => null); if (!r?.ok) return; const d = await r.json(), de = k => d.assets?.find(x => x.name === INSTALA[k].archivo), mio = MIO && de(MIO), I = INSTALA[MIO];
     const otros = PROGRAMA ? [] : Object.keys(INSTALA).filter(k => k !== MIO && de(k)), enlace = (k, clase, t) => h('a.' + clase, { href: de(k).browser_download_url, target: '_blank', rel: 'noopener', 'data-programa': k }, t); if (!mio && !otros.length) return;
     const l = [h('h3', {}, mio ? `Juego para ${I.nombre}` : 'Juego para ordenador y móvil')];
-    if (mio && PROGRAMA && new Date(mio.updated_at) - new Date((await (await fetch('./_programa.json')).json()).fecha) < 36e5) l.push(p('Tienes la última versión.'));
+    if (mio && v && !v.instala && new Date(mio.updated_at) - new Date(v.fecha) < 36e5) l.push(p('Tienes la última versión.'));
     else if (mio) l.push(p(PROGRAMA ? 'Hay una versión nueva. Instálala encima: tus partidas se conservan.' : `Se juega sin navegador y sin internet. ${I.como}`), h('p.nota-ajuste', {}, I.ojo), h('div.fila', {}, enlace(MIO, 'boton.fuerte', `Descargar para ${I.nombre} (${megas(mio.size)})`)));
     if (otros.length) l.push(mio && h('p.nota-ajuste', {}, 'También para tus otros aparatos:'), h('div.fila', {}, otros.map(k => enlace(k, 'boton', `${INSTALA[k].nombre} (${megas(de(k).size)})`))));
     pc.replaceChildren(...l.filter(Boolean)); pc.hidden = false;

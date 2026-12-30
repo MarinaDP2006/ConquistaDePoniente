@@ -1,4 +1,4 @@
-// La aplicación de Android: el juego entero va dentro y se lee del propio aparato. No abre puertos ni necesita internet.
+// La aplicación de Android: el juego entero va dentro y se lee del propio aparato. No abre puertos ni necesita internet. Si la hay, se pone al día solo (Actualiza.java).
 package juego.poniente;
 
 import android.annotation.SuppressLint;
@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -26,7 +27,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -47,10 +50,15 @@ public class Principal extends Activity {
     private ValueCallback<Uri[]> elige;
     private String partidas;
     private long atras;
+    private Actualiza nueva;
+    private boolean mirado;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        String sitio = prueba() ? getIntent().getStringExtra("sitio") : null;
+        nueva = new Actualiza(new Actualiza.Trae() { @Override public InputStream abre(String f) throws IOException { return getAssets().open("juego/" + f); } }, new File(getNoBackupFilesDir(), "version") /* fuera de la copia de Google: ahí solo caben las partidas */, sitio != null ? sitio : "https://conquista-de-poniente.onrender.com/");
+        nueva.prepara();
         monta();
     }
 
@@ -81,6 +89,7 @@ public class Principal extends Activity {
                 if ("https".equals(q.getUrl().getScheme()) && "github.com".equals(q.getUrl().getHost())) lanza(new Intent(Intent.ACTION_VIEW, q.getUrl()), 0);
                 return true;
             }
+            @Override public void onPageFinished(WebView v, String u) { mira(v, 0); }
             // si Android se queda sin memoria y mata la página, se vuelve a abrir: la partida está guardada
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { v.destroy(); monta(); return true; }
         });
@@ -104,10 +113,30 @@ public class Principal extends Activity {
             if (!"GET".equals(q.getMethod()) || r == null || !r.startsWith("/juego/") || r.contains("..")) throw new IOException(r);
             String f = r.endsWith("/") ? r + "index.html" : r, ext = f.substring(f.lastIndexOf('.') + 1), tipo = TIPO.getOrDefault(ext, "application/octet-stream");
             boolean texto = tipo.startsWith("text/") || tipo.contains("json") || tipo.contains("svg");
-            return new WebResourceResponse(tipo, texto ? "utf-8" : null, 200, "OK", Collections.singletonMap("Cache-Control", "no-cache"), getAssets().open(f.substring(1)));
+            return new WebResourceResponse(tipo, texto ? "utf-8" : null, 200, "OK", Collections.singletonMap("Cache-Control", "no-cache"), nueva.abre(f.substring(7)));
         } catch (IOException e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
         }
+    }
+
+    /** Con el menú a la vista, la versión estrenada se da por buena; después, y sin prisa, se mira si hay otra. */
+    private void mira(final WebView v, final int n) {
+        if (mirado || v != web || n > 240) return;
+        v.evaluateJavascript("!!document.querySelector('.menu-lista button')", new ValueCallback<String>() { @Override public void onReceiveValue(String s) {
+            if (!"true".equals(s)) { v.postDelayed(new Runnable() { @Override public void run() { mira(v, n + 1); } }, 500); return; }
+            if (mirado) return;
+            mirado = true;
+            Thread t = new Thread(new Runnable() { @Override public void run() {
+                nueva.sirve();
+                String r;
+                try { Thread.sleep(prueba() ? 500 : 8000); r = nueva.busca(); } catch (Exception e) { r = "no: " + e.getMessage(); }
+                Log.i("Poniente", "actualiza " + r);
+                if ("lista".equals(r)) runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript("dispatchEvent(new Event('poniente-nueva'))", null); } });
+            } }, "actualiza");
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.setDaemon(true);
+            t.start();
+        } });
     }
 
     private boolean lanza(Intent i, int n) {
