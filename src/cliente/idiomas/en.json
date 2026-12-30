@@ -4194,7 +4194,7 @@
 "Póntelo todo y entra": "Gear up and step in",
 "Volver a entrar en VR": "Enter VR again",
 "Seguir en esta ventana": "Stay in this window",
-"Coge los dos mandos y pulsa el botón. Dentro se juega solo con ellos: ni teclado ni ratón.": "Pick up both controllers and press the button. Inside you play with them alone: no keyboard, no mouse.",
+"Gafas detectadas. Coge los dos mandos y pulsa en cualquier sitio: dentro se juega solo con ellos, sin teclado ni ratón.": "Headset detected. Pick up both controllers and press anywhere: inside you play with them alone, no keyboard or mouse.",
 "Palanca der. arriba": "Right stick up",
 "Palanca der. abajo": "Right stick down",
 "Palanca izq. arriba": "Left stick up",
@@ -4211,5 +4211,7 @@
 "Quiebro": "Dodge",
 "Esquivar, y quiebro en vuelo": "Dodge, on foot and in flight",
 "Hablar, usar y aterrizar": "Talk, use and land",
-"Todo Poniente está abierto. Baja y pulsa {0} para posarte donde haya un claro. El dragón va hacia donde miras.": "All of Westeros lies open. Fly low and press {0} to land in any clearing. The dragon goes where you look."
+"Todo Poniente está abierto. Baja y pulsa {0} para posarte donde haya un claro. El dragón va hacia donde miras.": "All of Westeros lies open. Fly low and press {0} to land in any clearing. The dragon goes where you look.",
+"Realidad virtual": "Virtual reality",
+"Gafas detectadas": "Headset detected"
 }
