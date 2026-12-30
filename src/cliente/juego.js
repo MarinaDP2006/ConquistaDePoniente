@@ -19,3 +19,5 @@ export { conversa, escena, platica } from './pantallas/dialogo.js';
 export { abreMapa } from '../mapa/mapa.js';
 export { propio, trato, pacta } from './nucleo/pacto.js';
 export { parte } from '../mapa/frentes.js';
+export { terrainHeightAtWorld } from '../mapa/mundo-terreno.js';
+export { horas } from '../efectos/jornada.js';

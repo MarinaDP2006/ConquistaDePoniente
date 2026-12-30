@@ -9,6 +9,8 @@ export const LIMITE = 232;
 export class Jugador {
   constructor(persona, zona, estado) { this.persona = persona; this.zona = zona; this.e = estado; this.p = persona.raiz.position; this.v = new THREE.Vector3(); this.rumbo = 0; this.yaw = 0; this.pitch = .16; this.dist = 3.9; this.distR = 3.9; this.suelo = true; this.corre = false; this.agachado = 0; this.vibra = 0; this.pie = 0; this.pide = {}; this.enfria = 0; this.impulso = 0; this.agotado = false; this.foco = new THREE.Vector3(); this.muerto = false; this.recorrido = 0; }
   coloca(x, z, r) { this.p.set(x, this.zona.suelo(x, z, this.zona.terr.y(x, z) + 1, 1), z); this.rumbo = this.yaw = r; this.v.set(0, 0, 0); this.persona.raiz.rotation.y = r; this.foco.copy(this.p); this.cae0 = this.p.y; }
+  /** El dragón que lleva debajo, si es un dragón. */
+  get dragon() { return this.monta?.d ? this.monta : null; }
   terreno() { const z = this.zona, p = this.p; if (p.y > z.terr.y(p.x, p.z) + .15) return 'piedra'; if (z.camino(p.x, p.z) > .5) return 'piedra'; return { nieve: 'nieve', montana: 'nieve', desierto: 'arena' }[z.d.bioma] ?? 'tierra'; }
   accion(a) { if (a === 'saltar') this.pide.salta = .15; if (a === 'agachar') this.agachadoOn = !this.agachadoOn; if (a === 'recentrar') { this.centra = 1; } if (a === 'correr' && ajustes.correrFijo) this.correOn = !this.correOn; }
   habilidad() { if (this.enfria > 0 || this.muerto) return false; this.enfria = 45; this.impulso = 8; this.e.aguante = 100; this.agotado = false; son.habilidad(); this.persona.ponHumor('altivez', .8); return true; }
