@@ -4316,5 +4316,13 @@
 "trotar": "trot",
 "galopar": "gallop",
 "Caballo": "Horse",
-"Caballo: llamar, montar o bajar": "Horse: call, mount or dismount"
+"Caballo: llamar, montar o bajar": "Horse: call, mount or dismount",
+"Embarcar": "Board ship",
+"Desembarcar": "Go ashore",
+"navegar": "sail",
+"a toda vela": "full sail",
+"desembarcar": "go ashore",
+"Aquí no hay dragón al que mandar: has venido por tus medios.": "There is no dragon here to command: you came by your own means.",
+"Aquí solo hay agua. Arrima el barco a un muelle o a una playa para bajar.": "There is only water here. Bring the ship to a pier or a beach to go ashore.",
+"Tienes todo el mar por delante. Mantén {0} para ir a toda vela. Arrímate a una playa para bajar, o a una fortaleza con puerto para entrar.": "The whole sea lies ahead. Hold {0} for full sail. Come up to a beach to go ashore, or to a stronghold with a harbour to enter it."
 }

@@ -47,7 +47,7 @@ export class Encargo {
   async actor(id, p, { nombre, r, rinde, copia } = {}) { let n; if (FICHAS[id].generica || copia) n = await recluta(id); else { n = new Persona(id); await n.montar({ calidad: ajustes.calidad }); } if (!this.c.escena) { n.quita(); return null; } n.raiz.position.copy(p); n.raiz.position.y = this.c.z.suelo(p.x, p.z, p.y + .4); n.ry = n.raiz.rotation.y = r ?? Math.atan2(this.c.j.p.x - p.x, this.c.j.p.z - p.z); n.nombre = nombre ?? FICHAS[id].nombre; n.enc = true; if (rinde) n.rinde = true; this.c.escena.add(n.raiz); this.lim.push(() => n.quita()); return n; }
   async tropa(id, n, o = {}) { const l = []; for (const p of this.c.rejilla.alrededor(o.cerca ?? this.c.j.p, o.a ?? 13, o.b ?? 25, n)) { const s = await this.c.combate.recluta(id, 0, p, { r: Math.atan2(this.c.j.p.x - p.x, this.c.j.p.z - p.z), ...o.s }); if (s) l.push(s); } return l; }
   /** Los tuyos. Quien no empuña armas lleva siempre dos, y valen por cinco; quien es soldado de oficio no lleva a nadie. */
-  async escoltate() { const c = this.c.combate; await c.acompana(); c.rehace(); }
+  async escoltate() { const c = this.c.combate; await c.acompana(); if (!c.lucho && !c.escolta.length) await c.presta(); c.rehace(); }
   /** En un asedio nadie aguanta solo, tampoco quien va sin escolta por ser soldado: acuden `n` de los suyos desde atrás y se quedan mientras dure la refriega. */
   async refuerza(n, vale) { const c = this.c.combate, j = this.c.j, l = this.c.rejilla.alrededor(j.p, 6, 13, n); await Promise.all(Array.from({ length: n }, (_, i) => c.recluta('guardia-' + this.e.casa, 1, l[i] ?? j.p.clone(), { r: j.rumbo }))); if (!vale()) c.licencia(); }
   cuenta(t) { this.ui.extra(t); }

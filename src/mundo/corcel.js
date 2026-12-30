@@ -68,8 +68,9 @@ export class Corcel {
   /** Lo que se pide con las teclas, la palanca o los dedos: hacia dónde mira la cámara, como a pie. */
   guia(dt, yaw, quieto) {
     const mx = quieto ? 0 : (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x, mz = quieto ? 0 : (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y, m = min(1, H(mx, mz)); if (m < .08) { this.fijo = false; return this.mueve(dt, null, 0, this.pide()); }
-    const corre = ajustes.correrFijo ? this.fijo : pulsada('correr'); return this.mueve(dt, yaw + atan2(mx, mz), corre ? this.tope ?? GALOPE : m < .62 ? PASO : TROTE, this.pide());
+    const corre = ajustes.correrFijo ? this.fijo : pulsada('correr'); return this.mueve(dt, yaw + atan2(mx, mz), this.marcha(m, corre), this.pide());
   }
+  marcha(m, corre) { return corre ? this.tope ?? GALOPE : m < .62 ? PASO : TROTE; }
   pide() { const s = pulsada('saltar'), r = s && !this.sA; this.sA = s; return r; }
   vuela(dt, jug, cam) {
     const e = jug.e; if (this.trepa) { if (this.escala(dt, jug) || jug.monta) this.camara(dt, jug, cam); else jug.camara(dt, cam); return; }
@@ -77,7 +78,7 @@ export class Corcel {
     e.aguante = min(100, e.aguante + dt * 14); jug.golpeado = max(0, (jug.golpeado ?? 0) - dt); if (!jug.golpeado) e.vida = min(vidaMax(e), e.vida + dt * 3); if (this.v > 6.5) this.arrolla?.(this.p, this.rumbo, this.v); this.camara(dt, jug, cam);
   }
   camara(dt, jug, cam) {
-    const p = this.p, F = jug.foco, k = this.trepa ? 7 : 15; F.x = am(F.x, p.x, k, dt); F.z = am(F.z, p.z, k, dt); F.y = am(F.y, p.y, 9, dt); if (F.distanceTo(p) > 6) F.copy(p); const f = F.clone(); f.y += 2.25 * this.c.tam; const c = cos(jug.pitch), d = V(-sin(jug.yaw) * c, sin(jug.pitch), -cos(jug.yaw) * c); f.x -= cos(jug.yaw) * .35; f.z += sin(jug.yaw) * .35;
+    const p = this.p, F = jug.foco, k = this.trepa ? 7 : 15; F.x = am(F.x, p.x, k, dt); F.z = am(F.z, p.z, k, dt); F.y = am(F.y, p.y, 9, dt); if (F.distanceTo(p) > 6) F.copy(p); const f = F.clone(); f.y += (this.alza ?? 2.25) * this.c.tam; const c = cos(jug.pitch), d = V(-sin(jug.yaw) * c, sin(jug.pitch), -cos(jug.yaw) * c); f.x -= cos(jug.yaw) * .35; f.z += sin(jug.yaw) * .35;
     const L = jug.zona?.libre?.(f, f.clone().addScaledVector(d, jug.dist)) ?? jug.dist; jug.distR = L < jug.distR ? L : am(jug.distR, L, 4, dt); cam.position.copy(f).addScaledVector(d, jug.distR); jug.vibra = max(0, jug.vibra - dt * 2.4); cam.lookAt(f.x, f.y + .06, f.z); jug.persona.raiz.visible = jug.distR > .9; const fo = ajustes.fov + (this.v > 8 && !ajustes.reducir ? 7 : 0); if (abs(cam.fov - fo) > .02) { cam.fov = am(cam.fov, fo, 3, dt); cam.updateProjectionMatrix(); }
   }
   // ---------- lo que un caballo no hace

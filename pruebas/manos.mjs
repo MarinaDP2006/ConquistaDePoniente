@@ -46,7 +46,7 @@ for (const id of vecinos) {
 // Y la gente que se dibuja en grupo: con su herramienta cuando trabaja, sin ella cuando no, y sin miembros estirados
 for (const id of ['vecina-tyrell', 'vecino-stark'].filter(id => ids.includes(id))) {
   const r = await p.evaluate(async id => {
-    const h = await H(id, ['espera', 'barre', 'hachea', 'acarrea', 'porta', 'refugia'], .028), s = { uniforms: {}, vertexShader: '' }; h.material.onBeforeCompile(s); const d = s.uniforms.tH.value.image.data, ix = h.geometria.index.array, x = (f, v, k) => DU.fromHalfFloat(d[((f * h.N + v) * 2) * 4 + k]), out = {};
+    const h = await H(id, ['espera', 'barre', 'hachea', 'acarrea', 'porta', 'refugia'], .028), s = { uniforms: {}, vertexShader: '', fragmentShader: '' }; h.material.onBeforeCompile(s); const d = s.uniforms.tH.value.image.data, ix = h.geometria.index.array, x = (f, v, k) => DU.fromHalfFloat(d[((f * h.N + v) * 2) * 4 + k]), out = {};
     for (const [n, [f0, c]] of Object.entries(h.tomas)) { let M = 0, y1 = -9; for (let f = f0; f < f0 + c; f++) for (let t = 0; t < ix.length; t += 3) { const [a, b] = [ix[t], ix[t + 1]], L = Math.hypot(x(f, a, 0) - x(f, b, 0), x(f, a, 1) - x(f, b, 1), x(f, a, 2) - x(f, b, 2)); if (!(L <= M)) M = L; y1 = Math.max(y1, x(f, a, 1)); } out[n] = [+M.toFixed(2), +y1.toFixed(2)]; } return out;
   }, id).catch(e => ({ error: e.message.slice(0, 200) }));
   const ok = !r.error && r.espera[0] < .3 && r.refugia[0] < .3 && r.barre[0] > 1 && r.hachea[0] > .5 && r.hachea[1] > r.espera[1] + .2 && r.porta[0] < .3; if (!ok) mal++; console.log(ok ? '  bien ' : '  MAL  ', id, 'de lejos:', JSON.stringify(r));

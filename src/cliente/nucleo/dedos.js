@@ -19,13 +19,14 @@ const A = {
   mando: [[1, 'Señalar', 'golpe', 'espada', true], [2, 'Bloquear', 'guardia', 'escudo', true], [3, 'Esquivar', 'esquivar', 'esquiva'], [4, 'Saltar', 'saltar', 'salta', true], [5, 'Habilidad', 'habilidad', 'estrella'], [6, 'Agachar', 'agachar', 'baja']],
   aire: [[1, 'Dracarys', 'golpe', 'llama', true], [2, 'Bajar', 'agachar', 'baja', true], [3, 'Quiebro', 'esquivar', 'esquiva'], [4, 'Subir', 'saltar', 'salta', true], [5, 'Habilidad', 'habilidad', 'estrella'], [6, 'Mirar', 'guardia', 'ojo', true]],
   silla: [[1, 'Dracarys', 'golpe', 'llama', true], [4, 'Despegar', 'saltar', 'salta', true]],
-  claro: [], caballo: [[4, 'Saltar', 'saltar', 'salta', true]],
+  claro: [], barco: [], caballo: [[4, 'Saltar', 'saltar', 'salta', true]],
 };
 const LADO = {
   pie: [['Volar', 'montar', 'dragon', x => !x.dentro && x.jinete], ['Caballo', 'caballo', 'caballo', x => !x.dentro], ['Volar', 'dragon', 'dragon', x => !x.dentro && !x.jinete], ['Órdenes', 'dragon', 'ordenes', x => x.jinete && !x.dentro], ['Escolta', 'tropa', 'bandera', x => x.tropa], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario']],
   aire: [['Aterrizar', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa']],
   silla: [['Bajarse', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa']],
   claro: [['Montar', 'montar', 'dragon', x => x.cerca], ['Caballo', 'caballo', 'caballo'], ['Órdenes', 'dragon', 'ordenes', x => x.jinete], ['Mapa', 'mapa', 'mapa']],
+  barco: [['Bajarse', 'caballo', 'escalon'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos]],
   caballo: [['Bajarse', 'caballo', 'caballo'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos]],
 };
 LADO.mando = LADO.pie;

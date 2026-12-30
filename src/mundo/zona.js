@@ -27,7 +27,7 @@ Object.assign(Obra.prototype, {
 const sin = Math.sin, RIO = new Set(['altojardin', 'aguasdulces', 'vadorubi', 'fuerteterror', 'gemelos']), PENASCO = { volcan: '#454246', costa: '#66696a', desierto: '#a8825c', verde: '#93887a' };
 
 export class Zona {
-  constructor(id) { this.id = id; this.d = LUGARES[id]; this.escena = new THREE.Scene(); }
+  constructor(id) { this.id = id; this.d = LUGARES[id]; this.mar_ = this.d.agua != null && !RIO.has(id); /* por los ríos no cabe la quilla */ this.escena = new THREE.Scene(); }
   async carga(render, aj, avance = () => {}) {
     const d = this.d, pausa = () => new Promise(r => setTimeout(r)), seg = (d.caminos ?? []), cam = (x, z) => { let m = 0; for (const [p, w] of seg) for (let i = 0; i < p.length - 1; i++) { const [a, b] = p[i], [c, e] = p[i + 1], l = (c - a) ** 2 + (e - b) ** 2, t = THREE.MathUtils.clamp(((x - a) * (c - a) + (z - b) * (e - b)) / l, 0, 1), q = Math.hypot(x - a - (c - a) * t, z - b - (e - b) * t); m = Math.max(m, 1 - S(q, w * .55, w * 1.05)); } return m; };
     this.camino = cam; avance(.05, 'Levantando el relieve'); await pausa(); const alta = aj.calidad !== 'baja'; this.terr = new Terreno((x, z) => d.pisa ? d.pisa(x, z) : d.alt(x, z), d.bioma, { camino: cam, ...(d.entranas && { lejana: (x, z) => x > -150 && x < 30 && z < -95 && z > -250 ? -70 : d.alt(x, z) }), camina: d.camina, pena: d.pena, playa: d.playa ?? -1e9, nieve: d.nieve ?? (d.bioma === 'montana' ? -60 : ['nieve', 'volcan', 'desierto'].includes(d.bioma) ? 1e9 : 150), n: alta ? 260 : 180 }); this.escena.add(this.terr.grupo);

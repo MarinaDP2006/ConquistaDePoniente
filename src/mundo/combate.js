@@ -43,6 +43,8 @@ export class Combate {
   /** La escolta de siempre vuelve a su sitio, entera y en pie. */
   rehace() { for (const s of this.escolta) if (s.fija) { if (!s.pie) { s.pie = true; s.p.tendido = false; s.cae = 0; } s.vida = s.max; s.objetivo = null; s.dando = null; } }
   /** Dos de los suyos que no se separan de quien no empuña armas. Quien es soldado va solo. */
+  /** Quien ni pelea ni lleva escolta, porque tiene dragón, pide dos hombres a la guarnición para esa pelea. Al acabar vuelven a su puesto. */
+  async presta() { const j = this.c.j, l = this.c.rejilla.alrededor(j.p, 1.6, 6, 2); for (const q of l) await this.recluta('guardia-' + this.c.e.casa, 1, q, { escolta: true, duro: 2.4, r: j.rumbo }); }
   acompana() { if (!debeLlevarEscolta(this.c.e.persona, FICHAS[this.c.e.persona])) return; return this.fijando ??= (async () => { try { const j = this.c.j, l = this.c.rejilla.alrededor(j.p, 1.4, 5, 2); formacionEscolta(j.p.x, j.p.z, j.rumbo, 1.8, .9).forEach((h, i) => { const o = j.p.clone().set(h.x, j.p.y, h.z); if (this.recto(j.p, o)) l[i] = o; }); for (let i = this.escolta.filter(s => s.fija).length; i < 2; i++) await this.recluta('guardia-' + this.c.e.casa, 1, l[i] ?? j.p.clone(), { escolta: true, fija: true, r: j.rumbo }); } finally { this.fijando = null; } })(); }
   // ---------- lo que salta cuando el acero da con algo
   saltan(p, n = 10, alto = 1.25) { if (!this.c.escena) return; this.q ??= new Particulas(this.c.z.escena, 160); for (let i = 0; i < n; i++) this.q.nace(ASCUA, p.x, p.y + alto, p.z, azar(-3.2, 3.2), azar(.3, 3.4), azar(-3.2, 3.2), azar(.18, .5), azar(.02, .045), CHISPA, p.y); }

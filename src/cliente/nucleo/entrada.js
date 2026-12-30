@@ -10,19 +10,21 @@ export const ejecutaVirtual = a => { for (const f of oyen) f(a, { preventDefault
 export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false, izq: false, der: false };
 /** `mando` y `dedos`: con qué se está jugando ahora mismo, para nombrar bien los botones. */
 export const activa = { juego: false, mando: false, dedos: false };
-for (const t of ['keydown', 'mousedown']) addEventListener(t, e => { if (e.isTrusted || t === 'keydown') activa.mando = false; }, true);
+/** Las pruebas de servidor cargan este archivo sin navegador: allí no hay a quién escuchar. */
+const oye = (t, f, o) => globalThis.addEventListener?.(t, f, o);
+for (const t of ['keydown', 'mousedown']) oye(t, e => { if (e.isTrusted || t === 'keydown') activa.mando = false; }, true);
 const accion = c => Object.keys(ajustes.teclas).find(a => ajustes.teclas[a] === c);
 const oyen = new Set(); export const alPulsar = f => { oyen.add(f); return () => oyen.delete(f); };
 const escribe = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox';
-addEventListener('keydown', e => {
+oye('keydown', e => {
   if (captura) { e.preventDefault(); e.stopPropagation(); const f = captura; captura = null; f(e.code); return; }
   if (escribe(e) && e.code !== 'Escape') return; const a = accion(e.code);
   if (activa.juego && a) { e.preventDefault(); puls.add(a); } if (e.repeat) return;
   for (const f of oyen) f(e.code === 'Escape' ? 'escape' : a, e);
 }, true);
-addEventListener('keyup', e => { const a = accion(e.code); if (a) puls.delete(a); });
+oye('keyup', e => { const a = accion(e.code); if (a) puls.delete(a); });
 export const suelta = () => { puls.clear(); virtual.clear(); setTouchAxes(0, 0); ponAlza(0); raton.x = raton.y = raton.rueda = 0; raton.arrastra = raton.izq = raton.der = false; };
-addEventListener('blur', suelta);
+oye('blur', suelta);
 export const pulsada = a => puls.has(a) || virtual.has(a);
 /** Espera la próxima tecla (para reasignar). */
 export const capta = f => { captura = f; }; export const cancelaCapta = () => { captura = null; };

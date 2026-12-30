@@ -16,7 +16,7 @@ export function trepa(q, y, dt) {
   if (q.anda) { /* primero se camina hasta el costado; nadie se desliza por debajo del cuello */ const a = q.anda; a.t += dt; const v = Math.min(1, a.t / a.T), r = Math.atan2(q.de.x - a.de.x, q.de.z - a.de.z); y.raiz.position.lerpVectors(a.de, q.de, v); if (a.suelo) y.raiz.position.y = a.suelo(y.raiz.position.x, y.raiz.position.z, y.raiz.position.y + .4); y.raiz.quaternion.setFromAxisAngle(V(0, 1, 0), r); y.monta = false; y.vel = a.v; if (v >= 1) { y.vel = 0; q.anda = null; q.llega?.(); } return true; }
   const s = THREE.MathUtils.smoothstep, silla = y.raiz.position.clone(), gs = y.raiz.quaternion.clone(), C = q.D.rampa(q.lado, q.de, silla, q.piel ??= q.D.grosorRampa(q.lado, silla)); if (!q.L) { q.L = C.getLength(); q.T = THREE.MathUtils.clamp(q.L / (q.sube ? 2.7 : 3.1), 2.2, 5.2); }
   q.t += dt; const u = Math.min(1, q.t / q.T), k = q.sube ? u : 1 - u, w = k + .08 * Math.sin(k * 2 * Math.PI) * -.5 /* arranca y llega más despacio */, p = C.getPointAt(Math.min(1, Math.max(0, w))), t = C.getTangentAt(Math.min(.8, Math.max(.06, w))), pl = Math.hypot(t.x, t.z), cuesta = Math.atan2(Math.max(0, t.y), pl);
-  y.raiz.position.copy(p); y.raiz.quaternion.setFromEuler(new THREE.Euler(s(k, .02, .12) * (1 - s(k, .8, .95)) * Math.min(.85, (Math.PI / 2 - cuesta) * .75), Math.atan2(t.x, t.z), 0, 'YXZ')).slerp(gs, s(k, .82, 1)); y.monta = k > .88; y.haz?.(y.monta ? null : 'trepa'); return u < 1;
+  y.raiz.position.copy(p); y.raiz.position.y += .07 * s(k, .1, .22) * (1 - s(k, .76, .9)); /* la bota pisa la escama, no la membrana de debajo */ y.raiz.quaternion.setFromEuler(new THREE.Euler(s(k, .02, .12) * (1 - s(k, .8, .95)) * Math.min(.85, (Math.PI / 2 - cuesta) * .75), Math.atan2(t.x, t.z), 0, 'YXZ')).slerp(gs, s(k, .82, 1)); y.monta = k > .88; y.haz?.(y.monta ? null : 'trepa'); return u < 1;
 }
 /** Pasos de plan con cabeza propia: duran lo que haga falta, y otra orden los corta. */
 const OFICIOS = ['acude', 'caza', 'abrasa'];
@@ -47,15 +47,15 @@ export class Companero {
     D.duerme = am(D.duerme ?? 0, du, du ? .8 : 1.3, dt); D.estira = am(D.estira ?? 0, es, 3, dt); D.andar = am(D.andar ?? 0, an, 4, dt); D.velTierra = am(D.velTierra ?? 0, vt, 4, dt); return !!q;
   }
   /** Dónde posarse para quedar de frente a quien llama sin echársele encima: a un cuello de distancia, o donde se pueda. */
-  puesto(j) { const R = this.d.frente + 1.7, k = Math.max(0, R - 13), s = k && this.sitio({ p: V(j.p.x + Math.sin(j.rumbo) * k, j.p.y, j.p.z + Math.cos(j.rumbo) * k), rumbo: j.rumbo }); return s && Math.hypot(s.x - j.p.x, s.z - j.p.z) > R - 4 ? s : this.sitio(j); }
+  puesto(j) { const R = this.d.frente + 1.7, k = Math.max(0, R - 13); for (const g of k ? [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI] : []) { const r = j.rumbo + g, s = this.sitio({ p: V(j.p.x + Math.sin(r) * k, j.p.y, j.p.z + Math.cos(r) * k), rumbo: r }), d = s ? Math.hypot(s.x - j.p.x, s.z - j.p.z) : 0; if (d > R - 2.5 && d < R + 16) return s; } return this.sitio(j); }
   /** ¿Cabe un paso más hacia el rumbo `r` (s = -1, hacia atrás)? Ni agua, ni escalón, ni pared, ni gente. */
   cabe(x, z, s = 1, r = this.rumbo) { const la = 3.4 * this.d.d.tam / 2; return [-.6, 0, .6].every(a => { const X = x + Math.sin(r + a) * la * s, Z = z + Math.cos(r + a) * la * s, y = this.z.terr.y(X, Z); return y > (this.z.d.agua ?? -1e9) + .3 && Math.abs(y - this.p.y + this.alt) < 2.6 && !this.z.obra.dentro(X, Z, y + .8); }) && Math.hypot(x, z) < 215; }
   /** Anda a `v` m/s en su rumbo si cabe. Devuelve cierto si ha avanzado. */
   avanzaPie(v, dt) { const p = this.p, x = p.x + Math.sin(this.rumbo) * v * dt, z = p.z + Math.cos(this.rumbo) * v * dt; if (!this.cabe(x, z, Math.sign(v))) return false; p.x = x; p.z = z; this.meta.set(x, this.z.terr.y(x, z), z); return true; }
   /** «Ven a mí»: se acerca andando hasta tenerte delante del morro, baja la cabeza a la altura de tu cara y ahí se queda mientras sigas cerca. */
   acude(q, dt, sig) {
-    const D = this.d, j = this.oye.p, dx = j.x - this.p.x, dz = j.z - this.p.z, L = Math.hypot(dx, dz), R = D.frente + 1.7, r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); if (q.t0 > 60 || L > 90 || q.para > 4) { D.saluda = null; sig(); return [0, 0]; }
-    q.lejos = q.lejos ? L > R + .5 : L > R + 4; const cerca = L < R - 1.5 && !q.lejos, giro = fa > (q.lejos ? .02 : .12); if (giro) this.gira(r, q.lejos ? 1 : .6, dt); D.saluda = q.lejos || !(fa < (D.saluda == null ? .3 : 1.2)) ? null : j.y + 1.5; D.saludaA = j; /* primero se encara, luego se inclina */
+    const D = this.d, j = this.oye.p, dx = j.x - this.p.x, dz = j.z - this.p.z, L = Math.hypot(dx, dz), R = D.frente + 1 /* el morro, al alcance de la mano */, r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); if (q.t0 > 60 || L > 90 || q.para > 4) { D.saluda = null; sig(); return [0, 0]; }
+    q.lejos = q.lejos ? L > R + .2 : L > R + .9; const cerca = L < R - 1.5 && !q.lejos, giro = fa > (q.lejos ? .02 : .12); if (giro) this.gira(r, q.lejos ? 1 : .6, dt); D.saluda = q.lejos || !(fa < (D.saluda == null ? .3 : 1.2)) ? null : j.y + 1.5; D.saludaA = j; /* primero se encara, luego se inclina */
     if (q.lejos && fa < 1) { const v = D.d.tierra.anda * (L > R + 14 ? 2.2 : 1.3) * Math.min(1, .3 + (L - R) * .2) * (fa > .5 ? .3 : 1); if (this.avanzaPie(v, dt)) { q.para = 0; return [1, v]; } q.para = (q.para ?? 0) + dt; return [0, 0]; }
     if (cerca && fa < .5 && this.avanzaPie(-1.3, dt)) return [1, 1.3]; return [giro && fa > .3 ? .7 : 0, giro ? 1.2 : 0];
   }

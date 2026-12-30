@@ -9,14 +9,17 @@ async function entra() {
     const w = new WebSocket(t.webSocketDebuggerUrl), vuelve = new Map(), err = []; await new Promise((r, x) => { w.onopen = r; w.onerror = () => x(new Error('no conecta')); }); let n = 0;
     w.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { vuelve.get(d.id)?.(d); vuelve.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') err.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); };
     const pide = (method, params = {}) => new Promise((r, x) => { const id = ++n; vuelve.set(id, r); w.send(JSON.stringify({ id, method, params })); setTimeout(() => x(new Error('no contesta: ' + method)), 600000 /* lo mismo que se espera a Invernalia: sin tarjeta gráfica, la página no contesta mientras la levanta */); }); await pide('Runtime.enable');
-    const dice = async e => { const r = (await pide('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
+    // Una página que no está delante se queda parada y no contesta. Si el emulador ha puesto otra cosa encima (su lanzador, que se cuelga y revive), se dice y se vuelve al juego.
+    const vuelve_ = async f => { for (;;) { let t; const r = await Promise.race([f, new Promise(r => { t = setTimeout(r, 25000, 'tarda'); })]); clearTimeout(t); if (r !== 'tarda') return r; const q = delante(); console.log('      tarda en contestar; delante está ' + q); if (!q.includes(P + '/')) { await mando(true); } } };
+    const dice = async e => { const r = (await vuelve_(pide('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }))).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
     const hasta = async (e, t, ms = 240000) => { for (const f = Date.now() + ms; ;) { if (await dice(`!!(${e})`)) return; if (Date.now() > f) throw new Error('no llega: ' + t); await espera(1000); } };
     return { err, dice, hasta, cierra: () => w.close() };
   } catch (e) { if (i > 60) throw e; await espera(2000); }
 }
 /** Espera a tener el mando. Si se ha colgado otra aplicación del emulador, su aviso se queda con las pulsaciones: se cierra esa. Si la colgada es el juego, eso es un fallo. */
-async function mando() {
-  for (let i = 0; i < 60; i++) { const w = adb('shell', 'dumpsys', 'window'), x = /Application Not Responding: ([\w.]+)/.exec(w)?.[1]; if (x === P) throw new Error('el juego no responde'); if (x) { console.log(`      cierro ${x}, que se ha colgado`); adb('shell', 'am', 'force-stop', x); } else if (new RegExp(`mCurrentFocus=.*${P}/`).test(w)) return; await espera(1500); }
+const delante = () => /mCurrentFocus=(.*)/.exec(adb('shell', 'dumpsys', 'window'))?.[1] ?? 'nada';
+async function mando(trae) {
+  for (let i = 0; i < 60; i++) { const w = adb('shell', 'dumpsys', 'window'), x = /Application Not Responding: ([\w.]+)/.exec(w)?.[1]; if (x === P) throw new Error('el juego no responde'); if (x) { console.log(`      cierro ${x}, que se ha colgado`); adb('shell', 'am', 'force-stop', x); } else if (new RegExp(`mCurrentFocus=.*${P}/`).test(w)) return; else if (trae) abre(); await espera(1500); }
   throw new Error('la ventana del juego no tiene el mando');
 }
 const abre = () => adb('shell', 'am', 'start', '-W', '-n', P + '/.Principal'), MENU = `document.querySelector('.menu-lista button')`, LISTO = `window.poniente && !poniente.ocupado && !document.querySelector('.carga')`;
