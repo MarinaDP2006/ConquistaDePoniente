@@ -7,7 +7,7 @@ import { fuerza, vidaMax } from '../cliente/nucleo/campana.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { son, tension } from '../cliente/nucleo/audio.js';
 import { Particulas, ASCUA, POLVO } from '../efectos/particulas.js';
-import { apartaDeLaVista, debeLlevarEscolta } from './escolta.js';
+import { apartaDeLaVista, debeLlevarEscolta, formacionEscolta } from './escolta.js';
 import { Estela } from '../efectos/estela.js';
 const dif = a => Math.atan2(Math.sin(a), Math.cos(a)), am = THREE.MathUtils.damp, V = new THREE.Vector3(), azar = (a, b) => a + Math.random() * (b - a);
 const EMP = new THREE.Euler(Math.PI / 2 + .3, 0, 0), E = o => () => A.espada(o);
@@ -43,7 +43,7 @@ export class Combate {
   /** La escolta de siempre vuelve a su sitio, entera y en pie. */
   rehace() { for (const s of this.escolta) if (s.fija) { if (!s.pie) { s.pie = true; s.p.tendido = false; s.cae = 0; } s.vida = s.max; s.objetivo = null; s.dando = null; } }
   /** Dos de los suyos que no se separan de quien no empuña armas. Quien es soldado va solo. */
-  acompana() { if (!debeLlevarEscolta(this.c.e.persona, FICHAS[this.c.e.persona])) return; return this.fijando ??= (async () => { try { const j = this.c.j, l = this.c.rejilla.alrededor(j.p, 1.4, 5, 2); for (let i = this.escolta.filter(s => s.fija).length; i < 2; i++) await this.recluta('guardia-' + this.c.e.casa, 1, l[i] ?? j.p.clone(), { escolta: true, fija: true, r: j.rumbo }); } finally { this.fijando = null; } })(); }
+  acompana() { if (!debeLlevarEscolta(this.c.e.persona, FICHAS[this.c.e.persona])) return; return this.fijando ??= (async () => { try { const j = this.c.j, l = this.c.rejilla.alrededor(j.p, 1.4, 5, 2); formacionEscolta(j.p.x, j.p.z, j.rumbo, 1.8, .9).forEach((h, i) => { const o = j.p.clone().set(h.x, j.p.y, h.z); if (this.recto(j.p, o)) l[i] = o; }); for (let i = this.escolta.filter(s => s.fija).length; i < 2; i++) await this.recluta('guardia-' + this.c.e.casa, 1, l[i] ?? j.p.clone(), { escolta: true, fija: true, r: j.rumbo }); } finally { this.fijando = null; } })(); }
   // ---------- lo que salta cuando el acero da con algo
   saltan(p, n = 10, alto = 1.25) { if (!this.c.escena) return; this.q ??= new Particulas(this.c.z.escena, 160); for (let i = 0; i < n; i++) this.q.nace(ASCUA, p.x, p.y + alto, p.z, azar(-3.2, 3.2), azar(.3, 3.4), azar(-3.2, 3.2), azar(.18, .5), azar(.02, .045), CHISPA, p.y); }
   polvo(p, n = 6) { if (!this.c.escena) return; this.q ??= new Particulas(this.c.z.escena, 160); for (let i = 0; i < n; i++) this.q.nace(POLVO, p.x + azar(-.4, .4), p.y + .15, p.z + azar(-.4, .4), azar(-1.2, 1.2), azar(.1, .6), azar(-1.2, 1.2), azar(.7, 1.3), azar(.5, .9), TIERRA, p.y); }
