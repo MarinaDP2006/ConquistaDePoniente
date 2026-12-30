@@ -11,7 +11,7 @@ import { NODOS } from '../../mapa/geografia.js';
 import { materia } from '../nucleo/texturas.js';
 import { Polvo } from '../../dragones/polvo.js';
 import { son } from '../nucleo/audio.js';
-import { Cielo, mar, fondo } from '../../mundo/paisaje.js';
+import { Cielo, mar, fondo } from '../../mundo/paisaje.js'; import { Jornada, horas } from '../../efectos/jornada.js';
 import { SueloCercano } from '../../mapa/suelo-cercano.js';
 import { Arbolado } from '../../mapa/arbolado.js';
 import { Rocas } from '../../mapa/rocas.js';
@@ -59,7 +59,7 @@ export class VistaVuelo {
     this.escena.name = 'Poniente_Mundo_Global';
     // El mismo cielo que en tierra: sol, nubes y la luz del aire sobre las escamas.
     this.cielo = new Cielo(cielo); this.cielo.pon(this.escena, render); this.sol = this.cielo.sol;
-    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000); this.cielo.respira(this.escena, { alto: 2600, base: -4, fuerza: .4, lejos: 17000 });
+    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000); this.cielo.respira(this.escena, { alto: 2600, base: -4, fuerza: .4, lejos: 17000 }); this.jornada = new Jornada(this.cielo, this.escena, { bioma: 'volcan' }); this.jornada.avanza(0, horas(estado), true);
     const terrainSegments = ajustes.calidad === 'auto' ? ({ baja: 24, media: 40, alta: 56 }[ajustes.perfilAuto] ?? 32) : ({ baja: 24, media: 40, alta: 56, ultra: 64, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
     if (desde) { const s = this.mundo.state; Object.assign(s.position, { x: desde.x, y: desde.y, z: desde.z }); s.heading = desde.rumbo ?? 0; const v = desde.vel ?? 12; s.velocity.x = Math.sin(s.heading) * v; s.velocity.z = Math.cos(s.heading) * v; s.velocity.y = desde.sube ?? 8; this.mundo.syncDragon(); }
@@ -144,7 +144,7 @@ export class VistaVuelo {
     { const s = (terrainHeightAtWorld(cam.position.x, cam.position.z) ?? -4) + 3; if (cam.position.y < s) cam.position.y = s; }
     cam.lookAt(this.foco);
     if (cam.fov !== 68) { cam.fov = damp(cam.fov, 68, 3, dt); cam.updateProjectionMatrix(); }
-    this.cielo.sigue(p, 60);
+    this.jornada.avanza(dt, horas(this.estado)); this.cielo.sigue(p, 60);
     this.estado.tiempo += dt;
   }
   // ---------- en el aire, en tierra y a pie

@@ -9,6 +9,7 @@ import { materia } from '../nucleo/texturas.js';
 import { viento } from '../../personajes/taller.js';
 import { son } from '../nucleo/audio.js';
 import { CASAS } from '../datos/casas.js';
+import { claseDe, pista, revisa } from '../../mundo/pistas.js';
 import { fase, cumple, indice, puede, falta, lista, paga, vidaMax } from '../nucleo/campana.js';
 import { ajustes } from '../nucleo/ajustes.js';
 const T = Math.PI * 2, S = Math.sin, C = Math.cos, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), plano = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), dif = a => Math.atan2(S(a), C(a));
@@ -51,10 +52,20 @@ export class Encargo {
   async refuerza(n, vale) { const c = this.c.combate, j = this.c.j, l = this.c.rejilla.alrededor(j.p, 6, 13, n); await Promise.all(Array.from({ length: n }, (_, i) => c.recluta('guardia-' + this.e.casa, 1, l[i] ?? j.p.clone(), { r: j.rumbo }))); if (!vale()) c.licencia(); }
   cuenta(t) { this.ui.extra(t); }
   // ---------- fases tranquilas
-  buscar(f) { const N = f.textos.length, p = this.puntos(N), l = this.prog; const di = () => this.cuenta(`${l.length} de ${N}`); p.forEach((q, i) => { if (l.includes(i)) return; const x = this.cosa(q, 'Revisar', () => { this.c.yo.haceGesto('explica'); son.pulsa(); this.quita(x); l.push(i); this.ui.dice('', f.textos[i], 7); di(); if (l.length >= N) this.hecho(); }); }); di(); if (l.length >= p.length) this.hecho(); }
+  buscar(f) {
+    const N = f.textos.length, p = this.puntos(N), l = this.prog, va = new Set(), s = this.serie, di = () => this.cuenta(`${l.length} de ${N}`);
+    this.paso = dt => { for (const x of va) { x.k = Math.min(1, x.k + dt / .8); revisa(x.g, x.k, x.mano.copy(this.c.j.p).setY(this.c.j.p.y + 1.15)); if (x.k >= 1) va.delete(x); } };
+    p.forEach((q, i) => {
+      const o = pista(f.textos[i]), ya = l.includes(i); let quien = null; if (o) { this.pon(o).position.copy(q); this.estorbo(o); if (ya) { o.updateMatrixWorld(true); revisa(o, 1, q); } } if (ya) return;
+      const mira = () => { this.c.yo.haceGesto('explica'); son.pulsa(); this.quita(x); if (quien) this.c.npcs = this.c.npcs.filter(n => n !== quien); if (o) va.add({ g: o, k: 0, mano: V() }); l.push(i); this.ui.dice('', f.textos[i], 7); di(); if (l.length >= N) this.hecho(); }, x = this.cosa(q, 'Revisar', mira);
+      if (claseDe(f.textos[i]) === 'persona') this.actor('aldeano', q, { copia: true }).then(n => { if (!n) return; if (s !== this.serie) { n.raiz.removeFromParent(); return; } quien = n; n.usa = mira; if (l.includes(i)) return; this.c.npcs.push(n); });
+    }); di(); if (l.length >= p.length) this.hecho();
+  }
+  /** Que no se atraviese: lo que abulta choca mientras dure la misión. */
+  estorbo(o) { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), a = b.getSize(V()), m = b.getCenter(V()), ob = this.c.z.obra; if (a.y < .34 || !ob) return; const c = { x: m.x, z: m.z, hx: a.x * .4, hz: a.z * .4, c: 1, s: 0, y0: b.min.y - .3, y1: b.max.y, r: Math.hypot(a.x, a.z) * .4, tipo: 'bulto' }; ob.col.push(c); ob.anota(c); this.lim.push(() => { c.y0 = c.y1 = -1e6; const i = ob.col.indexOf(c); if (i >= 0) ob.col.splice(i, 1); }); }
   async hablar(f, vale) { const [p] = this.puntos(1, { min: 13, max: 34 }), n = await this.actor(f.quien, p ?? this.c.j.p.clone().add(V(2, 0, 2)), { nombre: f.nombre }); if (!vale() || !n) return; n.usa = () => this.ui.platica({ persona: n, nombre: n.nombre, frases: f.frases, ops: f.ops, alElegir: o => this.hecho(o.ef) }); this.c.npcs.push(n); }
   async elige(f, vale) { const [p] = this.puntos(1, { min: 9, max: 22 }), q = p ?? this.c.j.p.clone(), va = n => () => this.ui.platica({ persona: n, nombre: n?.nombre, frases: [['serio', f.pregunta]], ops: f.ops, narra: !n, alElegir: o => this.hecho(o.ef) }); if (!f.quien) { this.cosa(q, 'Decidir', va(null)); return; } const n = await this.actor(f.quien, q, { rinde: true }); if (!vale() || !n) return; n.usa = va(n); n.verbo = 'Decidir ante'; this.c.npcs.push(n); }
-  entregar(f) { const [p] = this.puntos(1, { min: 10, max: 26 }); this.pon(suministros()).position.copy(p).add(V(1.7, 0, .4)); this.cosa(p, 'Entregar ' + lista(f.pide), () => { if (!puede(this.e, f.pide)) return this.ui.avisa(`Te falta ${falta(this.e, f.pide)}. Las rentas llegan cada jornada y las tareas libres del diario pagan bien.`); this.ui.confirma('Entregar provisiones', `Se irán ${lista(f.pide)}. Tienes de sobra para pagarlo; otra cosa es que te guste.`, 'Entregar', () => { paga(this.e, f.pide); son.logro(); this.hecho(); }); }); }
+  entregar(f) { const [p] = this.puntos(1, { min: 10, max: 26 }); { const o = this.pon(suministros()); o.position.copy(p).add(V(1.7, 0, .4)); this.estorbo(o); } this.cosa(p, 'Entregar ' + lista(f.pide), () => { if (!puede(this.e, f.pide)) return this.ui.avisa(`Te falta ${falta(this.e, f.pide)}. Las rentas llegan cada jornada y las tareas libres del diario pagan bien.`); this.ui.confirma('Entregar provisiones', `Se irán ${lista(f.pide)}. Tienes de sobra para pagarlo; otra cosa es que te guste.`, 'Entregar', () => { paga(this.e, f.pide); son.logro(); this.hecho(); }); }); }
   via(f) { const [p] = this.puntos(1, { min: 8, max: 20 }); this.cosa(p, `Decidir qué hacer con la casa ${CASAS[f.rival].nombre}`, () => this.ui.via(f.rival, r => { this.limpia(); this.ui.avanza(r, f); })); }
   async pacta(f, vale) { const jefe = this.ui.jefe(f.rival), [p] = this.puntos(1, { min: 13, max: 30 }), n = await this.actor(jefe, p); if (!vale() || !n) return; if (f.ultimatum) n.ponHumor('ira', .7); n.usa = () => this.ui.trata(n, f.rival, !!f.ultimatum, r => { this.limpia(); this.ui.avanza(r, f); }); n.verbo = 'Negociar con'; this.c.npcs.push(n); }
   parientes(f) { this.cuenta(`${Math.min(f.n, this.prog.length)} de ${f.n}`); }

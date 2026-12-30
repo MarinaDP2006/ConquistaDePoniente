@@ -34,7 +34,7 @@ const cuervo = sal => { for (let i = 0, n = 1 + Math.random() * 3 | 0; i < n; i+
 const trueno = () => { const s = lado(bus.ambiente, azar(-.9, .9)), d = azar(3, 6); if (Math.random() < .4) soplo(2600, .35, .3, s, 'bandpass', .6, 300); lenta(140, 90, 45, d, .75, s, 'lowpass', .12); lenta(70, 120, 40, d * 1.2, .5, s, 'lowpass', .3, .5); };
 const yunque = () => { const s = lado(bus.ambiente, azar(-.7, .7), .55), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) metal(1050 * azar(.985, 1.015), .5, i % 2 ? .014 : .026, s, i * azar(.5, .56)); };
 export function ambiente(bioma, cielo, mar, fuego) {
-  ultimoAmb = [bioma, cielo, mar, fuego]; if (!c) return; for (const n of amb) { try { n.stop(); } catch { /* ya callaba */ } } amb = []; son.llama(0); son.aire(0); if (!bioma) return;
+  ultimoAmb = [bioma, cielo, mar, fuego]; if (!c) return; for (const n of amb) { try { n.stop(); } catch { /* ya callaba */ } } amb = []; son.llama(0); son.aire(0); son.lluvia(0); if (!bioma) return;
   capa('bandpass', { nieve: 420, montana: 520, desierto: 300, volcan: 220 }[bioma] ?? 360, .7, { montana: .3, nieve: .24, costa: .24, volcan: .16 }[bioma] ?? .12, .11, .6, .45); if (['nieve', 'norte', 'montana', 'volcan'].includes(bioma)) capa('bandpass', 1150, 14, .05, .07, .95, .3); if (['verde', 'dominio', 'norte'].includes(bioma)) capa('highpass', 3400, .3, .016, .17, .9);
   if (mar) { capa('lowpass', 260, .4, .17, .09, .4); cada(2.6, 5.2, () => ola(.24)); } if (cielo === 'tormenta') { capa('highpass', 2600, .3, .075, .3, .2); capa('bandpass', 900, .5, .06, .21, .3); cada(11, 30, trueno); }
   if (fuego) { capa('lowpass', 420, .6, .035, 2.3, .5); cada(.25, 1.5, () => chasca(lado(bus.ambiente), .05)); } if (bioma === 'volcan') { capa('lowpass', 70, 1, .5, .07, .6); cada(14, 34, () => lenta(45, 80, 38, azar(3, 6), .6, bus.ambiente, 'lowpass', .4)); }
@@ -76,7 +76,7 @@ function garganta({ f, d, v, F, sube = 1.25, cae = .5, temblor = 27, aire = .5, 
 }
 /** Un fondo que se enciende y se apaga con suavidad: el chorro de fuego y el aire en la cara. */
 const lazo = capas => { let n, v = 0; return k => { if (!c || k === v || !n && !k) return; v = k; n ??= capas.map(([tipo, f, q, g, sube]) => { const s = c.createBufferSource(), fi = c.createBiquadFilter(), ga = c.createGain(); s.buffer = ruido; s.loop = true; fi.type = tipo; fi.frequency.value = f; fi.Q.value = q; ga.gain.value = 0; s.connect(fi).connect(ga).connect(bus.efectos); s.start(0, Math.random() * 3); return { fi, ga, f, g, sube }; }); for (const x of n) { x.ga.gain.setTargetAtTime(x.g * k, c.currentTime, k ? .07 : .22); x.fi.frequency.setTargetAtTime(x.f * (1 + x.sube * k), c.currentTime, .2); } }; };
-const llama = lazo([['lowpass', 170, .7, .75, .5], ['bandpass', 520, .6, .42, .7], ['highpass', 2400, .3, .05, .4]]), aire = lazo([['bandpass', 240, .6, .3, 2.2], ['bandpass', 900, 2.2, .07, 1.2]]); let tCh = 0;
+const llama = lazo([['lowpass', 170, .7, .75, .5], ['bandpass', 520, .6, .42, .7], ['highpass', 2400, .3, .05, .4]]), aire = lazo([['bandpass', 240, .6, .3, 2.2], ['bandpass', 900, 2.2, .07, 1.2]]), lluvia = lazo([['highpass', 3600, .4, .075, .3], ['bandpass', 1300, .5, .09, .5], ['lowpass', 260, .6, .1, .8]]); let tCh = 0;
 const ARMA = { // tono y largo del mazazo sordo · agudeza del aire que corta
   filo: [128, .13, .34, 1], fino: [165, .09, .24, 1.45], hacha: [92, .18, .46, .74], mazo: [64, .28, .62, .55], punta: [142, .1, .32, 1.3] };
 let ten = 0, tenV = 0, tenI = null;
@@ -140,6 +140,8 @@ export const son = {
   llama: k => { llama(k); if (k && viva() && c.currentTime > tCh) { tCh = c.currentTime + azar(.05, .2); chasca(bus.efectos, .11); } },
   /** El aire en la cara según se vuela, de 0 a 1. */
   aire: k => aire(Math.round(k * 12) / 12),
+  /** La lluvia, de 0 a 1; bajo techo llega apagada. */
+  lluvia: k => lluvia(Math.round(k * 12) / 12),
   aleteo: () => { if (!viva()) return; const s = lado(bus.efectos, azar(-.15, .15)); lenta(70, 330, 85, .62, .7, s, 'lowpass', .38); lenta(380, 1150, 450, .5, .34, s, 'bandpass', .42); golpazo(62, .22, .2, s, .16); for (let i = 0; i < 3; i++) soplo(azar(700, 1500), .03, .1, s, 'bandpass', 2, undefined, .2 + i * .03); },
 };
 const VOCAL = { a: [760, 1250], e: [480, 1850], i: [310, 2250], o: [500, 900], u: [340, 760] };
