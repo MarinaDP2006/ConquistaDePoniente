@@ -18,6 +18,7 @@
     "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs",
     "start": "node servidor/index.mjs",
     "prueba:guaridas": "node pruebas/guaridas.mjs",
+    "prueba:gente": "node pruebas/gente.mjs",
     "prueba:puertas": "node pruebas/puertas.mjs",
     "prueba:inicio": "node pruebas/inicio.mjs",
     "prueba:arranque": "node pruebas/arranque.mjs",
