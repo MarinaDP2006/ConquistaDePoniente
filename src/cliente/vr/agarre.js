@@ -19,9 +19,9 @@ export class Agarre {
   estirado(m) { const w = this.pose[m].w, c = this.cabeza.p; return !!w && Math.hypot(w.x - c.x, w.z - c.z) > .3; }
   /** Con la cabeza del dragón abajo, la palma en su morro: entorna los ojos, gruñe bajo y se le nota respirar en la mano. */
   acaricia(dt, pie) {
-    const { c } = this, D = pie ? c.vuelo ? c.vuelo.mundo.dragon : c.campo?.dr?.d : null; let toca = false;
+    const { c } = this, fiera = c.vuelo?.canibal.manso /* el Caníbal, vencido y con la cabeza baja */, D = pie ? c.vuelo ? fiera || c.vuelo.mundo.dragon : c.campo?.dr?.d : null; let toca = false;
     if (D && D.sa > .6) for (const m of ['d', 'i']) if (this.mundo(m, W) && (D.hastaMorro(W) < .18 || D.hastaMorro(W) < 1.2 && hastaPiel(D, W) < .11 /* la piel de verdad, con sus bultos */)) { toca = true; if (!this.mimando) son.gruñe(D.d.voz); this.latido = (this.latido ?? 0) - dt; if (this.latido <= 0) { this.latido = .42; this.mandos.vibra(m, .16, 190); } }
-    if (this.mima && this.mima !== D) this.mima.mimo = 0; this.mima = D; if (D) D.mimo = toca ? 1 : 0; this.mimando = toca;
+    if (this.mima && this.mima !== D) this.mima.mimo = 0; this.mima = D; if (D) D.mimo = toca ? 1 : 0; this.mimando = toca; if (fiera) c.vuelo.canibal.palma(toca, dt);
   }
   /** Lo que la mano alcanza: 'vaina', 'dragon', 'cosa', 'rienda' o nada. */
   alcanza(m, est) {

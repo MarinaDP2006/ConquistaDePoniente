@@ -1,7 +1,7 @@
 // Dónde cabe un dragón. No basta con que quepa la barriga: cuentan las alas plegadas, la cola y el vuelo de las alas al frenar.
 import { MathUtils } from 'three';
 /** Medidas reales en metros: `a` alas plegadas, `c` cola, `v` punta de ala al frenar. */
-export const HUECO = { drogon: { a: 16, c: 28, v: 28 }, syrax: { a: 11, c: 21, v: 19 }, caraxes: { a: 15, c: 33, v: 21 } };
+export const HUECO = { drogon: { a: 16, c: 28, v: 28 }, syrax: { a: 11, c: 21, v: 19 }, caraxes: { a: 15, c: 33, v: 21 }, canibal: { a: 20, c: 41, v: 38 } };
 const { sin, cos, abs, max, PI } = Math, DE = { a: 14, c: 28, v: 24 };
 export const hueco = id => HUECO[id] ?? DE;
 /** ¿Tropieza la cola, mirando hacia `r`? */

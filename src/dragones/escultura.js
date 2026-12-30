@@ -41,14 +41,14 @@ export function esculpe({ d, radio, alto, z0, z1, H: Hc, detalle }) {
   const pata = (x, y, z) => { const a = cana(x, y, z, cad, rod, .56 * rm * m, .25 * sg), h1 = hU, b = une(cana(x, y, z, rod, gem, .25 * sg, .235 * sg * m), cana(x, y, z, gem, pie, .225 * sg * m, .12 * sg), .1); const h2 = C((rod[1] - y) / (rod[1] - pie[1]), 0, 1); let r = une(a, elip(x, y, z, [L(cad[0], rod[0], .45) + .05, L(cad[1], rod[1], .5), L(cad[2], rod[2], .5) + .1], [.27 * m, .52 * pt, .36 * m]), .16); hU = b < a ? 1 + h2 : h1; return une(r, b, .1); };
   // --- cráneo y quijada, en medidas de cabeza (x lado, y alto, z hacia el hocico)
   const TW = [[-.34, .16], [-.2, .3], [0, .345], [.15, .35], [.3, .32], [.45, .255], [.6, .215], [.8, .185], [1, .172], [1.15, .16], [1.22, .145]], TT = [[-.34, .2], [-.1, .33], [.12, .355], [.3, .32], [.45, .245], [.6, .2], [.8, .165], [1, .155], [1.12, .16], [1.22, .125]], lee = (T, z) => { let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++; const [a, A] = T[i], [b, B] = T[i + 1]; return L(A, B, S(z, a, b)); };
-  const ol = d.ollar ?? 1, OL = [.168, .085, 1.12], ojo = [.272, .13, .285], alarga = Math.min(hx, hyy, hz);
+  const ok = d.ojazo ?? 1, ol = d.ollar ?? 1, OL = [.168, .085, 1.12], ojo = [.272, .13, .285], alarga = Math.min(hx, hyy, hz);
   const craneo = (X, Y, Zz) => { const x = X / hx, y = (Y - hy) / hyy, z = (Zz - Hc) / hz, q = C(z, -.3, 1.21), w = lee(TW, q), t = lee(TT, q), lab = -.075 - .035 * S(q, .95, 1.3) + .03 * Math.sin(q * 7) * S(q, .3, .6), ym = (t + lab) / 2, ry = (t - lab) / 2, pw = 2.35, k = (Math.abs(x / w) ** pw + Math.abs((y - ym) / ry) ** pw) ** (1 / pw); const mr = Math.min(w, ry); let r = (H(k, (z - q) / mr) - 1) * mr;
     if (r > .55) return r * alarga;
     r = une(r, elip(x, y, z, [.31, -.04, -.08], [.12, .2, .22]), .1); // carrillo
     r = une(r, cana(x, y, z, [.335, .03, .02], [.21, -.005, .62], .055, .035), .07); // pómulo
     r = une(r, cana(x, y, z, [.03, .14, 1.02], [.07, .25, .5], .03, .05), .09); r = une(r, cana(x, y, z, [.335, .215, .16], [.165, .235, .54], .078, .05), .04); r = une(r, cana(x, y, z, [.3, .215, .12], [.33, .2, -.12], .075, .05), .08); // arista nasal y ceja
-    r = quita(r, elip(x, y, z, [.38, .128, .3], [.135, .07, .15]), .05); // cuenca
-    { const ex = x - ojo[0], ey = y - ojo[1], ez = z - ojo[2], bo = H(ex, ey, ez) - .062, ra = .022 - Math.abs(ey + .006 + ez * .12) - Math.max(0, Math.abs(ez) - .03) * .5; r = une(r, Math.max(bo, x > .2 ? ra : -1), .022); } // párpados
+    r = quita(r, elip(x, y, z, [.38, .128, .3], [.135 * ok ** .5, .07 * ok ** .8, .15 * ok ** .5]), .05); // cuenca
+    { const ex = x - ojo[0], ey = y - ojo[1], ez = z - ojo[2], bo = H(ex, ey, ez) - .062 * ok, ra = .022 * ok - Math.abs(ey + .006 + ez * .12) - Math.max(0, Math.abs(ez) - .03) * .5; r = une(r, Math.max(bo, x > .2 ? ra : -1), .022); } // párpados
     r = une(r, elip(x, y, z, [.098, .115, 1.12], [.078, .075, .13]), .05); r = quita(r, elip(x, y, z, OL, [.05 * ol, .036 * ol, .062 * ol]), .02); // ollar
     r = une(r, cana(x, y, z, [w * .86, lab + .025, q], [w * .86, lab + .025, q + .001], .034, .034), .045); // labio
     r = quita(r, elip(x, y, z, [0, lab - .015, .62], [.155, .075, .66]), .035); // paladar

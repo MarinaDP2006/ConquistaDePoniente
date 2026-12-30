@@ -9,6 +9,7 @@ const ESTILOS = {
   drogon: { cuero: '#33241f', borde: '#6d1a16', manta: '#241c1b', acolcha: '#5a1a17', metal: '#5d5a58', brillo: .45, respaldo: 'puas' },
   syrax: { cuero: '#6b3f22', borde: '#c79a4a', manta: '#7c2a22', acolcha: '#8d5a34', metal: '#c9983f', brillo: .32, respaldo: 'calado' },
   caraxes: { cuero: '#46291c', borde: '#2b1a13', manta: '#4d3a2c', acolcha: '#5b3324', metal: '#6b5f55', brillo: .55, respaldo: 'pieles' },
+  canibal: { cuero: '#211d1c', borde: '#3f4a38', manta: '#1a1b1a', acolcha: '#33302c', metal: '#4b4d4a', brillo: .5, respaldo: 'pieles' }, // sin adornos: quien lo monta no va de visita
 };
 /** Junta piezas del mismo material, con su color por vértice y la veta del cuero a escala de jinete. */
 class Taller {

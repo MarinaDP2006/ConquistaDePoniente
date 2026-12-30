@@ -54,11 +54,14 @@
     "prueba:paredes": "node pruebas/paredes.mjs",
     "prueba:trazador": "node pruebas/trazador.mjs",
     "prueba:tiro": "node pruebas/tiro.mjs",
+    "prueba:canibal": "node pruebas/canibal.mjs",
     "prueba:fuego": "node pruebas/fuego.mjs",
     "prueba:asombro": "node pruebas/asombro.mjs",
     "prueba:caricia": "node pruebas/caricia.mjs",
     "prueba:movil": "node pruebas/movil.mjs",
-    "prueba:vr": "npm run build:vr && node pruebas/vr.mjs"
+    "prueba:vr": "npm run build:vr && node pruebas/vr.mjs",
+    "prueba:vr-pie": "npm run build:vr && node pruebas/vr.mjs botones arquero cuarto pie",
+    "prueba:vr-monta": "npm run build:vr && node pruebas/vr.mjs volando jinete timonel jefe"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",

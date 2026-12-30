@@ -5,6 +5,7 @@ export { RIVALES } from './datos/rivales.js';
 export { VOCES } from './datos/voces.js';
 export { FICHAS } from '../personajes/fichas.js';
 export { DRAGONES } from '../dragones/dragon.js';
+export { monturas } from '../mapa/nido.js';
 export { LUGARES } from '../mundo/lugares.js';
 export { Salon } from './escenas/salon.js';
 export { Campo } from './escenas/campo.js';

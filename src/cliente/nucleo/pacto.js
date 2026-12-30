@@ -1,8 +1,10 @@
 // Cómo consigue un dragón quien no lo tiene. Un dragón no cambia de jinete: lo que se gana es sitio en su silla, y eso se pacta con Rocadragón.
 // El precio depende de cómo estés con la casa Targaryen. Siempre hay un camino, así que ninguna casa se queda sin volar.
-import { DRAGONES } from '../../dragones/dragon.js';
+import { DRAGONES, CANIBAL } from '../../dragones/dragon.js';
 import * as K from './campana.js';
-export const propio = e => Object.keys(DRAGONES).find(id => DRAGONES[id].jinete === e.persona) ?? null;
+import { reclamado } from '../../mapa/nido.js';
+/** Tu dragón: el de siempre o, si no naciste con uno, el Caníbal si te lo has ganado. */
+export const propio = e => Object.keys(DRAGONES).find(id => DRAGONES[id].jinete === e.persona) ?? (reclamado(e) ? CANIBAL : null);
 /** { hecho, texto, precio, boton, alcanza } */
 export function trato(e) {
   if (propio(e) || e.casa === 'targaryen' || e.hechos.pacto) return { hecho: true }; const est = e.reino.targaryen?.est ?? 'neutral', da = (texto, precio, boton) => ({ hecho: false, texto, precio, boton, alcanza: Object.entries(precio).every(([k, v]) => e.recursos[k] + v >= 0) });
