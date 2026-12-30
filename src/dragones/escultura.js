@@ -37,7 +37,7 @@ export function esculpe({ d, radio, alto, z0, z1, H: Hc, detalle }) {
   const hom = [.62 * g, .5, 1.25], med = [L(.62, d.brazo[0], .5) * W, .68, L(1.25, d.brazo[1], .5) + .08], cod = [d.brazo[0] * W, .62, d.brazo[1]], cad = [.5 * g, -.25, -1.35 * to], rod = [.72 * g, -.25 - .9 * pt, -1.35 * to + .5], pie = [.74 * g, -.25 - 1.7 * pt, -1.35 * to - .15], gem = [L(rod[0], pie[0], .34), L(rod[1], pie[1], .34), L(rod[2], pie[2], .34) - .1], m = d.musculo ?? 1, rm = d.perfil[1] / .66;
   const tronco = (x, y, z) => { const q = C(z, z0, z1), r = tab(Tr, q), rx = r * .92, pe = y < 0 ? 1 + .13 * S(q, -1.2, .6) * (1 - S(q, 1.6, 2.6)) : 1, ry = r * tab(Ta, q) * pe, yy = y + .02, k = H(x / rx, yy / ry), sn = k ? x / rx / k : 0, cs = k ? yy / ry / k : 0, cu = S(q, 2, 3.2) * (1 - S(q, Hc - .7, Hc)), ver = 1 + Math.cos(q * 15);
     const f = 1 + cu * .034 * Math.cos(cs * 7.6 - 1.2) + .035 * ver * Math.max(0, cs) ** 6 + .022 * Math.sin(q * 7.5 + cs * 2.4) * S(sn, .45, .85) * S(q, -1.3, -.5) * (1 - S(q, .7, 1.5)) + S(-cs, .62, .8) * .032 * (1 - ((q * 2.9 % 1 + 1) % 1)); return (k / f - 1) * Math.min(rx, ry) + Math.abs(z - q); };
-  const brazo = (x, y, z) => { let a = cana(x, y, z, hom, med, .5 * sg * m, .33 * sg * m), h = hU * .5; const b = cana(x, y, z, med, cod, .33 * sg * m, .2 * sg); if (b < a) h = .5 + hU * .5; a = une(a, b, .1); a = une(a, elip(x, y, z, [L(hom[0], med[0], .75), .52, L(hom[2], med[2], .75) - .12], [.62, .26 * m, .25 * m]), .14); hU = h; return a; };
+  const fb = d.fuerte ?? 1, brazo = (x, y, z) => { let a = cana(x, y, z, hom, med, .56 * sg * m * fb, .4 * sg * m * fb), h = hU * .5; const b = cana(x, y, z, med, cod, .4 * sg * m * fb, .235 * sg * fb); if (b < a) h = .5 + hU * .5; a = une(a, b, .1); a = une(a, elip(x, y, z, [L(hom[0], med[0], .75), .52, L(hom[2], med[2], .75) - .12], [.66, .33 * m * fb, .3 * m * fb]), .16); hU = h; return a; };
   const pata = (x, y, z) => { const a = cana(x, y, z, cad, rod, .56 * rm * m, .25 * sg), h1 = hU, b = une(cana(x, y, z, rod, gem, .25 * sg, .235 * sg * m), cana(x, y, z, gem, pie, .225 * sg * m, .12 * sg), .1); const h2 = C((rod[1] - y) / (rod[1] - pie[1]), 0, 1); let r = une(a, elip(x, y, z, [L(cad[0], rod[0], .45) + .05, L(cad[1], rod[1], .5), L(cad[2], rod[2], .5) + .1], [.27 * m, .52 * pt, .36 * m]), .16); hU = b < a ? 1 + h2 : h1; return une(r, b, .1); };
   // --- cráneo y quijada, en medidas de cabeza (x lado, y alto, z hacia el hocico)
   const TW = [[-.34, .16], [-.2, .3], [0, .345], [.15, .35], [.3, .32], [.45, .255], [.6, .215], [.8, .185], [1, .172], [1.15, .16], [1.22, .145]], TT = [[-.34, .2], [-.1, .33], [.12, .355], [.3, .32], [.45, .245], [.6, .2], [.8, .165], [1, .155], [1.12, .16], [1.22, .125]], lee = (T, z) => { let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++; const [a, A] = T[i], [b, B] = T[i + 1]; return L(A, B, S(z, a, b)); };
@@ -72,20 +72,24 @@ const cache = new Map();
 /** La misma escultura sirve a todas las copias del dragón. */
 export const deCache = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 
-/** Piel: escamas pequeñas y placas proyectadas sobre el cuerpo en reposo, así no hay costuras ni estirones. `mz` = [cuerno, placa, humedad]. */
-export function visteMaterial(mat, tx, d) {
+/** Piel: escama menuda en los pliegues, escamones con surco en cuello, hombros y lomo, y placas en V por la panza; todo proyectado sobre el cuerpo en reposo, así no hay costuras ni estirones. `mz` = [cuerno (negativo: panza), placa, humedad]. */
+export function visteMaterial(mat, tx, d, tp) {
+  const q = d.cuero ?? {}, surco = new THREE.Color(q.surco ?? '#1a0d08');
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tE: { value: tx.map }, tN: { value: tx.normalMap }, esc: { value: d.escama } });
+    Object.assign(s.uniforms, { tE: { value: tx.map }, tN: { value: tx.normalMap }, esc: { value: d.escama }, tP: { value: tp.map }, tQ: { value: tp.normalMap }, cS: { value: surco }, kP: { value: new THREE.Vector4(q.hondo ?? .8, q.talla ?? .42, q.panza ?? 2.4, q.lustre ?? .3) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mz;varying vec3 vMz,vB,vNb;varying mat3 vM;').replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nvMz=mz;vB=position;vNb=normal;\n#ifdef USE_SKINNING\nvM=normalMatrix*mat3(skinMatrix);\n#else\nvM=normalMatrix;\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vMz,vB,vNb;varying mat3 vM;uniform sampler2D tE,tN;uniform float esc;vec3 gN;float gR;
+varying vec3 vMz,vB,vNb;varying mat3 vM;uniform sampler2D tE,tN,tP,tQ;uniform float esc;uniform vec3 cS;uniform vec4 kP;vec3 gN;float gR;
 float rz(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
 float rd(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rz(i),rz(i+vec3(1,0,0)),f.x),mix(rz(i+vec3(0,1,0)),rz(i+vec3(1,1,0)),f.x),f.y),mix(mix(rz(i+vec3(0,0,1)),rz(i+vec3(1,0,1)),f.x),mix(rz(i+vec3(0,1,1)),rz(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float capa(vec3 p,vec3 w,float k,float f,inout vec3 n){vec2 a=p.yz*k,b=p.xz*k,c=p.xy*k;vec3 A=texture2D(tN,a).xyz*2.-1.,B=texture2D(tN,b).xyz*2.-1.,D=texture2D(tN,c).xyz*2.-1.;n+=f*(w.x*vec3(0.,A.x,A.y)+w.y*vec3(B.x,0.,B.y)+w.z*vec3(D.x,D.y,0.));return dot(w,vec3(texture2D(tE,a).g,texture2D(tE,b).g,texture2D(tE,c).g));}`)
-      .replace('#include <map_fragment>', `vec3 nb=normalize(vNb),w=pow(abs(nb),vec3(5.));w/=w.x+w.y+w.z;vec3 pb=vB+.05*vec3(rd(vB*2.3),rd(vB*2.3+7.),rd(vB*2.3+19.)),dn=vec3(0.);float cu=vMz.x,pl=smoothstep(.15,.85,vMz.y+(rd(vB*1.7)-.5)*.5),hu=vMz.z,ma=rd(vB*.9)*.6+rd(vB*3.1)*.4,pie=1.-cu;
-float t1=capa(pb,w,1.25*esc,(1.-pl*.75)*.85*pie*(1.-hu*.8),dn),t2=capa(pb+3.,w,.42*esc,(.25+pl*.85)*pie*(1.-hu),dn),t3=capa(pb,w,4.6,.5*pie,dn);
-float to=mix(t1,t2,.25+.5*pl);to=mix(to,.62,hu*.7);diffuseColor.rgb*=mix(1.,.45+.95*to,pie)*mix(1.,.55+.8*ma,pie*(1.-hu*.6))*mix(1.,.86+.28*t3,pie);
-float ve=rd(vec3(vB.xy*26.,vB.z*2.2))*.6+rd(vB*vec3(60.,60.,5.))*.4;diffuseColor.rgb*=mix(1.,.28+.8*ve,cu);dn+=cu*.35*(vec3(rd(vB*40.),rd(vB*40.+5.),0.)-.5);gN=normalize(nb+dn);gR=mix(mix(.92-.34*to,.5+.3*ve,cu),.22,hu);`)
+float capa(sampler2D E,sampler2D N,vec3 p,vec3 w,float k,float f,inout vec3 n){vec2 a=p.yz*k,b=p.xz*k,c=p.xy*k;vec3 A=texture2D(N,a).xyz*2.-1.,B=texture2D(N,b).xyz*2.-1.,D=texture2D(N,c).xyz*2.-1.;n+=f*(w.x*vec3(0.,A.x,A.y)+w.y*vec3(B.x,0.,B.y)+w.z*vec3(D.x,D.y,0.));return dot(w,vec3(texture2D(E,a).g,texture2D(E,b).g,texture2D(E,c).g));}`)
+      .replace('#include <map_fragment>', `vec3 nb=normalize(vNb),w=pow(abs(nb),vec3(5.));w/=w.x+w.y+w.z;vec3 pb=vB+.05*vec3(rd(vB*2.3),rd(vB*2.3+7.),rd(vB*2.3+19.)),dn=vec3(0.);float cu=max(vMz.x,0.),pz=smoothstep(.25,.6,-vMz.x+(rd(vB*2.6)-.5)*.16),pl=smoothstep(.2,.7,vMz.y+(rd(vB*1.7)-.5)*.4)*(1.-pz),hu=vMz.z,ma=rd(vB*.9)*.6+rd(vB*3.1)*.4,pie=1.-cu,se=pie*(1.-hu);
+float t1=capa(tE,tN,pb,w,1.25*esc,(1.-pl*.55)*(1.-pz*.45)*.85*pie*(1.-hu*.8),dn),t2=capa(tP,tQ,pb+3.,w,kP.y,pl*1.25*se,dn),t3=capa(tE,tN,pb,w,4.6,.45*pie,dn);
+// placas de la panza: tejas en V, cada una monta sobre la siguiente
+float zv=vB.z*kP.z+abs(vB.x)*kP.z*.55+.12*rd(vB*3.),fv=fract(zv),av=1.-smoothstep(.12,.5,fwidth(zv)),jv=smoothstep(0.,.1,fv)*smoothstep(1.,.9,fv);jv=mix(.72,jv,av);dn.z+=pz*se*av*((fv-.55)*.75+(1.-smoothstep(0.,.1,fv))*.8);
+float hue=mix(t1*1.25,t2,pl);hue=mix(hue,jv*(.62+.22*rz(vec3(floor(zv)))+.34*t1),pz);float to=mix(clamp(hue,0.,1.),.62,hu*.7);
+vec3 viva=diffuseColor.rgb;viva=mix(viva*(.62+.62*to),mix(cS,viva*(.82+.42*to),smoothstep(.12,.62,to)),kP.x*se*max(max(pl,pz),.35));diffuseColor.rgb=mix(diffuseColor.rgb,viva,pie)*mix(1.,.62+.7*ma,pie*(1.-hu*.6))*mix(1.,.88+.24*t3,pie);
+float ve=rd(vec3(vB.xy*26.,vB.z*2.2))*.6+rd(vB*vec3(60.,60.,5.))*.4;diffuseColor.rgb*=mix(1.,.28+.8*ve,cu);dn+=cu*.35*(vec3(rd(vB*40.),rd(vB*40.+5.),0.)-.5);gN=normalize(nb+dn);gR=mix(mix(.95-(.3+kP.w*max(pl,pz))*to,.5+.3*ve,cu),.22,hu);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR*roughness,.12,1.);').replace('#include <normal_fragment_maps>', 'normal=normalize(vM*gN)*(gl_FrontFacing?1.:-1.);');
   }; mat.customProgramCacheKey = () => 'piel-dragon'; return mat;
 }
