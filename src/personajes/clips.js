@@ -71,9 +71,9 @@ export function util(n) { const g = new THREE.Group(); g.name = 'util'; g.add(..
 const P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), P2 = new THREE.Vector3(), D0 = new THREE.Vector3(), D1 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M0 = new THREE.Matrix4(), ABAJO = new THREE.Vector3(0, -1, 0);
 /** Pone `o` en el punto y con el giro que se le digan, en coordenadas del mundo, cuelgue de donde cuelgue. */
 const clava = (o, p, q) => { o.parent.updateWorldMatrix(true, false); o.position.copy(o.parent.worldToLocal(P2.copy(p))); o.quaternion.copy(o.parent.getWorldQuaternion(Q2).invert().multiply(q)); };
-const puno = (p, L, v) => { const b = p.h[L + 'Hand']; b.updateWorldMatrix(true, false); return v.setFromMatrixPosition(M0.multiplyMatrices(b.matrixWorld, p.agarre[L])); }, cuerpo = (p, x, y, z) => P1.set(x, y, z).applyQuaternion(Q0);
+export const puno = (p, L, v) => { const b = p.h[L + 'Hand']; b.updateWorldMatrix(true, false); return v.setFromMatrixPosition(M0.multiplyMatrices(b.matrixWorld, p.agarre[L])); }, cuerpo = (p, x, y, z) => P1.set(x, y, z).applyQuaternion(Q0);
 const A_ = new THREE.Vector3(), B_ = new THREE.Vector3(), C_ = new THREE.Vector3(), T_ = new THREE.Vector3(), E_ = new THREE.Vector3(), R_ = new THREE.Quaternion(), S_ = new THREE.Quaternion();
-const girar = (b, q) => { b.parent.getWorldQuaternion(S_); b.quaternion.premultiply(S_.clone().invert().multiply(q).multiply(S_)); b.updateWorldMatrix(false, true); };
+export const girar = (b, q) => { b.parent.getWorldQuaternion(S_); b.quaternion.premultiply(S_.clone().invert().multiply(q).multiply(S_)); b.updateWorldMatrix(false, true); };
 /** Lleva el puño `L` a un punto del mundo: el codo se abre o se cierra lo justo y el hombro apunta. Si no llega, el brazo se queda estirado, no se descoyunta. */
 export function estira(p, L, punto) {
   const u = p.h[L + 'Arm'], f = p.h[L + 'ForeArm']; T_.copy(punto); u.updateWorldMatrix(true, true);

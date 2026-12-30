@@ -1,5 +1,5 @@
 // Español e inglés. El texto en español es la clave: el juego se escribe en español y aquí se traduce lo que llega a la pantalla.
-import { ajustes, alCambiar } from '../nucleo/ajustes.js';
+import { ajustes, alCambiar } from '../nucleo/ajustes.js'; import { huella } from './huella.js';
 // Husos horarios de países donde se habla español. No se consulta ninguna dirección IP: el país se deduce del reloj del dispositivo.
 const HISPANO = /^(Europe\/(Madrid|Andorra)|Africa\/(Ceuta|Malabo)|Atlantic\/Canary|Pacific\/(Easter|Galapagos)|Chile\/|Mexico\/|America\/(Argentina\/.+|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario|Asuncion|Bogota|Caracas|Guayaquil|La_Paz|Lima|Montevideo|Punta_Arenas|Santiago|Coyhaique|Costa_Rica|El_Salvador|Guatemala|Havana|Managua|Panama|Santo_Domingo|Tegucigalpa|Puerto_Rico|Bahia_Banderas|Cancun|Chihuahua|Ciudad_Juarez|Ensenada|Hermosillo|Matamoros|Mazatlan|Merida|Mexico_City|Monterrey|Ojinaga|Santa_Isabel|Tijuana)$)/;
 /** Idioma según el país del dispositivo; inglés si no se puede saber. */
@@ -11,8 +11,8 @@ export const idioma = () => actual, region = () => actual === 'en' ? 'en-GB' : '
 export const elegido = () => ajustes.idioma !== 'auto' ? ajustes.idioma : fijo ?? (url.has('prueba') ? 'es' : detecta());
 const LETRA = /\p{L}/u, esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function prepara(d) {
-  dic = new Map(Object.entries(d)); moldes = [];
-  for (const [k, v] of dic) if (/\{\d+\}/.test(k)) {
+  dic = new Map(d.v.map((v, i) => [d.h.slice(i * 8, i * 8 + 8), v])); moldes = [];
+  for (const [k, v] of Object.entries(d.m)) {
     const fija = k.replace(/\{\d+\}/g, ''); if (!LETRA.test(fija)) continue; const ids = [];
     const re = k.split(/((?:\{\d+\})+)/).map(p => /^\{\d+\}/.test(p) ? (ids.push(p.match(/\d+/g)), '([\\s\\S]*?)') : esc(p)).join('');
     moldes.push({ re: new RegExp(`^${re}$`), ids, v, n: fija.replace(/[^\p{L}]/gu, '').length });
@@ -20,7 +20,8 @@ function prepara(d) {
   moldes.sort((a, b) => b.n - a.n);
 }
 const baja = s => s[0].toLowerCase() + s.slice(1), sube = s => s[0].toUpperCase() + s.slice(1);
-function busca(t) { const x = dic.get(t); if (x != null) return x; const M = sube(t); if (M !== t && dic.has(M)) return baja(dic.get(M)); const m = baja(t); if (m !== t && dic.has(m)) return sube(dic.get(m)); return null; }
+const halla = t => dic.get(huella(t));
+function busca(t) { const x = halla(t); if (x != null) return x; const M = sube(t), a = M !== t ? halla(M) : null; if (a != null) return baja(a); const m = baja(t), b = m !== t ? halla(m) : null; return b != null ? sube(b) : null; }
 /** Devuelve la traducción, o null si no hay ninguna. */
 function nucleo(t, hondo = 0) {
   if (!LETRA.test(t)) return t; const x = busca(t); if (x != null) return x; if (hondo > 4) return null;

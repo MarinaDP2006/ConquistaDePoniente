@@ -54,7 +54,7 @@ export class Companero {
   avanzaPie(v, dt) { const p = this.p, x = p.x + Math.sin(this.rumbo) * v * dt, z = p.z + Math.cos(this.rumbo) * v * dt; if (!this.cabe(x, z, Math.sign(v))) return false; p.x = x; p.z = z; this.meta.set(x, this.z.terr.y(x, z), z); return true; }
   /** «Ven a mí»: se acerca andando hasta tenerte delante del morro, baja la cabeza a la altura de tu cara y ahí se queda mientras sigas cerca. */
   acude(q, dt, sig) {
-    const D = this.d, j = this.oye.p, dx = j.x - this.p.x, dz = j.z - this.p.z, L = Math.hypot(dx, dz), R = D.frente + 1 /* el morro, al alcance de la mano */, r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); if (q.t0 > 60 || L > 90 || q.para > 4) { D.saluda = null; sig(); return [0, 0]; }
+    const D = this.d, j = this.oye.p; if (D.quieta) { q.t0 = 0; return [0, 0]; } const dx = j.x - this.p.x, dz = j.z - this.p.z, L = Math.hypot(dx, dz), R = D.frente + 1 /* el morro, al alcance de la mano */, r = Math.atan2(dx, dz), fa = Math.abs(dif(r - this.rumbo)); if (q.t0 > 60 || L > 90 || q.para > 4) { D.saluda = null; sig(); return [0, 0]; }
     q.lejos = q.lejos ? L > R + .2 : L > R + .9; const cerca = L < R - 1.5 && !q.lejos, giro = fa > (q.lejos ? .02 : .12); if (giro) this.gira(r, q.lejos ? 1 : .6, dt); D.saluda = q.lejos || !(fa < (D.saluda == null ? .3 : 1.2)) ? null : j.y + 1.5; D.saludaA = j; /* primero se encara, luego se inclina */
     if (q.lejos && fa < 1) { const v = D.d.tierra.anda * (L > R + 14 ? 2.2 : 1.3) * Math.min(1, .3 + (L - R) * .2) * (fa > .5 ? .3 : 1); if (this.avanzaPie(v, dt)) { q.para = 0; return [1, v]; } q.para = (q.para ?? 0) + dt; return [0, 0]; }
     if (cerca && fa < .5 && this.avanzaPie(-1.3, dt)) return [1, 1.3]; return [giro && fa > .3 ? .7 : 0, giro ? 1.2 : 0];

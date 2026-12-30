@@ -1,6 +1,6 @@
 // Lo que se hace con las manos de verdad: sacar y guardar el arma de su vaina, subirse al dragón tocándolo, llevarlo de las riendas, abrir y usar lo que se alcanza, y parar un golpe poniendo la hoja delante.
 import * as THREE from 'three';
-import { ejecutaVirtual } from '../nucleo/entrada.js'; import { son } from '../nucleo/audio.js'; import { prefs } from './preferencias.js';
+import { ejecutaVirtual } from '../nucleo/entrada.js'; import { son } from '../nucleo/audio.js'; import { prefs } from './preferencias.js'; import { hastaPiel } from '../../dragones/caricia.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), tope = (v, a) => Math.max(-a, Math.min(a, v));
 export class Agarre {
   /** o: { c, carro, cabeza, manos, pose, mandos, yo() } — `pose[m].w` es la mano `m` (d: la del arma) en el espacio de la persona. */
@@ -20,7 +20,7 @@ export class Agarre {
   /** Con la cabeza del dragón abajo, la palma en su morro: entorna los ojos, gruñe bajo y se le nota respirar en la mano. */
   acaricia(dt, pie) {
     const { c } = this, D = pie ? c.vuelo ? c.vuelo.mundo.dragon : c.campo?.dr?.d : null; let toca = false;
-    if (D && D.sa > .6) for (const m of ['d', 'i']) if (this.mundo(m, W) && D.hastaMorro(W) < .18) { toca = true; if (!this.mimando) son.gruñe(D.d.voz); this.latido = (this.latido ?? 0) - dt; if (this.latido <= 0) { this.latido = .42; this.mandos.vibra(m, .16, 190); } }
+    if (D && D.sa > .6) for (const m of ['d', 'i']) if (this.mundo(m, W) && (D.hastaMorro(W) < .18 || D.hastaMorro(W) < 1.2 && hastaPiel(D, W) < .11 /* la piel de verdad, con sus bultos */)) { toca = true; if (!this.mimando) son.gruñe(D.d.voz); this.latido = (this.latido ?? 0) - dt; if (this.latido <= 0) { this.latido = .42; this.mandos.vibra(m, .16, 190); } }
     if (this.mima && this.mima !== D) this.mima.mimo = 0; this.mima = D; if (D) D.mimo = toca ? 1 : 0; this.mimando = toca;
   }
   /** Lo que la mano alcanza: 'vaina', 'dragon', 'cosa', 'rienda' o nada. */
@@ -53,9 +53,11 @@ export class Agarre {
     for (const m of ['d', 'i']) { const q = pose[m].w && !this.rie[m] ? this.alcanza(m, est) : ''; if (q && q !== this.toca[m] && q !== 'rienda') this.mandos.vibra(m, .22, 25); this.toca[m] = q; }
     // las riendas: a un lado vira, adelante corre, arriba sube y abajo baja
     let n = 0, x = 0, z = 0, h = 0; for (const m of ['d', 'i']) { const r = this.rie[m]; if (!r || !pose[m].w) continue; if (!monta) { this.rie[m] = null; continue; } r.t += dt; V.copy(pose[m].w).sub(r.o); r.d = Math.max(r.d, V.length()); V.applyAxisAngle(Y, -this.torso); n++; x += V.x; z += V.z; h += V.y; }
-    const suave = v => { const a = Math.abs(v) - .035; return a <= 0 ? 0 : tope(Math.sign(v) * a / .15, 1); }; this.guia.x = n ? suave(x / n) : 0; this.guia.y = n ? suave(z / n) : 0; { const a = n ? h / n : 0; this.guia.z = est === 'aire' && Math.abs(a) > .05 ? tope(Math.sign(a) * (Math.abs(a) - .05) / .17, 1) : 0; this.alza(est === 'silla' && Math.abs(a) > (this.alz ? .07 : .12) ? Math.sign(a) : 0); }
+    const mo = c.vuelo ? c.vuelo.aCaballo ? c.vuelo.corcel : null : c.campo?.j.monta; this.timon = est === 'silla' && mo?.tipo === 'barco' && n > 0; // en cubierta lo que se agarra es la caña del timón: a cada cuarto de vuelta la madera se nota en la palma
+    const suave = v => { const a = Math.abs(v) - .035; return a <= 0 ? 0 : tope(Math.sign(v) * a / .15, 1); }; this.guia.x = n ? suave(x / n) : 0; this.guia.y = n ? suave(z / n) : 0; { const a = n ? h / n : 0; this.guia.z = est === 'aire' && Math.abs(a) > .05 ? tope(Math.sign(a) * (Math.abs(a) - .05) / .17, 1) : 0; this.alza(est === 'silla' && !this.timon && Math.abs(a) > (this.alz ? .07 : .12) ? Math.sign(a) : 0); }
+    if (this.timon) { const p = Math.round(this.guia.x * 4); if (p !== (this.punto ?? 0)) { this.punto = p; for (const m of ['d', 'i']) if (this.rie[m]) this.mandos.vibra(m, .3, 30); } } else this.punto = 0;
     // las riendas del dragón van a las manos de verdad; la que no se coge descansa en su asa del pomo
-    const R = (c.vuelo?.asiento ?? c.campo?.dr?.asiento)?.riendas; if (R) { if (primera && monta) { const o = R.manos ?? (R.manos = { d: null, i: null }); for (const m of ['d', 'i']) o[(m === 'd') !== prefs.zurdo ? 'd' : 'i'] = this.rie[m] ? this.mundo(m, this.puñoVR[m]) : null; R.tensa(null, null); /* con la mano de este mismo cuadro: a treinta metros por segundo, uno de retraso se nota */ } else R.manos = null; }
+    const R = (mo && mo.tipo ? mo.c?.asiento /* el barco no lleva riendas, y las del dragón no pintan nada en cubierta */ : c.vuelo?.asiento ?? c.campo?.dr?.asiento)?.riendas; if (this.riV && this.riV !== R) this.riV.manos = null; this.riV = R; if (R) { if (primera && monta) { const o = R.manos ?? (R.manos = { d: null, i: null }); for (const m of ['d', 'i']) o[(m === 'd') !== prefs.zurdo ? 'd' : 'i'] = this.rie[m] ? this.mundo(m, this.puñoVR[m]) : null; R.tensa(null, null); /* con la mano de este mismo cuadro: a treinta metros por segundo, uno de retraso se nota */ } else R.manos = null; }
     // parar: el escudo por delante del pecho, o la hoja cruzada
     if (pie && primera && k?.lucho && (k.enMano || k.activo)) { const e = this.manos[prefs.zurdo ? 'd' : 'i'].de?.name === 'escudo' && pose.i.w, a = V.set(0, 0, -1).applyAxisAngle(Y, this.torso), del = w => (w.x - cabeza.p.x) * a.x + (w.z - cabeza.p.z) * a.z, si = !!(e && e.y > cabeza.p.y - .42 && del(e) > .24) || !!(pose.d.w && pose.d.q && pose.d.v < 1.1 && pose.d.w.y > cabeza.p.y - .4 && del(pose.d.w) > .24 && Math.abs(W.set(0, 0, -1).applyQuaternion(pose.d.q).dot(V.set(1, 0, 0).applyAxisAngle(Y, this.torso))) > .62); if (si !== !!this.para) { this.para = si; this.mandos.guarda(si); if (si) this.mandos.vibra('d', .25, 30); } } else if (this.para) { this.para = false; this.mandos.guarda(false); }
   }

@@ -26,7 +26,7 @@ jobs:
           - parte: mandos y paredes
             pruebas: prueba:botones prueba:pilotaje prueba:visor prueba:paredes prueba:trazador prueba:descarga prueba:caballos prueba:barcos
           - parte: guerra
-            pruebas: prueba:asedios
+            pruebas: prueba:asedios prueba:caricia
           - parte: teléfono
             pruebas: prueba:movil
           - parte: gafas

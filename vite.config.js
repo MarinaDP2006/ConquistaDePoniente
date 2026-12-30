@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { resume } from './src/cliente/idiomas/huella.js';
 
 const r = p => fileURLToPath(new URL(p, import.meta.url));
 
@@ -22,8 +23,11 @@ function listaDeDescarga() {
   };
 }
 
+// El diccionario se escribe con las frases en español y viaja con sus huellas: la mitad de peso para quien juega en inglés.
+const inglesLigero = { name: 'ingles-ligero', enforce: 'pre', transform: { filter: { id: /[\\/]idiomas[\\/]en\.json$/ }, handler: t => JSON.stringify(resume(JSON.parse(t))) } };
+
 export default defineConfig({
-  plugins: [listaDeDescarga()],
+  plugins: [inglesLigero, listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),

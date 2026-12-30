@@ -4348,5 +4348,14 @@
 "Los tuyos están llegando": "Your people are arriving",
 "Ya vienen": "Here they come",
 "Firmar tregua": "Sign a truce",
-"Dragones: {0}": "Dragons: {0}"
+"Dragones: {0}": "Dragons: {0}",
+"Acariciar": "Stroke",
+"Acariciar al dragón": "Stroke the dragon",
+"Desde la silla no le llegas al morro. Baja primero.": "You can't reach its snout from the saddle. Get down first.",
+"Desmonta primero.": "Dismount first.",
+"Ahora no. Con enemigos encima, las caricias las da el acero.": "Not now. With enemies upon you, steel does the stroking.",
+"Lo has llamado. En cuanto baje la cabeza, le pondrás la mano en el morro.": "You have called it. As soon as it lowers its head, you will lay your hand on its snout.",
+"No tienes dragón al que acariciar.": "You have no dragon to stroke.",
+"{0}: volver a montar. {1}: acariciar": "{0}: mount again. {1}: stroke",
+"No hay sitio junto a su cabeza. Llámalo a un claro.": "There is no room beside its head. Call it to a clearing."
 }
