@@ -7,7 +7,7 @@ import { fuerza, vidaMax } from '../cliente/nucleo/campana.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { son, tension } from '../cliente/nucleo/audio.js';
 import { Particulas, ASCUA, POLVO } from '../efectos/particulas.js';
-import { debeLlevarEscolta } from './escolta.js';
+import { apartaDeLaVista, debeLlevarEscolta, formacionEscolta } from './escolta.js';
 import { Estela } from '../efectos/estela.js';
 const dif = a => Math.atan2(Math.sin(a), Math.cos(a)), am = THREE.MathUtils.damp, V = new THREE.Vector3(), azar = (a, b) => a + Math.random() * (b - a);
 const EMP = new THREE.Euler(Math.PI / 2 + .3, 0, 0), E = o => () => A.espada(o);
@@ -43,7 +43,7 @@ export class Combate {
   /** La escolta de siempre vuelve a su sitio, entera y en pie. */
   rehace() { for (const s of this.escolta) if (s.fija) { if (!s.pie) { s.pie = true; s.p.tendido = false; s.cae = 0; } s.vida = s.max; s.objetivo = null; s.dando = null; } }
   /** Dos de los suyos que no se separan de quien no empuña armas. Quien es soldado va solo. */
-  acompana() { if (!debeLlevarEscolta(this.c.e.persona, FICHAS[this.c.e.persona])) return; return this.fijando ??= (async () => { try { const j = this.c.j, l = this.c.rejilla.alrededor(j.p, 1.4, 5, 2); for (let i = this.escolta.filter(s => s.fija).length; i < 2; i++) await this.recluta('guardia-' + this.c.e.casa, 1, l[i] ?? j.p.clone(), { escolta: true, fija: true, r: j.rumbo }); } finally { this.fijando = null; } })(); }
+  acompana() { if (!debeLlevarEscolta(this.c.e.persona, FICHAS[this.c.e.persona])) return; return this.fijando ??= (async () => { try { const j = this.c.j, l = this.c.rejilla.alrededor(j.p, 1.4, 5, 2); formacionEscolta(j.p.x, j.p.z, j.rumbo, 1.8, .9).forEach((h, i) => { const o = j.p.clone().set(h.x, j.p.y, h.z); if (this.recto(j.p, o)) l[i] = o; }); for (let i = this.escolta.filter(s => s.fija).length; i < 2; i++) await this.recluta('guardia-' + this.c.e.casa, 1, l[i] ?? j.p.clone(), { escolta: true, fija: true, r: j.rumbo }); } finally { this.fijando = null; } })(); }
   // ---------- lo que salta cuando el acero da con algo
   saltan(p, n = 10, alto = 1.25) { if (!this.c.escena) return; this.q ??= new Particulas(this.c.z.escena, 160); for (let i = 0; i < n; i++) this.q.nace(ASCUA, p.x, p.y + alto, p.z, azar(-3.2, 3.2), azar(.3, 3.4), azar(-3.2, 3.2), azar(.18, .5), azar(.02, .045), CHISPA, p.y); }
   polvo(p, n = 6) { if (!this.c.escena) return; this.q ??= new Particulas(this.c.z.escena, 160); for (let i = 0; i < n; i++) this.q.nace(POLVO, p.x + azar(-.4, .4), p.y + .15, p.z + azar(-.4, .4), azar(-1.2, 1.2), azar(.1, .6), azar(-1.2, 1.2), azar(.7, 1.3), azar(.5, .9), TIERRA, p.y); }
@@ -102,10 +102,10 @@ export class Combate {
     if (!this.lucho && this.escolta.length) { j.escoltado = hay; if (!hay) { const u = Math.max(.05, c.e.vida / vidaMax(c.e)); for (const s of this.escolta) if (s.pie) s.vida = Math.max(1, s.max * Math.min(1, u)); } } if (this.escolta.length && !this.lucho && hay) { const v = this.escolta.reduce((a, s) => a + Math.max(0, s.vida), 0) / this.escolta.reduce((a, s) => a + s.max, 0); c.e.vida = v * vidaMax(c.e); if (this.escolta.every(s => !s.pie) && !j.muerto) j.muere('Tu escolta ha caído. Te sacan de allí a rastras.'); }
   }
   separa(s, dt) { for (const o of [...this.enemigos, ...this.aliados]) { if (o === s || !o.pie) continue; const dx = s.q.x - o.q.x, dz = s.q.z - o.q.z, d = Math.hypot(dx, dz) || .01; if (d < 1.05) { s.q.x += dx / d * (1.05 - d) * dt * 5; s.q.z += dz / d * (1.05 - d) * dt * 5; } } const j = this.c.j.p, dx = s.q.x - j.x, dz = s.q.z - j.z, d = Math.hypot(dx, dz) || .01; if (d < .95 && !this.c.j.monta) { s.q.x += dx / d * (.95 - d); s.q.z += dz / d * (.95 - d); } }
-  /** El hueco de cada escolta: cuña detrás de quien manda, capitanes delante. Si el hueco cae en una pared, se cierra la fila. */
+  /** El hueco de cada escolta: a los lados y un paso por detrás de quien manda, sin tapar la cámara. Si el hueco cae en una pared, se cierra la fila. */
   hueco(s) {
-    const j = this.c.j, l = this.aliados.filter(a => a.pie && !(a.objetivo?.pie)), i = l.indexOf(s), f = (i >> 1) + 1, lado = i % 2 ? 1 : -1, r = this.rf = this.rf ?? j.rumbo, n = l.length === 1 ? 0 : lado * (.75 + f * .55), a = 1 + f * 1.15; s.fila = i; const o = s.hu ??= new THREE.Vector3();
-    for (const k of [1, .5, 0]) { o.set(j.p.x - Math.sin(r) * a + Math.cos(r) * n * k, j.p.y, j.p.z - Math.cos(r) * a - Math.sin(r) * n * k); if (this.recto(j.p, o)) break; } return o;
+    const j = this.c.j, l = this.aliados.filter(a => a.pie && !(a.objetivo?.pie)), i = l.indexOf(s), f = (i >> 1) + 1, lado = i % 2 ? 1 : -1, r = this.rf = this.rf ?? j.rumbo, n = lado * (1.25 + f * .55), a = f * 1.15 - .25; s.fila = i; const o = s.hu ??= new THREE.Vector3();
+    for (const k of [1, .5, 0]) { o.set(j.p.x - Math.sin(r) * a + Math.cos(r) * n * k, j.p.y, j.p.z - Math.cos(r) * a - Math.sin(r) * n * k); if (k && !j.monta) apartaDeLaVista(o, j.p, j.yaw, lado); if (this.recto(j.p, o)) break; } return o;
   }
   mueve(s, dt, turno) {
     const c = this.c, j = c.j, z = c.z, p = s.p, q = s.q; s.visto = Math.max(0, (s.visto ?? 0) - dt); s.bloqueaT = Math.max(0, (s.bloqueaT ?? 0) - dt); p.bloquea = s.bloqueaT > 0; s.abierto = Math.max(0, s.abierto - dt); s.paraT = Math.max(0, s.paraT - dt);
