@@ -30,7 +30,7 @@ export class Agarre {
     const D = c.vuelo ? c.vuelo.cercaDelDragon() && c.vuelo.mundo.dragon : /^(Montar|Despertar)/.test(c.campo.cerca()?.txt ?? '') && c.campo.dr?.d; if (D && this.mundo(m, W) && D.bultos().some(([p, r]) => p.distanceTo(W) < r + 4 /* de pie junto a uno grande, la panza queda muy por encima de la mano */)) { const o = V.setFromMatrixPosition(this.carro.matrixWorld), q = D.raiz.position, dx = q.x - o.x, dz = q.z - o.z, L = Math.hypot(dx, dz) || 1; if (L < 3 || (dx * (W.x - o.x) + dz * (W.z - o.z)) / L > .22) return 'dragon'; }
     if (c.vuelo) return ''; const q = c.campo.cerca(); if (!q?.p || !this.mundo(m, W)) return ''; const j = c.campo.j.p, dx = q.p.x - j.x, dz = q.p.z - j.z, L = Math.hypot(dx, dz) || 1; return Math.hypot(q.p.x - W.x, q.p.z - W.z) < .5 || (dx * (W.x - j.x) + dz * (W.z - j.z)) / L > .26 ? 'cosa' : '';
   }
-  /** Se acaba de cerrar la mano `m`. Devuelve si ha cogido algo: si no, el botón hace lo suyo de siempre. */
+  /** Se acaba de cerrar la mano `m`. Devuelve si ha cogido algo. */
   coge(m, est) {
     const q = this.alcanza(m, est), { c } = this, k = c.campo?.combate; if (!q) return false; this.mandos.vibra(m, .6, 45);
     if (q === 'vaina') { if (k.enMano && k.activo) return true; /* con enemigos encima no se guarda */ k.empuna(!k.enMano); if (k.enMano) k.ult = 30; else { k.ult = 0; son.cuero(); } }
@@ -39,8 +39,8 @@ export class Agarre {
     else { this.rie[m] = { o: this.pose[m].w.clone(), t: 0, d: 0 }; son.cuero(); }
     return true;
   }
-  /** Se abre la mano. Un toque corto sin tirar de la rienda sigue siendo el botón de siempre: devuelve que toca hacerlo. */
-  suelta(m) { const r = this.rie[m]; this.rie[m] = null; return !!r && r.t < .3 && r.d < .05; }
+  /** Se abre la mano. */
+  suelta(m) { this.rie[m] = null; }
   sueltaTodo() { this.rie.d = this.rie.i = null; this.guia.x = this.guia.y = this.guia.z = 0; this.alza(0); if (this.para) { this.para = false; this.mandos.guarda(false); } }
   alza(n) { if (n === (this.alz ?? 0)) return; if (this.alz) this.mandos.lleva(this.alz > 0 ? 'saltar' : 'agachar', false); this.alz = n; if (n) this.mandos.lleva(n > 0 ? 'saltar' : 'agachar', true); }
   avanza(dt, est, primera) {

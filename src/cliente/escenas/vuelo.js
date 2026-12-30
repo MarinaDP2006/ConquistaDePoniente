@@ -10,7 +10,7 @@ import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
 import { materia } from '../nucleo/texturas.js';
 import { Polvo } from '../../dragones/polvo.js';
-import { son } from '../nucleo/audio.js';
+import { situa, son } from '../nucleo/audio.js';
 import { Cielo, mar, fondo } from '../../mundo/paisaje.js'; import { Jornada, horas } from '../../efectos/jornada.js';
 import { SueloCercano } from '../../mapa/suelo-cercano.js';
 import { Arbolado } from '../../mapa/arbolado.js';
@@ -99,7 +99,7 @@ export class VistaVuelo {
     this.foco.copy(target);
   }
   avanza(dt, cam) {
-    { const ne = this.fase === 'pie' ? .35 : 2; if (cam.far < 40000 || cam.near !== ne) { cam.near = ne; cam.far = 40000; cam.updateProjectionMatrix(); } }
+    situa(this.fase === 'pie' ? 'calma' : 'vuelo'); { const ne = this.fase === 'pie' ? .35 : 2; if (cam.far < 40000 || cam.near !== ne) { cam.near = ne; cam.far = 40000; cam.updateProjectionMatrix(); } }
     let forward = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y;
     let turn = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x; // positivo = izquierda, como el rumbo
     this.mundo.dragon.giro = damp(this.mundo.dragon.giro ?? 0, turn * 1.4, 2.5, dt); // la cabeza entra antes en la curva

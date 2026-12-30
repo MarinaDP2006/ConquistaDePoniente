@@ -1,6 +1,7 @@
 // Reglas de escolta del personaje elegido. Pura geometría para que el seguimiento sea comprobable.
+/** Quien tiene dragón no necesita que le guarden las espaldas. */
 export function debeLlevarEscolta(id, ficha) {
-  return !(ficha?.soldado || /^(?:guardia|capitan|soldado)-/.test(String(id ?? '')));
+  return !(ficha?.transporte === 'dragon' || ficha?.soldado || /^(?:guardia|capitan|soldado)-/.test(String(id ?? '')));
 }
 
 /** Dos guardias a ambos lados, un paso por detrás y orientados con su señor. */

@@ -3,12 +3,13 @@ import { apartaDeLaVista, debeLlevarEscolta, formacionEscolta } from '../src/mun
 import { CASAS } from '../src/cliente/datos/casas.js';
 
 for (const [casa, datos] of Object.entries(CASAS)) {
-  for (const id of datos.orden) assert.equal(debeLlevarEscolta(id, {}), true, casa + '/' + id);
+  for (const id of datos.orden) assert.equal(debeLlevarEscolta(id, casa === 'targaryen' ? { transporte: 'dragon' } : {}), casa !== 'targaryen', casa + '/' + id);
   assert.equal(debeLlevarEscolta('guardia-' + casa, { soldado: true }), false, casa + ' guardia');
   assert.equal(debeLlevarEscolta('capitan-' + casa, { soldado: true }), false, casa + ' capitán');
 }
 for (const [id, ficha, esperado] of [
-  ['daenerys', { soldado: false }, true],
+  ['daenerys', { soldado: false, transporte: 'dragon' }, false],
+  ['tyrion', { soldado: false }, true],
   ['guardia-stark', { soldado: true }, false],
   ['soldado-prueba', {}, false],
 ]) assert.equal(debeLlevarEscolta(id, ficha), esperado, id);
@@ -28,4 +29,4 @@ for (let yaw = -3; yaw < 3.2; yaw += .3) for (let rumbo = -3; rumbo < 3.2; rumbo
   assert.ok(Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) > 1.59, 'tapa: cámara ' + yaw + ', rumbo ' + rumbo);
   assert.ok(Math.abs((o.x - x) * Math.sin(yaw) + (o.z - z) * Math.cos(yaw)) < 1e-9, 'solo se aparta de lado');
 }
-console.log('Escolta: dos guardias para cada personaje no soldado de las nueve casas; cero para soldados; formación simétrica.');
+console.log('Escolta: dos guardias para cada personaje no soldado; ninguno para soldados ni para quien monta dragón; formación simétrica.');

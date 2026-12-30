@@ -79,11 +79,15 @@ const lazo = capas => { let n, v = 0; return k => { if (!c || k === v || !n && !
 const llama = lazo([['lowpass', 170, .7, .75, .5], ['bandpass', 520, .6, .42, .7], ['highpass', 2400, .3, .05, .4]]), aire = lazo([['bandpass', 240, .6, .3, 2.2], ['bandpass', 900, 2.2, .07, 1.2]]), lluvia = lazo([['highpass', 3600, .4, .075, .3], ['bandpass', 1300, .5, .09, .5], ['lowpass', 260, .6, .1, .8]]); let tCh = 0;
 const ARMA = { // tono y largo del mazazo sordo · agudeza del aire que corta
   filo: [128, .13, .34, 1], fino: [165, .09, .24, 1.45], hacha: [92, .18, .46, .74], mazo: [64, .28, .62, .55], punta: [142, .1, .32, 1.3] };
-let ten = 0, tenV = 0, tenI = null;
+let ten = 0, tenV = 0, tenI = null, sit = 1;
+/** Cuánto pesa la música según lo que pasa: en voz baja al hablar o al acecho, de fondo al pasear, entera en el aire y en los menús. */
+const HUMOR = { menu: 1, vuelo: .85, mision: .72, calma: .55, dentro: .42, sigilo: .26, charla: .2 };
+const mezcla = (s = 1.1) => bus.pista?.gain.setTargetAtTime(tenI ? Math.min(.5, sit) : sit, c.currentTime, s);
+export function situa(que) { const v = HUMOR[que] ?? 1; if (v === sit) return; const baja = v < sit; sit = v; if (c) mezcla(baja ? .5 : 1.6); }
+export const pesoMusica = () => sit;
 /** Tambores de pelea: 0 calla, 1 refriega, 2 hay un campeón delante. Se pide en cada cuadro; si dejan de pedirlo (pausa, viaje), calla solo. */
 export function tension(k) {
-  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0; const baja = v => bus.pista.gain.setTargetAtTime(v, c.currentTime, .5); baja(.5); // dos orquestas a la vez son una pelea aparte
-  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; baja(1); return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((TONICA[casaMus] ?? 82.4) / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190);
+  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0; /* dos orquestas a la vez son una pelea aparte */ tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; mezcla(1.6); return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((TONICA[casaMus] ?? 82.4) / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190); mezcla(.5);
 }
 const PISA = { // talón: tono y fuerza · suela: filtro, dureza y duración
   nieve: { g: [70, .1], s: [1900, 1.2, .13, .3], grano: 5 }, arena: { g: [70, .07], s: [1500, .6, .14, .16], grano: 3 }, piedra: { g: [118, .16], s: [2300, 1.6, .035, .2], grano: 0 }, madera: { g: [185, .14], s: [900, 2.4, .05, .14], grano: 0 }, tierra: { g: [88, .16], s: [760, .8, .08, .17], grano: 2 },

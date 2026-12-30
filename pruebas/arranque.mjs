@@ -8,7 +8,7 @@ async function caso(nombre, f) {
   const cx = await nav.newContext({ viewport: { width: 1280, height: 720 } }), p = await cx.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.addInitScript(a => localStorage.setItem('poniente.ajustes', a), JSON.stringify(POCO));
   try { await f(p); ok(!err.length, `${nombre}: sin errores ${err.join(' | ')}`); } catch (e) { ok(false, `${nombre}: ${e.message.split('\n')[0]}`); } await cx.close();
 }
-const menu = p => p.waitForSelector('.menu-lista button', { timeout: 60000 }), nuevo = p => p.locator('.menu-lista button', { hasText: 'Un jugador' }).click();
+const menu = p => p.waitForSelector('.menu-lista button', { timeout: 60000 }), nuevo = p => p.locator('.menu-lista button', { hasText: /^Jugar/ }).click();
 await Promise.all([
   caso('menú solo', async p => {
     const codigo = []; let suelta; const espera = new Promise(r => { suelta = r; }); await p.route('**/juego-*.js', async r => { await espera; await r.continue(); });
