@@ -10,6 +10,8 @@ export function despierta() {
   const L = c.sampleRate * 2.6, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); for (let i = 0; i < L; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.6; } bus.eco = c.createConvolver(); bus.eco.buffer = ir; const g = c.createGain(); g.gain.value = .3; bus.eco.connect(g).connect(bus.musica);
   const rf = bus.sala = c.createConvolver(), rg = c.createGain(); rf.buffer = ir; rg.gain.value = .16; bus.efectos.connect(rf).connect(rg).connect(bus.general); vol(); musica(casaMus); if (ultimoAmb) ambiente(...ultimoAmb);
 }
+/** Con el teléfono bloqueado o en otra aplicación, nada debe seguir sonando. */
+export const calla = si => { if (c && c.state !== 'closed') void (si ? c.suspend() : c.resume()).catch(() => {}); };
 alCambiar(vol); let ultimoAmb = null;
 const hace = {}, cabe = (n, s) => { const t = c.currentTime; if (t - (hace[n] ?? -9) < s) return false; hace[n] = t; return true; }; // veinte aceros a la vez no son una batalla, son un cajón de cubiertos
 const azar = (a, b) => a + Math.random() * (b - a), uno = l => l[Math.random() * l.length | 0], viva = () => c && c.state === 'running';

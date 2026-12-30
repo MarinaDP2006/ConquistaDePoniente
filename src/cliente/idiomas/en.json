@@ -4230,5 +4230,13 @@
 "Lleva la palanca más allá del aro para correr. Arrastra en cualquier hueco para mirar alrededor.": "Push the stick past the ring to run. Drag anywhere empty to look around.",
 "Gráficos cerrados": "Graphics closed",
 "El dispositivo ha cerrado los gráficos": "Your device has closed the graphics",
-"Suele pasar cuando falta memoria. Tu partida está guardada: elige «Continuar» al volver.": "This usually happens when memory runs out. Your game is saved: choose “Continue” when you return."
+"Suele pasar cuando falta memoria. Tu partida está guardada: elige «Continuar» al volver.": "This usually happens when memory runs out. Your game is saved: choose “Continue” when you return.",
+"La primera casa": "The first house",
+"La segunda casa": "The second house",
+"La tercera casa": "The third house",
+"La cuarta casa": "The fourth house",
+"La quinta casa": "The fifth house",
+"La sexta casa": "The sixth house",
+"La séptima casa": "The seventh house",
+"La octava casa": "The eighth house"
 }
