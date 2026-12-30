@@ -13,3 +13,12 @@ export function formacionEscolta(x, z, rumbo, separacion = 1.25, retraso = 2.8) 
     lado,
   }));
 }
+
+/** Un paso a un lado si el hueco cae entre la cámara y quien manda, o justo delante: la escolta acompaña, no tapa. `yaw`: hacia dónde mira la cámara. */
+export function apartaDeLaVista(o, p, yaw, lado, paso = 1.6) {
+  const sx = Math.sin(yaw), cz = Math.cos(yaw), dx = o.x - p.x, dz = o.z - p.z;
+  const delante = dx * sx + dz * cz, alLado = dx * cz - dz * sx;
+  if (delante > 3 || delante < -5 || Math.abs(alLado) >= paso) return o;
+  const mueve = (Math.abs(alLado) > .3 ? Math.sign(alLado) : lado) * paso - alLado;
+  o.x += cz * mueve; o.z -= sx * mueve; return o;
+}
