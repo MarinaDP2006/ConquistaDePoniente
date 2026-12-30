@@ -14,6 +14,11 @@ async function entra() {
     return { err, dice, hasta, cierra: () => w.close() };
   } catch (e) { if (i > 60) throw e; await espera(2000); }
 }
+/** Espera a tener el mando. Si se ha colgado otra aplicación del emulador, su aviso se queda con las pulsaciones: se cierra esa. Si la colgada es el juego, eso es un fallo. */
+async function mando() {
+  for (let i = 0; i < 60; i++) { const w = adb('shell', 'dumpsys', 'window'), x = /Application Not Responding: ([\w.]+)/.exec(w)?.[1]; if (x === P) throw new Error('el juego no responde'); if (x) { console.log(`      cierro ${x}, que se ha colgado`); adb('shell', 'am', 'force-stop', x); } else if (new RegExp(`mCurrentFocus=.*${P}/`).test(w)) return; await espera(1500); }
+  throw new Error('la ventana del juego no tiene el mando');
+}
 const abre = () => adb('shell', 'am', 'start', '-W', '-n', P + '/.Principal'), MENU = `document.querySelector('.menu-lista button')`, LISTO = `window.poniente && !poniente.ocupado && !document.querySelector('.carga')`;
 try {
   try { adb('uninstall', P); } catch { /* no estaba */ } console.log(adb('install', '-r', join(aqui, 'salida/prueba.apk'))); adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
@@ -22,9 +27,9 @@ try {
   abre();
   let v = await entra(); await v.hasta(MENU, 'el menú'); ok(true, 'el menú sale en modo avión'); ok(await v.dice('innerWidth > innerHeight'), 'en horizontal'); ok(await v.dice(`isSecureContext && !!document.createElement('canvas').getContext('webgl2')`), 'página segura y con WebGL 2'); ok(await v.dice(`fetch('./../../AndroidManifest.xml').then(r => r.status)`) === 404, 'no sirve nada fuera del juego');
   await v.dice(`localStorage.setItem('poniente.ajustes', ${JSON.stringify(JSON.stringify({ idioma: 'es', calidad: 'personal', escala: 50, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', fps: '0.3', pausaOculta: false }))})`); v.cierra(); await espera(1500); adb('shell', 'am', 'force-stop', P); abre();
-  v = await entra(); await v.hasta(MENU, 'el menú otra vez'); await v.hasta(LISTO, 'el juego listo'); await espera(2000); foto('android-menu.png');
+  v = await entra(); await v.hasta(MENU, 'el menú otra vez'); await v.hasta(LISTO, 'el juego listo'); await espera(2000); await mando(); foto('android-menu.png');
   await v.dice(`[...document.querySelectorAll('.menu-lista button')].find(b => b.textContent.includes('Descargar el juego')).click()`); await v.hasta(`document.querySelector('.descarga')`, 'la pantalla de descarga'); ok(!await v.dice(`!!document.querySelector('[data-descargar]')`), 'dentro de la aplicación no se ofrece descargarlo otra vez');
-  for (let i = 0; i < 40 && !new RegExp(`mCurrentFocus=.*${P}/`).test(adb('shell', 'dumpsys', 'window')); i++) await espera(1500); // que la ventana del juego tenga el mando
+  await mando();
   adb('shell', 'input', 'keyevent', 'BACK'); await v.hasta(`!document.querySelector('.descarga')`, 'atrás cierra la pantalla', 60000); ok(true, 'el botón de atrás cierra la pantalla');
   await v.dice(`void poniente.entra(poniente.nueva('stark', 'jon'))`); await v.hasta(`poniente.campo && ${LISTO}`, 'Invernalia', 600000); ok(true, 'se entra en Invernalia'); await espera(4000); foto('android-invernalia.png'); ok(await v.dice(`JSON.stringify(poniente.queSuena()).includes('stark')`), 'suena su música'); ok(!v.err.length, 'sin errores ' + v.err.join(' | ')); v.cierra();
   await espera(1500); adb('shell', 'am', 'force-stop', P); abre(); v = await entra(); await v.hasta(MENU, 'el menú al volver'); ok(await v.dice(`[...document.querySelectorAll('.menu-lista button')].some(b => b.textContent.includes('Continuar'))`), 'al volver a abrirla, la partida sigue ahí'); v.cierra();
