@@ -24,7 +24,7 @@ export class Gente {
   }
   /** Una banda monta el campamento lejos de la entrada, si no la echaste hace poco. */
   async acampa() {
-    const c = this.c, b = banda(this.e.zona, this.casa), ya = this.e.limpias?.[this.e.zona]; if (!b || !this.e.hechos['fin-p1'] || c.hostil || this.tregua || ya != null && this.e.tiempo - ya < SIGLO) return; const R = c.rejilla, l = R.puntos(5, 'banda' + this.e.zona, { min: 60, max: 110, sep: 8 }).sort((x, y) => plano(y, c.j.p) - plano(x, c.j.p)), p = l[0]; if (!p || plano(p, c.j.p) < 38) return; this.nombreB = b[1];
+    const c = this.c, b = banda(this.e.zona, this.casa), ya = this.e.limpias?.[this.e.zona]; if (!b || !this.e.hechos['fin-p1'] || c.hostil || this.tregua || ya != null && this.e.tiempo - ya < SIGLO) return; const R = c.rejilla, lejos = q => !(c.z.puertas ?? []).some(d => Math.hypot(d.p.x - q.x, d.p.z - q.z) < 20) /* con enemigos encima no se abre: un campamento junto a una torre la dejaba cerrada para siempre */, l = R.puntos(24, 'banda' + this.e.zona, { min: 60, max: 110, sep: 8 }).filter(lejos).slice(0, 5).sort((x, y) => plano(y, c.j.p) - plano(x, c.j.p)), p = l[0]; if (!p || plano(p, c.j.p) < 38) return; this.nombreB = b[1];
     for (const [i, q] of R.alrededor(p, 1.2, 4.5, ajustes.calidad === 'baja' ? 3 : 4).entries()) { const k = await recluta(b[0]); if (!c.escena) { k.quita(); return; } k.raiz.position.copy(q); k.ry = k.raiz.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); Object.assign(k, { local: true, malo: true, armada: true, enGuardia: false, t: i * 5 }); c.escena.add(k.raiz); this.banda.push(k); this.l.push(k); }
   }
   /** ¿La misión se juega aquí y ahora? Entonces hay tregua: ni desafíos ni asaltos por sorpresa. */
