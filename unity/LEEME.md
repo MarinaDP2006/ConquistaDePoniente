@@ -1,13 +1,13 @@
-# Conquista de Poniente para Meta Quest 3 (Unity)
+# Modelos para Unity
 
-Aquí irá la versión nativa para las gafas. **Todavía no hay juego en Unity**: de momento está lo primero que necesita, sacar los modelos del juego web.
+Esto saca del juego web los personajes, los dragones y las nueve bases para mejorarlos en Unity. **El juego no se rehace aquí**: misiones, vecinos y ciudades se quedan donde están.
 
 ```
 npm ci
 node herramientas/unity/exporta.mjs
 ```
 
-Tarda alrededor de un minuto y medio y deja unos 750 MB en `unity/Assets/Poniente/Modelos/`. Con nombres (`exporta.mjs drogon daemon`) hace solo esos.
+Tarda unos seis minutos y deja alrededor de 1,1 GB en `unity/Assets/Poniente/Modelos/`. Con nombres (`exporta.mjs drogon daemon`) hace solo esos.
 
 **`Dragones/`**, por cada uno:
 
@@ -36,13 +36,16 @@ Tarda alrededor de un minuto y medio y deja unos 750 MB en `unity/Assets/Ponient
 - Los gestos de la cara solo están en la entera. En los dragones, la silla y los ojos valen para la entera y la `media`.
 - Las distancias salen de lo que las Quest 3 llegan a distinguir (unos 0,7 mm por metro). En unas gafas de verdad no se han probado.
 
-**`Lugares/`**, de momento Rocadragón:
+**`Lugares/`**, las nueve bases: `rocadragon`, `invernalia`, `rocacasterly`, `bastion`, `altojardin`, `lanzadelsol`, `pyke`, `nido` y `aguasdulces`.
 
-- `rocadragon.glb`: isla, volcán, castillo, casas, barcos y la cueva de los dragones. Las estatuas van aligeradas y el color del terreno, ya pintado en una imagen.
-- `rocadragon.json`: 287 choques (cajas y cilindros), dónde empiezas, camas y rutas de los dragones, fuegos, sol, niebla y textos de lo que se mira.
-- `rocadragon_cielo.png`: el cielo desplegado, para un «Skybox/Panoramic».
-- `rocadragon_detalle_*.png`: el grano del suelo, el camino y la roca, para las «Detail Inputs» del material de Unity. Sin ellas el suelo se ve borroso a los pies.
-- No van el oleaje, el fuego, el humo, la ceniza, el ondear de los estandartes ni las manchas de lluvia en la piedra: son sombreados de la web y hay que rehacerlos. Tampoco hierba, árboles ni interiores.
+![Las nueve bases, abiertas desde sus archivos](bases-exportadas.jpg)
+
+- `invernalia.glb`: terreno, castillo, casas, puestos, estandartes, árboles y barcos. Entre 200.000 y 430.000 triángulos y de 45 a 75 piezas. El color del terreno va ya pintado en una imagen.
+- `invernalia.json`: choques (cajas y cilindros), dónde empiezas, fuegos, sol, niebla y textos de lo que se mira. En Rocadragón, además, camas y rutas de los dragones.
+- `invernalia_cielo.png`: el cielo desplegado, para un «Skybox/Panoramic». El juego también se alumbra con él: su fuerza está en `cielo.luzDelCielo` y en Unity es la luz ambiente «Skybox». Sin ella los árboles se ven negros.
+- `invernalia_detalle_*.png`: el grano del suelo, el camino y la roca, para las «Detail Inputs» del material de Unity. Sin ellas el suelo se ve borroso a los pies.
+- En Rocadragón las estatuas van aligeradas.
+- No van el oleaje, el fuego, el humo, la nieve, la ceniza, el ondear de los estandartes y las hojas ni las manchas de lluvia en la piedra: son sombreados de la web y hay que rehacerlos. Tampoco la hierba ni los interiores.
 
 Las fotos de piedra, madera, teja y suelo son de Poly Haven y ambientCG (CC0).
 
