@@ -143,7 +143,7 @@ public class Principal extends Activity {
         } else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) pantalla(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { despierta(); pantalla(); } }
 
     /** Atrás hace lo que Escape en el ordenador: cierra o pausa. Dos veces seguidas, sale. */
     @Override public void onBackPressed() {
@@ -154,6 +154,8 @@ public class Principal extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); web.onPause(); web.pauseTimers(); }
-    @Override protected void onResume() { super.onResume(); web.resumeTimers(); web.onResume(); pantalla(); }
+    @Override protected void onResume() { super.onResume(); despierta(); pantalla(); }
+    /** Si otra aplicación se cruza justo al abrir, Android puede dar el foco sin pasar otra vez por onResume: que la página no se quede dormida. Repetirlo no hace nada. */
+    private void despierta() { web.resumeTimers(); web.onResume(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }

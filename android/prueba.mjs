@@ -10,10 +10,14 @@ async function entra() {
     w.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { vuelve.get(d.id)?.(d); vuelve.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') err.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); };
     const pide = (method, params = {}) => new Promise((r, x) => { const id = ++n; vuelve.set(id, r); w.send(JSON.stringify({ id, method, params })); setTimeout(() => x(new Error('no contesta: ' + method)), 600000 /* lo mismo que se espera a Invernalia: sin tarjeta gráfica, la página no contesta mientras la levanta */); }); await pide('Runtime.enable');
     // Una página que no está delante se queda parada y no contesta. Si el emulador ha puesto otra cosa encima (su lanzador, que se cuelga y revive), se dice y se vuelve al juego.
-    const vuelve_ = async f => { for (;;) { let t; const r = await Promise.race([f, new Promise(r => { t = setTimeout(r, 25000, 'tarda'); })]); clearTimeout(t); if (r !== 'tarda') return r; const q = delante(); console.log('      tarda en contestar; delante está ' + q); if (!q.includes(P + '/')) { await mando(true); } } };
-    const dice = async e => { const r = (await vuelve_(pide('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }))).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
+    // Al volver, la pregunta que se quedó a medias puede haberse perdido por el camino: se repite por una línea nueva. Si tampoco contesta por esa, está colgado de verdad.
+    const linea = { pide, w }; let fuera = false;
+    const dice = async (e, veces = 0) => {
+      const f = linea.pide('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); let r;
+      for (let i = 0; ; i++) { let t; r = await Promise.race([f, new Promise(r => { t = setTimeout(r, 25000, 'tarda'); })]); clearTimeout(t); if (r !== 'tarda') break; const q = delante(); console.log('      tarda en contestar; delante está ' + q); if (!q.includes(P + '/')) { fuera = true; await mando(true); } else if (fuera && veces < 2) { fuera = false; console.log('      ha vuelto y sigue callado: pregunto por otra línea'); const v = await entra(); Object.assign(linea, v.linea); return dice(e, veces + 1); } else if (i === 12) console.log(adb('shell', 'top', '-b', '-n', '1', '-H', '-m', '14')); }
+      r = r.result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
     const hasta = async (e, t, ms = 240000) => { for (const f = Date.now() + ms; ;) { if (await dice(`!!(${e})`)) return; if (Date.now() > f) throw new Error('no llega: ' + t); await espera(1000); } };
-    return { err, dice, hasta, cierra: () => w.close() };
+    return { err, dice, hasta, linea, cierra: () => linea.w.close() };
   } catch (e) { if (i > 60) throw e; await espera(2000); }
 }
 /** Espera a tener el mando. Si se ha colgado otra aplicación del emulador, su aviso se queda con las pulsaciones: se cierra esa. Si la colgada es el juego, eso es un fallo. */
@@ -34,6 +38,7 @@ try {
   await v.dice(`[...document.querySelectorAll('.menu-lista button')].find(b => b.textContent.includes('Descargar el juego')).click()`); await v.hasta(`document.querySelector('.descarga')`, 'la pantalla de descarga'); ok(!await v.dice(`!!document.querySelector('[data-descargar]')`), 'dentro de la aplicación no se ofrece descargarlo otra vez');
   await mando();
   adb('shell', 'input', 'keyevent', 'BACK'); await v.hasta(`!document.querySelector('.descarga')`, 'atrás cierra la pantalla', 60000); ok(true, 'el botón de atrás cierra la pantalla');
+  adb('shell', 'input', 'keyevent', 'HOME'); await espera(5000); abre(); await mando(true); ok(await v.dice(`new Promise(r => setTimeout(r, 200, 'viva'))`) === 'viva', 'se sale a la pantalla de inicio, se vuelve y la página sigue viva');
   await v.dice(`void poniente.entra(poniente.nueva('stark', 'jon'))`); await v.hasta(`poniente.campo && ${LISTO}`, 'Invernalia', 600000); ok(true, 'se entra en Invernalia'); await espera(4000); foto('android-invernalia.png'); ok(await v.dice(`JSON.stringify(poniente.queSuena()).includes('stark')`), 'suena su música'); ok(!v.err.length, 'sin errores ' + v.err.join(' | ')); v.cierra();
   await espera(1500); adb('shell', 'am', 'force-stop', P); abre(); v = await entra(); await v.hasta(MENU, 'el menú al volver'); ok(await v.dice(`[...document.querySelectorAll('.menu-lista button')].some(b => b.textContent.includes('Continuar'))`), 'al volver a abrirla, la partida sigue ahí'); v.cierra();
   // la que se publica es la misma sin la puerta de depuración: que se instale encima de nada y arranque

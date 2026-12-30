@@ -46,6 +46,7 @@
     "prueba:escolta": "node pruebas/escolta.mjs",
     "prueba:caballos": "node pruebas/caballos.mjs",
     "prueba:barcos": "node pruebas/barcos.mjs",
+    "prueba:asedios": "node pruebas/asedios.mjs",
     "prueba:montura": "node pruebas/montura.mjs",
     "prueba:pilotaje": "node pruebas/pilotaje.mjs",
     "prueba:botones": "node pruebas/botones.mjs",

@@ -35,8 +35,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Three.js se sirve como chunk independiente para evitar un único paquete inicial enorme.
-        manualChunks(id) {
-          if (id.includes('/node_modules/three/')) return 'three-vendor';
+        // Los textos de la campaña van aparte del código, y lo que comparten con el menú, aparte de los textos: el menú no los arrastra.
+        codeSplitting: {
+          groups: [
+            { name: 'three-vendor', test: /[\\/]node_modules[\\/]three[\\/]/, priority: 3 },
+            { name: 'reino', test: /[\\/](?:datos[\\/]casas|mapa[\\/]geografia)\.js$/, priority: 2 },
+            { name: 'historia', test: /[\\/]datos[\\/](?:cronicas|misiones|voces|rivales)\.js$/, priority: 1 }
+          ]
         }
       }
     }
