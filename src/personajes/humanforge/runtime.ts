@@ -403,7 +403,7 @@ function seamPairs(refs: Uint16Array, refw: Float32Array, offs: Float32Array) {
 function hairShading(m: MeshStandardMaterial) {
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n\tdiffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));');
+      '#include <map_fragment>\n\tdiffuseColor.rgb = diffuse * max(sampledDiffuseColor.rgb, vec3(.42)); diffuseColor.rgb *= mix(.72, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));');
   };
   m.customProgramCacheKey = () => 'humanforge-hair';
 }

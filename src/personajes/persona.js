@@ -51,7 +51,7 @@ function pielSombreada(sh) {
 const peloSombreado = liso => sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
     .replace('#include <map_fragment>', `#include <map_fragment>
-	diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
+	diffuseColor.rgb = diffuse * max(sampledDiffuseColor.rgb, vec3(.42)); /* entre hebra y hebra la textura es negra, y en un pelo claro eso son tachones */ diffuseColor.rgb *= mix(.72, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
 	float lejos=1.-smoothstep(.3,1.4,fwidth(vMapUv.x)*330.); float hebra=${liso ? 'mix(.5,rv(vec2(vMapUv.x*330.,vMapUv.y*5.))*.55+rv(vec2(vMapUv.x*140.+3.,vMapUv.y*3.))*.45,max(.35,lejos))' : '.62'}; float mecha=${liso ? 'rv(vec2(vMapUv.x*38.+7.,vMapUv.y*2.2))' : '.6'};
 	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : '.92'};`)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : ''));
@@ -114,7 +114,7 @@ export class Persona {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .56; mat.needsUpdate = true;
     mat.onBeforeCompile = pielSombreada; mat.customProgramCacheKey = () => 'piel-poniente';
-    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente' + liso; m.needsUpdate = true; }
+    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente3' + liso; m.needsUpdate = true; }
   }
   async barba({ estilo = 'cerrada', color, largo = .02, n = 1500 }) {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];

@@ -29,6 +29,6 @@ const S = k => k * k * (3 - 2 * k);
 /** Avanza el gesto de `D` y devuelve cuánto se mueve cada parte ahora mismo. Al cambiar de orden a medias no hay tirón: cada parte llega con inercia. */
 export function gestea(D, dt) {
   const v = D.gestoV ??= { ...NADA }, q = D.gestoQ; let m = NADA;
-  if (q) { q.t += dt; const [T, ...l] = GESTOS_DRAGON[q.n], u = q.t / T; if (u >= 1) D.gestoQ = null; else { const p = [[0, NADA], ...l, [1, NADA]]; let i = 0; while (i < p.length - 2 && u > p[i + 1][0]) i++; const k = S((u - p[i][0]) / (p[i + 1][0] - p[i][0])); m = {}; for (const c of K) { const a = p[i][1][c] ?? 0; m[c] = a + ((p[i + 1][1][c] ?? 0) - a) * k; } } }
+  if (q) { const [T, ...l] = GESTOS_DRAGON[q.n]; if (!(q.espera && q.t > T * .55)) q.t += dt; /* con alguien trepando aguanta agachado: levantar el ala ahora lo tiraría */ const u = q.t / T; if (u >= 1) D.gestoQ = null; else { const p = [[0, NADA], ...l, [1, NADA]]; let i = 0; while (i < p.length - 2 && u > p[i + 1][0]) i++; const k = S((u - p[i][0]) / (p[i + 1][0] - p[i][0])); m = {}; for (const c of K) { const a = p[i][1][c] ?? 0; m[c] = a + ((p[i + 1][1][c] ?? 0) - a) * k; } } }
   const w = 1 - Math.exp(-14 * dt); for (const c of K) v[c] += (m[c] - v[c]) * w; return v;
 }

@@ -4,7 +4,7 @@ import { pulsada, raton, touchAxes } from '../nucleo/entrada.js';
 import { ajustes } from '../nucleo/ajustes.js';
 import { Persona } from '../../personajes/persona.js';
 import { Fuego } from '../../dragones/dragon.js';
-import { ensilla, sienta, trepa, vistaTrepa } from '../../dragones/companero.js';
+import { ensilla, sienta, trepa, aferra, vistaTrepa } from '../../dragones/companero.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
 import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
@@ -126,7 +126,7 @@ export class VistaVuelo {
   }
   cabalga(dt) { const k = this.corcel, y = this.yo, g = this.pie; if (k.trepa) k.escala(dt, this.jug); else { k.guia(dt, this.yawCam); k.coloca(this.jug); } y.anima(dt); g.r = k.rumbo; g.v = k.v; y.cercano = false; if (!this.aCaballo) y.cercano = true; const l = this.lugar(); if (l) { const mar = k === this.barco; if (l.d > (mar ? 420 : 245)) this.lejos = true; else if (this.lejos && l.d < (mar ? 330 : 214) && !k.trepa && !(mar && LUGARES[l.n.id]?.agua == null)) { this.lejos = false; this.alEntrar?.(l); } } }
 
-  sentados(dt) { const D = this.mundo.dragon; for (const y of [this.jinete, this.viajero]) { if (y && y === this.yo && this.fase === 'pie') this.asiento.riendas.tensa(null, null); if (!y || y === this.yo && this.fase === 'pie') continue; y.anima(dt); sienta(this.asiento, D.raiz, y, y === this.viajero); if (y === this.yo && this.esc && !trepa(this.esc, y, dt)) { if (this.esc.sube) { this.esc = null; y.monta = true; y.haz(null); } else this.pisaTierra(); } } }
+  sentados(dt) { const D = this.mundo.dragon; for (const y of [this.jinete, this.viajero]) { if (y && y === this.yo && this.fase === 'pie') this.asiento.riendas.tensa(null, null); if (!y || y === this.yo && this.fase === 'pie') continue; y.anima(dt); sienta(this.asiento, D.raiz, y, y === this.viajero); if (y === this.yo && this.esc) { if (trepa(this.esc, y, dt)) aferra(this.esc, y); else if (this.esc.sube) { this.esc = null; y.monta = true; y.haz(null); } else this.pisaTierra(); } } }
   arde(dt) {
     const D = this.mundo.dragon, a = D.d.aliento, echa = raton.izq && this.fase !== 'pie' && this.aliento > 2 && !this.ahogo; if (this.aliento <= 2) this.ahogo = true; if (this.aliento > 30) this.ahogo = false; this.habilita(dt); this.aliento = clamp(this.aliento + dt * (echa ? -a.gasto : 15), 0, 100); if (echa && !this.echa) son.fuego(); this.echa = echa;
     this.sopT = echa ? .16 : Math.max(0, (this.sopT ?? 0) - dt); this.fuego.on = D.sopla(this.sopT > 0, dt); const v = this.mundo.state.velocity, dir = new THREE.Vector3(0, -.22, 1).applyQuaternion(D.raiz.quaternion).normalize(); const p = D.raiz.position, tierra = terrainHeightAtWorld(p.x, p.z), y = Math.max(tierra ?? -4, -4); this.fuego.paso(dt, D.boca(), dir, Math.hypot(v.x, v.y, v.z), y);

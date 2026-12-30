@@ -3,21 +3,14 @@ import * as THREE from 'three';
 import { estadoMontura } from './estado-montura.js';
 import { Dragon, Fuego } from './dragon.js';
 import { Polvo } from './polvo.js';
-import { ensilla, sienta } from './montura.js';
+import { ensilla, sienta } from './montura.js'; import { trepa, aferra } from './escalada.js';
 import { BIOMAS } from '../mundo/paisaje.js';
 import { pulsada, raton, touchAxes } from '../cliente/nucleo/entrada.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), am = THREE.MathUtils.damp, dif = a => Math.atan2(Math.sin(a), Math.cos(a));
-export { ensilla, sienta };
+export { ensilla, sienta, trepa, aferra };
 /** Hacia dónde mira la cámara para ver trepar: desde fuera del ala y algo por delante del hombro. */
 export const vistaTrepa = (rumbo, lado) => rumbo + lado + Math.PI;
-/** Lleva a `y` entre el suelo (`q.de`) y la silla donde ya está puesto, a gatas por el brazo del ala: muñeca, codo, hombro. Baja de espaldas, como se baja una escala. `q`: { t, T, de, sube, D, lado }. Devuelve cierto mientras dura. */
-export function trepa(q, y, dt) {
-  if (q.anda) { /* primero se camina hasta el costado; nadie se desliza por debajo del cuello */ const a = q.anda; a.t += dt; const v = Math.min(1, a.t / a.T), r = Math.atan2(q.de.x - a.de.x, q.de.z - a.de.z); y.raiz.position.lerpVectors(a.de, q.de, v); if (a.suelo) y.raiz.position.y = a.suelo(y.raiz.position.x, y.raiz.position.z, y.raiz.position.y + .4); y.raiz.quaternion.setFromAxisAngle(V(0, 1, 0), r); y.monta = false; y.vel = a.v; if (v >= 1) { y.vel = 0; q.anda = null; q.llega?.(); } return true; }
-  const s = THREE.MathUtils.smoothstep, silla = y.raiz.position.clone(), gs = y.raiz.quaternion.clone(), C = q.D.rampa(q.lado, q.de, silla, q.piel ??= q.D.grosorRampa(q.lado, silla)); if (!q.L) { q.L = C.getLength(); q.T = THREE.MathUtils.clamp(q.L / (q.sube ? 2.7 : 3.1), 2.2, 5.2); }
-  q.t += dt; const u = Math.min(1, q.t / q.T), k = q.sube ? u : 1 - u, w = k + .08 * Math.sin(k * 2 * Math.PI) * -.5 /* arranca y llega más despacio */, p = C.getPointAt(Math.min(1, Math.max(0, w))), t = C.getTangentAt(Math.min(.8, Math.max(.06, w))), pl = Math.hypot(t.x, t.z), cuesta = Math.atan2(Math.max(0, t.y), pl);
-  y.raiz.position.copy(p); y.raiz.position.y += .07 * s(k, .1, .22) * (1 - s(k, .76, .9)); /* la bota pisa la escama, no la membrana de debajo */ y.raiz.quaternion.setFromEuler(new THREE.Euler(s(k, .02, .12) * (1 - s(k, .8, .95)) * Math.min(.85, (Math.PI / 2 - cuesta) * .75), Math.atan2(t.x, t.z), 0, 'YXZ')).slerp(gs, s(k, .82, 1)); y.monta = k > .88; y.haz?.(y.monta ? null : 'trepa'); return u < 1;
-}
 /** Pasos de plan con cabeza propia: duran lo que haga falta, y otra orden los corta. */
 const OFICIOS = ['acude', 'caza', 'abrasa'];
 export class Companero {
@@ -121,6 +114,8 @@ export class Companero {
       case 'Naejot': this.rienda = { o, t: 4 }; if (!T) this.son?.aleteo(); this.voz(.7); break;
     } return '';
   }
+  /** Con la persona ya animada: manos y botas, a la piel. */
+  aferra(y) { if (this.trepa) aferra(this.trepa, y); }
   desmonta(jug) { const m = this.apeo ?? this.pie(); this.apeo = this.trepa = null; this.enTierra = false; this.modo = 'posado'; this.meta.set(this.p.x, this.nivel(this.p.x, this.p.z), this.p.z); this.rienda = null; jug.persona.haz?.(null); this.lleva = null; jug.monta = null; jug.persona.monta = false; jug.dist = Math.min(8, jug.dist0 ?? 3.9); jug.persona.raiz.rotation.set(0, 0, 0); const mira = Math.atan2(this.p.x - m[0], this.p.z - m[1]); jug.coloca(m[0], m[1], mira /* de cara al ala por la que acaba de bajar */); jug.yaw = this.kt > .5 ? this.yawT : mira + .5; /* la cámara, por fuera: nunca dentro del ala */ this.kt = 0; }
   coloca(jug) { if (this.asiento) sienta(this.asiento, this.d.raiz, jug.persona); }
   camara(dt, jug, cam) {
