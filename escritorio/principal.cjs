@@ -1,4 +1,4 @@
-// El programa de Windows: una ventana con el juego dentro. Todo se lee del disco; no abre puertos ni necesita internet.
+// El programa de Windows y Mac: una ventana con el juego dentro. Todo se lee del disco; no abre puertos ni necesita internet.
 const { app, BrowserWindow, Menu, protocol, session, shell } = require('electron'); const { readFile } = require('node:fs/promises'); const { extname, resolve, sep, join } = require('node:path');
 const JUEGO = join(__dirname, 'juego'), INICIO = 'poniente://juego/index.html', PRUEBA = process.argv.includes('--prueba');
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
@@ -16,7 +16,7 @@ app.whenReady().then(() => {
   });
   // solo lo que el juego usa: pantalla completa y el ratón
   const deja = p => p === 'fullscreen' || p === 'pointerLock'; session.defaultSession.setPermissionRequestHandler((_, p, f) => f(deja(p))); session.defaultSession.setPermissionCheckHandler((_, p) => deja(p));
-  Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null); // en el Mac, sin menú no hay Cmd+Q
   v = new BrowserWindow({ width: 1280, height: 720, show: false, fullscreen: !PRUEBA, autoHideMenuBar: true, backgroundColor: '#0f0d0c', title: 'Conquista de Poniente', icon: join(JUEGO, 'iconos/512.png'), webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
   v.once('ready-to-show', () => v.show()); v.on('closed', () => { v = null; }); v.webContents.on('page-title-updated', e => e.preventDefault());
   v.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && (k.key === 'F11' || k.key === 'Enter' && k.alt)) { v.setFullScreen(!v.isFullScreen()); e.preventDefault(); } });

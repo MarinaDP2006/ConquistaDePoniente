@@ -8,10 +8,12 @@
   "scripts": {
     "abre": "electron .",
     "empaqueta": "node empaqueta.mjs",
+    "instalador": "node instalador.mjs",
     "prueba": "node prueba.mjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
-    "electron": "^45.8.3"
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
   }
 }
