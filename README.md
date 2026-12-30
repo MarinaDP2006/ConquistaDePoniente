@@ -15,13 +15,10 @@ Juego 3D para **PC (Windows, macOS y Linux)**, de conquista, dragones y casas no
 ## 🎮 Jugar
 
 - **Web:** https://conquista-de-poniente.onrender.com/
-- **Windows:** doble clic en `Jugar.cmd`. El lanzador inicia el servidor local (API, guardados y WebSocket) y Vite.
-- **macOS/Linux:** instala Node.js 20.19 o posterior, ejecuta `npm ci`, inicia el servidor con `npm start` en una terminal y Vite con `npm run dev -- --host 0.0.0.0` en otra. Abre `http://localhost:5173/`.
 
 La guía paso a paso de Windows está en [Jugar en local](Jugar%20en%20local.md).
 
 ## 🛠️ Tecnología
-
 Vite · Three.js · Node.js · WebSocket · Render · Supabase
 
 ## 🧪 Pruebas

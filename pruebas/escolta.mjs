@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { debeLlevarEscolta, formacionEscolta } from '../src/mundo/escolta.js';
+import { apartaDeLaVista, debeLlevarEscolta, formacionEscolta } from '../src/mundo/escolta.js';
 import { CASAS } from '../src/cliente/datos/casas.js';
 
 for (const [casa, datos] of Object.entries(CASAS)) {
@@ -21,5 +21,11 @@ for (const rumbo of [0, Math.PI / 2, Math.PI, -Math.PI / 2, .73]) {
   assert.ok(Math.abs(mz - (z - fz * 2.8)) < 1e-9);
   const lateral = (escolta[1].x - escolta[0].x) * rx + (escolta[1].z - escolta[0].z) * rz;
   assert.ok(Math.abs(lateral - 2.5) < 1e-9);
+}
+// Mire hacia donde mire la cámara, nadie se queda en medio, y quien ya no estorba no se mueve.
+for (let yaw = -3; yaw < 3.2; yaw += .3) for (let rumbo = -3; rumbo < 3.2; rumbo += .3) for (const h of formacionEscolta(5, -8, rumbo, 1.8, .9)) {
+  const x = h.x, z = h.z, o = apartaDeLaVista(h, { x: 5, z: -8 }, yaw, h.lado), dx = o.x - 5, dz = o.z + 8;
+  assert.ok(Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) > 1.59, 'tapa: cámara ' + yaw + ', rumbo ' + rumbo);
+  assert.ok(Math.abs((o.x - x) * Math.sin(yaw) + (o.z - z) * Math.cos(yaw)) < 1e-9, 'solo se aparta de lado');
 }
 console.log('Escolta: dos guardias para cada personaje no soldado de las nueve casas; cero para soldados; formación simétrica.');
