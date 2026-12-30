@@ -3,6 +3,10 @@ import * as THREE from 'three';
 // En gafas pesa más cada orden de dibujo que los triángulos que se dibujan de sobra: menos trozos y más grandes.
 // Se sabe por el navegador: el de unas gafas autónomas lo dice. Unas gafas enchufadas a un PC usan la tarjeta del PC, y no hay que aligerar nada.
 export const GAFAS = import.meta.env?.MODE === 'vr' || /OculusBrowser|PicoBrowser|Wolvic|\bQuest\b/i.test(globalThis.navigator?.userAgent ?? '');
+/** Teléfono o tableta: se apunta con el dedo y no hay ratón. */
+export const MOVIL = !GAFAS && (globalThis.navigator?.maxTouchPoints ?? 0) > 0 && !!globalThis.matchMedia?.('(pointer: coarse)').matches && !globalThis.matchMedia('(any-pointer: fine)').matches;
+/** Lo que comparten unas gafas autónomas y un teléfono: poca memoria y una tarjeta que se calienta. */
+export const LIGERO = GAFAS || MOVIL;
 
 /** Volumen de quien tiene huesos: su malla se mueve en la tarjeta y three no puede medirla. `y` y `r` en metros del propio cuerpo. */
 export function volumen(raiz, y = 1, r = 2.6) { raiz.traverse(o => { if (o.isSkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, y, 0), r); o.frustumCulled = true; } }); return raiz; }
@@ -11,7 +15,7 @@ export function volumen(raiz, y = 1, r = 2.6) { raiz.traverse(o => { if (o.isSki
 export function volumenAlas(o) { o.geometry.computeBoundingSphere(); const b = o.geometry.boundingSphere; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), (b.radius + b.center.length()) * 1.15); o.frustumCulled = true; return o; }
 
 /** Parte una malla repetida en parcelas de `lado` metros; comparten geometría y material. */
-export function parcela(m, lado = GAFAS ? 260 : 64) {
+export function parcela(m, lado = LIGERO ? 260 : 64) {
   if (m.count < 12) { m.computeBoundingSphere(); m.boundingSphere.radius += 1; m.frustumCulled = true; return [m]; }
   const M = new THREE.Matrix4(), c = new THREE.Color(), celdas = new Map();
   for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const k = Math.floor(M.elements[12] / lado) + ',' + Math.floor(M.elements[14] / lado); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(i); }
@@ -20,7 +24,7 @@ export function parcela(m, lado = GAFAS ? 260 : 64) {
 }
 
 /** Parte en `t`×`t` losas una malla de rejilla de N×N cuadros. Los vértices son los mismos, así que no hay costuras. */
-export function losas(m, N, t = GAFAS ? 2 : 6) {
+export function losas(m, N, t = LIGERO ? 2 : 6) {
   const g = m.geometry, p = g.attributes.position, ix = g.index.array, l = [], v = new THREE.Vector3();
   for (let a = 0; a < t; a++) for (let b = 0; b < t; b++) {
     const j0 = Math.floor(a * N / t), j1 = Math.floor((a + 1) * N / t), i0 = Math.floor(b * N / t), i1 = Math.floor((b + 1) * N / t), T = new Uint32Array((j1 - j0) * (i1 - i0) * 6), caja = new THREE.Box3(); let k = 0;
