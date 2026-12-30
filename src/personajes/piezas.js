@@ -77,6 +77,7 @@ export async function tirillas(t, { n = 16, largo = .3, h = .1, filo = '#9a8a5a'
 
 /** Manga ancha de corte: ceñida al codo y abierta hasta caer por detrás de la muñeca. */
 export async function mangas(t, { vuelo = .07, caida = .2, de = .82, forro, filo, ...tela }) {
+  t.manga = { vuelo, caida };
   const hace = (T, ex, v0 = 0) => { for (const [L, l] of LADOS) { const A1 = eje(t, L + 'Arm', L + 'ForeArm'), B = eje(t, L + 'ForeArm', L + 'Hand'), n = t.tosca ? 12 : 26;
     T.rejilla(n, v0 ? 2 : 12, (u, q) => { const v = v0 + (1 - v0) * q, s = de + (1.94 - de) * v, enB = s >= 1, E = enB ? B : A1, c = E.p.clone().addScaledVector(E.d, E.L * (enB ? s - 1 : s)), a = u * 2 * PI, z = V(0, 0, 1).addScaledVector(E.d, -E.d.z).normalize(), x = E.d.clone().cross(z).normalize(), at = paso(-Math.cos(a), -.35, 1), k = Math.pow(v, 1.7), r = .05 + vuelo * k * .55 + ex + .005 * k * Math.sin(a * 5 + l); c.addScaledVector(x, Math.sin(a) * r).addScaledVector(z, Math.cos(a) * r * (Math.cos(a) > 0 ? .85 : 1) - caida * k * at * .75).addScaledVector(B.d, caida * .22 * k * at); const wb = paso(s, .9, 1.12); return { p: c, w: [[L + 'ForeArm', wb], [L + 'Arm', 1 - wb]], uv: [u * .42, v * .32], c: k * at * .5 }; }); } };
   const T = new Tiras(t); hace(T, 0); await T.cose(tela); if (forro) { const F = new Tiras(t); hace(F, -.004); await F.cose({ tela: 'seda', color: forro }); } if (filo) { const F = new Tiras(t); hace(F, .003, .93); await F.cose({ tela: 'martillado', escala: .1, color: filo }); }

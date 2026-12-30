@@ -209,7 +209,7 @@ export class Persona {
     const and = this.mezclaAndar = amortigua(this.mezclaAndar, v > .15 ? 1 : 0, 9, dt), corre = S(v, 2.4, 4.4);
     this.corre = corre; const zanc = (this.f.enano ? .72 : 1) * L1(Math.min(.8, .34 + .23 * v), 1.5, corre) * (f.zancada ?? 1) * (f.amplitud ?? 1); this.fase += (this.atras ? -1 : 1) * dt * v / zanc * Math.PI; const s = Math.sin(this.fase), c = Math.cos(this.fase), a = and;
     const P = (this.taller ?? this.molde?.taller)?.capa && CON_CAPA[f.pose] || POSES[f.pose ?? 'natural'], N = POSES.natural, jad = this.jad = THREE.MathUtils.clamp((this.jad ?? 0) + dt * (this.tendido || this.monta ? -.3 : corre * a * .12 + (this.gp ? .1 : 0) - .055), 0, 1), resp = (this.fR = (this.fR ?? t * 1.5) + dt * ((f.ritmo ?? 1.5) + jad * 3.4), Math.sin(this.fR) * (1 + jad * 2.6)), peso = Math.sin(t * .37 + this.id.length) * (1 - a);
-    const pl = this.pl ??= this.mideP(), apoyo = L1(.62, .36, corre), amp = Math.asin(Math.min(.74, apoyo * zanc / ((pl.m + pl.e) * 1.12))), rod = .8 + corre * 1.2, lat = Math.sin(this.fase - .55 + corre * .15), bote = Math.cos(this.fase * 2 + .5) * a, cad = s * (.13 + .09 * corre) * a, tor = s * (.085 + .06 * corre) * a, aire = this.aire ?? 0;
+    const pl = this.pl ??= this.mideP(), apoyo = L1(.62, .36, corre), amp = Math.asin(Math.min(.74, apoyo * zanc / ((pl.m + pl.e) * 1.12))), rod = (.8 + corre * 1.2) * ((this.taller ?? this.molde?.taller)?.vuelo?.y < .4 ? 1 - corre * .5 : 1) /* con falda larga no se corre con el talón en alto */, lat = Math.sin(this.fase - .55 + corre * .15), bote = Math.cos(this.fase * 2 + .5) * a, cad = s * (.13 + .09 * corre) * a, tor = s * (.085 + .06 * corre) * a, aire = this.aire ?? 0;
     // piernas
     const ab = (f.apertura ?? .05) * (1 - a * .7) - .095;
     // Cada pierna pisa y vuela por separado: mientras apoya, el pie va clavado al suelo; en el aire, la rodilla dobla y la punta despega la última.
@@ -264,12 +264,23 @@ export class Persona {
     this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
     if (this.util?.visible) coloca(this);
     if (this.av.regazo) { const r = this.av.regazo.value; r.z = this.postP?.sienta ? wc * (1 - a) : 0; if (r.z > .01) { const b = this.h.LeftLeg; b.updateWorldMatrix(true, false); this.raiz.worldToLocal(V.setFromMatrixPosition(b.matrixWorld)); r.x = V.y + .06; r.y = V.z; } }
+    if (this.av.miembros && this.h.LeftArm) this.estorba();
     // cara
     this.parp -= dt; const pz = this.parp < .16 ? Math.sin(Math.max(0, this.parp) / .16 * Math.PI) : 0; if (this.parp < 0) this.parp = 1.6 + Math.random() * 4.2;
     this.vozT = Math.max(0, this.vozT - dt); this.voz = amortigua(this.voz, this.vozT > 0 ? 1 : 0, 12, dt); const hb = this.voz * (.16 + .2 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1)));
     for (const k of new Set([...Object.keys(this.humor), ...Object.keys(this.humorA)])) { const e = amortigua(this.humor[k] ?? 0, this.humorA[k] ?? 0, 5, dt || 1); this.humor[k] = e; this.av.setExpression(k, e); }
     this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
     if (this.av.avance) this.av.avance.value = amortigua(this.av.avance.value, Math.min(1.1, v / 5.5), 3, dt);
+  }
+  /** Dónde andan brazos y piernas, para que la capa caiga por detrás. */
+  estorba() {
+    const m = this.av.miembros.value, h = this.h, ta = this.taller ?? this.molde?.taller, u = ta?.vuelo, mg = ta?.manga; h.Hips.updateWorldMatrix(true, true); let i = 0; const pon = (b, r) => { this.raiz.worldToLocal(V.setFromMatrixPosition(h[b].matrixWorld)); m[i++].set(V.x, V.y, V.z, r); }, larga = u && u.y < this.alto * .2, rk = !u ? .1 : larga ? .1 + u.r * .4 : u.r * .72, rp = larga ? Math.max(.14, u.r * 1.05) : .16;
+    for (const L of ['Left', 'Right']) { pon(L + 'Arm', .08); pon(L + 'ForeArm', .085); pon(L + 'ForeArm', .085); pon(L + 'Hand', mg ? .12 + mg.vuelo : .1); pon(L + 'UpLeg', u ? .15 : .125); pon(L + 'Leg', rk); pon(L + 'Leg', rk); pon(L + 'Foot', rp); if (mg) { pon(L + 'ForeArm', .14 + mg.vuelo); pon(L + 'ForeArm', .16 + mg.vuelo); m[i - 1].y -= mg.caida; } /* la manga de corte cuelga del codo */ }
+    // la vaina: al costado, la capa la cubre; a la espalda, la aprieta contra el cuerpo
+    m[20].w = m[21].w = m[23].w = 0; m[20].z = m[21].z = 9; for (const o of ta?.vainas ?? []) {
+      let e = o.userData.eje; if (!e) { const B = new THREE.Box3(), T = new THREE.Matrix4(); o.updateWorldMatrix(true, true); const inv = o.matrixWorld.clone().invert(); o.traverse(q => { if (!q.isMesh) return; q.geometry.boundingBox ?? q.geometry.computeBoundingBox(); B.union(q.geometry.boundingBox.clone().applyMatrix4(T.multiplyMatrices(inv, q.matrixWorld))); }); const s = B.getSize(new THREE.Vector3()), k = s.x > s.y && s.x > s.z ? 'x' : s.y > s.z ? 'y' : 'z', c = B.getCenter(new THREE.Vector3()); e = o.userData.eje = [c.clone(), c.clone()]; e[0][k] = B.min[k]; e[1][k] = B.max[k]; }
+      if (!o.parent) continue; const [A, B_] = e.map(v => this.raiz.worldToLocal(v.clone().applyMatrix4(o.matrixWorld))), atras = o.parent !== h.Hips && (A.z + B_.z) / 2 < -.08, n = atras ? 22 : 20, r = atras ? .03 : .045; if (atras || (A.z + B_.z) / 2 < .1) { m[n].set(A.x, A.y, A.z, r); m[n + 1].set(B_.x, B_.y, B_.z, r); }
+    }
   }
   quita() { this.descuelga?.(); this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
 }

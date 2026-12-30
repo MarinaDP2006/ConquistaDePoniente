@@ -6,6 +6,8 @@ import { materia, brocado, emblema, hebras, semilla } from '../cliente/nucleo/te
 const TORSO = 0, BRAZO = 1, PIERNA = 2, MANO = 3, PIE = 4, CABEZA = 5;
 const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const paso = (a, b, x) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** La capa cae siempre por detrás de brazos, piernas y faldón: cada miembro es una cápsula y el paño que la cubre se retira a su espalda. */
+const CHOCA = `if(caida>.015){ float zi=transformed.z; for(int i=0;i<22;i+=2){ vec4 a=uMi[i],b=uMi[i+1]; vec2 ab=b.xy-a.xy; float t=clamp(dot(transformed.xy-a.xy,ab)/max(dot(ab,ab),1e-4),0.,1.),r=mix(a.w,b.w,t),d=distance(transformed.xy,a.xy+ab*t); float z=mix(a.z,b.z,t)-r,w=1.-smoothstep(r,r+.11,d); transformed.z=mix(transformed.z,min(transformed.z,z),w); vec4 e=a.z<b.z?a:b; w=1.-smoothstep(e.w,e.w+.11,distance(transformed.xy,e.xy)); transformed.z=mix(transformed.z,min(transformed.z,e.z-e.w),w); } { vec4 a=uMi[22],b=uMi[23]; if(b.w>.001){ vec2 ab=b.xy-a.xy; float t=clamp(dot(transformed.xy-a.xy,ab)/max(dot(ab,ab),1e-4),0.,1.),w=1.-smoothstep(b.w,b.w+.1,distance(transformed.xy,a.xy+ab*t)); transformed.z=mix(transformed.z,max(transformed.z,mix(a.z,b.z,t)+b.w),w); } } /* lo que se lleva a la espalda sujeta el paño */ transformed.z=mix(zi,transformed.z,smoothstep(.015,.07,caida)); }\n`;
 export const viento = { value: 0 }; // reloj compartido por capas y telas
 
 /** Datos que no dependen de la persona: pesos y zona anatómica de cada vértice. */
@@ -105,7 +107,7 @@ export class Taller {
     m.normalScale.setScalar(fuerza);
     if (['terciopelo', 'lana'].includes(tela) && !hilo) { m.sheen = .35; m.sheenRoughness = .6; m.sheenColor.set(color).lerp(new THREE.Color('#fff'), .25); }
     if (brillo) { m.clearcoat = brillo; m.clearcoatRoughness = .35; }
-    m.userData.escala = escala; if (!this.tosca) arrugas(m, metalico || tela.startsWith('escamas') ? 0 : { cuero: .6, gambeson: .45, seda: 1.15, lino: 1.1 }[tela] ?? 1); return m;
+    m.userData.escala = escala; m.userData.tela = hilo ? 'seda' : tela; if (!this.tosca) arrugas(m, metalico || tela.startsWith('escamas') ? 0 : { cuero: .6, gambeson: .45, seda: 1.15, lino: 1.1 }[tela] ?? 1); return m;
   }
 
   /** Extrae la malla de la zona cortada, ya subdividida, alisada y separada de la piel. */
@@ -235,6 +237,7 @@ export class Taller {
     filas += G; for (let f = 0; f < filas; f++) for (let i = 0; i < segs; i++) { const p = f * (segs + 1) + i, q = p + segs + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const n = g.attributes.normal;
     if (cerrado) for (let f = 0; f <= filas; f++) { const p = f * (segs + 1), q = p + segs; const v = new THREE.Vector3().fromBufferAttribute(n, p).add(new THREE.Vector3().fromBufferAttribute(n, q)).normalize(); n.setXYZ(p, v.x, v.y, v.z); n.setXYZ(q, v.x, v.y, v.z); }
+    if (tipo === 'falda') { let m = 0; for (let i = 0; i <= segs; i++) { const an = ang[0] + (ang[1] - ang[0]) * i / segs; if (-Math.cos(an) > .75) m = Math.max(m, R[i]); } if (m && (!this.vuelo || y1 < this.vuelo.y)) this.vuelo = { y: y1, r: m }; } /* lo que abulta por detrás: la capa tiene que salvarlo */
     if (tipo !== 'cinto') this.ondea(mat, tipo === 'capa' ? 1 : .35);
     if (tipo === 'falda' && cerrado && y1 < H.LeftLeg.pos.y - .1) (this.bajoFalda ??= []).push({ torso: [-9, .1], pierna: [-1, 1.12] }); /* al sentarse, el muslo no asoma por el pliegue */
     const m = this.malla(pos, n.array, uv, pi, pw, idx, mat, { caida }); if (tipo === 'capa') this.capaMalla = m;
@@ -242,8 +245,8 @@ export class Taller {
     return m;
   }
   ondea(mat, k) {
-    const av = this.av; av.avance ??= { value: 0 }; av.suelo ??= { value: 1 }; av.silla ??= { value: new THREE.Vector2(0, .2) }; av.regazo ??= { value: new THREE.Vector3() }; const antes = mat.onBeforeCompile, clave = mat.customProgramCacheKey();
-    mat.onBeforeCompile = s => { antes?.call(mat, s); s.uniforms.uT = viento; s.uniforms.uAv = av.avance; s.uniforms.uSu = av.suelo; s.uniforms.uSi = av.silla; s.uniforms.uRe = av.regazo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float caida; uniform float uT; uniform float uAv; uniform float uSu; uniform vec2 uSi; uniform vec3 uRe;').replace('#include <skinning_vertex>', `#include <skinning_vertex>\n if(uRe.z>.01){ /* sentada en una silla: la falda se posa en el regazo y cae por las rodillas, sin hacer globo */ float rw=uRe.z*smoothstep(.06,.22,caida)*smoothstep(-.06,.1,transformed.z),rt=uRe.x+.035,rz=uRe.y+.11; if(transformed.y>rt)transformed.y=mix(transformed.y,rt+(transformed.y-rt)*.22,rw); if(transformed.z>rz)transformed.z=mix(transformed.z,rz+(transformed.z-rz)*.3,rw); }\n float cq=caida*caida*${k.toFixed(2)}; transformed.z-=cq*(uAv*.62); transformed.y+=cq*uAv*.2; transformed.x+=cq*(.022+.06*uAv)*(sin(uT*1.7+position.y*5.+position.x*3.)+.4*sin(uT*3.9+position.y*11.)); transformed.z+=cq*(.026+.085*uAv)*(sin(uT*2.3+position.y*6.+position.x*7.)+.45*sin(uT*4.6+position.y*12.-position.x*9.)); if(uSu>.5&&caida>.2&&transformed.y<.025){ float hu=.025-transformed.y; transformed.y=.012+.012*sin(position.x*31.+position.z*23.); transformed.z-=hu*.75*sign(.02-position.z); transformed.x+=hu*.3*sin(position.x*9.); }\n if(uSi.x>.01&&caida>.04){ /* a caballo de un dragón: el paño se queda delante del respaldo y se posa en la silla, no la atraviesa */ float ax=abs(transformed.x),zt=-.235-.012*sin(position.x*38.+position.y*9.); if(ax<.36&&transformed.y<uSi.x+.36&&transformed.z<zt)transformed.z=zt; float ys=uSi.x-mix(.085,.17+uSi.y,smoothstep(.12,.36,ax))-.26*ax*ax+.01*sin(position.x*31.+position.z*23.); if(transformed.y<ys){ float hu=ys-transformed.y; transformed.y=ys; transformed.x*=1.-.18*min(1.,hu); } }`); };
+    const av = this.av; av.avance ??= { value: 0 }; av.suelo ??= { value: 1 }; av.silla ??= { value: new THREE.Vector2(0, .2) }; av.regazo ??= { value: new THREE.Vector3() }; const capa = k === 1; if (capa) av.miembros ??= { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 9, 0)) }; const antes = mat.onBeforeCompile, clave = mat.customProgramCacheKey();
+    mat.onBeforeCompile = s => { antes?.call(mat, s); s.uniforms.uT = viento; s.uniforms.uAv = av.avance; s.uniforms.uSu = av.suelo; s.uniforms.uSi = av.silla; s.uniforms.uRe = av.regazo; if (capa) s.uniforms.uMi = av.miembros; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float caida; uniform float uT; uniform float uAv; uniform float uSu; uniform vec2 uSi; uniform vec3 uRe;' + (capa ? '\nuniform vec4 uMi[24];' : '')).replace('#include <skinning_vertex>', `#include <skinning_vertex>\n if(uRe.z>.01){ /* sentada en una silla: la falda se posa en el regazo y cae por las rodillas, sin hacer globo */ float rw=uRe.z*smoothstep(.06,.22,caida)*smoothstep(-.06,.1,transformed.z),rt=uRe.x+.035,rz=uRe.y+.11; if(transformed.y>rt)transformed.y=mix(transformed.y,rt+(transformed.y-rt)*.22,rw); if(transformed.z>rz)transformed.z=mix(transformed.z,rz+(transformed.z-rz)*.3,rw); }\n float cq=caida*caida*${k.toFixed(2)}; transformed.z-=cq*(uAv*.62); transformed.y+=cq*uAv*.2; transformed.x+=cq*(.022+.06*uAv)*(sin(uT*1.7+position.y*5.+position.x*3.)+.4*sin(uT*3.9+position.y*11.)); transformed.z+=cq*(.026+.085*uAv)*(sin(uT*2.3+position.y*6.+position.x*7.)+.45*sin(uT*4.6+position.y*12.-position.x*9.)); if(uSu>.5&&caida>.2&&transformed.y<.025){ float hu=.025-transformed.y; transformed.y=.012+.012*sin(position.x*31.+position.z*23.); transformed.z-=hu*.75*sign(.02-position.z); transformed.x+=hu*.3*sin(position.x*9.); }\n${capa ? CHOCA : ''} if(uSi.x>.01&&caida>.04){ /* a caballo de un dragón: el paño se queda delante del respaldo y se posa en la silla, no la atraviesa */ float ax=abs(transformed.x),zt=-.235-.012*sin(position.x*38.+position.y*9.); if(ax<.36&&transformed.y<uSi.x+.36&&transformed.z<zt)transformed.z=zt; float ys=uSi.x-mix(.085,.17+uSi.y,smoothstep(.12,.36,ax))-.26*ax*ax+.01*sin(position.x*31.+position.z*23.); if(transformed.y<ys){ float hu=ys-transformed.y; transformed.y=ys; transformed.x*=1.-.18*min(1.,hu); } }`); };
     mat.customProgramCacheKey = () => 'ondea' + k + clave;
   }
 
@@ -263,7 +266,7 @@ export class Taller {
       for (let s = 0; s < S - 1; s++) { const q = k0 + s * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
     }
     const mat = new THREE.MeshStandardMaterial({ map: hebras(tipo), color, alphaTest: tipo === 'piel' ? .3 : .2, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85 });
-    const m = this.malla(pos, nor, uv, pi, pw, idx, mat); return { m, mh };
+    const m = this.malla(pos, nor, uv, pi, pw, idx, mat); if (tipo === 'piel') m.userData.hebras = mat.map; return { m, mh };
   }
 
   /** Emblema de la casa bordado o repujado sobre el pecho o la espalda. */
@@ -272,7 +275,7 @@ export class Taller {
     for (let i = 0; i < M.q.length; i += 4) { const v = M.q.slice(i, i + 4); if (!v.every(k => (atras ? -1 : 1) * M.n[k * 3 + 2] > .15 && Math.abs(M.pos[k * 3] - x) < tam * .75 && Math.abs(M.pos[k * 3 + 1] - y0) < tam * .75)) continue; const id = v.map(k => { let j = mp.get(k); if (j === undefined) { j = pos.length / 3; mp.set(k, j); pos.push(...M.pos.slice(k * 3, k * 3 + 3)); nor.push(...M.n.slice(k * 3, k * 3 + 3)); uv.push(.5 + (atras ? -1 : 1) * (M.pos[k * 3] - x) / tam, .5 + (M.pos[k * 3 + 1] - y0) / tam); pi.push(...M.pi.slice(k * 4, k * 4 + 4)); pw.push(...M.pw.slice(k * 4, k * 4 + 4)); } return j; }); idx.push(id[0], id[1], id[2], id[0], id[2], id[3]); }
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     const mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .25, roughness: metal ? .35 : .7, metalness: metal, bumpMap: t, bumpScale: relieve * 3, polygonOffset: true, polygonOffsetFactor: -2 });
-    return this.malla(pos, nor, uv, pi, pw, idx, mat, { sombra: false });
+    const m = this.malla(pos, nor, uv, pi, pw, idx, mat, { sombra: false }); m.userData.blason = { x, y: y0, tam, lado: atras ? -1 : 1, t }; return m;
   }
 
   /** Trenza de tres cabos sobre una curva (en postura de reposo), colgada de la cabeza. */

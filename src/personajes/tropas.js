@@ -22,7 +22,7 @@ const DISTINTIVO = {
 };
 for (const [i, [c, [s, m, y, cy]]] of Object.entries(GUARDIAS).entries()) for (const jefe of [false, true]) pon((jefe ? 'capitan-' : 'guardia-') + c, c, jefe ? 'Capitán de la guardia' : 'Guardia', { sombra: .3, ...(jefe && { barba: { estilo: 'cerrada', largo: .012, color: '#3a2c22', n: 1200 } }), cuerpo: cara(i + (jefe ? 1 : 0)),
   async viste(t) {
-    await calzas(t, '#2b2724'); await botas(t, '#2a1e16', 1.1); await t.prenda({ torso: [-.35, 1.05], cuello: 1.14, brazo: [0, 1.93], grosor: .011, tela: 'malla', color: m, escala: .09 }); await t.prenda({ torso: [-.15, .97], abierto: 0, grosor: .02, tela: 'lana', color: s, escala: .24, ribete: { tela: 'cuero', color: '#1c1512', r: .003 } });
+    await calzas(t, '#2b2724'); await botas(t, '#2a1e16', 1.1); await t.prenda({ torso: [-.35, 1.05], cuello: 1.14, brazo: [0, 1.93], grosor: .011, tela: 'malla', color: m, escala: .3 }); await t.prenda({ torso: [-.15, .97], abierto: 0, grosor: .02, tela: 'lana', color: s, escala: .24, ribete: { tela: 'cuero', color: '#1c1512', r: .003 } });
     await t.pano({ de: .18, a: -.72, vuelo: .24, margen: .02, pliegues: .012, tela: 'lana', color: s }); await t.blason({ h: .68, tam: .24, grosor: .03 }); await cinto(t, '#24190f', .16); hebilla(t, '#9aa0a6'); await guantes(t, '#2a1d14'); if (jefe) { await grebas(t, { tela: 'acero', color: m }); await t.prenda({ brazo: [-.15, .4], torso: [.84, 9], borde: 3, grosor: .032, alisa: 5, abierto: 1, tela: 'acero', color: cy, ribete: { tela: 'cuero', color: '#1c1512', r: .003 } }); await capa(t, s, { ang: [1.4, 4.88] }); } else casco(t, y, cy);
     await DISTINTIVO[c](t, cy, s);
     await armado(t, A.espada({ guarda: cy, l: jefe ? .9 : .78 }), c);
