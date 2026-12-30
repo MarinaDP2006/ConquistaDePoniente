@@ -16,7 +16,9 @@ async function entra() {
 }
 const abre = () => adb('shell', 'am', 'start', '-W', '-n', P + '/.Principal'), MENU = `document.querySelector('.menu-lista button')`, LISTO = `window.poniente && !poniente.ocupado && !document.querySelector('.carga')`;
 try {
-  try { adb('uninstall', P); } catch { /* no estaba */ } console.log(adb('install', '-r', join(aqui, 'salida/prueba.apk'))); adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); abre();
+  try { adb('uninstall', P); } catch { /* no estaba */ } console.log(adb('install', '-r', join(aqui, 'salida/prueba.apk'))); adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
+  adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'); // el aviso «pantalla completa» de Android sale una vez en la vida del aparato y se queda con la primera pulsación
+  abre();
   let v = await entra(); await v.hasta(MENU, 'el menú'); ok(true, 'el menú sale en modo avión'); ok(await v.dice('innerWidth > innerHeight'), 'en horizontal'); ok(await v.dice(`isSecureContext && !!document.createElement('canvas').getContext('webgl2')`), 'página segura y con WebGL 2'); ok(await v.dice(`fetch('./../../AndroidManifest.xml').then(r => r.status)`) === 404, 'no sirve nada fuera del juego');
   await v.dice(`localStorage.setItem('poniente.ajustes', ${JSON.stringify(JSON.stringify({ idioma: 'es', calidad: 'personal', escala: 50, sombras: 'no', aa: 'no', pos: false, vegetacion: 'baja', fps: '0.3', pausaOculta: false }))})`); v.cierra(); await espera(1500); adb('shell', 'am', 'force-stop', P); abre();
   v = await entra(); await v.hasta(MENU, 'el menú otra vez'); await v.hasta(LISTO, 'el juego listo'); await espera(2000); foto('android-menu.png');
