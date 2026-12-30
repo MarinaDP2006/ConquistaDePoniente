@@ -138,6 +138,7 @@ export class VistaVuelo {
     const offset = new THREE.Vector3(-Math.sin(h) * cp, sp, -Math.cos(h) * cp).multiplyScalar(THREE.MathUtils.lerp(this.distCam, 9, kt));
     const target = new THREE.Vector3(p.x, p.y + 8, p.z); if (e || kt > .004) { const o = this.yo.raiz.position; this.ojoT = (this.ojoT ?? new THREE.Vector3()).set(o.x, o.y + 1.2, o.z); target.lerp(this.ojoT, kt); }
     const desired = target.clone().add(offset);
+    if (cam.position.distanceToSquared(desired) > 160000) { cam.position.copy(desired); this.foco.copy(target); } // recién despegado o cambiado de sitio: la cámara nace con el dragón, no cruza Poniente
     cam.position.lerp(desired, 1 - Math.exp(-7.2 * dt));
     this.foco.lerp(target, 1 - Math.exp(-9.5 * dt));
     { const s = (terrainHeightAtWorld(cam.position.x, cam.position.z) ?? -4) + 3; if (cam.position.y < s) cam.position.y = s; }

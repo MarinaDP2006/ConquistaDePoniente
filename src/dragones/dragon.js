@@ -4,7 +4,7 @@ import { Particulas, LLAMA, HUMO, ASCUA } from '../efectos/particulas.js';
 import { segun } from '../efectos/nivel.js';
 import { materia, ruidoPeriodico } from '../cliente/nucleo/texturas.js';
 import { esculpe, deCache, visteMaterial, traslucida } from './escultura.js';
-import { volumenAlas, GAFAS } from '../mundo/recorte.js';
+import { volumenAlas, LIGERO } from '../mundo/recorte.js';
 import { gestea, GESTOS_DRAGON } from './gestos.js';
 
 /*
@@ -56,7 +56,7 @@ const lerp = THREE.MathUtils.lerp, S = THREE.MathUtils.smoothstep;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export class Dragon {
-  constructor(id, { piedra = null, detalle = GAFAS ? .62 : 1 } = {}) {
+  constructor(id, { piedra = null, detalle = LIGERO ? .62 : 1 } = {}) {
     const d = this.d = DRAGONES[id]; this.id = id; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); this.raiz.scale.setScalar(d.tam); this.t = Math.random() * 9; this.pose = 0; this.fase = 0; this.batir = 1; this.fauces = 0;
     const g = d.grosor, [NC, NT] = d.vertebras, to = d.torso, zc = -2.4 * to, cu = 5.2 * d.cuello, co = 9.5 * d.largo, bones = [], nodo = (n, p, padre) => { const b = new THREE.Bone(); b.name = n; b.userData.abs = p.clone(); if (padre) { b.position.copy(p).sub(padre.userData.abs); padre.add(b); } else b.position.copy(p); bones.push(b); b.userData.i = bones.length - 1; return b; };
     const pecho = this.pecho = nodo('pecho', V(0, 0, 1.2)), cadera = this.cadera = nodo('cadera', V(0, -.05, -1.6 * to), pecho); this.cola = []; this.cuello = [];

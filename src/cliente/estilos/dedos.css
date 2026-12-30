@@ -1,0 +1,97 @@
+/* Mandos de dedos. Miden lo mismo en cualquier casa; el metal, la letra y el corte son los de la tuya. */
+html.dedos { touch-action: pan-x pan-y; overscroll-behavior: none; -webkit-text-size-adjust: 100%; } html.dedos body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html.dedos #lienzo { touch-action: none; height: 100dvh; }
+.dedos-mandos { --lado: calc(clamp(3.3rem, 13.5vmin, 4.8rem) * var(--tam, 1)); --dcha: max(1rem, env(safe-area-inset-right)); --izda: max(1rem, env(safe-area-inset-left)); --bajo: max(1rem, env(safe-area-inset-bottom)); --alto: max(.7rem, env(safe-area-inset-top)); position: fixed; inset: 0; z-index: 25; pointer-events: none !important; user-select: none; -webkit-user-select: none; font: 700 .8rem/1.05 var(--dato); color: var(--hueso); }
+.dedos-mandos.oculto { display: none; } .dedos-mandos .trazo { display: grid; } .dedos-mandos svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
+.dedos-mandos button { pointer-events: auto; touch-action: none; display: grid; place-items: center; align-content: center; gap: .1rem; text-align: center; color: var(--hueso); text-shadow: 0 1px 2px #000, 0 0 4px #000; background: rgba(16, 13, 12, .62); border: 2px solid color-mix(in srgb, var(--casa-claro) 65%, transparent); opacity: var(--ver, .9); }
+.dedos-mandos button.pulsado { background: var(--casa-claro); color: #17130f; text-shadow: none; opacity: 1; scale: .94; } .dedos-mandos button.pulsado svg { filter: none; }
+.palanca-zona { position: absolute; left: 0; bottom: 0; width: 42vw; height: 74vh; height: 74dvh; pointer-events: auto; touch-action: none; }
+.palanca { position: absolute; left: var(--izda); bottom: var(--bajo); width: 8.6rem; height: 8.6rem; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--casa-claro) 60%, transparent); background: radial-gradient(circle, rgba(12, 10, 9, .14) 40%, rgba(12, 10, 9, .45)); opacity: calc(var(--ver, .9) * .8); }
+.palanca::before { content: ''; position: absolute; inset: 1.1rem; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--casa-claro) 45%, transparent); }
+.palanca[style*=top] { bottom: auto; } .palanca.viva { opacity: 1; } .palanca.corre { border-color: var(--casa-claro); box-shadow: 0 0 0 4px color-mix(in srgb, var(--casa-claro) 40%, transparent); }
+.pomo { position: absolute; inset: 0; margin: auto; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--casa); border: 2px solid var(--casa-claro); box-shadow: 0 3px 10px rgba(0, 0, 0, .6); }
+.arco { position: absolute; right: var(--dcha); bottom: var(--bajo); width: calc(var(--lado) * 3.75); height: calc(var(--lado) * 2.6); }
+.arco button { position: absolute; width: var(--lado); height: var(--lado); padding: 0; border-radius: 50%; }
+.arco .dedos-texto { font-size: .72rem; } .arco .sitio1 { right: 0; bottom: 0; width: calc(var(--lado) * 1.4); height: calc(var(--lado) * 1.4); background: color-mix(in srgb, var(--casa) 78%, transparent); } .arco .sitio1 svg { width: 2.1rem; height: 2.1rem; } .arco .sitio1 .dedos-texto { font-size: .86rem; }
+.arco .sitio2 { right: calc(var(--lado) * 1.55); bottom: 0; } .arco .sitio3 { right: calc(var(--lado) * 1.3); bottom: calc(var(--lado) * 1.15); } .arco .sitio4 { right: calc(var(--lado) * .2); bottom: calc(var(--lado) * 1.55); } .arco .sitio5 { right: calc(var(--lado) * 2.42); bottom: calc(var(--lado) * .92); } .arco .sitio6 { right: calc(var(--lado) * 2.68); bottom: calc(var(--lado) * -.12); }
+.dedos-lado { position: absolute; right: var(--dcha); top: calc(var(--alto) + 3.35rem); display: flex; gap: .4rem; } .dedos-lado button { min-width: 3.35rem; height: 3.1rem; padding: 0 .3rem; font-size: .7rem; border-width: 0 0 3px; }
+.dedos-pausa { position: absolute; right: var(--dcha); top: var(--alto); width: 3.1rem; height: 2.9rem; padding: 0; border-width: 0 0 3px !important; }
+.dedos-usa { position: absolute; left: 50%; bottom: calc(var(--bajo) + 4.6rem); transform: translateX(-50%); display: flex !important; align-items: center; gap: .55rem; min-height: 3.1rem; max-width: calc(100vw - 2 * (var(--lado) * 3.75 + var(--dcha) + .5rem)); box-sizing: border-box; padding: .3rem 1.1rem .3rem .8rem; font-size: 1.05rem; line-height: 1.15; text-align: left !important; background: color-mix(in srgb, var(--casa) 70%, rgba(16, 13, 12, .8)) !important; } .dedos-usa[hidden] { display: none !important; }
+.zurdo .palanca-zona { left: auto; right: 0; } .zurdo .palanca { left: auto; right: var(--dcha); } .zurdo .palanca[style*=top] { right: auto; } .zurdo .arco { right: auto; left: var(--izda); scale: -1 1; } .zurdo .arco button { scale: -1 1; } .zurdo .arco button.pulsado { scale: -.94 .94; }
+/* El HUD con los dedos encima: las teclas sobran y lo que vive abajo sube */
+html.dedos .hud .mandos, html.dedos .hud .pista kbd { display: none !important; }
+html.dedos .hud .pista { bottom: auto; top: 62%; font-size: var(--t-m); padding: .3em .8em; background: rgba(14, 12, 11, .7); }
+html.dedos .hud .arriba { left: max(.8rem, env(safe-area-inset-left)); top: max(.7rem, env(safe-area-inset-top)); max-width: 34vw; }
+html.dedos[data-casa] .hud .objetivo { font-size: var(--t-s); padding-block: 0; border-block: .35em solid transparent; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html.dedos .hud .siguiendo { font-size: var(--t-s); }
+html.dedos .hud .brujula { width: 34vw; }
+html.dedos .hud .subtitulo { bottom: auto; top: 22%; max-width: min(34rem, 80vw); font-size: var(--t-m); }
+html.dedos .hud .consejo { right: auto; left: 50%; bottom: auto; top: 22%; transform: translateX(-50%); width: min(30rem, 78vw); max-width: none; font-size: var(--t-s); }
+/* El estado se queda en tres líneas finas entre los dos pulgares: misma geometría en todas las casas, con el color y el corte de cada una. */
+html.dedos[data-casa] .hud .estado-propio { inset: auto auto max(.5rem, env(safe-area-inset-bottom)) 50% !important; transform: translateX(-50%); width: 26vw; height: auto; padding: 0; border: 0; background: none; display: block; }
+html.dedos[data-casa] .hud .estado-propio::before, html.dedos[data-casa] .hud .estado-propio img, html.dedos[data-casa] .hud .estado-propio .adorno { display: none; }
+html.dedos[data-casa] .hud .estado-propio > div:last-child { display: grid; grid-template: none; grid-template-columns: minmax(0, 1fr); width: 100%; margin: 0; gap: .1rem; position: static; padding: 0; justify-items: stretch; }
+html.dedos[data-casa] .hud .estado-propio .barra { grid-area: auto; width: 100%; min-width: 0; display: block; position: static; margin: 0 !important; text-align: left; }
+html.dedos[data-casa] .hud .estado-propio .barra span { display: block; position: static; writing-mode: horizontal-tb; rotate: none; margin: 0; padding: 0; font-size: .7rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.dedos[data-casa] .hud .estado-propio .barra span::before { display: none; }
+html.dedos[data-casa] .hud .estado-propio .barra .canal { position: static; width: 100%; height: .5rem; margin: 0; border-radius: 0; background: rgba(10, 9, 8, .75); -webkit-mask: none; mask: none; animation: none; }
+html.dedos[data-casa] .hud .estado-propio .barra.vida .canal { height: .7rem; }
+html.dedos[data-casa] .hud .estado-propio .barra.habil .canal { height: .28rem; }
+html.dedos[data-casa] .hud .estado-propio .barra .canal i { display: block; transform: scaleX(var(--v, 0)); transform-origin: left; }
+html.dedos[data-casa=martell] .hud .estado-propio .barra .canal i { background: var(--barra); }
+html.dedos[data-casa] .hud .arriba { max-width: 29vw; }
+html.dedos[data-casa] .hud .brujula { width: 34vw; }
+html.dedos[data-casa] .hud .objetivo { margin: 0; outline: 0; }
+html.dedos .avisos { top: 4.6rem; right: 50%; transform: translateX(50%); max-width: 70vw; font-size: var(--t-s); }
+@media (orientation: portrait) {
+html.dedos .hud .arriba { top: calc(max(.7rem, env(safe-area-inset-top)) + 2.6rem); }
+html.dedos[data-casa] .hud .arriba { max-width: 62vw; }
+html.dedos[data-casa] .hud .objetivo { -webkit-line-clamp: 3; }
+html.dedos[data-casa] .hud .brujula { left: max(.8rem, env(safe-area-inset-left)); transform: none; width: calc(100vw - 9.4rem); top: max(.7rem, env(safe-area-inset-top)); }
+html.dedos[data-casa] .hud .estado-propio { inset: auto auto calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) 1.1rem !important; transform: none; width: 8.4rem; }
+html.dedos.zurdo[data-casa] .hud .estado-propio { inset: auto 1.1rem calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) auto !important; }
+html.dedos .hud .pista { top: 50%; width: max-content; max-width: 86vw; }
+html.dedos .hud .subtitulo, html.dedos .hud .consejo { top: 27%; width: 86vw; max-width: 86vw; }
+}
+/* Menús y pantallas en teléfonos: una columna, dedos gordos y nada fuera del cristal */
+@media (max-width: 760px), (max-height: 480px) {
+  .panel { padding: 1rem; } .panel.medio, .panel.grande { width: calc(100vw - 1.4rem); max-width: 100%; box-sizing: border-box; max-height: 96dvh; overflow: auto; } .velo.centro { padding-inline: .7rem; box-sizing: border-box; } .dos { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .panel.grande .dos { overflow: auto; } .dos > .indice { max-height: 32dvh; overflow: auto; }
+  .ajuste { grid-template-columns: 1fr; gap: .35rem; } .pantalla-ajustes .panel { height: 96dvh; } .pestanas { flex-wrap: nowrap; overflow-x: auto; } .pestana { flex: none; min-height: 2.75rem; }
+  .pausa { grid-template-columns: 1fr; padding: 1.2rem; align-items: start; } .pausa-menu .escudo, .pausa-datos { display: none; } .pausa-menu h2 { font-size: 1.8rem; }
+  .dialogo { left: 4vw; right: 4vw; width: auto; top: auto; bottom: 2.5dvh; transform: none; max-height: 76dvh; overflow: auto; } .frase { font-size: var(--t-m); min-height: 0; padding: .7rem .9rem; } .respuesta { min-height: 2.75rem; }
+  html[data-casa] .pausa { grid-template-columns: minmax(0, 1fr); } html[data-casa] .pausa-menu { width: 100%; } html[data-casa] .pausa-menu nav { width: 100%; margin: 0; } html[data-casa] .pausa-menu .opcion { width: 100%; min-width: 0; font-size: var(--t-m); min-height: 2.6rem; justify-content: center; }
+  .destinos { grid-template-columns: 1fr; } .rueda { --rx: min(11.2rem, 50vw - 4.1rem); --ry: min(9.4rem, 50vh - 2.1rem); } .orden { width: 7.4rem; margin: -1.9rem 0 0 -3.7rem; min-height: 3.8rem; } .orden b { font-size: var(--t-m); } .orden span { font-size: .75rem; }
+}
+@media (max-height: 480px) { html[data-casa] .pausa-menu nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; } .dialogo { left: auto; width: 56vw; bottom: 3dvh; } }
+
+/* de pie no hay ancho para ocho: la rueda se estira a lo alto */
+@media (orientation: portrait) and (max-width: 40rem) { .rueda { --rx: calc(50vw - 4.1rem); --ry: 15rem; } .orden { width: 7.4rem; margin: -1.9rem 0 0 -3.7rem; min-height: 3.8rem; } }
+html.dedos .hud-ajustes { right: calc(max(1rem, env(safe-area-inset-right)) + 3.5rem); top: max(.7rem, env(safe-area-inset-top)); width: 3.1rem; height: 2.9rem; padding: 0; justify-content: center; background: rgba(16, 13, 12, .62); border-bottom: 3px solid color-mix(in srgb, var(--casa-claro) 65%, transparent); opacity: 1; } html.dedos .hud-ajustes kbd { display: none; }
+/* volando, el rótulo de la región baja lo justo para no quedar bajo los botones */
+html.dedos .hud-vuelo { top: calc(max(.7rem, env(safe-area-inset-top)) + 2.2rem); font-size: var(--t-s); }
+/* el mapa: filtros en fila, leyenda plegada y la ficha como una hoja que no tapa el mapa entero */
+html.dedos .filtros { left: 0; right: 0; top: max(.6rem, env(safe-area-inset-top)); margin: 0; padding-inline: max(1.6rem, env(safe-area-inset-left)) 1.6rem; display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; } html.dedos .filtro { flex: none; min-width: 0; min-height: 2.75rem; padding: .4em 1.5em .4em .9em; }
+html.dedos .mapa-mando { left: max(1.6rem, env(safe-area-inset-left)); right: 1.6rem; bottom: max(1.2rem, env(safe-area-inset-bottom)); margin: 0; flex-wrap: wrap; pointer-events: none; } html.dedos .mapa-mando .boton { min-height: 2.75rem; pointer-events: auto; }
+html.dedos .leyenda { left: max(1.6rem, env(safe-area-inset-left)); bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 3.3rem); } html.dedos .leyenda summary { min-height: 2rem; line-height: 2rem; }
+html.dedos .ficha { z-index: 12; margin: 0; right: max(1.6rem, env(safe-area-inset-right)); width: min(21rem, 46vw); max-height: calc(100dvh - 3rem); box-sizing: border-box; padding: .8rem 1rem; gap: .6rem; pointer-events: auto; touch-action: pan-y; }
+@media (orientation: portrait) {
+  html.dedos .ficha { left: .6rem; right: .6rem; width: auto; top: auto; bottom: max(.6rem, env(safe-area-inset-bottom)); transform: none; max-height: 58dvh; }
+  html.dedos .leyenda { bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 6.4rem); }
+  html.dedos .hud-vuelo { top: calc(max(.7rem, env(safe-area-inset-top)) + 6.9rem); }
+  .dedos-usa { left: auto; right: var(--dcha); transform: none; bottom: calc(var(--bajo) + var(--lado) * 2.55 + .9rem); max-width: 55vw; } .zurdo .dedos-usa { right: auto; left: var(--izda); }
+}
+@media (orientation: portrait) and (max-width: 380px) { .palanca { width: 7.4rem; height: 7.4rem; } .pomo { width: 3.1rem; height: 3.1rem; } .dedos-mandos { --dcha: .7rem; --izda: .7rem; } }
+/* un interruptor cabe al lado de su texto: no gasta otra fila */
+html.dedos .ajuste:has(> .interruptor) { grid-template-columns: minmax(0, 1fr) auto; } html.dedos .ajustes-cuerpo { touch-action: pan-y; } html.dedos .panel footer .boton { min-height: 2.75rem; }
+/* apaisado y bajito: el diario se lee a dos columnas y con el título pequeño; de pie, los botones del pie caben dentro del marco */
+@media (max-height: 480px) and (orientation: landscape) { .panel.grande { height: 96dvh; } .panel.grande .dos { grid-template-columns: minmax(11rem, 34%) minmax(0, 1fr); gap: 1.2rem; flex: 1; min-height: 0; margin-top: .5rem; overflow: hidden; } .panel.grande .dos > * { min-height: 0; max-height: none; overflow: auto; } html.dedos .panel.grande h2 { font-size: 1.6rem; } html.dedos .panel.grande footer { margin-top: .5rem; } }
+@media (max-width: 480px) { html.dedos .panel footer { gap: .5rem; flex-wrap: wrap; } html.dedos .panel footer .boton { padding-inline: .8rem; font-size: var(--t-s); } }
+/* de pie, el consejo reparte sus tablas a lo alto: nada se corta por el lado */
+@media (max-width: 480px) { html.dedos .tesoro { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; } html.dedos[data-casa] .tesoro + .obras { grid-template-columns: minmax(0, 1fr); } html.dedos[data-casa] .tesoro + .obras .obra { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; justify-items: start; text-align: left; border-radius: 0; padding: .6rem .3rem; } html.dedos[data-casa] .tesoro + .obras .boton { grid-column: 1 / -1; width: auto; justify-self: start; white-space: normal; } }
+/* el consejo de primeros pasos, por debajo de los botones de arriba */
+@media (orientation: landscape) { html.dedos .hud .consejo { top: calc(max(.7rem, env(safe-area-inset-top)) + 7rem); } }
+/* el reino y tus talentos, también en columna; y el panel apaisado, entero dentro de la pantalla */
+@media (max-width: 480px) { html.dedos .reino { grid-template-columns: minmax(0, 1fr); } html.dedos .region { grid-template-columns: 4rem minmax(0, 1fr); } html.dedos .consejo-cuerpo .dos { overflow: visible; } html.dedos .consejo-cuerpo .obra { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 0; } html.dedos .consejo-cuerpo .obra .boton { grid-column: 1 / -1; justify-self: start; } html.dedos .consejo-cuerpo .dos > * { min-width: 0; } }
+@media (max-height: 480px) and (orientation: landscape) { html.dedos .velo.centro { padding-block: 0; align-content: center; } html.dedos .panel.grande { margin-block: 0; height: 94dvh; max-height: 94dvh; min-height: 0; } html.dedos .consejo-cuerpo { margin-top: .5rem; min-height: 0; } html.dedos .consejo-cuerpo .dos { overflow: visible; } }
+/* de pie, cada partida guardada: miniatura y datos, y debajo su botón de borrar */
+@media (max-width: 480px) { html.dedos .partidas { grid-template-columns: minmax(0, 1fr); } html.dedos .hueco { flex-wrap: wrap; justify-content: flex-end; gap: .4rem; } html.dedos .hueco .partida { flex: 1 1 100%; min-width: 0; } html.dedos .hueco .mini { width: 6.5rem; height: auto; aspect-ratio: 16 / 9; } html.dedos .hueco .datos { min-width: 0; } }
