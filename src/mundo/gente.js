@@ -16,9 +16,10 @@ export class Gente {
   get ui() { return this.c.encargo.ui; }
   async carga() {
     const c = this.c, perfil = ajustes.calidad === 'auto' ? (ajustes.perfilAuto ?? 'media') : ajustes.calidad, n = { baja: [3, 4], media: [4, 7], alta: [6, 9], ultra: [8, 12] }[perfil] ?? [4, 7], R = c.rejilla, z = 'pueblo' + this.e.zona, P = this.P = R.puntos(30, z, { min: 6, max: 58, sep: 7 }); if (P.length < 4) return; const cerca = [...P].sort((a, b) => plano(a, c.j.p) - plano(b, c.j.p));
+    const cogidos = new Set(), libre = (l, i) => { for (let k = 0; k < l.length; k++) { const p = l[(i + k) % l.length]; if (!cogidos.has(p)) { cogidos.add(p); return p; } } return l[i % l.length]; }; /* cada cual en su sitio: en un lugar estrecho hay pocos y se repetían */
     const pon = async (id, p, o) => { const k = await recluta(id); if (!c.escena) { k.quita(); return null; } k.raiz.position.copy(p); k.ry = k.raiz.rotation.y = azar(-3, 3); Object.assign(k, { local: true, casa_: p.clone(), esp: azar(0, 9), cam: null, i: 0, act: 0, t: Math.random() * 20, nivel: 0 }, o); c.escena.add(k.raiz); this.l.push(k); return k; };
-    if (this.rel !== 'ruina' || this.mandas) for (let i = 0; i < n[0]; i++) await pon(this.idG, i < 2 ? cerca[i] : P[i * 3 % P.length], { guardia: true, armada: true, puesto: i < 2, nombre: this.casa === 'trono' ? 'Capa dorada' : 'Guardia', nivel: i });
-    const nv = this.rel === 'ruina' ? 2 : n[1]; for (let i = 0; i < nv; i++) { const s = i % 2 ? 'm' : 'f', of = OFICIOS[s][this.casa]; await pon((s === 'f' ? 'vecina-' : 'vecino-') + this.casa, cerca[(i * 2 + 2) % cerca.length], { pueblo: true, nombre: of[(i >> 1) % of.length], nivel: i }); }
+    if (this.rel !== 'ruina' || this.mandas) for (let i = 0; i < n[0]; i++) await pon(this.idG, i < 2 ? libre(cerca, i) : libre(P, i * 3), { guardia: true, armada: true, puesto: i < 2, nombre: this.casa === 'trono' ? 'Capa dorada' : 'Guardia', nivel: i });
+    const nv = this.rel === 'ruina' ? 2 : n[1]; for (let i = 0; i < nv; i++) { const s = i % 2 ? 'm' : 'f', of = OFICIOS[s][this.casa]; await pon((s === 'f' ? 'vecina-' : 'vecino-') + this.casa, libre(cerca, i * 2 + 2), { pueblo: true, nombre: of[(i >> 1) % of.length], nivel: i }); }
     reparte(this); await this.acampa();
   }
   /** Una banda monta el campamento lejos de la entrada, si no la echaste hace poco. */
