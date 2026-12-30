@@ -13,7 +13,7 @@ export class Escolta {
   avanza(dt, p, r, vel = 0, yaw = null) {
     if (this.rf == null) this.rf = r; if (vel > .5) this.rf += dif(r - this.rf) * (1 - exp(-2.4 * dt));
     for (const s of this.l) {
-      const q = s.k.raiz.position, R = this.rf, ox = q.x, oz = q.z, h = formacionEscolta(p.x, p.z, R, 1.6, .9)[s.l < 0 ? 0 : 1], { x: tx, z: tz } = yaw == null ? h : apartaDeLaVista(h, p, yaw, s.l), dx = tx - q.x, dz = tz - q.z, d = H(dx, dz), quiere = d > .45 ? min(5.6, .5 + d * 1.5) : 0; s.v += (quiere - s.v) * (1 - exp(-7 * dt));
+      const q = s.k.raiz.position, R = this.rf, ox = q.x, oz = q.z, h = formacionEscolta(p.x, p.z, R, 1.6, .3)[s.l < 0 ? 0 : 1], { x: tx, z: tz } = yaw == null ? h : apartaDeLaVista(h, p, yaw, s.l), dx = tx - q.x, dz = tz - q.z, d = H(dx, dz), quiere = d > .45 ? min(5.6, .5 + d * 1.5) : 0; s.v += (quiere - s.v) * (1 - exp(-7 * dt));
       if (d > .1) { const x = q.x + dx / d * min(d, s.v * dt), z = q.z + dz / d * min(d, s.v * dt); if (!this.pisa || this.pisa(x, z)) { q.x = x; q.z = z; } else if (this.pisa(x, q.z)) q.x = x; else if (this.pisa(q.x, z)) q.z = z; }
       for (const o of [p, ...this.l.filter(o => o !== s).map(o => o.k.raiz.position)]) { const a = q.x - o.x, b = q.z - o.z, e = H(a, b) || .01; if (e < .85) { q.x += a / e * (.85 - e) * min(1, 8 * dt); q.z += b / e * (.85 - e) * min(1, 8 * dt); } }
       this.empuja?.(q); if (d > 24) { q.x = tx; q.z = tz; if (this.pisa && !this.pisa(tx, tz)) { q.x = p.x; q.z = p.z; } } q.y += (this.suelo(q.x, q.z, q.y + .3) - q.y) * min(1, 14 * dt); if (Math.abs(q.y - p.y) > 6) q.y = this.suelo(q.x, q.z, p.y + .5);
