@@ -16,7 +16,7 @@ html.dedos #lienzo { touch-action: none; height: 100dvh; }
 .arco .sitio2 { right: calc(var(--lado) * 1.55); bottom: 0; } .arco .sitio3 { right: calc(var(--lado) * 1.3); bottom: calc(var(--lado) * 1.15); } .arco .sitio4 { right: calc(var(--lado) * .2); bottom: calc(var(--lado) * 1.55); } .arco .sitio5 { right: calc(var(--lado) * 2.42); bottom: calc(var(--lado) * .92); } .arco .sitio6 { right: calc(var(--lado) * 2.68); bottom: calc(var(--lado) * -.12); }
 .dedos-lado { position: absolute; right: var(--dcha); top: calc(var(--alto) + 3.35rem); display: flex; gap: .4rem; } .dedos-lado button { min-width: 3.35rem; height: 3.1rem; padding: 0 .3rem; font-size: .7rem; border-width: 0 0 3px; }
 .dedos-pausa { position: absolute; right: var(--dcha); top: var(--alto); width: 3.1rem; height: 2.9rem; padding: 0; border-width: 0 0 3px !important; }
-.dedos-usa { position: absolute; left: 50%; bottom: calc(var(--bajo) + 4.6rem); transform: translateX(-50%); display: flex !important; align-items: center; gap: .55rem; min-height: 3.1rem; max-width: 42vw; padding: .3rem 1.1rem .3rem .8rem; font-size: 1.05rem; line-height: 1.15; text-align: left !important; background: color-mix(in srgb, var(--casa) 70%, rgba(16, 13, 12, .8)) !important; } .dedos-usa[hidden] { display: none !important; }
+.dedos-usa { position: absolute; left: 50%; bottom: calc(var(--bajo) + 4.6rem); transform: translateX(-50%); display: flex !important; align-items: center; gap: .55rem; min-height: 3.1rem; max-width: calc(100vw - 2 * (var(--lado) * 3.75 + var(--dcha) + .5rem)); box-sizing: border-box; padding: .3rem 1.1rem .3rem .8rem; font-size: 1.05rem; line-height: 1.15; text-align: left !important; background: color-mix(in srgb, var(--casa) 70%, rgba(16, 13, 12, .8)) !important; } .dedos-usa[hidden] { display: none !important; }
 .zurdo .palanca-zona { left: auto; right: 0; } .zurdo .palanca { left: auto; right: var(--dcha); } .zurdo .palanca[style*=top] { right: auto; } .zurdo .arco { right: auto; left: var(--izda); scale: -1 1; } .zurdo .arco button { scale: -1 1; } .zurdo .arco button.pulsado { scale: -.94 .94; }
 /* El HUD con los dedos encima: las teclas sobran y lo que vive abajo sube */
 html.dedos .hud .mandos, html.dedos .hud .pista kbd { display: none !important; }
@@ -30,8 +30,8 @@ html.dedos .hud .consejo { right: auto; left: 50%; bottom: auto; top: 22%; trans
 /* El estado se queda en tres líneas finas entre los dos pulgares: misma geometría en todas las casas, con el color y el corte de cada una. */
 html.dedos[data-casa] .hud .estado-propio { inset: auto auto max(.5rem, env(safe-area-inset-bottom)) 50% !important; transform: translateX(-50%); width: 26vw; height: auto; padding: 0; border: 0; background: none; display: block; }
 html.dedos[data-casa] .hud .estado-propio::before, html.dedos[data-casa] .hud .estado-propio img, html.dedos[data-casa] .hud .estado-propio .adorno { display: none; }
-html.dedos[data-casa] .hud .estado-propio > div:last-child { display: grid; gap: .1rem; position: static; padding: 0; justify-items: stretch; }
-html.dedos[data-casa] .hud .estado-propio .barra { display: block; position: static; margin: 0 !important; text-align: left; }
+html.dedos[data-casa] .hud .estado-propio > div:last-child { display: grid; grid-template: none; grid-template-columns: minmax(0, 1fr); width: 100%; margin: 0; gap: .1rem; position: static; padding: 0; justify-items: stretch; }
+html.dedos[data-casa] .hud .estado-propio .barra { grid-area: auto; width: 100%; min-width: 0; display: block; position: static; margin: 0 !important; text-align: left; }
 html.dedos[data-casa] .hud .estado-propio .barra span { display: block; position: static; writing-mode: horizontal-tb; rotate: none; margin: 0; padding: 0; font-size: .7rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.dedos[data-casa] .hud .estado-propio .barra span::before { display: none; }
 html.dedos[data-casa] .hud .estado-propio .barra .canal { position: static; width: 100%; height: .5rem; margin: 0; border-radius: 0; background: rgba(10, 9, 8, .75); -webkit-mask: none; mask: none; animation: none; }
@@ -47,7 +47,7 @@ html.dedos .avisos { top: 4.6rem; right: 50%; transform: translateX(50%); max-wi
 html.dedos .hud .arriba { top: calc(max(.7rem, env(safe-area-inset-top)) + 2.6rem); }
 html.dedos[data-casa] .hud .arriba { max-width: 62vw; }
 html.dedos[data-casa] .hud .objetivo { -webkit-line-clamp: 3; }
-html.dedos[data-casa] .hud .brujula { left: max(.8rem, env(safe-area-inset-left)); transform: none; width: calc(100vw - 6rem); top: max(.7rem, env(safe-area-inset-top)); }
+html.dedos[data-casa] .hud .brujula { left: max(.8rem, env(safe-area-inset-left)); transform: none; width: calc(100vw - 9.4rem); top: max(.7rem, env(safe-area-inset-top)); }
 html.dedos[data-casa] .hud .estado-propio { inset: auto auto calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) 1.1rem !important; transform: none; width: 8.4rem; }
 html.dedos.zurdo[data-casa] .hud .estado-propio { inset: auto 1.1rem calc(max(1.1rem, env(safe-area-inset-bottom)) + 8.9rem) auto !important; }
 html.dedos .hud .pista { top: 50%; width: max-content; max-width: 86vw; }
@@ -67,3 +67,19 @@ html.dedos .hud .subtitulo, html.dedos .hud .consejo { top: 27%; width: 86vw; ma
 /* de pie no hay ancho para ocho: la rueda se estira a lo alto */
 @media (orientation: portrait) and (max-width: 40rem) { .rueda { --rx: calc(50vw - 4.1rem); --ry: 15rem; } .orden { width: 7.4rem; margin: -1.9rem 0 0 -3.7rem; min-height: 3.8rem; } }
 html.dedos .hud-ajustes { right: calc(max(1rem, env(safe-area-inset-right)) + 3.5rem); top: max(.7rem, env(safe-area-inset-top)); width: 3.1rem; height: 2.9rem; padding: 0; justify-content: center; background: rgba(16, 13, 12, .62); border-bottom: 3px solid color-mix(in srgb, var(--casa-claro) 65%, transparent); opacity: 1; } html.dedos .hud-ajustes kbd { display: none; }
+/* volando, el rótulo de la región baja lo justo para no quedar bajo los botones */
+html.dedos .hud-vuelo { top: calc(max(.7rem, env(safe-area-inset-top)) + 2.2rem); font-size: var(--t-s); }
+/* el mapa: filtros en fila, leyenda plegada y la ficha como una hoja que no tapa el mapa entero */
+html.dedos .filtros { left: 0; right: 0; top: max(.6rem, env(safe-area-inset-top)); margin: 0; padding-inline: max(1.6rem, env(safe-area-inset-left)) 1.6rem; display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; } html.dedos .filtro { flex: none; min-width: 0; min-height: 2.75rem; padding: .4em 1.5em .4em .9em; }
+html.dedos .mapa-mando { left: max(1.6rem, env(safe-area-inset-left)); right: 1.6rem; bottom: max(1.2rem, env(safe-area-inset-bottom)); margin: 0; flex-wrap: wrap; pointer-events: none; } html.dedos .mapa-mando .boton { min-height: 2.75rem; pointer-events: auto; }
+html.dedos .leyenda { left: max(1.6rem, env(safe-area-inset-left)); bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 3.3rem); } html.dedos .leyenda summary { min-height: 2rem; line-height: 2rem; }
+html.dedos .ficha { z-index: 12; margin: 0; right: max(1.6rem, env(safe-area-inset-right)); width: min(21rem, 46vw); max-height: calc(100dvh - 3rem); box-sizing: border-box; padding: .8rem 1rem; gap: .6rem; pointer-events: auto; touch-action: pan-y; }
+@media (orientation: portrait) {
+  html.dedos .ficha { left: .6rem; right: .6rem; width: auto; top: auto; bottom: max(.6rem, env(safe-area-inset-bottom)); transform: none; max-height: 58dvh; }
+  html.dedos .leyenda { bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 6.4rem); }
+  html.dedos .hud-vuelo { top: calc(max(.7rem, env(safe-area-inset-top)) + 6.9rem); }
+  .dedos-usa { left: auto; right: var(--dcha); transform: none; bottom: calc(var(--bajo) + var(--lado) * 2.55 + .9rem); max-width: 55vw; } .zurdo .dedos-usa { right: auto; left: var(--izda); }
+}
+@media (orientation: portrait) and (max-width: 380px) { .palanca { width: 7.4rem; height: 7.4rem; } .pomo { width: 3.1rem; height: 3.1rem; } .dedos-mandos { --dcha: .7rem; --izda: .7rem; } }
+/* un interruptor cabe al lado de su texto: no gasta otra fila */
+html.dedos .ajuste:has(> .interruptor) { grid-template-columns: minmax(0, 1fr) auto; } html.dedos .ajustes-cuerpo { touch-action: pan-y; } html.dedos .panel footer .boton { min-height: 2.75rem; }

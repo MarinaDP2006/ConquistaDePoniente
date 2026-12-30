@@ -6,7 +6,7 @@ import { Motor } from './nucleo/motor.js'; import { ajustes, alCambiar, pon as a
 import { activa, alPulsar, enlazaRaton, suelta as sueltaTeclas } from './nucleo/entrada.js'; import { ambiente, despierta, musica, son, murmullo } from './nucleo/audio.js';
 import { h, raiz, boton, abre, cierra, cierraTodo, arriba, hayPantalla, alVaciar, confirma, avisa, blason } from './pantallas/ui.js'; import { abreAjustes } from './pantallas/ajustes.js'; import { abrePartidas } from './pantallas/partidas.js'; import { NODOS } from '../mapa/geografia.js';
 import { CASAS, ORDEN, RECURSOS } from './datos/casas.js';
-import { instalaMando, rotulo } from './nucleo/mando.js'; import { instalaDedos } from './nucleo/dedos.js';
+import { instalaMando, rotulo } from './nucleo/mando.js'; import { instalaDedos } from './nucleo/dedos.js'; import { MOVIL } from '../mundo/recorte.js';
 import { mapToWorld } from '../mapa/mundo-vuelo.js';
 import { Portada } from './escenas/portada.js'; import { menuPortada } from './pantallas/portada.js'; import { ponIdioma, region, tr, sinTraducir } from './idiomas/idioma.js';
 // El menú arranca solo con lo suyo. Todo lo demás (campaña, personas, dragones, castillos, vuelo) viaja en `juego.js`, que se pide en cuanto el menú está en pantalla.
@@ -73,7 +73,9 @@ const ganchos = {
   trata: (n, c, ultimatum, fin) => { pausa(); campo.habla = n; campo.pausado = false; const voz = h('p.frase', { 'aria-live': 'polite' }), ops = h('div.respuestas'); const p = abre(h('div.charla.en-zona', { role: 'dialog', 'aria-label': 'Negociación' }, h('section.dialogo', {}, h('div.quien', {}, h('span.nombre', {}, n.nombre)), voz, ops)), { nombre: 'charla', alCerrar: finCharla }); negocia(E.estado, n, c, ultimatum, { voz, ops, cierraTodo: () => cierra(p), fin }); },
 };
 let corta = null; const finCharla = () => { corta = null; if (!campo) return; const n = campo.habla; campo.habla = null; campo.yo.raiz.visible = true; if (n?.h) n.ponHumor?.(n.f?.humor ?? 'serio', .6); };
-let oidos = new Set(), tc = 0; function tic(dt, cam) {
+/** En un teléfono, quien está lejos se dibuja de una pieza: el patio de Rocadragón pasa de 524 dibujos por imagen a 287. */
+let dieta = null; if (MOVIL) import('./vr/dieta.js').then(m => { dieta = new m.Dieta(8.5, true); });
+let oidos = new Set(), tc = 0; function tic(dt, cam) { if (dieta && campo && !vuelo && cam) dieta.avanza(dt, motor.vista.escena, [...campo.npcs, ...(campo.gente?.l ?? []), ...(campo.combate?.enemigos ?? []).map(q => q.p), ...(campo.combate?.amigos ?? []).map(q => q.p)], cam.position);
   const e = E.estado, j = campo.j; e.tiempo += dt; hud?.tic(campo, cam);
   // En la silla no hay bordes: al salir del recinto se sigue volando por el mapa entero, con el mismo rumbo.
   { const m = j.monta; if (m && !m.lleva && !m.enTierra && !ocupado && !hayPantalla() && Math.hypot(m.p.x, m.p.z) > 226 && !campo.combate.activo && !(campo.hostil && ['quemar', 'escorpion'].includes(campo.encargo.f?.t))) { const id = Object.keys(DRAGONES).find(k => DRAGONES[k] === m.d.d); if (id) setTimeout(() => alMundo(id)); return; } }

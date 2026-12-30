@@ -3,8 +3,8 @@ import * as THREE from 'three';
 // En gafas pesa más cada orden de dibujo que los triángulos que se dibujan de sobra: menos trozos y más grandes.
 // Se sabe por el navegador: el de unas gafas autónomas lo dice. Unas gafas enchufadas a un PC usan la tarjeta del PC, y no hay que aligerar nada.
 export const GAFAS = import.meta.env?.MODE === 'vr' || /OculusBrowser|PicoBrowser|Wolvic|\bQuest\b/i.test(globalThis.navigator?.userAgent ?? '');
-/** Teléfono o tableta: se apunta con el dedo y no hay ratón. */
-export const MOVIL = !GAFAS && (globalThis.navigator?.maxTouchPoints ?? 0) > 0 && !!globalThis.matchMedia?.('(pointer: coarse)').matches && !globalThis.matchMedia('(any-pointer: fine)').matches;
+/** Teléfono o tableta: se apunta con el dedo. Un Android con lápiz o un iPad con teclado también dicen tener puntero fino, y siguen siendo lo que son. */
+export const MOVIL = !GAFAS && (globalThis.navigator?.maxTouchPoints ?? 0) > 0 && !!globalThis.matchMedia?.('(pointer: coarse)').matches && (!globalThis.matchMedia('(any-pointer: fine)').matches || /Android|iPhone|iPad|Macintosh/.test(globalThis.navigator.userAgent));
 /** Lo que comparten unas gafas autónomas y un teléfono: poca memoria y una tarjeta que se calienta. */
 export const LIGERO = GAFAS || MOVIL;
 

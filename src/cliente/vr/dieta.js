@@ -1,4 +1,4 @@
-// Dieta para gafas: dos ojos y un procesador de móvil no pueden pedir quince dibujos por vecino. De cerca, cada cual lleva su ropa entera; de lejos, la misma persona en una sola malla con los colores horneados.
+// Dieta para gafas y teléfonos: dos ojos y un procesador de móvil no pueden pedir quince dibujos por vecino. De cerca, cada cual lleva su ropa entera; de lejos, la misma persona en una sola malla con los colores horneados.
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const LEJOS = 6.5, V = new THREE.Vector3(), C = new THREE.Color(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), fotos = new WeakMap();
 /** Copia pequeña y legible de una textura; los colores salen en lineal. */
@@ -43,11 +43,12 @@ function hornea(raiz, armas) {
 /** Aligera los materiales: brillos de más y dibujos dobles que en unas gafas solo dan calor. */
 export function aligera(esc) { esc.traverse(o => { for (const m of [].concat(o.material ?? [])) { if (m.userData.ligero) continue; m.userData.ligero = true; if (m.isMeshPhysicalMaterial) { m.sheen = 0; if (m.clearcoat && !/ojo|eye/i.test(o.name)) m.clearcoat = 0; m.needsUpdate = true; } if (m.transparent && m.side === 2) m.forceSinglePass = true; } }); }
 export class Dieta {
-  constructor() { this.t = 0; this.l = new Map(); this.esc = null; this.ms = 0; }
+  /** `corte`: a partir de cuántos metros vale la versión ligera. `sombra`: si esa versión también la echa. */
+  constructor(corte = LEJOS, sombra = false) { this.corte = corte; this.sombra = sombra; this.t = 0; this.l = new Map(); this.esc = null; this.ms = 0; }
   avanza(dt, esc, gente, ojo) {
     if (esc !== this.esc) { this.esc = esc; this.l.clear(); }
-    this.t -= dt; if (this.t < 0) { this.t = .35; for (const k of gente) if (k?.raiz?.parent && k.h && !this.l.has(k)) { const t0 = performance.now(); aligera(k.raiz); let f = null; try { f = hornea(k.raiz, new Set((k.taller?.manos ?? []).map(q => q.obj).filter(Boolean))); } catch (e) { console.warn('dieta', e); } this.l.set(k, f); this.ms = performance.now() - t0; break; /* de uno en uno, que no dé tirones */ } }
-    for (const [k, f] of this.l) { if (!k.raiz.parent) { if (f) f.m.geometry.dispose(); this.l.delete(k); continue; } if (!f) continue; const d = k.raiz.getWorldPosition(V).distanceTo(ojo), lejos = d > (f.lejos ? LEJOS - 1 : LEJOS); if (lejos === f.lejos) continue; f.lejos = lejos; f.m.layers.mask = lejos ? 1 : 0; f.suyas.forEach((o, i) => { o.layers.mask = lejos ? 0 : f.masc[i]; }); }
+    this.t -= dt; if (this.t < 0) { this.t = .35; for (const k of gente) if (k?.raiz?.parent && k.h && !this.l.has(k)) { const t0 = performance.now(); aligera(k.raiz); let f = null; try { f = hornea(k.raiz, new Set((k.taller?.manos ?? []).map(q => q.obj).filter(Boolean))); } catch (e) { console.warn('dieta', e); } if (f) f.m.castShadow = this.sombra; this.l.set(k, f); this.ms = performance.now() - t0; break; /* de uno en uno, que no dé tirones */ } }
+    for (const [k, f] of this.l) { if (!k.raiz.parent) { if (f) f.m.geometry.dispose(); this.l.delete(k); continue; } if (!f) continue; const d = k.raiz.getWorldPosition(V).distanceTo(ojo), lejos = d > (f.lejos ? this.corte - 1 : this.corte); if (lejos === f.lejos) continue; f.lejos = lejos; f.m.layers.mask = lejos ? 1 : 0; f.suyas.forEach((o, i) => { o.layers.mask = lejos ? 0 : f.masc[i]; }); }
   }
   suelta() { for (const f of this.l.values()) if (f) { f.m.layers.mask = 0; f.suyas.forEach((o, i) => { o.layers.mask = f.masc[i]; }); f.lejos = false; } }
 }

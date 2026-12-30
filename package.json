@@ -45,6 +45,7 @@
     "prueba:visor": "node pruebas/visor.mjs",
     "prueba:paredes": "node pruebas/paredes.mjs",
     "prueba:trazador": "node pruebas/trazador.mjs",
+    "prueba:movil": "node pruebas/movil.mjs",
     "prueba:vr": "npm run build:vr && node pruebas/vr.mjs"
   },
   "dependencies": {
