@@ -49,7 +49,7 @@ export class Guerra {
   async monta() {
     const c = this.c, z = c.z, R = c.rejilla, [ix, iz] = z.d.inicio, ocupa = [...c.cosas.map(k => k.p), ...z.puertas.map(q => q.p), ...(z.puertas.techos ?? []).map(q => q.p), ...c.npcs.map(n => n.raiz.position), ...(z.establo ? [z.establo.puerta] : []), ...(c.muelle ? [{ x: c.muelle.x0, z: c.muelle.z0 }] : [])], libre = (p, r) => p && ocupa.every(q => H(q.x - p.x, q.z - p.z) > r) && H(p.x - ix, p.z - iz) > 5;
     const P = R.puntos(24, 'armas' + this.zona, { min: 8, max: 34, sep: 5 }), pon = (g, p, r, id) => { g.position.set(p.x, z.terr.y(p.x, p.z), p.z); g.rotation.y = atan2(ix - p.x, iz - p.z); z.escena.add(g); z.obra.tipo_ = 'enser'; z.obra.chocaC(p.x, p.z, r, g.position.y - 1, g.position.y + 1.4); z.obra.col.at(-1).id = `${z.id}:${id}`; z.obra.tipo_ = null; ocupa.push(p); };
-    const g = await armero(this.c.gente.idG === 'capadorada' ? 'trono' : this.c.gente.mandas ? this.e.casa : z.d.casa), p = P.find(p => libre(p, 3.2)) ?? P.find(p => libre(p, 2.2)); if (!c.escena) return this; if (p) { pon(g, p, .95, 'armero'); this.ar = { g, p: g.position.clone(), r: g.rotation.y }; }
+    const g = await armero(this.c.gente.idG === 'capadorada' ? 'trono' : this.c.gente.mandas ? this.e.casa : z.d.casa), p = P.find(p => libre(p, 3.2)) ?? P.find(p => libre(p, 2.2)); if (!c.escena) return this; if (p) { pon(g, p, .95, 'armero'); this.ar = { g, p: g.position.clone(), r: g.rotation.y }; if (c.tiro?.puede) c.cosas.push({ p: this.ar.p, r: 2.6, txt: 'Coger flechas y jabalinas', usa: () => c.tiro.surte() }); }
     this.esc = []; for (let i = 0; i < 2; i++) { const q = P.find(q => libre(q, 4)); if (!q) break; const e = escorpion(); pon(e, q, .95, 'escorpion' + i); this.esc.push({ g: e, p: e.position.clone(), cd: azar(3, 6) }); } z.obra.indexa(); this.lista = true; return this;
   }
   get mia() { const d = dueno(this.e, this.zona); return d === this.e.casa || ['aliada', 'vasalla', 'conquistada'].includes(this.e.reino[d]?.est); }
@@ -88,7 +88,7 @@ export class Guerra {
   /** Llega un pelotón a la carrera. Los tuyos, a tu lado; los otros, por donde entran, pero nunca a más de un minuto de carrera. */
   async tropa(casa, bando, n) {
     const c = this.c, R = c.rejilla, j = c.j.p, d = H(this.foco.x - j.x, this.foco.z - j.z), en = bando ? R.alrededor(j, 7, 16, n) : d < 52 && d > 14 ? R.alrededor(this.foco, 0, 8, n) : R.alrededor(j, 20, 38, 14).sort((a, b) => H(a.x - this.foco.x, a.z - this.foco.z) - H(b.x - this.foco.x, b.z - this.foco.z)).slice(0, n);
-    for (const p of en) { const s = await c.combate.recluta(guardia(casa), bando, p, { r: atan2(j.x - p.x, j.z - p.z) }); if (!s) return; if (bando) { s.guerra = true; this.sobran.push(s); } }
+    for (const [i, p] of en.entries()) { const s = await c.combate.recluta(guardia(casa), bando, p, { r: atan2(j.x - p.x, j.z - p.z) }); if (!s) return; if (i % 3 === 2) c.tiro?.arma(s); /* uno de cada tres trae arco */ if (bando) { s.guerra = true; this.sobran.push(s); } }
   }
   // ---------- la plaza
   /** Vecinos y paseantes, a cubierto: a su puerta si la hay cerca, y si no, lo más lejos que puedan. */

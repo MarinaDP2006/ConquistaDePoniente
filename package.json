@@ -53,6 +53,7 @@
     "prueba:visor": "node pruebas/visor.mjs",
     "prueba:paredes": "node pruebas/paredes.mjs",
     "prueba:trazador": "node pruebas/trazador.mjs",
+    "prueba:tiro": "node pruebas/tiro.mjs",
     "prueba:fuego": "node pruebas/fuego.mjs",
     "prueba:asombro": "node pruebas/asombro.mjs",
     "prueba:caricia": "node pruebas/caricia.mjs",

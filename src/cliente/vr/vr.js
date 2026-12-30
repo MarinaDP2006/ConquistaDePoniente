@@ -1,6 +1,7 @@
 // Conquista de Poniente en gafas. El mismo juego, dibujado para dos ojos: aquí se decide dónde está la cabeza, qué se ve en la pantalla flotante y qué hace cada mando. Pensado para Meta Quest 3 desde su navegador.
 import './vr.css';
 import { gobierna, late } from './reloj.js';
+import { ArqueroVR } from './arquero.js';
 import * as THREE from 'three';
 import { ajustes, pon as ajusta } from '../nucleo/ajustes.js'; import { activa, ejecutaVirtual } from '../nucleo/entrada.js'; import { abre, arriba, boton, cierra, h, raiz } from '../pantallas/ui.js'; import { son, despierta } from '../nucleo/audio.js';
 import { viento } from '../../personajes/taller.js'; import { respira } from '../../efectos/aire.js';
@@ -75,16 +76,18 @@ export function instala(motor, c) {
   }
   // ---------- las manos
   const pose = { d: { o: new THREE.Vector3(), d: new THREE.Vector3(), p: new THREE.Vector3(), si: false }, i: { o: new THREE.Vector3(), d: new THREE.Vector3(), p: new THREE.Vector3(), si: false } };
-  const agarre = mandos.agarre = new Agarre({ c, carro, cabeza, manos, pose, mandos, yo });
+  let T0 = null, n0 = 0; const agarre = mandos.agarre = new Agarre({ c, carro, cabeza, manos, pose, mandos, yo });
+  const arquero = new ArqueroVR(carro, (m, k, ms) => mandos.vibra(m, k, ms));
   function brazos(marco, dt, est) {
     const y = yo(), pie = est === 'pie', k = c.campo?.combate;
     for (const m of ['d', 'i']) { const s = mandos.fuentes[m], M = manos[m === 'd' !== prefs.zurdo ? 'd' : 'i'], P = pose[m], ap = s && marco.getPose(s.targetRaySpace, ref), ag = s?.gripSpace && marco.getPose(s.gripSpace, ref); P.si = !!ap; const R = rayos[m]; if (ap) { P.o.copy(ap.transform.position); Q.copy(ap.transform.orientation); P.d.set(0, 0, -1).applyQuaternion(Q); R.position.copy(P.o); R.quaternion.copy(Q); }
       M.g.visible = !!ag; if (!ag) P.w = null; if (ag) { (P.q ??= new THREE.Quaternion()).copy(ag.transform.orientation); W.copy(ag.transform.position); const v = P.w ? W.distanceTo(P.w) / Math.max(dt, .004) : 0; (P.w ??= new THREE.Vector3()).copy(W); P.v = v < 14 ? am(P.v ?? 0, v, 30, dt) : 0; M.g.position.copy(W); M.g.quaternion.copy(ag.transform.orientation); { const gat = s.gamepad?.buttons[0]?.value ?? 0, ag_ = s.gamepad?.buttons[1]?.value ?? 0; const casi = agarre.toca[m] ? .3 : 0; /* la mano se dispone a coger */ M.anima(dt, agarre.rie[m] ? 1 : Math.max(ag_, gat * .35, casi), agarre.rie[m] ? .9 : Math.max(gat, ag_ * .6, casi)); } } }
     agarre.avanza(dt, est, primera()); if (est !== 'menu') señala();
     { const p = y?.h && y.taller && c.modo === 'juego' ? y : null; if (manos.d.duena !== p || manos.i.duena !== p) { const f = new Set([...(y?.taller?.manos ?? []).map(q => q.obj), k?.obj]); manos.d.viste(p, f); manos.i.viste(p, f); } }
-    const arma = primera() && y?.taller?.manos, D = manos[prefs.zurdo ? 'i' : 'd'], I = manos[prefs.zurdo ? 'd' : 'i'], lleva = L => arma ? arma.find(q => q.L === L)?.obj ?? null : null; D.toma(primera() && k?.enMano && k.obj ? k.obj /* la que desenvaina para pelear */ : lleva('Right')); I.toma(lleva('Left')); if (D.arma) D.arma.visible = pie && !!(k?.activo || k?.enMano); if (I.arma) I.arma.visible = pie && (I.de?.name !== 'escudo' || !!(k?.activo || k?.enMano));
+    const arma = primera() && y?.taller?.manos, D = manos[prefs.zurdo ? 'i' : 'd'], I = manos[prefs.zurdo ? 'd' : 'i'], tiro = pie && !c.vuelo && c.campo?.tiro?.listo ? c.campo.tiro : null, lleva = L => arma && !tiro ? arma.find(q => q.L === L)?.obj ?? null : null; D.toma(primera() && k?.enMano && k.obj ? k.obj /* la que desenvaina para pelear */ : lleva('Right')); I.toma(lleva('Left')); if (D.arma) D.arma.visible = pie && !!(k?.activo || k?.enMano); if (I.arma) I.arma.visible = pie && (I.de?.name !== 'escudo' || !!(k?.activo || k?.enMano));
+    if (tiro && !T0) c.campo.combate.empuna(false); T0 = tiro; if (tiro && tiro.lt === 0 && n0 > tiro.cuantas) { mandos.vibra('d', .7, 45); mandos.vibra('i', .5, 45); } n0 = tiro?.cuantas ?? 0; arquero.avanza(dt, primera() ? tiro : null, pose.d, pose.i, rayos.i.quaternion, cabeza);
     // un tajo dado de verdad cuenta como tajo
-    golpeo = Math.max(0, golpeo - dt); if (pie && (k?.activo || k?.enMano) && k.lucho !== false && pose.d.v > 2.6 && golpeo <= 0 && !c.vuelo) { golpeo = .5; const f = pose.d.v > 4.6; mira(() => k.ataca(f)); mandos.vibra('d', f ? .9 : .55, f ? 90 : 55); }
+    golpeo = Math.max(0, golpeo - dt); if (pie && !tiro && (k?.activo || k?.enMano) && k.lucho !== false && pose.d.v > 2.6 && golpeo <= 0 && !c.vuelo) { golpeo = .5; const f = pose.d.v > 4.6; mira(() => k.ataca(f)); mandos.vibra('d', f ? .9 : .55, f ? 90 : 55); }
   }
   /** A dónde apunta quien juega: la mano del arma; si lleva las riendas, la otra; y si lleva las dos ocupadas, la mirada. */
   function señala() { const m = ['d', 'i'].find(m => pose[m].si && !agarre.rie[m]), q = c.vuelo ?? c.campo?.j; if (!q) return; const a = q.apunte ??= { o: new THREE.Vector3(), d: new THREE.Vector3() }; a.o.copy(m ? pose[m].o : cabeza.p).applyMatrix4(carro.matrixWorld); a.d.copy(m ? pose[m].d : cabeza.d).transformDirection(carro.matrixWorld); }

@@ -134,6 +134,9 @@ export const son = {
   zarpa: (k = 1) => { if (!viva()) return; const s = lado(bus.efectos, azar(-.4, .4)); golpazo(52, .3, .3 * k, s); soplo(240, .22, .5 * k, s, 'lowpass', .8, 90); for (let i = 0; i < 3; i++) soplo(azar(900, 2400), .03, .08 * k, s, 'bandpass', 3, undefined, azar(.02, .14)); },
   /** Cuero, hebillas y mano en la escama: quien sube o baja de la silla. */
   cuero: () => { if (!viva()) return; lenta(520, 1100, 640, .34, .12, bus.efectos, 'bandpass', .5, 0, 6); metal(azar(2300, 2900), .2, .012, bus.efectos, .12); soplo(1500, .06, .12, bus.efectos, 'bandpass', 2, undefined, .05); },
+  /** La cuerda del arco: cruje al tensarse y canta al soltar. */
+  tensa: () => { if (!viva()) return; for (let i = 0; i < 4; i++) nota(azar(140, 210) + i * 22, .07, .035, 'triangle', bus.efectos, i * .16 + azar(0, .05)); lenta(300, 700, 900, .8, .05, bus.efectos, 'bandpass', .8, 0, 7); },
+  suelta: en => { if (!oido(en)) return; const s = en ? desde(en) : bus.efectos; nota(208, .16, .2, 'triangle', s, 0, 118); golpazo(160, .07, .22, s); lenta(5200, 3000, 1500, .4, .14, s, 'bandpass', .15, .02, 3); },
   /** Acero que resbala por acero cuando dos filos se traban. */
   traba: ({ en } = {}) => { if (!oido(en) || !cabe('choque', .05)) return; const s = en ? desde(en) : lado(bus.efectos, azar(-.3, .3)); metal(azar(1500, 2300), .4, .045, s); lenta(4200, 7400, 3600, .26, .12, s, 'bandpass', .35, .02, 5); },
   /** Una batalla o un abordaje que suena a lo lejos. `k`: 0..1 según lo cerca que esté; `x`: a qué lado. */
