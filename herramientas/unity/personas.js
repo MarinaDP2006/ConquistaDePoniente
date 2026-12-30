@@ -7,6 +7,10 @@ import { Persona, GOLPES } from '../../src/personajes/persona.js';
 import { FICHAS } from '../../src/personajes/fichas.js';
 import { CLIPS } from '../../src/personajes/clips.js';
 import { graba, imagen, base64, repasa, desgrana } from './comun.js';
+import { ligeras } from './ligeras.js';
+
+// desde qué distancia vale cada una: en las gafas, un punto de la pantalla son unos 0,7 mm por cada metro que te alejas
+const NIVELES = [{ n: 'media', desde: 4, tope: 24000, error: .003, pelusa: 3500, sin: /^(teeth|tongue|eyelashes)/ }, { n: 'lejos', desde: 12, tope: 8000, error: .008, una: true, pelusa: 700, sin: /^(teeth|tongue|eyelashes|pelo_puntas)/ }, { n: 'minima', desde: 35, tope: 1500, error: .035, una: true, pelusa: 130, sin: /^(teeth|tongue|eyelashes|eyebrows|pelo_puntas)/ }];
 
 const LIMPIO = { vel: 0, monta: false, tendido: false, rinde: false, enGuardia: false, bloquea: false, aire: 0, agacha: 0, gp: null, gesto: null, clip: null, mira: null, caida: 0, caidaL: 1, dlF: 1, dlL: 1, hielo: 0, rasgo: .5 };
 
@@ -63,6 +67,7 @@ export async function exporta(id) {
       if (a.index.count) { const x = limpia(a, mo), n = o.name === 'body' ? 'cara' : base; sube(n, x.g, m, null, dicc); apunta(n, x.nuevo); } if (b.index.count) { const x = limpia(b), n = o.name === 'body' ? 'cuerpo' : `${base}_fijo`; sube(n, x.g, m); apunta(n, x.nuevo); }
     } else { const x = limpia(g), n = padre ? `${padre.name}_malla_${nM++}` : l.some(o => o.name.startsWith('hair')) ? (l.some(o => /tips/.test(o.name)) ? 'pelo_puntas' : 'pelo') : l.some(o => o.name === 'mechones') ? 'mechones' : l.some(o => o.name === 'barba') ? 'barba' : l.some(o => o.name.startsWith('eyes')) ? 'ojos' : `ropa_${nM++}`; sube(n, x.g, m, padre); apunta(n, x.nuevo); }
   }
+  const L = await ligeras(id, nuevas, NIVELES), enteras = nuevas.length; for (const t of [...testigo]) for (const q of L.sigue(t.malla, t.i)) testigo.push({ o: t.o, j: t.j, ...q }); nuevas.push(...L.salen);
   // dónde agarra cada mano, para colgar ahí las armas
   for (const [L, n] of [['Left', 'izq'], ['Right', 'der']]) { const o = new THREE.Object3D(); o.name = `agarre_${n}`; P.agarre[L].decompose(o.position, o.quaternion, o.scale); P.h[`${L}Hand`].add(o); }
   const piezas = [...esq.bones, ...sueltos.map(q => q[0])], quieto = piezas.map(o => ({ p: o.position.toArray(), s: o.scale.toArray(), q: o.quaternion.toArray() })), cara0 = P.av.setExpression; P.av.setExpression = () => {}; for (const o of todas) if (o.morphTargetInfluences) o.morphTargetInfluences.fill(0);
@@ -71,6 +76,6 @@ export async function exporta(id) {
   P.raiz.updateMatrixWorld(true); for (const h of esq.bones) if (!h.parent?.isBone) P.raiz.attach(h); // el esqueleto colgaba del cuerpo viejo
   for (const o of [...todas, ...huecas]) o.removeFromParent(); P.raiz.traverse(o => { if (o.isMesh) gasto++; }); if (gasto) throw new Error('Han quedado piezas viejas'); P.raiz.updateMatrixWorld(true);
   for (const [o, padre] of nuevas) if (padre) { padre.visible = true; padre.add(o); } else { P.raiz.add(o); o.updateMatrixWorld(true); o.bind(esq, new THREE.Matrix4()); }
-  P.raiz.updateMatrixWorld(true); const glb = await new GLTFExporter().parseAsync(P.raiz, { binary: true, animations: G.map(g => g.clip), onlyVisible: false }), revisa = await repasa(glb, G, esq.bones), suma = k => nuevas.reduce((s, [o]) => s + (k ? o.geometry.index.count / 3 : o.geometry.attributes.position.count), 0);
-  return { glb: await base64(glb), texturas: {}, revisa, ficha: { id, nombre: f.nombre, casa: f.casa, alto: +P.alto.toFixed(3), ojos: +P.yCabeza.toFixed(3), sexo: f.sexo, crio: !!f.nino, humor: f.humor ?? null, suelto: sueltos.map(q => q[0].name), mallas: nuevas.map(([o]) => o.name), piezasEnLaWeb: antes.piezas, movimientos: G.map(({ m, dura, ciclo }) => ({ nombre: m.n, dura: +dura.toFixed(4), ciclo })), vertices: suma(0), triangulos: suma(1), huesos: esq.bones.length } };
+  P.raiz.updateMatrixWorld(true); const glb = await new GLTFExporter().parseAsync(P.raiz, { binary: true, animations: G.map(g => g.clip), onlyVisible: false }), revisa = await repasa(glb, G, esq.bones), suma = k => nuevas.slice(0, enteras).reduce((s, [o]) => s + (k ? o.geometry.index.count / 3 : o.geometry.attributes.position.count), 0);
+  return { glb: await base64(glb), texturas: {}, revisa, ficha: { id, nombre: f.nombre, casa: f.casa, alto: +P.alto.toFixed(3), ojos: +P.yCabeza.toFixed(3), sexo: f.sexo, crio: !!f.nino, humor: f.humor ?? null, suelto: sueltos.map(q => q[0].name), mallas: nuevas.slice(0, enteras).map(([o]) => o.name), niveles: L.ficha, piezasEnLaWeb: antes.piezas, movimientos: G.map(({ m, dura, ciclo }) => ({ nombre: m.n, dura: +dura.toFixed(4), ciclo })), vertices: suma(0), triangulos: suma(1), huesos: esq.bones.length } };
 }
