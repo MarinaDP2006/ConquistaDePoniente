@@ -1,11 +1,11 @@
 // Sonido sintetizado en vivo: ráfagas, olas que rompen, hoguera que chasca, pasos de talón y punta, acero que vibra y gargantas de dragón.
-// Nada es una grabación: todo sale de fórmulas, así que no pesa, no se repite igual dos veces y no debe derechos a nadie.
+// Los efectos salen de fórmulas, así que no pesan ni se repiten igual dos veces. La música sí está grabada: una pista por casa y otra para el menú, en `public/music`.
 import { ajustes, alCambiar } from './ajustes.js';
-let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'targaryen';
+let c, bus = {}, ruido, amb = [], mus = null, casaMus = 'poniente';
 const vol = () => { if (!c) return; for (const [k, a] of [['general', 'volGeneral'], ['musica', 'volMusica'], ['ambiente', 'volAmbiente'], ['efectos', 'volEfectos'], ['interfaz', 'volInterfaz']]) bus[k].gain.setTargetAtTime((ajustes[a] / 100) ** 1.6, c.currentTime, .05); };
 export function despierta() {
   if (c) { if (c.state === 'suspended') c.resume(); return; } const A = window.AudioContext; if (!A) return; c = new A();
-  bus.general = c.createGain(); const lim = c.createDynamicsCompressor(); bus.general.connect(lim).connect(c.destination); for (const k of ['musica', 'ambiente', 'efectos', 'interfaz']) (bus[k] = c.createGain()).connect(bus.general);
+  bus.general = c.createGain(); const lim = c.createDynamicsCompressor(); bus.general.connect(lim).connect(c.destination); for (const k of ['musica', 'ambiente', 'efectos', 'interfaz']) (bus[k] = c.createGain()).connect(bus.general); (bus.pista = c.createGain()).connect(bus.musica);
   const n = c.sampleRate * 4; ruido = c.createBuffer(1, n, c.sampleRate); const d = ruido.getChannelData(0); let b = 0; for (let i = 0; i < n; i++) { b = b * .97 + (Math.random() * 2 - 1) * .03; d[i] = (Math.random() * 2 - 1) * .35 + b * 4; }
   const L = c.sampleRate * 2.6, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); for (let i = 0; i < L; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.6; } bus.eco = c.createConvolver(); bus.eco.buffer = ir; const g = c.createGain(); g.gain.value = .3; bus.eco.connect(g).connect(bus.musica);
   const rf = bus.sala = c.createConvolver(), rg = c.createGain(); rf.buffer = ir; rg.gain.value = .16; bus.efectos.connect(rf).connect(rg).connect(bus.general); vol(); musica(casaMus); if (ultimoAmb) ambiente(...ultimoAmb);
@@ -42,14 +42,27 @@ export function ambiente(bioma, cielo, mar, fuego) {
 }
 function nota(f, d, v, tipo, sal, ret = 0, f2) { if (!c || c.state !== 'running') return; const t = c.currentTime + ret, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.02, d / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(sal); o.start(t); o.stop(t + d + .05); }
 function soplo(f, d, v, sal, tipo = 'bandpass', q = 1, f2, ret = 0) { if (!c || c.state !== 'running') return; const t = c.currentTime + ret, s = c.createBufferSource(), fi = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; fi.type = tipo; fi.frequency.setValueAtTime(f, t); if (f2) fi.frequency.exponentialRampToValueAtTime(f2, t + d); fi.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .08); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fi).connect(g).connect(sal); s.start(t, Math.random() * 3); s.stop(t + d + .05); }
-// --- música: cuerda pulsada y bordón, un modo y un pulso por casa
-const MODOS = { targaryen: [98, [0, 1, 4, 5, 7, 8, 10], .62], stark: [87.3, [0, 2, 3, 5, 7, 8, 10], .82], lannister: [110, [0, 2, 3, 5, 7, 8, 11], .66], baratheon: [98, [0, 2, 3, 5, 7, 9, 10], .5], tyrell: [130.8, [0, 2, 4, 5, 7, 9, 11], .5], martell: [110, [0, 1, 4, 5, 7, 8, 11], .44], greyjoy: [82.4, [0, 1, 3, 5, 7, 8, 10], .78], arryn: [123.5, [0, 2, 4, 6, 7, 9, 11], .74], tully: [116.5, [0, 2, 4, 5, 7, 9, 10], .58] };
+// --- música: una pista por casa y otra para el menú. Solo suena una; al cambiar, la vieja se apaga mientras entra la nueva
+const TONICA = { targaryen: 82.4, stark: 110, lannister: 98, baratheon: 73.4, tyrell: 73.4, martell: 73.4, greyjoy: 87.3, arryn: 87.3, tully: 98 }, CRUCE = 1.8, porDonde = {}; // el bordón de los tambores, en el tono de cada pista
 function cuerda(f, v, ret) { const t = c.currentTime + ret, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.setValueAtTime(f * 9, t); fi.frequency.exponentialRampToValueAtTime(f * 1.6, t + 1.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4); for (const [m, k] of [[1, 1], [2.003, .28]]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'triangle'; o.frequency.value = f * m; q.gain.value = k; o.connect(q).connect(fi); o.start(t); o.stop(t + 2.5); } fi.connect(g); g.connect(bus.musica); g.connect(bus.eco); }
-export function musica(casa) {
-  casaMus = casa; if (!c) return; if (mus?.casa === casa) return; if (mus) { clearInterval(mus.i); mus.g.gain.setTargetAtTime(0, c.currentTime, .6); const v = mus; setTimeout(() => v.o.forEach(o => o.stop()), 3000); }
-  const [r, m, p] = MODOS[casa] ?? MODOS.targaryen, g = c.createGain(), fi = c.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = 520; g.gain.value = 0; g.gain.setTargetAtTime(.055, c.currentTime, 2.5); const o = [r, r * 1.5, r * 2.004].map((f, i) => { const x = c.createOscillator(), h = c.createGain(); x.type = 'sawtooth'; x.frequency.value = f; h.gain.value = [1, .45, .3][i]; x.connect(h).connect(fi); x.start(); return x; }); fi.connect(g); g.connect(bus.musica); g.connect(bus.eco);
-  let gr = 4, paso = 0; const i = setInterval(() => { if (c.state !== 'running') return; paso++; const sil = paso % 32 > 23; if (sil && Math.random() < .8) return; if (paso % 8 === 1) cuerda(r * [1, 1, 1.5, 4 / 3][(paso >> 3) % 4], .16, 0); if (Math.random() < (paso % 2 ? .72 : .4)) { gr = Math.max(0, Math.min(13, gr + [-2, -1, -1, 1, 1, 2, 3, -3][Math.random() * 8 | 0])); cuerda(r * 2 * 2 ** ((m[gr % 7] + 12 * (gr / 7 | 0)) / 12), .085, Math.random() * .02); } }, p * 1000); mus = { casa, i, g, o };
+const pista = casa => `${import.meta.env.BASE_URL}music/${TONICA[casa] ? 'casas/' + casa : 'menu-principal'}.mp3`;
+/** Un MP3 lleva silencio de relleno por delante y por detrás; la etiqueta del codificador dice cuánto. Sin quitarlo, el bucle hipa. Hay navegadores que ya lo recortan. */
+function bucle(datos, dura) {
+  const v = new DataView(datos), n = Math.min(v.byteLength - 160, 8192), sr = 44100; for (let i = 0; i < n; i++) { const q = v.getUint32(i); if (q !== 0x496e666f && q !== 0x58696e67 || !(v.getUint32(i + 4) & 1)) continue; // «Info» o «Xing»
+    const d = v.getUint8(i + 141) << 4 | v.getUint8(i + 142) >> 4, r = (v.getUint8(i + 142) & 15) << 8 | v.getUint8(i + 143), T = (v.getUint32(i + 8) * 1152 - d - r) / sr; if (!(d + r) || T > dura + .03) break; const de = dura - T > .012 ? (d + 529) / sr : 0; return [de, Math.min(dura, de + T)]; }
+  return [0, dura];
 }
+function apaga(m, s = CRUCE) { if (!m || m.fin) return; m.fin = true; if (!m.s) return; const t = c.currentTime; porDonde[m.casa] = (m.de0 + t - m.t0) % m.T; const v = m.g.gain.value; m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(v, t); m.g.gain.setTargetAtTime(0, t, s / 4); m.s.stop(t + s * 1.5); }
+export function musica(casa) {
+  casaMus = casa; if (!c || mus?.casa === casa) return; const vieja = mus?.s ? mus : mus?.vieja; if (vieja?.casa === casa && !vieja.fin) { mus = vieja; return; }
+  const url = pista(casa), yo = mus = { casa, vieja }; setTimeout(() => { if (mus !== vieja) apaga(vieja); }, 4000); // si la nueva tarda, la de la otra casa no se queda a vivir aquí
+  (async () => {
+    const r = await fetch(url); if (!r.ok) throw Error('respuesta ' + r.status); const datos = await r.arrayBuffer(), cabeza = datos.slice(0, 8192), b = await c.decodeAudioData(datos); if (mus !== yo) return;
+    const [a, z] = bucle(cabeza, b.duration), g = yo.g = c.createGain(), s = c.createBufferSource(), t = c.currentTime + .02; s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + CRUCE); s.connect(g).connect(bus.pista); Object.assign(yo, { s, t0: t, T: z - a, de0: porDonde[casa] ?? 0, vieja: null }); s.start(t, a + yo.de0); apaga(vieja);
+  })().catch(e => { if (mus === yo) { mus = null; apaga(vieja); } console.error(`Música: no se ha podido cargar ${url} (${e.message}). El juego sigue sin ella.`); });
+}
+/** Para pruebas: qué suena y por dónde va. */
+export const queSuena = () => mus?.s ? { casa: mus.casa, seg: (mus.de0 + c.currentTime - mus.t0) % mus.T, T: mus.T, bucle: [mus.s.loopStart, mus.s.loopEnd] } : null;
 /** Acero: parciales que no son armónicos, cada uno con su batido, y los agudos mueren antes. */
 function metal(f, d, v, sal, ret = 0) { [[1, 1], [1.483, .72], [2.09, .6], [2.76, .5], [3.61, .36], [4.93, .22], [6.31, .13]].forEach(([k, a]) => { const q = f * k * azar(.992, 1.008); nota(q, d / k ** .55, v * a, 'sine', sal, ret); nota(q * 1.0035, d / k ** .6, v * a * .5, 'sine', sal, ret); }); }
 const golpazo = (f, d, v, sal = bus.efectos, ret = 0) => nota(f, d, v, 'sine', sal, ret, f * .4);
@@ -69,8 +82,8 @@ const ARMA = { // tono y largo del mazazo sordo · agudeza del aire que corta
 let ten = 0, tenV = 0, tenI = null;
 /** Tambores de pelea: 0 calla, 1 refriega, 2 hay un campeón delante. Se pide en cada cuadro; si dejan de pedirlo (pausa, viaje), calla solo. */
 export function tension(k) {
-  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0;
-  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((MODOS[casaMus] ?? MODOS.targaryen)[0] / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190);
+  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0; const baja = v => bus.pista.gain.setTargetAtTime(v, c.currentTime, .5); baja(.5); // dos orquestas a la vez son una pelea aparte
+  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; baja(1); return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((TONICA[casaMus] ?? 82.4) / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190);
 }
 const PISA = { // talón: tono y fuerza · suela: filtro, dureza y duración
   nieve: { g: [70, .1], s: [1900, 1.2, .13, .3], grano: 5 }, arena: { g: [70, .07], s: [1500, .6, .14, .16], grano: 3 }, piedra: { g: [118, .16], s: [2300, 1.6, .035, .2], grano: 0 }, madera: { g: [185, .14], s: [900, 2.4, .05, .14], grano: 0 }, tierra: { g: [88, .16], s: [760, .8, .08, .17], grano: 2 },

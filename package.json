@@ -31,6 +31,7 @@
     "prueba:peleas": "node pruebas/peleas.mjs",
     "prueba:batallas": "node pruebas/batallas.mjs",
     "prueba:persigue": "node pruebas/persigue.mjs",
+    "prueba:musica": "node pruebas/musica.mjs",
     "prueba:sonido": "node pruebas/sonido.mjs",
     "prueba:efectos": "node pruebas/efectos.mjs",
     "prueba:mando": "node pruebas/mando.mjs",
