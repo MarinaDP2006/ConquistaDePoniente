@@ -91,7 +91,7 @@ export function crearMusica(ctx, salida, eco = null) {
     siguiente = t + 60 / cfg.tempo / 2;
     tocarPaso(t, paso++, estado);
   };
-  const iniciar = () => { if (reloj) return; siguiente = ctx.currentTime + .04; reloj = setInterval(tick, intervalo()); maestro.gain.setTargetAtTime(.055, ctx.currentTime, 1.8); };
+  const iniciar = () => { if (reloj) return; siguiente = ctx.currentTime + .04; reloj = setInterval(tick, intervalo()); maestro.gain.setTargetAtTime(.12, ctx.currentTime, 1.8); };
   const parar = () => { if (reloj) clearInterval(reloj); reloj = null; maestro.gain.setTargetAtTime(0, ctx.currentTime, .35); };
   const setHouse = nombre => {
     const nueva = CASAS[nombre] ? nombre : 'targaryen';
@@ -99,7 +99,7 @@ export function crearMusica(ctx, salida, eco = null) {
     casa = nueva; cfg = CASAS[casa]; paso = 0;
     if (reloj) { clearInterval(reloj); reloj = setInterval(tick, intervalo()); }
     maestro.gain.setTargetAtTime(.0001, ctx.currentTime, .35);
-    maestro.gain.setTargetAtTime(.055, ctx.currentTime + 1.1, 1.8);
+    maestro.gain.setTargetAtTime(.12, ctx.currentTime + 1.1, 1.8);
   };
   const setState = nombre => {
     const nuevo = ESTADOS[nombre] ? nombre : 'calma';
@@ -110,7 +110,7 @@ export function crearMusica(ctx, salida, eco = null) {
     const espera = Math.max(0, (siguiente || ctx.currentTime) - ctx.currentTime);
     cambio = setTimeout(() => {
       estado = nuevo; pendiente = null; cambio = null;
-      maestro.gain.setTargetAtTime(.055 * ESTADOS[estado].nivel, ctx.currentTime, 1.8);
+      maestro.gain.setTargetAtTime(.12 * ESTADOS[estado].nivel, ctx.currentTime, 1.8);
     }, espera * 1000);
   };
   const cue = nombre => {
@@ -128,7 +128,7 @@ export function crearMusica(ctx, salida, eco = null) {
   const renderizar = (nombre, duracion = 30, modo = 'calma') => {
     setHouse(nombre); estado = ESTADOS[modo] ? modo : 'calma'; const pasoSeg = 60 / cfg.tempo / 2, total = Math.floor(duracion / pasoSeg);
     for (let i = 0; i < total; i++) tocarPaso(ctx.currentTime + .03 + i * pasoSeg, i, estado);
-    maestro.gain.setValueAtTime(.055 * ESTADOS[estado].nivel, ctx.currentTime);
+    maestro.gain.setValueAtTime(.12 * ESTADOS[estado].nivel, ctx.currentTime);
   };
   return {
     iniciar, parar, casa: setHouse, estado: setState, cue,
