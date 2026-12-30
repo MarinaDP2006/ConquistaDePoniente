@@ -8,7 +8,8 @@ export const setTouchAxes = (x, y) => { touchAxes.x = Math.max(-1, Math.min(1, N
 export const pulsaVirtual = (a, on) => { if (on) virtual.add(a); else virtual.delete(a); };
 export const ejecutaVirtual = a => { for (const f of oyen) f(a, { preventDefault() {}, virtual: true }); };
 export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false, izq: false, der: false };
-export const activa = { juego: false, mando: false };
+/** `mando` y `dedos`: con qué se está jugando ahora mismo, para nombrar bien los botones. */
+export const activa = { juego: false, mando: false, dedos: false };
 for (const t of ['keydown', 'mousedown']) addEventListener(t, e => { if (e.isTrusted || t === 'keydown') activa.mando = false; }, true);
 const accion = c => Object.keys(ajustes.teclas).find(a => ajustes.teclas[a] === c);
 const oyen = new Set(); export const alPulsar = f => { oyen.add(f); return () => oyen.delete(f); };
@@ -31,7 +32,7 @@ export function enlazaRaton(lienzo, alSoltar) {
   lienzo.addEventListener('mousedown', e => { if (!activa.juego) return; raton.arrastra = true; if (!raton.fijado) { fija(); if (!raton.sinFijar) return; } if (e.button === 0) raton.izq = true; if (e.button === 2) raton.der = true; }); addEventListener('mouseup', e => { raton.arrastra = false; if (e.button === 0) raton.izq = false; if (e.button === 2) raton.der = false; });
   lienzo.addEventListener('wheel', e => { if (activa.juego) { raton.rueda += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false }); lienzo.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('pointerlockchange', () => { const f = document.pointerLockElement === lienzo; if (raton.fijado && !f && !adrede && activa.juego) alSoltar(); raton.fijado = f; adrede = false; });
-  const falla = () => { raton.sinFijar = true; }, fija = () => { try { lienzo.requestPointerLock()?.catch?.(falla); } catch { falla(); /* sin ratón capturable: se gira arrastrando */ } };
+  const falla = () => { raton.sinFijar = true; }, fija = () => { if (activa.dedos) return; /* con el dedo no hay puntero que capturar */ try { lienzo.requestPointerLock()?.catch?.(falla); } catch { falla(); /* sin ratón capturable: se gira arrastrando */ } };
   return { fija, libera() { if (raton.fijado) { adrede = true; document.exitPointerLock(); } } };
 }
 const N = { Space: 'Espacio', ShiftLeft: 'Mayús izq.', ShiftRight: 'Mayús der.', ControlLeft: 'Ctrl izq.', ControlRight: 'Ctrl der.', AltLeft: 'Alt', AltRight: 'Alt Gr', Tab: 'Tabulador', Enter: 'Intro', ArrowUp: 'Flecha arriba', ArrowDown: 'Flecha abajo', ArrowLeft: 'Flecha izq.', ArrowRight: 'Flecha der.', Backspace: 'Retroceso', Semicolon: 'Ñ', CapsLock: 'Bloq Mayús', Comma: 'Coma', Period: 'Punto', Slash: 'Guion', Backquote: 'º' };

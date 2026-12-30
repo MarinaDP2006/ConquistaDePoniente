@@ -25,6 +25,8 @@ jobs:
             pruebas: prueba prueba:zonas prueba:puertas prueba:mando prueba:arranque prueba:ingles
           - parte: mandos y paredes
             pruebas: prueba:botones prueba:pilotaje prueba:visor prueba:paredes prueba:trazador
+          - parte: teléfono
+            pruebas: prueba:movil
           - parte: gafas
             pruebas: prueba:vr
     steps:

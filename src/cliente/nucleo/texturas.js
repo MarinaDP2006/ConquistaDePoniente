@@ -7,11 +7,12 @@ export function semilla(n) { let a = n >>> 0; return () => { a |= 0; a = a + 0x6
 /** Ruido de valor periódico (para que las texturas repitan sin costura). */
 export function ruidoPeriodico(sem = 1) {
   const r = semilla(sem), T = new Float32Array(4096).map(() => r());
-  const s = t => t * t * (3 - 2 * t);
+  // cada esquina de la celda se envuelve una sola vez: es lo que más se llama al entrar en un lugar
   const f = (x, y, p) => {
-    const xi = Math.floor(x), yi = Math.floor(y), u = s(x - xi), v = s(y - yi);
-    const h = (a, b) => T[(((a % p + p) % p) * 73 + ((b % p + p) % p) * 157) & 4095];
-    return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v;
+    const xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
+    let x0 = xi % p, x1 = (xi + 1) % p, y0 = yi % p, y1 = (yi + 1) % p; if (x0 < 0) x0 = (x0 + p) % p; if (x1 < 0) x1 = (x1 + p) % p; if (y0 < 0) y0 = (y0 + p) % p; if (y1 < 0) y1 = (y1 + p) % p;
+    x0 *= 73; x1 *= 73; y0 *= 157; y1 *= 157;
+    return (T[x0 + y0 & 4095] * (1 - u) + T[x1 + y0 & 4095] * u) * (1 - v) + (T[x0 + y1 & 4095] * (1 - u) + T[x1 + y1 & 4095] * u) * v;
   };
   return (x, y, p, oct = 4) => { let a = .5, t = 0, m = 0; for (let i = 0; i < oct; i++) { t += a * f(x * p, y * p, p); m += a; a *= .5; p *= 2; } return t / m; };
 }
