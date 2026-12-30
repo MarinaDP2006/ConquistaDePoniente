@@ -64,6 +64,11 @@ function apoyo(q, i, k, v) {
   const de = n => { const m = (n - o + .5) * PASO + (mano ? .98 * k : 0), c = tramo(q, m), p = c.p.clone().addScaledVector(c.lado, lado), H = q.asas ??= new Map(), id = i * 1000 + n; if (m > .25 && !H.has(id)) { let h = null; for (const e of [1, .5, 0]) if (h = q.red.busca(E.copy(c.p).addScaledVector(c.lado, lado * e).clone(), c.n, .55)) break; H.set(id, h); } const h = H.get(id); return { p: h ? q.red.donde(h, V()) : p, n: c.n }; };
   const a = de(n), b = w > 0 ? de(n + 1) : a; v.p.copy(a.p).lerp(b.p, w); v.n.copy(a.n).lerp(b.n, w).normalize(); v.p.addScaledVector(v.n, Math.sin(Math.PI * w) * (mano ? .1 : .13) * k); return v;
 }
+/** En lo alto del ala el apoyo de delante cae al otro lado del canto, donde el brazo no llega: la mano se agarra a lo más cercano que tenga piel. */
+function alcanza(q, y, l, k) {
+  const h = y.h[l + 'Arm'].getWorldPosition(A), R = .6 * k, d = h.distanceTo(T); if (d <= R) return; const e = s(d, R, R * 1.25); let m = null, v = 1e9;
+  for (const g of [.75, .5, .25, 0]) { const c = tramo(q, q.s + g * k), o = q.red.busca(B.copy(h).lerp(T, Math.min(1, R / d) * (.4 + .8 * g)), c.n, .9); if (!o) continue; const p = q.red.donde(o, V()).addScaledVector(c.n, .045 * k), x = Math.max(0, p.distanceTo(h) - R) * 3 + p.distanceTo(T); if (x < v) { v = x; m = p; } } if (m) T.lerp(m, e);
+}
 /** Después de animarlo: manos y botas a sus apoyos. */
 export function aferra(q, y) {
   if (!q || q.anda || !q.C || !y.h?.LeftUpLeg || !y.agarre) return; const k = (y.alto ?? 1.75) / 1.75, m = q.m, c = q.tr, r = { p: V(), n: V() }, G = q.G; q.red ??= new Piel(q.D, q.C, q.L1); y.raiz.updateMatrixWorld(true);
@@ -74,7 +79,7 @@ export function aferra(q, y) {
     y.h[PATA[l][2]].getWorldPosition(C); planta(y, l, V().copy(C).lerp(T, w), w > .5 ? punta : null);
   }
   for (const i of [2, 3]) {
-    const l = i > 2 ? 'Right' : 'Left', sube = c.esc * (1 - s(m, 0, .2)), coge = s(m, .04, .3) * (1 - s(m, .62, .85)), w = Math.max(sube, coge); if (w < .004) continue; if (coge > sube) T.copy(en((l === 'Left' ? 1 : -1) * .13, .3, .5)); else { apoyo(q, i, k, r); T.copy(r.p).addScaledVector(r.n, .045 * k); }
+    const l = i > 2 ? 'Right' : 'Left', sube = c.esc * (1 - s(m, 0, .2)), coge = s(m, .04, .3) * (1 - s(m, .62, .85)), w = Math.max(sube, coge); if (w < .004) continue; if (coge > sube) T.copy(en((l === 'Left' ? 1 : -1) * .13, .3, .5)); else { apoyo(q, i, k, r); T.copy(r.p).addScaledVector(r.n, .045 * k); alcanza(q, y, l, k); }
     y.h[l + 'Hand'].getWorldPosition(C); M4.multiplyMatrices(y.h[l + 'Hand'].matrixWorld, y.agarre[l]); C.setFromMatrixPosition(M4); estira(y, l, V().copy(C).lerp(T, w));
   }
 }

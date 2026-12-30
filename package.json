@@ -53,6 +53,8 @@
     "prueba:visor": "node pruebas/visor.mjs",
     "prueba:paredes": "node pruebas/paredes.mjs",
     "prueba:trazador": "node pruebas/trazador.mjs",
+    "prueba:fuego": "node pruebas/fuego.mjs",
+    "prueba:asombro": "node pruebas/asombro.mjs",
     "prueba:caricia": "node pruebas/caricia.mjs",
     "prueba:movil": "node pruebas/movil.mjs",
     "prueba:vr": "npm run build:vr && node pruebas/vr.mjs"

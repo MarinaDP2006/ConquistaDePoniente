@@ -132,4 +132,5 @@ export const TAREAS = [
   { nombre: 'Canteros y leñadores', texto: 'Trabajan mejor cuando nadie les tira flechas.', premio: { materiales: 220 }, fases: l => [resistir(l, 'Protege a los canteros', 'bandido', 60)] },
   { nombre: 'Campamento de desertores', texto: 'Se fueron sin despedirse. Se llevaron la despensa.', premio: { comida: 220 }, fases: l => [sigilo(l, 'Acércate sin que te vean', 'bandido'), quemar(l, 'Quema sus almacenes')] },
 ];
-export const VALYRIO = [['Dracarys', 'Fuego de dragón'], ['Sōvēs', 'Vuela'], ['Dohaerās', 'Ven a mí'], ['Lykirī', 'Calma, a descansar'], ['Umbās', 'Espera'], ['Naejot', 'Adelante'], ['Angōs', 'Ataca con las garras'], ['Rȳbās', 'Escucha']];
+/** Cada orden: en valyrio, qué quiere decir en paz y, si cambia, qué significa con acero de por medio. */
+export const VALYRIO = [['Dracarys', 'Fuego de dragón', 'Fuego a quien señales'], ['Sōvēs', 'Vuela', 'Vuela y dales caza'], ['Dohaerās', 'Ven a mí', 'Ven y cúbreme'], ['Lykirī', 'Calma, a descansar', 'Alto el fuego'], ['Umbās', 'Espera', 'Defiende este sitio'], ['Naejot', 'Adelante', 'Abre paso con fuego'], ['Angōs', 'Ataca con las garras'], ['Rȳbās', 'Escucha', 'Vigila desde el aire']];

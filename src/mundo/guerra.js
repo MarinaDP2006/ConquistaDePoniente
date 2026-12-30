@@ -11,7 +11,7 @@ import { dueno, nodo } from '../mapa/frentes.js';
 import { CASAS } from '../cliente/datos/casas.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { son } from '../cliente/nucleo/audio.js';
-import { escorpion } from '../cliente/escenas/encargo.js';
+import { escorpion, llamas } from '../cliente/escenas/encargo.js';
 const { sin, cos, max, min, hypot: H, atan2, PI } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), uno = l => l[Math.random() * l.length | 0], W = V();
 const TREGUA = 480, PRIMERO = 100, TOCADO = 4;
 const guardia = casa => casa === 'trono' ? 'capadorada' : 'guardia-' + casa, nombre = casa => casa === 'trono' ? 'el Trono' : 'la casa ' + CASAS[casa].nombre;
@@ -75,7 +75,7 @@ export class Guerra {
     const n = ajustes.calidad === 'baja' ? [3, 3] : k.lucho ? [3, 4, 4] : [3, 3, 3]; let gana = null;
     if (mio && u.tipo !== 'dragon') { if (naves) await this.hasta(() => v.orilla || v.t > 26); if (!vale()) return; await this.tropa(u.casa, 1, 4); }
     if (mio || u.tipo !== 'dragon') {
-      if (mio) await this.hasta(() => v.t > 6); else await this.hasta(() => v.t > (naves ? 26 : 15) || v.orilla); for (let i = 0; i < n.length; i++) { if (!vale()) return; v.quedan = n.slice(i).reduce((a, b) => a + b, 0); son.cuerno(); await this.tropa(mio ? def : u.casa, 0, n[i]); if (!vale()) return; const t = v.t; await this.hasta(() => k.vivos <= (i < n.length - 1 ? 1 : 0) || v.t - t > 150); }
+      if (mio) await this.hasta(() => v.t > 6); else await this.hasta(() => v.t > (naves ? 26 : 15) || v.orilla); for (let i = 0; i < n.length; i++) { if (!vale()) return; if (v.hundida && i) break; /* con la nave a pique solo llega quien sabe nadar */ v.quedan = (v.hundida ? n.slice(i, i + 1) : n.slice(i)).reduce((a, b) => a + b, 0); son.cuerno(); await this.tropa(mio ? def : u.casa, 0, n[i]); if (!vale()) return; const t = v.t; await this.hasta(() => k.vivos <= (i < n.length - 1 ? 1 : 0) || v.t - t > 150); }
       gana = mio;
     } else { await this.hasta(() => this.jinetes.every(j => j.fuera) || v.t > 110); gana = !this.jinetes.every(j => j.fuera); }
     if (!vale()) return; this.acaba(gana);
@@ -109,9 +109,15 @@ export class Guerra {
     const n = await Nave.crea(u.casa, guardia(u.casa), z.escena, {}); if (this.viva !== v || !c.escena) { n.quita(); return; } this.nave = Object.assign(n, { ...m, u: m.L - 14, vel: 0, v }); n.pon(M.bx + sin(m.a) * n.u, agua, M.bz + cos(m.a) * n.u, m.a + PI, 0, 0, {});
   }
   navega(dt) {
-    const n = this.nave, M = this.c.muelle, fin = 38, va = n.v === this.viva && !n.vuelve; const quiere = va ? min(8, max(0, (n.u - fin) * .28)) : -5; n.vel += (quiere - n.vel) * min(1, .8 * dt); n.u -= n.vel * dt; n.pon(M.bx + sin(n.a) * n.u, this.c.z.d.agua, M.bz + cos(n.a) * n.u, n.a + PI, Math.abs(n.vel), dt, { boga: min(1, Math.abs(n.vel) / 2.5) });
+    const n = this.nave, M = this.c.muelle; if (n.fuego) { n.arde = max(0, n.arde - dt); n.fuego.visible = n.arde > 0 || n.va > 0 && n.va < .75; } if (n.va) { n.va += dt / 12; n.vel *= 1 - .6 * dt; n.u -= n.vel * dt; n.pon(M.bx + sin(n.a) * n.u, this.c.z.d.agua, M.bz + cos(n.a) * n.u, n.a + PI, Math.abs(n.vel), dt, { boga: 0, hunde: min(1, n.va) }); if (n.va >= 1.15) { n.quita(); this.nave = null; } return; } this.choca(dt); const fin = 38, va = n.v === this.viva && !n.vuelve; const quiere = va ? min(8, max(0, (n.u - fin) * .28)) : -5; n.vel += (quiere - n.vel) * min(1, .8 * dt); n.u -= n.vel * dt; n.pon(M.bx + sin(n.a) * n.u, this.c.z.d.agua, M.bz + cos(n.a) * n.u, n.a + PI, Math.abs(n.vel), dt, { boga: min(1, Math.abs(n.vel) / 2.5) });
     if (va && n.u < fin + 4 && !n.v.orilla) { n.v.orilla = true; son.naufragio(.35, 0); } if (!va && n.u > n.L - 8) { n.quita(); this.nave = null; }
   }
+  /** ¿Esa nave es de quien viene a por ti y sigue a flote? */
+  get enemiga() { const n = this.nave; return n && n.v === this.viva && !n.v.mio && !n.va && !n.vuelve ? n : null; }
+  /** Le ha dolido: arde, y si le duele bastante se va a pique con quien lleve dentro. */
+  daña(n, k) { n.calor = (n.calor ?? 0) + k; n.arde = 14; if (!n.fuego) { n.fuego = llamas(1.9, 60); n.fuego.position.set(0, n.tam * 1.1, -1.5); n.g.add(n.fuego); son.arde?.(); } if (n.calor < 2.2) return; n.va = 1e-3; n.v.hundida = n.v.orilla = true; son.naufragio(1, 0); this.c.alParte?.('La nave enemiga se va a pique. Quien llegue a la orilla, llegará nadando.'); }
+  /** Embestirla con tu barco también vale: a buena velocidad, el espolón hace el resto. */
+  choca(dt) { const n = this.enemiga, b = this.c.barca; this.cdB = max(0, (this.cdB ?? 0) - dt); if (!n || !b || this.c.j.monta !== b || b.trepa) return; const s = sin(b.rumbo) * b.n.Lm, q = cos(b.rumbo) * b.n.Lm, d = min(b.dista(W.set(n.x, 0, n.z)), H(b.p.x + s - n.x, b.p.z + q - n.z) - n.ma - 1); if (d > 2.5) return; const v = b.v; if (this.cdB <= 0 && v > 2) { this.cdB = 2.5; son.naufragio(min(1, v / 9), 0); this.daña(n, v * .16); } b.v = min(b.v, .3); /* rebota y se aparta */ const x = b.p.x - n.x, z = b.p.z - n.z, L = H(x, z) || 1, X = b.p.x + x / L * 3 * dt, Z = b.p.z + z / L * 3 * dt; if (b.cabe(X, Z, b.rumbo)) { b.p.x = X; b.p.z = Z; } }
   // ---------- del cielo
   /** Lo que arde cuando el fuego no es tuyo: los tuyos y tú. */
   abrasa(b, dir, dt, { alcance = 1, cono = 1 } = {}) {
@@ -119,7 +125,9 @@ export class Guerra {
     if (Math.random() < dt * 6) { const L = -b.y + c.z.terr.y(b.x, b.z), t = dir.y < -.05 ? L / dir.y : 30; if (t < 60) k.polvo(W.copy(b).addScaledVector(dir, t), 2); }
   }
   /** El fuego de tu dragón también vale contra otro dragón. */
-  quema(b, dir, dt) { for (const j of this.jinetes) { if (j.bando || j.fuera) continue; W.copy(j.d.p).sub(b); const L = W.length(); if (L < 70 && W.divideScalar(L).dot(dir) > .93 && (j.calor += dt) > 1.3) { j.calor = 0; j.hiere(); } } }
+  quema(b, dir, dt, { alcance = 1, cono = 1, dano = 1 } = {}) { const n = this.enemiga; if (n) { W.set(n.x, this.c.z.d.agua + 3, n.z).sub(b); const L = W.length(); if (L < 66 * alcance && W.divideScalar(L).dot(dir) > cos(min(.6, 9 / L + .1 * cono))) this.daña(n, dt * dano); } for (const j of this.jinetes) { if (j.bando || j.fuera) continue; W.copy(j.d.p).sub(b); const L = W.length(); if (L < 70 && W.divideScalar(L).dot(dir) > .93 && (j.calor += dt) > 1.3) { j.calor = 0; j.hiere(); } } }
+  /** Los dragones que han venido contra ti, para que el tuyo sepa a quién mirar. */
+  get voladores() { const n = this.enemiga; return [...this.jinetes.filter(j => !j.bando && !j.fuera).map(j => j.d.p.clone()), ...(n ? [V(n.x, this.c.z.d.agua + 3, n.z)] : [])]; }
   dispara(e, mio) { const j = this.jinetes.filter(j => !j.bando && !j.fuera).sort((a, b) => a.d.p.distanceTo(e.p) - b.d.p.distanceTo(e.p))[0]; if (!j) return false; const m = new THREE.Mesh(this.gv ??= new THREE.CylinderGeometry(.07, .07, 2.8, 6), this.mv ??= new THREE.MeshStandardMaterial({ color: '#c9ced4', metalness: .7, roughness: .4 })); m.position.copy(e.p).y += 1.6; this.c.z.escena.add(m); e.g.flecha.visible = false; e.carga = mio ? 3.2 : 5.5; son.ballesta(); this.virotes.push({ m, j, t: 0, da: mio || Math.random() < .4, s: V(azar(-9, 9), azar(-3, 8), azar(-9, 9)) }); return true; }
   cielo(dt) {
     const c = this.c, hostil = this.jinetes.some(j => !j.bando && !j.fuera); for (const e of this.esc ?? []) {
