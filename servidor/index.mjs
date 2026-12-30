@@ -13,7 +13,8 @@ const MIME = {
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
   '.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp',
-  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg'
+  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg',
+  '.webmanifest':'application/manifest+json'
 };
 
 const json = (res, status, value) => {
@@ -129,7 +130,7 @@ export function createServer({ saveDir=process.env.SAVE_DIR || resolve('data/sav
       const data = await readFile(file);
       res.writeHead(200, {
         'content-type':MIME[extname(file)] || 'application/octet-stream',
-        'cache-control':extname(file) === '.html' ? 'no-cache' : 'public, max-age=86400',
+        'cache-control':/\.html$|(^|[\\/])(sw\.js|descarga\.json)$/.test(file) ? 'no-cache' : 'public, max-age=86400',
         'content-length':data.length
       });
       return res.end(req.method === 'HEAD' ? undefined : data);

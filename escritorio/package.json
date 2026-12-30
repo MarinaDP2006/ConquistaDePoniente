@@ -1,0 +1,17 @@
+{
+  "name": "conquista-de-poniente",
+  "productName": "Conquista de Poniente",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nueve casas, un trono y ninguna intención de compartirlo.",
+  "main": "principal.cjs",
+  "scripts": {
+    "abre": "electron .",
+    "empaqueta": "node empaqueta.mjs",
+    "prueba": "node prueba.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.3"
+  }
+}

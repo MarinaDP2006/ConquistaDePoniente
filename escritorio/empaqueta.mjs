@@ -1,0 +1,10 @@
+// Junta el juego compilado (`../dist`) con Electron. npm run build (arriba) && npm ci && npm run empaqueta [-- win32]
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path'; import { packager } from '@electron/packager'; import { ico } from './icono.mjs';
+const aqui = fileURLToPath(new URL('.', import.meta.url)), dist = join(aqui, '../dist'), obra = join(aqui, 'obra'), plataforma = process.argv[2] ?? process.platform;
+if (!existsSync(join(dist, 'index.html'))) { console.error('Falta ../dist. Ejecuta antes `npm run build` en la carpeta del juego.'); process.exit(1); }
+rmSync(obra, { recursive: true, force: true }); mkdirSync(obra); cpSync(dist, join(obra, 'juego'), { recursive: true }); rmSync(join(obra, 'juego/sw.js'), { force: true }); // eso es del navegador
+writeFileSync(join(obra, 'juego/_programa.json'), JSON.stringify({ fecha: new Date().toISOString() })); copyFileSync(join(aqui, 'principal.cjs'), join(obra, 'principal.cjs')); writeFileSync(join(obra, 'package.json'), JSON.stringify({ name: 'conquista-de-poniente', productName: 'Conquista de Poniente', version: '1.0.0', main: 'principal.cjs' }));
+const icono = join(aqui, 'obra.ico'); writeFileSync(icono, ico([join(dist, 'iconos/192.png'), join(aqui, 'icono-256.png')]));
+const [salida] = await packager({ dir: obra, out: join(aqui, 'salida'), name: 'Conquista de Poniente', executableName: 'Poniente', platform: plataforma, arch: 'x64', overwrite: true, asar: true, prune: false, icon: icono, electronVersion: (await import('electron/package.json', { with: { type: 'json' } })).default.version, win32metadata: { CompanyName: 'Conquista de Poniente', FileDescription: 'Conquista de Poniente' } });
+for (const l of readdirSync(join(salida, 'locales'))) if (!/^(es|en)/.test(l)) rmSync(join(salida, 'locales', l)); // el juego trae sus dos idiomas
+rmSync(obra, { recursive: true, force: true }); rmSync(icono); console.log(salida);

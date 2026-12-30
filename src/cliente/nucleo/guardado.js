@@ -58,3 +58,15 @@ export const carga = id => { const p = lee()[id]; return valida(p) ? structuredC
 export async function borra(id) { const p = lee(); delete p[id]; localStorage.setItem(CLAVE, JSON.stringify(p)); return await encolaSubida(); }
 export const ultima = () => partidas()[0] ?? null;
 export const libre = () => { const p = lee(); for (let i = 1; i <= RANURAS; i++) if (!valida(p['r' + i])) return 'r' + i; return null; };
+/** Todas las partidas en un texto, para llevarlas a otro navegador o al programa de Windows. */
+export const saca = () => { const p = Object.fromEntries(Object.entries(lee()).filter(([, x]) => valida(x))); return Object.keys(p).length ? JSON.stringify({ poniente: 'partidas', partidas: p }) : null; };
+/** Trae las de un archivo sin pisar ninguna: si el hueco está ocupado, van a uno libre. Devuelve cuántas entran, o null si el archivo no vale. */
+export function mete(texto) {
+  let d; try { d = JSON.parse(texto); } catch { return null; } if (d?.poniente !== 'partidas' || !d.partidas || typeof d.partidas !== 'object') return null; const p = lee(); let n = 0;
+  for (const [id, x] of Object.entries(d.partidas)) {
+    if (!valida(x) || !Number.isFinite(x.fecha) || Object.values(p).some(y => y?.fecha === x.fecha)) continue;
+    let sitio = /^(auto|r([1-9]|10))$/.test(id) && !valida(p[id]) ? id : null; for (let i = 1; !sitio && i <= RANURAS; i++) if (!valida(p['r' + i])) sitio = 'r' + i;
+    if (!sitio) break; p[sitio] = { v: VERSION, fecha: x.fecha, mini: /^data:image\/(jpeg|png|webp);base64,/.test(x.mini) ? x.mini : null, estado: x.estado }; n++;
+  }
+  if (n) try { localStorage.setItem(CLAVE, JSON.stringify(p)); void encolaSubida(); } catch { return 0; } return n;
+}
