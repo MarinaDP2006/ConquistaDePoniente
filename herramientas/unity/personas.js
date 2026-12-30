@@ -6,7 +6,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { Persona, GOLPES } from '../../src/personajes/persona.js';
 import { FICHAS } from '../../src/personajes/fichas.js';
 import { CLIPS } from '../../src/personajes/clips.js';
-import { graba, imagen, base64, repasa } from './comun.js';
+import { graba, imagen, base64, repasa, desgrana } from './comun.js';
 
 const LIMPIO = { vel: 0, monta: false, tendido: false, rinde: false, enGuardia: false, bloquea: false, aire: 0, agacha: 0, gp: null, gesto: null, clip: null, mira: null, caida: 0, caidaL: 1, dlF: 1, dlL: 1, hielo: 0, rasgo: .5 };
 
@@ -21,11 +21,6 @@ function movimientos(P) {
   return L;
 }
 
-/** Cadenas y botones: la web repite un eslabón en la tarjeta gráfica; el archivo necesita la cadena entera. */
-function desgrana(o) {
-  const M = new THREE.Matrix4(), c = new THREE.Color(), l = Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); const g = o.geometry.clone().applyMatrix4(M); if (o.instanceColor) { o.getColorAt(i, c); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) c.toArray(a, k * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); } return g; }), mat = o.material.clone(); if (o.instanceColor) mat.vertexColors = true;
-  const m = new THREE.Mesh(mergeGeometries(l), mat); m.name = o.name; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.visible = o.visible; o.parent.add(m); o.removeFromParent();
-}
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), hueso = o => { while (o && !o.isBone) o = o.parent; return o; };
 /** Una pieza, puesta en la postura del esqueleto y con su color en los vértices. `padre`: si va colgada de un objeto suelto (arma, vaina) en vez de la piel. */
 function prepara(o, huesos, padre) {
@@ -51,7 +46,7 @@ export const IDS = Object.keys(FICHAS);
 export async function exporta(id) {
   const P = await new Persona(id).montar({ calidad: 'baja' }), f = P.f, esq = P.av.body.skeleton, dt = 1 / 60; let gasto = 0; P.raiz.name = id; P.raiz.position.set(0, 0, 0); P.raiz.rotation.set(0, 0, 0); esq.bones.forEach(b => { b.name = b.name.replace('mixamorig:', ''); });
   const dePie = () => { Object.assign(P, LIMPIO, { t: 1, fase: 0, fR: 1.5, jad: 0, util: null, ryA: 0, dirA: 0, poA: null }); }, reposa = () => { dePie(); for (let i = 0; i < 240; i++) P.anima(dt); P.raiz.updateMatrixWorld(true); }; reposa();
-  const repes = []; P.raiz.traverse(o => { if (o.isInstancedMesh) repes.push(o); }); repes.forEach(desgrana); P.raiz.updateMatrixWorld(true);
+  const repes = []; P.raiz.traverse(o => { if (o.isInstancedMesh) repes.push(o); }); for (const o of repes) { o.parent.add(desgrana(o)); o.removeFromParent(); } P.raiz.updateMatrixWorld(true);
   // lo que se quita o se empuña va suelto, con su nombre; todo lo demás se funde con el cuerpo
   const sueltos = [...(P.taller.manos ?? []).map(m => [m.obj, m.obj.name === 'escudo' ? 'escudo' : `mano_${m.L === 'Left' ? 'izq' : 'der'}`]), ...(P.taller.vainas ?? []).map(o => [o, 'funda'])].filter(([o]) => hueso(o)); sueltos.forEach(([o, n], i) => { o.name = sueltos.findIndex(q => q[1] === n) === i ? n : `${n}_${i}`; });
   const deQuien = o => { for (let p = o; p; p = p.parent) { const s = sueltos.find(q => q[0] === p); if (s) return s[0]; } return null; }, todas = [], huecas = []; P.raiz.traverse(o => { if (o.isMesh) (o.geometry.attributes.position?.count ? todas : huecas).push(o); }); const antes = { piezas: todas.length };

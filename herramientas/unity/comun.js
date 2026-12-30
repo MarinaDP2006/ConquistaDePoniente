@@ -1,5 +1,6 @@
 // Lo que comparten dragones y personas al pasar a GLB: grabar movimientos, hacer imágenes y repasar el archivo una vez escrito.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const FPS = 30, cose = N => Math.min(45, Math.round(N * .35)); // fotogramas por segundo, y cuántos se funden para que un ciclo de N cierre sin tirón
@@ -29,6 +30,12 @@ export const lienzo = t => { const { width, height, data } = t.image, c = docume
 const hechas = new Map();
 export const imagen = t => { if (!t?.image?.data) return t; if (hechas.has(t)) return hechas.get(t); const c = new THREE.CanvasTexture(lienzo(t)); c.wrapS = t.wrapS; c.wrapT = t.wrapT; c.flipY = t.flipY; c.colorSpace = t.colorSpace; c.repeat.copy(t.repeat); hechas.set(t, c); return c; };
 export const base64 = b => new Promise(si => { const r = new FileReader(); r.onload = () => si(r.result.split(',')[1]); r.readAsDataURL(new Blob([b])); });
+
+/** Cadenas, botones, marcos de ventana: la web repite una pieza en la tarjeta gráfica; el archivo las necesita todas. */
+export function desgrana(o) {
+  const M = new THREE.Matrix4(), c = new THREE.Color(), l = Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); const g = o.geometry.clone().applyMatrix4(M); if (o.instanceColor) { o.getColorAt(i, c); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) c.toArray(a, k * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); } return g; }), mat = o.material.clone(); if (o.instanceColor) mat.vertexColors = true;
+  const m = new THREE.Mesh(mergeGeometries(l), mat); m.name = o.name; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.visible = o.visible; return m;
+}
 
 /** Abre el archivo recién hecho y comprueba que huesos y piel caen donde caían en el juego. Medido en metros. */
 export async function repasa(glb, G, huesos) {
