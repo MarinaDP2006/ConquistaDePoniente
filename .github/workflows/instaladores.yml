@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - { sistema: Windows, maquina: windows-latest, archivo: Conquista-de-Poniente-Windows.exe }
-          - { sistema: Mac, maquina: macos-latest, archivo: Conquista-de-Poniente-Mac.dmg }
+          - { sistema: Mac, maquina: macos-15-intel, archivo: Conquista-de-Poniente-Mac.dmg }
     name: ${{ matrix.sistema }}
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 40
@@ -127,7 +127,8 @@ jobs:
           path: fotos
           retention-days: 5
   publica:
-    if: github.event_name == 'push'
+    # Si un sistema falla, su tarea queda en rojo y su instalador se queda como estaba; los demás salen.
+    if: ${{ !cancelled() && github.event_name == 'push' }}
     needs: [ordenador, android]
     runs-on: ubuntu-latest
     permissions:
