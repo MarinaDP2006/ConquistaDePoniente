@@ -4,7 +4,7 @@ import { ejecutaVirtual } from '../nucleo/entrada.js'; import { son } from '../n
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), tope = (v, a) => Math.max(-a, Math.min(a, v));
 export class Agarre {
   /** o: { c, carro, cabeza, manos, pose, mandos, yo() } — `pose[m].w` es la mano `m` (d: la del arma) en el espacio de la persona. */
-  constructor(o) { Object.assign(this, o); this.cinto = new THREE.Group(); this.cinto.visible = false; this.carro.add(this.cinto); this.puñoVR = { d: new THREE.Vector3(), i: new THREE.Vector3() }; this.rie = { d: null, i: null }; this.toca = { d: '', i: '' }; this.vv = []; this.guia = { x: 0, y: 0 }; this.torso = 0; this.sube = null; }
+  constructor(o) { Object.assign(this, o); this.cinto = new THREE.Group(); this.cinto.visible = false; this.carro.add(this.cinto); this.puñoVR = { d: new THREE.Vector3(), i: new THREE.Vector3() }; this.rie = { d: null, i: null }; this.toca = { d: '', i: '' }; this.vv = []; this.guia = { x: 0, y: 0, z: 0 }; this.torso = 0; this.sube = null; }
   /** Las vainas del personaje, en su sitio del cinto o de la espalda, colgadas de quien lleva las gafas. */
   ciñe(y) {
     if (this.de === y) return; this.de = y; this.cinto.clear(); this.vv = []; if (!y?.taller) return; y.raiz.updateWorldMatrix(true, true); const inv = y.raiz.matrixWorld.clone().invert();
@@ -41,7 +41,7 @@ export class Agarre {
   }
   /** Se abre la mano. Un toque corto sin tirar de la rienda sigue siendo el botón de siempre: devuelve que toca hacerlo. */
   suelta(m) { const r = this.rie[m]; this.rie[m] = null; return !!r && r.t < .3 && r.d < .05; }
-  sueltaTodo() { this.rie.d = this.rie.i = null; this.guia.x = this.guia.y = 0; this.alza(0); if (this.para) { this.para = false; this.mandos.guarda(false); } }
+  sueltaTodo() { this.rie.d = this.rie.i = null; this.guia.x = this.guia.y = this.guia.z = 0; this.alza(0); if (this.para) { this.para = false; this.mandos.guarda(false); } }
   alza(n) { if (n === (this.alz ?? 0)) return; if (this.alz) this.mandos.lleva(this.alz > 0 ? 'saltar' : 'agachar', false); this.alz = n; if (n) this.mandos.lleva(n > 0 ? 'saltar' : 'agachar', true); }
   avanza(dt, est, primera) {
     const { c, pose, cabeza } = this, y = this.yo(), k = c.campo?.combate, pie = est === 'pie', monta = est === 'aire' || est === 'silla'; if (est === 'menu') { this.sueltaTodo(); this.acaricia(dt, false); this.cinto.visible = false; return; }
@@ -53,7 +53,7 @@ export class Agarre {
     for (const m of ['d', 'i']) { const q = pose[m].w && !this.rie[m] ? this.alcanza(m, est) : ''; if (q && q !== this.toca[m] && q !== 'rienda') this.mandos.vibra(m, .22, 25); this.toca[m] = q; }
     // las riendas: a un lado vira, adelante corre, arriba sube y abajo baja
     let n = 0, x = 0, z = 0, h = 0; for (const m of ['d', 'i']) { const r = this.rie[m]; if (!r || !pose[m].w) continue; if (!monta) { this.rie[m] = null; continue; } r.t += dt; V.copy(pose[m].w).sub(r.o); r.d = Math.max(r.d, V.length()); V.applyAxisAngle(Y, -this.torso); n++; x += V.x; z += V.z; h += V.y; }
-    const suave = v => { const a = Math.abs(v) - .035; return a <= 0 ? 0 : tope(Math.sign(v) * a / .15, 1); }; this.guia.x = n ? suave(x / n) : 0; this.guia.y = n ? suave(z / n) : 0; this.alza(n && Math.abs(h / n) > (this.alz ? .07 : .12) ? Math.sign(h) : 0);
+    const suave = v => { const a = Math.abs(v) - .035; return a <= 0 ? 0 : tope(Math.sign(v) * a / .15, 1); }; this.guia.x = n ? suave(x / n) : 0; this.guia.y = n ? suave(z / n) : 0; { const a = n ? h / n : 0; this.guia.z = est === 'aire' && Math.abs(a) > .05 ? tope(Math.sign(a) * (Math.abs(a) - .05) / .17, 1) : 0; this.alza(est === 'silla' && Math.abs(a) > (this.alz ? .07 : .12) ? Math.sign(a) : 0); }
     // las riendas del dragón van a las manos de verdad; la que no se coge descansa en su asa del pomo
     const R = (c.vuelo?.asiento ?? c.campo?.dr?.asiento)?.riendas; if (R) { if (primera && monta) { const o = R.manos ?? (R.manos = { d: null, i: null }); for (const m of ['d', 'i']) o[(m === 'd') !== prefs.zurdo ? 'd' : 'i'] = this.rie[m] ? this.mundo(m, this.puñoVR[m]) : null; R.tensa(null, null); /* con la mano de este mismo cuadro: a treinta metros por segundo, uno de retraso se nota */ } else R.manos = null; }
     // parar: el escudo por delante del pecho, o la hoja cruzada

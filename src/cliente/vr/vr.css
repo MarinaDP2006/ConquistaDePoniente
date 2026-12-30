@@ -1,7 +1,11 @@
 /* Lo poco que la versión de gafas añade a la interfaz. */
 .vr-entrada { position: fixed; z-index: 80; right: 1.6rem; top: 1.4rem; font-family: var(--dato); text-align: right; }
 .vr-entrada p { margin: .5rem 0 0; max-width: 22rem; color: var(--hueso); text-shadow: var(--sombra-texto); }
-.vr-boton { font-size: 1.5rem; padding: .7em 1.6em; }
+.vr-entrada .vr-plano { font-size: var(--t-s); margin-top: var(--e2); } .vr-boton { font-size: 1.5rem; padding: .7em 1.6em; }
+.vr-entrada.grande { inset: 0; display: grid; place-items: center; text-align: center; padding: 4vmin; background: radial-gradient(ellipse at center, rgba(10, 8, 7, .9), rgba(10, 8, 7, .62)); overflow: auto; } .vr-entrada.grande > div { display: grid; justify-items: center; gap: var(--e2); } .vr-entrada.grande p { max-width: 34rem; font-size: var(--t-l); margin: 0; } .vr-entrada.grande .vr-boton { font-size: clamp(1.9rem, 6vmin, 3.4rem); padding: .75em 1.8em; }
+.vr-lista { display: grid; gap: .6rem; min-width: min(30rem, 88vw); max-height: 94vh; overflow: auto; } .vr-lista .boton { font-size: 1.35rem; min-height: 3.2rem; }
+/* dentro de las gafas las letras miden lo que mida el telón: se agrandan, y también lo que se apunta con el rayo */
+.en-vr { --lente: 1.18; } .en-vr .ajuste { padding-block: .85rem; } .en-vr select, .en-vr .pestana { min-height: 2.9rem; } .en-vr input[type=range] { height: 2.4rem; } .en-vr .interruptor { width: 4.6rem; height: 2.3rem; }
 .vr-mano { max-height: 94vh; overflow: auto; }
 .vr-acciones, .vr-prefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .7rem; margin: .9rem 0; }
 .vr-acciones .boton { font-size: 1.2rem; min-height: 3.2rem; text-align: center; min-width: 0; padding-inline: 1em; white-space: normal; line-height: 1.15; text-wrap: balance; }

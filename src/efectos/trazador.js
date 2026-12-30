@@ -1,0 +1,82 @@
+// Trazador de rayos: un árbol de cajas sobre los triángulos del lugar y, en cada punto de una rejilla, rayos en todas direcciones. Suma cielo, sol, fuegos y lo que rebota en la piedra. Sin Three.js ni DOM: vale en un hilo aparte y en Node.
+const HOJA = 4, CUBOS = 12;
+export class Arbol {
+  /** `p`: 9 números por triángulo; `m`: material de cada uno. */
+  constructor(p, m) {
+    const n = this.n = p.length / 9 | 0, ce = new Float32Array(n * 3), lo = new Float32Array(n * 3), hi = new Float32Array(n * 3), or = new Uint32Array(n); for (let i = 0; i < n; i++) { or[i] = i; for (let k = 0; k < 3; k++) { const a = p[i * 9 + k], b = p[i * 9 + 3 + k], c = p[i * 9 + 6 + k], l = Math.min(a, b, c), h = Math.max(a, b, c); lo[i * 3 + k] = l; hi[i * 3 + k] = h; ce[i * 3 + k] = (l + h) / 2; } }
+    const B = new Float32Array(Math.max(1, n) * 2 * 6), I = new Int32Array(Math.max(1, n) * 2 * 2), pila = [[0, 0, n]]; let nodos = 1;
+    const cn = new Uint32Array(CUBOS), cb = new Float32Array(CUBOS * 6), der = new Float32Array(CUBOS), area = b => { const x = b[3] - b[0], y = b[4] - b[1], z = b[5] - b[2]; return x < 0 ? 0 : x * y + y * z + z * x; };
+    while (pila.length) {
+      const [q, a, b] = pila.pop(), bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cc = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = a; i < b; i++) { const t = or[i] * 3; for (let k = 0; k < 3; k++) { if (lo[t + k] < bb[k]) bb[k] = lo[t + k]; if (hi[t + k] > bb[k + 3]) bb[k + 3] = hi[t + k]; if (ce[t + k] < cc[k]) cc[k] = ce[t + k]; if (ce[t + k] > cc[k + 3]) cc[k + 3] = ce[t + k]; } } B.set(bb, q * 6);
+      let eje = -1, corte = 0, mejor = (b - a) * area(bb); if (b - a > HOJA) for (let k = 0; k < 3; k++) { const w = cc[k + 3] - cc[k]; if (w < 1e-6) continue; cn.fill(0); for (let i = 0; i < CUBOS; i++) for (let j = 0; j < 3; j++) { cb[i * 6 + j] = 1e9; cb[i * 6 + 3 + j] = -1e9; } const f = CUBOS / w * .99999; for (let i = a; i < b; i++) { const t = or[i] * 3, c = (ce[t + k] - cc[k]) * f | 0; cn[c]++; for (let j = 0; j < 3; j++) { if (lo[t + j] < cb[c * 6 + j]) cb[c * 6 + j] = lo[t + j]; if (hi[t + j] > cb[c * 6 + 3 + j]) cb[c * 6 + 3 + j] = hi[t + j]; } }
+        const x = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], mete = c => { for (let j = 0; j < 3; j++) { if (cb[c * 6 + j] < x[j]) x[j] = cb[c * 6 + j]; if (cb[c * 6 + 3 + j] > x[j + 3]) x[j + 3] = cb[c * 6 + 3 + j]; } }; let s = 0; for (let c = CUBOS - 1; c > 0; c--) { mete(c); s += cn[c]; der[c] = s * area(x); } x[0] = x[1] = x[2] = 1e9; x[3] = x[4] = x[5] = -1e9; s = 0; for (let c = 0; c < CUBOS - 1; c++) { mete(c); s += cn[c]; const v = s * area(x) + der[c + 1]; if (s && s < b - a && v < mejor * .98) { mejor = v; eje = k; corte = cc[k] + (c + 1) / f; } } }
+      let h = a; if (eje >= 0) { let j = b - 1; while (h <= j) { if (ce[or[h] * 3 + eje] < corte) h++; else { const t = or[h]; or[h] = or[j]; or[j--] = t; } } } else if (b - a > 24) { /* centros en el mismo sitio o cajas que no ganan: por la mitad */ h = (a + b) >> 1; }
+      if (h <= a || h >= b) { I[q * 2] = a; I[q * 2 + 1] = b - a; continue; } I[q * 2] = nodos; I[q * 2 + 1] = 0; pila.push([nodos, a, h], [nodos + 1, h, b]); nodos += 2;
+    }
+    const V = this.V = new Float32Array(n * 9), M = this.M = new Uint16Array(n); for (let i = 0; i < n; i++) { const t = or[i] * 9, o = i * 9; for (let k = 0; k < 3; k++) { V[o + k] = p[t + k]; V[o + 3 + k] = p[t + 3 + k] - p[t + k]; V[o + 6 + k] = p[t + 6 + k] - p[t + k]; } M[i] = m[or[i]]; }
+    this.B = B.slice(0, nodos * 6); this.I = I.slice(0, nodos * 2); this.pila = new Int32Array(128); this.t = 0; this.tri = -1; this.rayos = 0; this.sem = 1;
+  }
+  azar() { let s = this.sem; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.sem = s; return (s >>> 0) / 4294967296; }
+  /** El primer triángulo que toca, o cualquiera si solo importa la sombra. `op`: cuánto tapa cada material (las hojas, a medias). */
+  corta(ox, oy, oz, dx, dy, dz, lejos, op, sombra) {
+    const { B, I, V, M, pila } = this, ix = 1 / (dx || 1e-12), iy = 1 / (dy || 1e-12), iz = 1 / (dz || 1e-12); let n = 0, q = 0, T = lejos; this.tri = -1; this.rayos++; if (!this.n) return false;
+    for (;;) {
+      const c = I[q * 2 + 1]; if (c) { for (let i = I[q * 2], e = i + c; i < e; i++) { const o = i * 9, ax = V[o + 3], ay = V[o + 4], az = V[o + 5], bx = V[o + 6], by = V[o + 7], bz = V[o + 8], px = dy * bz - dz * by, py = dz * bx - dx * bz, pz = dx * by - dy * bx, det = ax * px + ay * py + az * pz; if (det > -1e-10 && det < 1e-10) continue; const k = 1 / det, sx = ox - V[o], sy = oy - V[o + 1], sz = oz - V[o + 2], u = (sx * px + sy * py + sz * pz) * k; if (u < 0 || u > 1) continue; const rx = sy * az - sz * ay, ry = sz * ax - sx * az, rz = sx * ay - sy * ax, v = (dx * rx + dy * ry + dz * rz) * k; if (v < 0 || u + v > 1) continue; const t = (bx * rx + by * ry + bz * rz) * k; if (t < 1e-4 || t >= T) continue; const w = op[M[i]]; if (w < 1 && this.azar() > w) continue; if (sombra) return true; T = t; this.tri = i; this.cara = det > 0; } }
+      else { const h = I[q * 2]; let a = -1, b = -1, ta = 0, tb = 0; for (let j = 0; j < 2; j++) { const o = (h + j) * 6, x0 = (B[o] - ox) * ix, x1 = (B[o + 3] - ox) * ix, y0 = (B[o + 1] - oy) * iy, y1 = (B[o + 4] - oy) * iy, z0 = (B[o + 2] - oz) * iz, z1 = (B[o + 5] - oz) * iz, l = Math.max(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), 0), r = Math.min(Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), T); if (l <= r) { if (j) { b = h + 1; tb = l; } else { a = h; ta = l; } } }
+        if (a >= 0 && b >= 0) { if (tb < ta) { const x = a; a = b; b = x; } pila[n++] = b; q = a; continue; } if (a >= 0) { q = a; continue; } if (b >= 0) { q = b; continue; } }
+      if (!n) break; q = pila[--n];
+    }
+    this.t = T; return this.tri >= 0;
+  }
+}
+const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, F = new Float32Array(1), U = new Uint32Array(F.buffer);
+const media = v => { F[0] = v; const x = U[0], s = x >>> 16 & 0x8000, e = (x >>> 23 & 255) - 112, m = x >>> 13 & 1023; return e <= 0 ? s : e > 30 ? s | 0x7bff : s | e << 10 | m; };
+/** La luz de un lugar. `o`: { p, m, mats:[{c:[r,g,b],op,e}], cielo:{alto,medio,bajo,nube,cub,base,env,sol,dir,luz}, sol:{dir,c}|null, focos:[{p,c,lejos,dec}], agua, caja:{min,max}, n:[x,y,z] } — todos los colores, lineales. */
+export class Trazo {
+  constructor(o) {
+    Object.assign(this, o); const t0 = Date.now(); { // Lejos de toda piedra la luz cambia despacio: ahí bastan unos pocos rayos
+      const [X, Y, Z] = o.n, { min, max } = o.caja, e = o.n.map((q, i) => (max[i] - min[i]) / q), J = this.junto = new Uint8Array(X * Y * Z), P = o.p, r = k => { const a = P[k], b = P[k + 3], c = P[k + 6], q = k % 9; return [Math.max(0, Math.floor((Math.min(a, b, c) - min[q]) / e[q] - .5)), Math.min(o.n[q] - 1, Math.ceil((Math.max(a, b, c) - min[q]) / e[q] - .5))]; }; for (let i = 0; i < P.length; i += 9) { const [a, b] = r(i), [c, d] = r(i + 1), [f, g] = r(i + 2); for (let z = f; z <= g; z++) for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) J[(z * Y + y) * X + x] = 1; } } this.A = new Arbol(o.p, o.m); this.p = this.m = null; this.obraMs = Date.now() - t0; this.op = Float32Array.from(o.mats, m => m.op ?? 1); const N = this.N = o.n[0] * o.n[1] * o.n[2]; this.S = new Float32Array(N * 12); this.G = new Float32Array(N * 12); this.k = new Uint16Array(N); this.dentro = new Float32Array(N); this.hay = false; this.e = o.n.map((q, i) => (o.caja.max[i] - o.caja.min[i]) / q); this.L = [0, 0, 0]; this.E = [0, 0, 0]; this.vuelta = 0;
+  }
+  aire(x, y, z) { const c = this.cielo, L = this.L; if (!c) { L[0] = L[1] = L[2] = 0; return; } const h = Math.max(y, 0), a = suave(0, .22, h), b = suave(.12, .75, h), s = Math.max(0, x * c.dir[0] + y * c.dir[1] + z * c.dir[2]) ** 8 * .14, nu = c.cub * .55 * suave(-.01, .14, y), baja = y < 0 ? .5 : 1; for (let k = 0; k < 3; k++) { let v = c.bajo[k] + (c.medio[k] - c.bajo[k]) * a; v += (c.alto[k] - v) * b + c.sol[k] * s; v += (c.nube[k] * .85 - v) * nu; L[k] = (v * c.env + c.base[k]) * baja; } }
+  /** Luz que llega a una cara, leída en la rejilla de la vuelta anterior. */
+  lee(x, y, z, nx, ny, nz) {
+    const { n, e, caja: { min }, G, E } = this, u = Math.min(n[0] - 1, Math.max(0, (x + nx * e[0] * .5 - min[0]) / e[0] - .5)), v = Math.min(n[1] - 1, Math.max(0, (y + ny * e[1] * .5 - min[1]) / e[1] - .5)), w = Math.min(n[2] - 1, Math.max(0, (z + nz * e[2] * .5 - min[2]) / e[2] - .5)), i = u | 0, j = v | 0, l = w | 0, a = u - i, b = v - j, c = w - l; E[0] = E[1] = E[2] = 0;
+    for (let q = 0; q < 8; q++) { const di = q & 1, dj = q >> 1 & 1, dl = q >> 2, f = (di ? a : 1 - a) * (dj ? b : 1 - b) * (dl ? c : 1 - c); if (f < 1e-4) continue; const o = ((l + dl) * n[1] + j + dj) * n[0] + i + di, g = o * 12; for (let k = 0; k < 3; k++) { const h = g + k * 4; E[k] += f * Math.max(G[h] * .1, G[h] + G[h + 1] * ny + G[h + 2] * nz + G[h + 3] * nx); } }
+  }
+  /** Lo que se ve al final de un rayo. Devuelve 1 si dio en el revés de una cara: ahí dentro no hay aire. */
+  mira(ox, oy, oz, dx, dy, dz) {
+    const A = this.A, L = this.L; if (!A.corta(ox, oy, oz, dx, dy, dz, 900, this.op, false)) { this.aire(dx, dy, dz); return 0; }
+    const i = A.tri, o = i * 9, V = A.V, m = this.mats[A.M[i]], t = A.t; let nx = V[o + 4] * V[o + 8] - V[o + 5] * V[o + 7], ny = V[o + 5] * V[o + 6] - V[o + 3] * V[o + 8], nz = V[o + 3] * V[o + 7] - V[o + 4] * V[o + 6]; const l = 1 / (Math.hypot(nx, ny, nz) || 1), reves = nx * dx + ny * dy + nz * dz > 0, s = reves ? -l : l; nx *= s; ny *= s; nz *= s; const x = ox + dx * t + nx * .02, y = oy + dy * t + ny * .02, z = oz + dz * t + nz * .02;
+    if (reves && !m.doble && t < 6) { L[0] = L[1] = L[2] = 0; return 1; }
+    let r = 0, g = 0, b = 0; const S = this.sol; if (S) { const d = nx * S.dir[0] + ny * S.dir[1] + nz * S.dir[2]; if (d > 0 && !A.corta(x, y, z, S.dir[0], S.dir[1], S.dir[2], 900, this.op, true)) { r += S.c[0] * d; g += S.c[1] * d; b += S.c[2] * d; } }
+    for (const f of this.focos) { const a = f.p[0] - x, c = f.p[1] - y, e = f.p[2] - z, q = Math.hypot(a, c, e); if (q > f.lejos || q < .05) continue; const d = (nx * a + ny * c + nz * e) / q; if (d <= 0 || A.corta(x, y, z, a / q, c / q, e / q, q - .12, this.op, true)) continue; const v = d / Math.max(q ** f.dec, .01) * Math.max(0, 1 - (q / f.lejos) ** 4) ** 2; r += f.c[0] * v; g += f.c[1] * v; b += f.c[2] * v; }
+    for (const v of this.areas ?? []) { const w = this.ventana(v, x, y, z); if (!w) continue; const d = nx * w[0] + ny * w[1] + nz * w[2]; if (d > 0) { r += v.c[0] * w[3] * d; g += v.c[1] * w[3] * d; b += v.c[2] * w[3] * d; } }
+    if (this.hay) { this.lee(x, y, z, nx, ny, nz); r += this.E[0]; g += this.E[1]; b += this.E[2]; } const c = this.agua != null && y < this.agua ? [.03, .05, .055] : m.c, e = m.e; L[0] = r * c[0] / Math.PI + (e ? e[0] : 0); L[1] = g * c[1] / Math.PI + (e ? e[1] : 0); L[2] = b * c[2] / Math.PI + (e ? e[2] : 0); const H = this.ambiente; if (H) { /* bajo techo queda un resto de luz que no viene de ningún sitio; en los rincones se nota menos */ const v = Math.min(1, t / H.alcance); for (let q = 0; q < 3; q++) L[q] += H.c[q] * v; } return 0;
+  }
+  /** Un punto al azar de una ventana: dirección hacia ella e irradiancia por unidad de luz, o nada si algo la tapa. */
+  ventana(v, x, y, z) { const A = this.A, a = (A.azar() - .5) * v.w, b = (A.azar() - .5) * v.h, X = v.p[0] + v.n[2] * a - x, Y = v.p[1] + b - y, Z = v.p[2] - v.n[0] * a - z, q = Math.hypot(X, Y, Z); if (q < .1) return null; const dx = X / q, dy = Y / q, dz = Z / q, co = -(dx * v.n[0] + dz * v.n[2]); if (co <= 0 || A.corta(x, y, z, dx, dy, dz, q - .25, this.op, true)) return null; const w = this.W ??= [0, 0, 0, 0]; w[0] = dx; w[1] = dy; w[2] = dz; w[3] = co * v.w * v.h / Math.max(q * q, .3); return w; }
+  /** Luz directa que la rejilla lleva a cuestas: la de los fuegos que el juego no enciende como luz de verdad, y la de las ventanas. */
+  directa(x, y, z, r, o) { const { S, A } = this, pon = (dx, dy, dz, c, k) => { k *= r; for (let t = 0; t < 3; t++) { const v = c[t] * k, g = o + t * 4; S[g] += v * .25; S[g + 1] += v * .5 * dy; S[g + 2] += v * .5 * dz; S[g + 3] += v * .5 * dx; } };
+    for (const f of this.focos) { if (f.ya) continue; const a = f.p[0] - x, c = f.p[1] - y, e = f.p[2] - z, q = Math.hypot(a, c, e); if (q > f.lejos || q < .05 || A.corta(x, y, z, a / q, c / q, e / q, q - .12, this.op, true)) continue; pon(a / q, c / q, e / q, f.c, 1 / Math.max(q ** f.dec, .6) * Math.max(0, 1 - (q / f.lejos) ** 4) ** 2); }
+    for (const v of this.areas ?? []) for (let j = 0; j < 4; j++) { const w = this.ventana(v, x, y, z); if (w) pon(w[0], w[1], w[2], v.c, w[3] / 4); } }
+  /** Una vuelta: `r` rayos más por punto, con los rebotes que dejó la anterior. Se puede partir en trozos con `corte`. */
+  *pasa(todos, corte = 4000) {
+    const { n, e, caja: { min }, S, k, N, L, dentro } = this, q0 = this.vuelta++, dor = Math.PI * (3 - Math.sqrt(5)); this.A.sem = 7919 * (q0 + 1) | 1; let i = 0, hechos = 0; if (q0 === 3) { /* las primeras vueltas aún no llevan todos los rebotes: sirven de punto de partida, no de media */ S.fill(0); k.fill(0); dentro.fill(0); }
+    for (let c = 0; c < n[2]; c++) for (let b = 0; b < n[1]; b++) for (let a = 0; a < n[0]; a++, i++) {
+      if (this.salta?.(i, a, b, c)) continue; if (q0 > 1 && dentro[i] > .25 * k[i]) continue; const r = this.junto[i] ? todos : Math.max(4, todos >> 2), x = min[0] + (a + .5) * e[0], y = min[1] + (b + .5) * e[1], z = min[2] + (c + .5) * e[2], gi = this.A.azar() * 6.2831853, off = this.A.azar(); let d = 0; const o = i * 12, w = 4 * Math.PI;
+      for (let j = 0; j < r; j++) { const dy = 1 - 2 * (j + off) / r, h = Math.sqrt(Math.max(0, 1 - dy * dy)), f = j * dor + gi, dx = Math.cos(f) * h, dz = Math.sin(f) * h; if (this.mira(x, y, z, dx, dy, dz)) { d++; continue; } for (let t = 0; t < 3; t++) { const v = L[t] * w, g = o + t * 4; S[g] += v * .25; S[g + 1] += v * .5 * dy * .99999; S[g + 2] += v * .5 * dz; S[g + 3] += v * .5 * dx; } }
+      k[i] += r; dentro[i] += d; if (d <= .25 * r) this.directa(x, y, z, r - d, o); if (++hechos % corte === 0) yield i / N;
+    }
+    this.cierra(); return 1;
+  }
+  /** Promedia, tapa los puntos que cayeron dentro de la piedra con sus vecinos y quita el grano. */
+  cierra() {
+    const { n, S, G, k, N, dentro } = this, [X, Y, Z] = n, ok = new Uint8Array(N), H = this.H ??= new Float32Array(N * 12); for (let i = 0; i < N; i++) { const v = k[i] && dentro[i] <= .25 * k[i]; ok[i] = v ? 1 : 0; const f = v ? 1 / (k[i] - dentro[i]) : 0; for (let t = 0; t < 12; t++) H[i * 12 + t] = S[i * 12 + t] * f; }
+    for (let p = 0; p < 3; p++) { const pon = []; let i = 0; for (let c = 0; c < Z; c++) for (let b = 0; b < Y; b++) for (let a = 0; a < X; a++, i++) { if (ok[i]) continue; let m = 0; const s = new Float32Array(12); for (const [u, v, w, g] of VEC) { if (a + u < 0 || a + u >= X || b + v < 0 || b + v >= Y || c + w < 0 || c + w >= Z) continue; const j = i + u + v * X + w * X * Y; if (!ok[j]) continue; m += g; for (let t = 0; t < 12; t++) s[t] += H[j * 12 + t] * g; } if (m) pon.push([i, m, s]); } for (const [j, m, s] of pon) { for (let t = 0; t < 12; t++) H[j * 12 + t] = s[t] / m; ok[j] = 2; } }
+    let i = 0; for (let c = 0; c < Z; c++) for (let b = 0; b < Y; b++) for (let a = 0; a < X; a++, i++) { const o = i * 12, l = H[o] + H[o + 4] + H[o + 8]; let m = 1; for (let t = 0; t < 12; t++) G[o + t] = H[o + t]; for (const [u, v, w, g] of VEC) { if (g < 1 || a + u < 0 || a + u >= X || b + v < 0 || b + v >= Y || c + w < 0 || c + w >= Z) continue; const j = (i + u + v * X + w * X * Y) * 12, q = H[j] + H[j + 4] + H[j + 8], f = .35 / (1 + 40 * ((q - l) / (q + l + 1e-6)) ** 2); m += f; for (let t = 0; t < 12; t++) G[o + t] += H[j + t] * f; } for (let t = 0; t < 12; t++) G[o + t] /= m; }
+    this.hay = true;
+  }
+  /** Tres capas (roja, verde y azul) con un plano repetido en cada orilla, en coma flotante de 16 bits. */
+  atlas() { const { n: [X, Y, Z], G } = this, P = Z + 2, D = new Uint16Array(X * Y * P * 3 * 4); for (let t = 0; t < 3; t++) for (let c = 0; c < P; c++) { const z = Math.min(Z - 1, Math.max(0, c - 1)); for (let i = 0; i < X * Y; i++) { const o = ((t * P + c) * X * Y + i) * 4, g = (z * X * Y + i) * 12 + t * 4; for (let k = 0; k < 4; k++) D[o + k] = media(G[g + k]); } } return D; }
+}
+const VEC = []; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let w = -1; w < 2; w++) { const d = Math.abs(u) + Math.abs(v) + Math.abs(w); if (d) VEC.push([u, v, w, [0, 1, .5, .3][d]]); }

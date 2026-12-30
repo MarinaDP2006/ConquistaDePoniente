@@ -1,7 +1,9 @@
 // Teclado y ratón, siempre a través de acciones reasignables.
 import { ajustes } from './ajustes.js';
 const puls = new Set(), virtual = new Set(); let captura = null;
-export const touchAxes = { x: 0, y: 0 };
+/** Palancas: `x` e `y` mueven; `alza` sube y baja en vuelo, con toda su medida. */
+export const touchAxes = { x: 0, y: 0, alza: 0 };
+export const ponAlza = v => { touchAxes.alza = Math.max(-1, Math.min(1, Number(v) || 0)); };
 export const setTouchAxes = (x, y) => { touchAxes.x = Math.max(-1, Math.min(1, Number(x) || 0)); touchAxes.y = Math.max(-1, Math.min(1, Number(y) || 0)); };
 export const pulsaVirtual = (a, on) => { if (on) virtual.add(a); else virtual.delete(a); };
 export const ejecutaVirtual = a => { for (const f of oyen) f(a, { preventDefault() {}, virtual: true }); };
@@ -18,7 +20,7 @@ addEventListener('keydown', e => {
   for (const f of oyen) f(e.code === 'Escape' ? 'escape' : a, e);
 }, true);
 addEventListener('keyup', e => { const a = accion(e.code); if (a) puls.delete(a); });
-export const suelta = () => { puls.clear(); virtual.clear(); setTouchAxes(0, 0); raton.x = raton.y = raton.rueda = 0; raton.arrastra = raton.izq = raton.der = false; };
+export const suelta = () => { puls.clear(); virtual.clear(); setTouchAxes(0, 0); ponAlza(0); raton.x = raton.y = raton.rueda = 0; raton.arrastra = raton.izq = raton.der = false; };
 addEventListener('blur', suelta);
 export const pulsada = a => puls.has(a) || virtual.has(a);
 /** Espera la próxima tecla (para reasignar). */

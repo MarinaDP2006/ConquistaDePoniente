@@ -40,6 +40,11 @@
     "presupuesto:rendimiento": "node pruebas/presupuesto-rendimiento.mjs",
     "prueba:escolta": "node pruebas/escolta.mjs",
     "prueba:montura": "node pruebas/montura.mjs",
+    "prueba:pilotaje": "node pruebas/pilotaje.mjs",
+    "prueba:botones": "node pruebas/botones.mjs",
+    "prueba:visor": "node pruebas/visor.mjs",
+    "prueba:paredes": "node pruebas/paredes.mjs",
+    "prueba:trazador": "node pruebas/trazador.mjs",
     "prueba:vr": "npm run build:vr && node pruebas/vr.mjs"
   },
   "dependencies": {

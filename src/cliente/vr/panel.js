@@ -1,6 +1,6 @@
 // La pantalla flotante: enseña los menús de verdad y convierte el rayo del mando en ratón. Quien escucha los clics es la página de siempre.
 import * as THREE from 'three';
-import { calca, tramos, pesoCalco } from './calco.js'; import { abreTeclado } from './teclado.js'; import { son } from '../nucleo/audio.js';
+import { calca, tramos, pesoCalco } from './calco.js'; import { abreTeclado } from './teclado.js'; import { son } from '../nucleo/audio.js'; import { abre, boton, cierra, h } from '../pantallas/ui.js';
 const V = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), M = new THREE.Matrix4();
 export class Panel {
   constructor() {
@@ -13,7 +13,7 @@ export class Panel {
     for (const t of ['input', 'change', 'scroll', 'load']) addEventListener(t, () => { this.sucio = true; }, true);
   }
   /** Ancho y alto en metros del rectángulo que ocupa la pantalla. */
-  talla(ancho) { this.ancho = ancho; this.alto = ancho * innerHeight / innerWidth; this.m.scale.set(this.ancho, this.alto, 1); }
+  talla(ancho) { /* una ventana alta y estrecha no puede dar un menú más alto que la vista */ this.ancho = Math.min(ancho, 1.62 * innerWidth / innerHeight); this.alto = ancho * innerHeight / innerWidth; this.m.scale.set(this.ancho, this.alto, 1); }
   async pinta(ahora) {
     if (this.obra || !this.m.visible || ahora < this.cada) return; const hayLienzo = !!document.querySelector('#ui .mapa-lienzo'); if (!this.sucio && !(hayLienzo && ahora > this.cada + 260)) return; this.obra = true; this.sucio = false;
     const w = innerWidth, h = innerHeight, e = Math.min(2, 1720 / w), W = Math.round(w * e), H = Math.round(h * e), t0 = performance.now();
@@ -36,9 +36,11 @@ export class Panel {
   baja() { const e = this.bajo; if (!e || this.aprieta) return; this.aprieta = e; this.manda('pointerdown', e, { button: 0, buttons: 1 }); this.manda('mousedown', e, { button: 0, buttons: 1 }); const s = this.sirve(e); if (s?.tagName === 'INPUT' && s.type === 'range') { this.regla = s; this.desliza(); } else s?.focus?.({ preventScroll: true }); }
   sube() {
     const a = this.aprieta; if (!a) return; this.aprieta = null; const e = this.bajo ?? document.body; this.manda('pointerup', e, { button: 0 }); this.manda('mouseup', e, { button: 0 }); if (this.regla) { this.regla.dispatchEvent(new Event('change', { bubbles: true })); this.regla = null; return; } const s = this.sirve(a), t = this.sirve(e); if (s !== t) return; if (!s) { if (a === e) this.manda('click', e); return; }
-    if (s.tagName === 'SELECT') { const o = [...s.options]; let i = s.selectedIndex; for (let k = 0; k < o.length; k++) { i = (i + 1) % o.length; if (!o[i].disabled) break; } s.selectedIndex = i; son.pulsa(); s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (s.tagName === 'SELECT') { this.escoge(s); return; }
     if (s.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes(s.type)) { abreTeclado(s); return; } s.click();
   }
+  /** Una lista desplegable no se puede dibujar aquí: sus opciones salen como botones grandes. */
+  escoge(s) { son.pulsa(); let p; const t = s.labels?.[0]?.firstChild?.textContent ?? ''; p = abre(h('div.velo.centro', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t }, h('div.panel.vr-lista', {}, h('h2', {}, t), ...[...s.options].filter(o => !o.disabled).map(o => boton(o.textContent, () => { cierra(p); s.value = o.value; for (const n of ['input', 'change']) s.dispatchEvent(new Event(n, { bubbles: true })); }, { clase: o.selected ? 'boton.fuerte' : 'boton', 'aria-pressed': String(o.selected), 'data-foco': o.selected || null }))))); }
   /** La palanca hace de rueda: acerca el mapa o corre la lista que haya debajo. */
   rueda(k) { const e = this.bajo ?? document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (!e) return; if (!e.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: this.x, clientY: this.y, deltaY: k }))) return; for (let n = e; n && n !== document.body; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) { n.scrollTop += k; this.sucio = true; return; } }
 }

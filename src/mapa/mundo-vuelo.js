@@ -82,12 +82,15 @@ export function createFlightState({ x, y = 120, z, heading = 0, speed = 0 } = {}
     velocity: { x: Math.sin(heading) * speed, y: 0, z: Math.cos(heading) * speed },
     heading: finite(heading),
     bank: 0,
+    pitch: 0,
+    yawRate: 0,
     grounded: false,
   };
 }
 
 /**
- * Avanza un estado de vuelo. input: {forward, turn, climb, brake}, valores -1..1.
+ * Avanza un estado de vuelo. input: {forward, turn, climb, brake, boost, roll}, valores -1..1.
+ * La velocidad gira con el cuerpo: lo que va de lado se agarra al aire y vuelve al morro, sin perder marcha.
  * terrainHeight(x,z) debe devolver altura de suelo en metros o null si aún no
  * está cargado. Delta se limita y subdivide para evitar saltos por pérdida de FPS.
  */
@@ -103,17 +106,23 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
     climb: clamp(finite(input?.climb), -1, 1),
     brake: clamp(finite(input?.brake), 0, 1),
     boost: clamp(finite(input?.boost), 0, 1),
+    roll: clamp(finite(input?.roll), -1, 1),
   };
   for (let i = 0; i < steps; i++) {
-    state.heading += controls.turn * profile.turnRate * h;
+    state.yawRate = finite(state.yawRate) + (controls.turn * profile.turnRate - finite(state.yawRate)) * (1 - Math.exp(-5.5 * h));
+    state.heading += state.yawRate * h;
+    const sin = Math.sin(state.heading), cos = Math.cos(state.heading);
+    let along = state.velocity.x * sin + state.velocity.z * cos, side = state.velocity.x * cos - state.velocity.z * sin;
     const targetSpeed = controls.forward >= 0
       ? controls.forward * profile.maxSpeed * (1 + controls.boost * 0.3) * (1 - controls.brake * 0.82)
       : controls.forward * profile.maxSpeed * 0.35;
-    const vx = Math.sin(state.heading) * targetSpeed;
-    const vz = Math.cos(state.heading) * targetSpeed;
+    const grip = side * Math.exp(-2.8 * h);
+    along = (along < 0 ? -1 : 1) * Math.sqrt(along * along + side * side - grip * grip);
+    side = grip;
     const response = 1 - Math.exp(-profile.acceleration / Math.max(1, profile.maxSpeed) * 5 * h);
-    state.velocity.x += (vx - state.velocity.x) * response;
-    state.velocity.z += (vz - state.velocity.z) * response;
+    along += (targetSpeed - along) * response;
+    state.velocity.x = sin * along + cos * side;
+    state.velocity.z = cos * along - sin * side;
     state.velocity.y += (controls.climb * profile.climbRate - state.velocity.y) * (1 - Math.exp(-2.2 * h));
     const damping = Math.exp(-profile.drag * h);
     // La resistencia actúa al soltar el avance o frenar; con impulso sostenido
@@ -135,7 +144,10 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
       } else state.grounded = false;
     }
     state.position.y = clamp(state.position.y, WORLD.minAltitude, WORLD.maxAltitude);
-    state.bank += (clamp(-controls.turn * profile.bank, -1, 1) - state.bank) * (1 - Math.exp(-4 * h));
+    state.bank += (clamp(-state.yawRate / profile.turnRate * profile.bank + controls.roll, -1.3, 1.3) - state.bank) * (1 - Math.exp(-4.5 * h));
+    // Subiendo casi parado no se pone en vertical: levanta el pecho y bate más.
+    const lean = Math.atan2(state.velocity.y, Math.max(34, Math.abs(along)));
+    state.pitch = finite(state.pitch) + (clamp(lean, -.95, .8) - finite(state.pitch)) * (1 - Math.exp(-4 * h));
   }
   return state;
 }

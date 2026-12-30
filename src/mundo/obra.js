@@ -5,7 +5,7 @@ import { chispas } from '../efectos/particulas.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { materia, estandarte, semilla } from '../cliente/nucleo/texturas.js';
 import { viento } from '../personajes/taller.js';
-import { parcela } from './recorte.js';
+import { parcela } from './recorte.js'; import { apunta } from './bultos.js';
 
 const M4 = new THREE.Matrix4(), QU = new THREE.Quaternion(), EU = new THREE.Euler();
 export const PIEDRAS = {
@@ -14,7 +14,7 @@ export const PIEDRAS = {
 };
 export class Obra {
   constructor(alt) { this.alt = alt; this.G = {}; this.col = []; this.grupo = new THREE.Group(); this.luces = []; this.panos = []; this.rnd = semilla(77); this.ventanas = []; }
-  mete(mat, g, x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) { if (g.index) g = g.toNonIndexed(); g.applyMatrix4(M4.compose(new THREE.Vector3(x, y, z), QU.setFromEuler(EU.set(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz))); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); (this.G[mat] ??= []).push(g); return this; }
+  mete(mat, g, x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) { const tipo = g.type; if (g.index) g = g.toNonIndexed(); g.applyMatrix4(M4.compose(new THREE.Vector3(x, y, z), QU.setFromEuler(EU.set(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz))); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (this.bultos) apunta(this.bultos, mat, tipo, g, ry, rx || rz, this.alt); (this.G[mat] ??= []).push(g); return this; }
   uv(g, f) { const u = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < u.count; i++) { const [a, b] = f(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), u.getX(i), u.getY(i)); u.setXY(i, a, b); } return g; }
   /** Colisión: caja girada. y1 pisable si se llega andando. */
   choca(x, z, hx, hz, ry, y0, y1) { this.col.push({ x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y0, y1, r: Math.hypot(hx, hz), tipo: this.tipo_ ?? 'estructura' }); }
