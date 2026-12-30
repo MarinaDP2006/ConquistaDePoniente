@@ -1,6 +1,6 @@
 // Lo que hay detrás de las puertas: casas, torres con escalera, salones, la cripta de Invernalia y la cueva de Rocadragón.
 // Cada interior es una escena aparte con el mismo contrato que una zona (suelo, empuja, libre); se levanta al entrar y se tira al salir.
-import { luzDeSala } from '../efectos/luz-rayos.js';
+import { cuaja } from './bultos.js'; import { luzDeSala } from '../efectos/luz-rayos.js';
 import * as THREE from 'three';
 import { Zona } from './zona.js';
 import { Obra, PIEDRAS } from './obra.js';
@@ -144,7 +144,7 @@ export class Interior extends Zona {
   sale(x, z) { this.cosa(x, 0, z, 'Salir', c => c.sale(null)); }
   mira(x, z, titulo, dice, y = null) { this.cosas.push({ p: new THREE.Vector3(x, y ?? this.terr.y(x, z), z), r: 1.7, txt: 'Mirar: ' + titulo, titulo, dice, mirada: true }); }
   async monta(aj) {
-    const alt = (x, z) => this.terr.y(x, z), o = this.o = this.obra = new Obra(alt), t = this.techo = new Obra(alt); o.I = this; await HACE[this.q.tipo](this, this.q); if (this.haces.length) this.escena.add(rayos(this)); o.indexa(); this.escena.add(await o.termina()); if (Object.keys(t.G).length) { const g = await t.termina(); g.traverse(m => { m.castShadow = false; }); this.escena.add(g); } this.focos.push(...(o.focos ?? [])); if (o.vidrios) o.vidrios.emissiveIntensity = .6;
+    const alt = (x, z) => this.terr.y(x, z), o = this.o = this.obra = new Obra(alt), t = this.techo = new Obra(alt); o.I = this; o.bultos = []; await HACE[this.q.tipo](this, this.q); cuaja(o); o.bultos = null; if (this.haces.length) this.escena.add(rayos(this)); o.indexa(); this.escena.add(await o.termina()); if (Object.keys(t.G).length) { const g = await t.termina(); g.traverse(m => { m.castShadow = false; }); this.escena.add(g); } this.focos.push(...(o.focos ?? [])); if (o.vidrios) o.vidrios.emissiveIntensity = .6;
     const cueva = this.q.tipo === 'cueva', hondo = cueva || this.q.tipo === 'cripta', s = this.sol = new THREE.DirectionalLight(hondo ? '#9fb2cc' : '#ffe6c6', hondo ? .35 : 1.5); s.castShadow = aj.sombras !== 'no'; s.shadow.mapSize.setScalar(1024); s.shadow.normalBias = .03; Object.assign(s.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: .5, far: 30 }); this.escena.add(s, s.target); this.escena.add(new THREE.HemisphereLight(hondo ? '#7d8ca4' : '#d9dfe8', hondo ? '#4a3b34' : '#7a5f48', hondo ? 2.6 : 2.5)); this.escena.environment = this.zona.escena.environment; this.escena.environmentIntensity = hondo ? .5 : .6; this.escena.background = new THREE.Color('#07070a'); this.escena.fog = new THREE.FogExp2(hondo ? '#0b0c10' : '#1a1613', hondo ? .02 : .008); this.luz = luzDeSala(this); return this;
   }
   suelo(x, z, y, sube) { return Math.max(super.suelo(x, z, y, sube), this.piso?.(x, z, y) ?? -1e9); }

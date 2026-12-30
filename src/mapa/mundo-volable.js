@@ -47,14 +47,13 @@ export class MundoVolable {
       climb: clamp(Number(next.climb) || 0, -1, 1),
       brake: clamp(Number(next.brake) || 0, 0, 1),
       boost: clamp(Number(next.boost) || 0, 0, 1),
+      roll: clamp(Number(next.roll) || 0, -1, 1),
     };
   }
   syncDragon() {
-    const { position, velocity, heading, bank } = this.state;
-    const horizontal = Math.hypot(velocity.x, velocity.z);
-    const pitch = -Math.atan2(velocity.y, Math.max(1, horizontal));
+    const { position, heading, bank, pitch } = this.state;
     this.dragon.raiz.position.set(position.x, position.y, position.z);
-    this.dragon.raiz.rotation.set(pitch, heading, bank, 'YXZ');
+    this.dragon.raiz.rotation.set(-pitch, heading, bank, 'YXZ');
     this.dragon.raiz.updateMatrixWorld(true);
   }
   update(deltaSeconds) {
