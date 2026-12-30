@@ -137,7 +137,7 @@ export class Persona {
     const b = this.h[n], an = this.an ??= {}, r = an[n] ??= [0, 0, 0], d = this.dirA ?? 0; r[0] = x; r[1] = y; r[2] = z;
     // andar de lado: la cadera se abre hacia donde se va, el tronco se queda mirando al frente y las piernas ponen el resto
     if (d) { if (n === 'Hips') y += d * .5; else if (n === 'Spine' || n === 'Spine1') y -= d * .25; } E.set(x, y, z, 'YXZ'); Q.setFromEuler(E);
-    if (d && (n === 'LeftUpLeg' || n === 'RightUpLeg')) { Q2.setFromAxisAngle(ARRIBA, d * .5); Q.premultiply(Q2).multiply(Q2.invert()); }
+    if (d && (n === 'LeftUpLeg' || n === 'RightUpLeg')) { Q2.setFromAxisAngle(ARRIBA, d * .5); Q.premultiply(Q2).multiply(Q2.setFromAxisAngle(ARRIBA, d * -.25)); /* la rodilla dobla hacia donde se anda, casi */ }
     b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
 
   /** Brazo en ángulos naturales: cero es colgar recto junto al cuerpo. */
@@ -214,11 +214,16 @@ export class Persona {
     const ab = (f.apertura ?? .05) * (1 - a * .7) - .095;
     // Cada pierna pisa y vuela por separado: mientras apoya, el pie va clavado al suelo; en el aire, la rodilla dobla y la punta despega la última.
     const cic = this.fase / 6.28318 + .75; let alza = 0, llega = 0; this.posa ??= {};
+    // El muslo sale del pie, no al revés: se fija dónde pisa y se deduce el ángulo contando la rodilla, la inclinación de la cadera y el talón que despega. Así no patina.
+    const hx0 = corre * .13 * a + bote * .018 + tira, largo = apoyo * zanc / (this.raiz.scale.x || 1), pisada = (u, l) => {
+      const kn = .06 + (.15 + corre * .3) * Math.sin(Math.PI * Math.min(1, u * 1.7)) + .25 * S(u, .7, 1), pie = L1(-.24 + corre * .16, 0, S(u, 0, .18)) + .5 * S(u, .6, 1), rueda = (pie > 0 ? .13 : -.05) * (1 - Math.cos(pie)) + .08 * Math.sin(pie);
+      const D = Math.sqrt(pl.m * pl.m + pl.e * pl.e + 2 * pl.m * pl.e * Math.cos(kn)), z = (1 - 2 * u) * largo + rueda - l * .09 * Math.sin(cad); return [-Math.asin(THREE.MathUtils.clamp(z / D, -.8, .8)) - Math.atan2(pl.e * Math.sin(kn), pl.m + pl.e * Math.cos(kn)) - hx0, kn, pie];
+    };
     for (const [L, des, l] of [['Left', 0, 1], ['Right', .5, -1]]) {
       const x = ((cic + des) % 1 + 1) % 1; let q, kn, pie, punta, up;
-      this.posa[L] = 1 - a * +(x >= apoyo); if (x < apoyo) { const u = x / apoyo; q = 1 - 2 * u; kn = .06 + (.15 + corre * .3) * Math.sin(Math.PI * Math.min(1, u * 1.7)) + .25 * S(u, .7, 1); up = -q * amp - corre * .14; pie = L1(-.24 + corre * .16, 0, S(u, 0, .18)) + .5 * S(u, .6, 1); punta = -.42 * S(u, .62, 1); }
-      else { const u = (x - apoyo) / (1 - apoyo), sw = Math.sin(Math.PI * Math.pow(u, .8)); q = -Math.cos(Math.PI * u); kn = .06 + .25 * (1 - u) ** 2 + rod * sw * Math.min(1, amp * 2.2); up = -q * amp - sw * (.2 + .34 * corre) * Math.min(1, amp * 2) - corre * .14; pie = L1(.5, -.24 + corre * .16, S(u, 0, .6)) + (up + kn) * .8 * sw; punta = -.42 * (1 - S(u, 0, .3)); if (x < .5) alza = Math.max(alza, Math.sin(Math.PI * Math.min(1, (x - apoyo) / Math.max(.01, .5 - apoyo))) * (apoyo < .5 ? 1 : 0)); }
-      let to = THREE.MathUtils.clamp(pie - up - kn, -.6, .6); llega = Math.max(llega, pl.m * Math.cos(up) + pl.e * Math.cos(up + kn) + (pie > 0 ? .13 : -.05) * Math.sin(pie)); up *= a; kn *= a; to *= a; if (aire) { up = L1(up, l > 0 ? -.75 : -.1, aire); kn = L1(kn, l > 0 ? 1 : .55, aire); }
+      this.posa[L] = 1 - a * +(x >= apoyo); if (x < apoyo) { const u = x / apoyo; [up, kn, pie] = pisada(u, l); punta = -.42 * S(u, .62, 1); }
+      else { const u = (x - apoyo) / (1 - apoyo), sw = Math.sin(Math.PI * Math.pow(u, .8)); q = -Math.cos(Math.PI * u); kn = .06 + .25 * (1 - u) ** 2 + rod * sw * Math.min(1, amp * 2.2); up = L1(pisada(1, l)[0], pisada(0, l)[0], (q + 1) / 2) - sw * (.2 + .34 * corre) * Math.min(1, amp * 2); pie = L1(.5, -.24 + corre * .16, S(u, 0, .6)) + (up + kn) * .8 * sw; punta = -.42 * (1 - S(u, 0, .3)); if (x < .5) alza = Math.max(alza, Math.sin(Math.PI * Math.min(1, (x - apoyo) / Math.max(.01, .5 - apoyo))) * (apoyo < .5 ? 1 : 0)); }
+      let to = THREE.MathUtils.clamp(pie - up - kn - hx0, -.6, .6); llega = Math.max(llega, pl.m * Math.cos(up + hx0) + pl.e * Math.cos(up + kn + hx0) + (pie > 0 ? .13 : -.05) * Math.sin(pie)); up *= a; kn *= a; to *= a; if (aire) { up = L1(up, l > 0 ? -.75 : -.1, aire); kn = L1(kn, l > 0 ? 1 : .55, aire); }
       this.gira(L + 'UpLeg', up + (1 - a) * (l * peso * .035), 0, l * ab); this.gira(L + 'Leg', kn + (1 - a) * Math.max(0, l * peso) * .12, 0, 0); this.gira(L + 'Foot', to - (1 - a) * Math.max(0, l * peso) * .06, 0, -l * ab * .8); this.gira(L + 'ToeBase', punta * a, 0, 0);
     }
     // tronco
