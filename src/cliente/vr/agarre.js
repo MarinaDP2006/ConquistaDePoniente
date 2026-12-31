@@ -21,6 +21,8 @@ export class Agarre {
   acaricia(dt, pie) {
     const { c } = this, fiera = c.vuelo?.canibal.manso /* el Caníbal, vencido y con la cabeza baja */, D = pie ? c.vuelo ? fiera || c.vuelo.mundo.dragon : c.campo?.dr?.d : null; let toca = false;
     if (D && D.sa > .6) for (const m of ['d', 'i']) if (this.mundo(m, W) && (D.hastaMorro(W) < .18 || D.hastaMorro(W) < 1.2 && hastaPiel(D, W) < .11 /* la piel de verdad, con sus bultos */)) { toca = true; if (!this.mimando) son.gruñe(D.d.voz); this.latido = (this.latido ?? 0) - dt; if (this.latido <= 0) { this.latido = .42; this.mandos.vibra(m, .16, 190); } }
+    // con la mano cerca deja la cabeza quieta: si no, la gira para mirarte y se te escapa de la palma
+    const cerca = toca || !!D && D.sa > .6 && ['d', 'i'].some(m => this.mundo(m, W) && D.hastaMorro(W) < (this.calma ? .8 : .6)); if (this.calma && (this.calma !== D || !cerca)) { this.calma.palma = false; this.calma = null; } if (cerca) { this.calma = D; D.palma = true; }
     if (this.mima && this.mima !== D) this.mima.mimo = 0; this.mima = D; if (D) D.mimo = toca ? 1 : 0; this.mimando = toca; if (fiera) c.vuelo.canibal.palma(toca, dt);
   }
   /** Lo que la mano alcanza: 'vaina', 'dragon', 'cosa', 'rienda' o nada. */
