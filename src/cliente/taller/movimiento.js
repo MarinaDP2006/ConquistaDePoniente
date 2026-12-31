@@ -8,7 +8,7 @@ if (q.get('dragon')) {
   const { Dragon } = await import('../../dragones/dragon.js'), d = new Dragon(q.get('dragon')), hace = q.get('hace') ?? 'crucero', P = { crucero: [.8], sube: [1.7], planea: [.2], frena: [1.8, 1], gira: [.8, 0, 1], salta: [1.9, 0, 0, 1], posado: [.4, 0, 0, 0, 1] }[hace]; s.add(d.raiz); d.pose = P[3] || P[4] ? 1 : 0; d.batir = P[0]; d.freno = P[1] ?? 0; d.giro = P[2] ?? 0; d.agacha = P[3] ?? 0; d.t = +(q.get('t') ?? 2); for (let i = 0; i < 120; i++) d.anima(1 / 60);
   const a = q.get('vista') === 'frente' ? [0, 6, 95] : [80, 12, 40]; c.position.set(...a); c.lookAt(0, 0, 0); const paso = +(q.get('cada') ?? .16); for (let i = 0; i < n; i++) { foto(i); for (let k = 0; k < 10; k++) d.anima(paso / 10); } console.log('amplitud', d.amp?.toFixed(2));
 } else {
-  const { Persona } = await import('../../personajes/persona.js'), p = new Persona(q.get('id') ?? 'daenerys'); await p.montar({ calidad: 'baja' }); s.add(p.raiz); const v = +(q.get('vel') ?? 2), dt = 1 / 60, giro = +(q.get('giro') ?? 0); p.vel = v; if (q.get('guardia')) p.enGuardia = true;
+  const { Persona } = await import('../../personajes/persona.js'), p = new Persona(q.get('id') ?? 'daenerys'); await p.montar({ calidad: 'baja' }); s.add(p.raiz); let v = +(q.get('vel') ?? 2); const dt = 1 / 60, giro = +(q.get('giro') ?? 0); p.vel = v; if (q.get('guardia')) p.enGuardia = true;
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#77736b' })); suelo.rotation.x = -Math.PI / 2; s.add(suelo);
   // &suelo=cuesta|escalera, &rumbo=grados respecto al frente (90 de lado, 180 de espaldas), &sin apaga el apoyo en el terreno
   const terr = q.get('suelo'), rr = +(q.get('rumbo') ?? 0) * Math.PI / 180, cota = { cuesta: (x, z) => z * .28, baja: (x, z) => -z * .28, ladera: x => x * .3, escalera: (x, z) => Math.floor(z / .32) * .17 }[terr] ?? (() => 0);
@@ -21,7 +21,7 @@ if (q.get('dragon')) {
   if (q.get('golpe')) { const { GOLPES } = await import('../../personajes/persona.js'), T = GOLPES[q.get('golpe')].T; p.armada = true; for (let i = 0; i < 60; i++) paso(); p.golpe(q.get('golpe')); const o = p.raiz.position; for (let i = 0; i < n; i++) { c.position.set(o.x + 4.4, 1.35, o.z + 2.6); c.lookAt(o.x, .95, o.z); foto(i); for (let k = 0; k < 6; k++) p.anima(T / (n - 1) / 6); } document.title = 'listo'; }
   else {
   if (q.has('cae')) { p.caida = +q.get('cae'); p.vel = 0; p.tendido = true; }
-  const cada = +(q.get('cada') ?? (v > 3 ? .09 : .14)); for (let i = 0; i < n; i++) { const o = p.raiz.position; c.position.set(o.x + (q.get('vista') === 'frente' ? 0 : 5.2), o.y + 1.15, o.z + (q.get('vista') === 'frente' ? 5.2 : .6)); c.lookAt(o.x, o.y + .9, o.z); foto(i); for (let k = 0; k < cada / dt; k++) paso(); }
+  /* &para: a la tercera foto se para en seco */ const cada = +(q.get('cada') ?? (v > 3 ? .09 : .14)); for (let i = 0; i < n; i++) { const o = p.raiz.position; c.position.set(o.x + (q.get('vista') === 'frente' ? 0 : 5.2), o.y + 1.15, o.z + (q.get('vista') === 'frente' ? 5.2 : .6)); c.lookAt(o.x, o.y + .9, o.z); foto(i); if (i === 1 && q.has('para')) { p.vel = 0; v = 0; } for (let k = 0; k < cada / dt; k++) paso(); }
 }
 }
 document.title = 'listo';

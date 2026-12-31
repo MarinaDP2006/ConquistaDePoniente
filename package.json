@@ -32,6 +32,8 @@
     "prueba:choques": "node pruebas/choques.mjs",
     "prueba:gestos": "node pruebas/gestos.mjs",
     "prueba:peleas": "node pruebas/peleas.mjs",
+    "prueba:agil": "node pruebas/agil.mjs",
+    "prueba:trapo": "node pruebas/trapo.mjs",
     "prueba:batallas": "node pruebas/batallas.mjs",
     "prueba:persigue": "node pruebas/persigue.mjs",
     "prueba:musica": "node pruebas/musica.mjs",

@@ -2,7 +2,7 @@
 // y al llegar se coge el arzón, se pasa la pierna por encima y se sienta uno. Cada apoyo se clava en un triángulo de la malla: si el dragón respira, va con él.
 import * as THREE from 'three';
 import { estira, girar } from '../personajes/clips.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), s = THREE.MathUtils.smoothstep, L = THREE.MathUtils.lerp, UP = V(0, 1, 0), Q1 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), PASO = 1.15, MONTA = 1.4, SENTADO = .53;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), s = THREE.MathUtils.smoothstep, L = THREE.MathUtils.lerp, UP = V(0, 1, 0), Q1 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), PASO = 1.15, MONTA = 1.15, SENTADO = .53;
 
 /** El trozo de piel por el que se sube: los triángulos cercanos al camino, para saber dónde se pone cada mano. */
 class Piel {
@@ -33,16 +33,16 @@ function tramo(q, m) {
 /** El cuerpo a `en` metros del camino. No gira en seco donde el ala hace esquina: va por la media de lo que tiene detrás y delante. */
 function cuerpo(q, en, k) {
   const cad = V(), av = V(), P = [-.6, -.36, -.12, .12, .36, .6]; let cuesta = 0, esc = 0;
-  for (const d of P) { const x = Math.min(q.L1, Math.max(0, en + d)), h = tramo(q, x), sale = s(x, 0, .7); cad.add(h.p).addScaledVector(UP, L((.92 - .17 * sale) * k, 0, h.esc)).addScaledVector(h.t, .5 * k * h.esc).addScaledVector(h.n, .4 * k * h.esc); av.x += Math.sin(h.r); av.z += Math.cos(h.r); cuesta += h.cuesta; esc += h.esc; }
+  for (const d of P) { const x = Math.min(q.L1, Math.max(0, en + d)), h = tramo(q, x), sale = s(x, 0, .7); cad.add(h.p).addScaledVector(UP, L((.92 - .17 * sale) * k, 0, h.esc)).addScaledVector(h.t, .4 * k * h.esc).addScaledVector(h.n, .37 * k * h.esc); av.x += Math.sin(h.r); av.z += Math.cos(h.r); cuesta += h.cuesta; esc += h.esc; }
   cad.divideScalar(P.length); return { cad, av, cuesta: cuesta / P.length, esc: esc / P.length };
 }
 /** Lo que avanza por el camino en este cuadro. Manda lo que se mueve el cuerpo, no los pies: al pasar de trepar a andar no pega tirones. */
-function zancada(q, k, dt) { const h = .2, a = Math.max(0, q.s - h), b = Math.min(q.L1, q.s + h), g = Math.max(.7, cuerpo(q, b, k).cad.distanceTo(cuerpo(q, a, k).cad) / (b - a)), v = (q.sube ? 3.5 : 3.8) * L(.3, 1, s(Math.min(q.s, q.L1 - q.s), -.1, 1.1)); return v / g * dt; }
+function zancada(q, k, dt) { const h = .2, a = Math.max(0, q.s - h), b = Math.min(q.L1, q.s + h), g = Math.max(.7, cuerpo(q, b, k).cad.distanceTo(cuerpo(q, a, k).cad) / (b - a)), v = 3.85 * L(.3, 1, s(Math.min(q.s, q.L1 - q.s), -.1, 1.1)); return v / g * dt; }
 /** Coloca a `y` entre el suelo (`q.de`) y la silla donde ya está puesto. `q`: { t, T, de, sube, D, lado }. Devuelve cierto mientras dura. Después de animarlo hay que llamar a `aferra`. */
 export function trepa(q, y, dt) {
   if (q.anda) { /* primero se camina hasta el costado; nadie se desliza por debajo del cuello */ const a = q.anda; a.t += dt; const v = Math.min(1, a.t / a.T), r = Math.atan2(q.de.x - a.de.x, q.de.z - a.de.z); y.raiz.position.lerpVectors(a.de, q.de, v); if (a.suelo) y.raiz.position.y = a.suelo(y.raiz.position.x, y.raiz.position.z, y.raiz.position.y + .4); y.raiz.quaternion.setFromAxisAngle(UP, r); y.monta = false; y.vel = a.v; if (v >= 1) { y.vel = 0; q.anda = null; q.llega?.(); } return true; }
   const silla = y.raiz.position.clone(), gs = y.raiz.quaternion.clone(), alto = y.alto ?? 1.75, hl = alto * SENTADO; q.C = q.D.rampa(q.lado, q.de, silla, q.piel ??= q.D.grosorRampa(q.lado, silla)); q.L = q.C.getLength();
-  if (!q.Tp) { /* hasta dónde se anda: a un paso de la silla */ q.L1 = q.L; for (let m = q.L; m > q.L * .5; m -= .05) { const p = q.C.getPointAt(m / q.L); if (Math.hypot(p.x - silla.x, p.z - silla.z) >= .62) { q.L1 = m; break; } } q.Tp = THREE.MathUtils.clamp(q.L1 / (q.sube ? 3.2 : 3.6), 1.5, 7); q.T = q.Tp + MONTA; }
+  if (!q.Tp) { /* hasta dónde se anda: a un paso de la silla */ q.L1 = q.L; for (let m = q.L; m > q.L * .5; m -= .05) { const p = q.C.getPointAt(m / q.L); if (Math.hypot(p.x - silla.x, p.z - silla.z) >= .62) { q.L1 = m; break; } } q.Tp = THREE.MathUtils.clamp(q.L1 / 3.8, 1.3, 6); q.T = q.Tp + MONTA; }
   // `t` cuenta por tramos: mientras se recorre el ala va con los metros andados; en la silla, con el reloj
   const fase = q.sube ? q.t >= q.Tp : q.t < MONTA; if (q.s == null) q.s = q.sube ? 0 : q.L1; if (fase) { q.t += dt; q.s = q.L1; } else { q.s = THREE.MathUtils.clamp(q.s + (q.sube ? 1 : -1) * zancada(q, alto / 1.75, dt), 0, q.L1); const f = q.s / q.L1; q.t = f >= 1 && q.sube ? q.Tp : f <= 0 && !q.sube ? q.T : q.sube ? q.Tp * f : MONTA + q.Tp * (1 - f); }
   const ta = q.sube ? q.t : q.T - q.t, m = q.m = THREE.MathUtils.clamp((ta - q.Tp) / MONTA, 0, 1); q.Y = silla; q.G = gs;
