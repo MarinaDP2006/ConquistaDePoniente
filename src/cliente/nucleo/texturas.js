@@ -72,19 +72,28 @@ function foto(n) {
 /** Devuelve {map, normalMap, roughnessMap, metalnessMap} de una materia. */
 export function materia(nombre, { tam = 512, fuerza = 2 } = {}) {
   const k = nombre + (FOTOS[nombre] ? '' : tam); if (cache.has(k)) return cache.get(k); if (FOTOS[nombre]) { const r = foto(nombre); cache.set(k, r); return r; }
+  const o = dibuja(nombre, tam, fuerza); while (!o.next().done); return cache.get(k);
+}
+/** Lo mismo, a ratos y sin que se note: se llama con el menú delante para que la ropa ya esté tejida al entrar. `libre()` dice si se puede seguir. */
+export async function teje(nombre, { tam = 512, fuerza = 2 } = {}, libre = () => true) {
+  if (cache.has(nombre + tam) || !recetas[nombre]) return; const o = dibuja(nombre, tam, fuerza); let t = performance.now();
+  while (!o.next().done) if (performance.now() - t > 5) { await new Promise(r => setTimeout(r, 12)); if (!libre() || cache.has(nombre + tam)) return; t = performance.now(); }
+}
+function* dibuja(nombre, tam, fuerza) {
+  const k = nombre + tam;
   const f = recetas[nombre], H = new Float32Array(tam * tam);
   const col = new Uint8Array(tam * tam * 4), orm = new Uint8Array(tam * tam * 4), nor = new Uint8Array(tam * tam * 4);
   for (let y = 0; y < tam; y++) for (let x = 0; x < tam; x++) {
     const [h, t, r, m] = f(x / tam, y / tam), i = y * tam + x, c = lim(t) * 255; H[i] = h;
-    col.set([c, c, c, 255], i * 4); orm.set([255, lim(r) * 255, lim(m) * 255, 255], i * 4);
+    col.set([c, c, c, 255], i * 4); orm.set([255, lim(r) * 255, lim(m) * 255, 255], i * 4); if (x === tam - 1 && y % 8 === 7) yield;
   }
-  normales(H, nor, tam, fuerza);
+  for (let y = 0; y < tam; y += 16) { normales(H, nor, tam, fuerza, y, y + 16); yield; }
   const tx = (d, srgb) => { const t = new THREE.DataTexture(d, tam, tam); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const o = tx(orm), r = { map: tx(col, true), normalMap: tx(nor), roughnessMap: o, metalnessMap: o };
   cache.set(k, r); return r;
 }
-export function normales(H, nor, tam, fuerza) {
-  for (let y = 0; y < tam; y++) for (let x = 0; x < tam; x++) {
+export function normales(H, nor, tam, fuerza, y0 = 0, y1 = tam) {
+  for (let y = y0; y < y1; y++) for (let x = 0; x < tam; x++) {
     const i = y * tam + x, dx = (H[y * tam + (x + 1) % tam] - H[y * tam + (x - 1 + tam) % tam]) * fuerza, dy = (H[((y + 1) % tam) * tam + x] - H[((y - 1 + tam) % tam) * tam + x]) * fuerza, l = Math.hypot(dx, dy, 1);
     nor.set([(-dx / l * .5 + .5) * 255, (-dy / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255, 255], i * 4);
   }

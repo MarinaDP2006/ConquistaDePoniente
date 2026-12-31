@@ -1,7 +1,6 @@
 // Conversaciones resilientes: una ficha incompleta nunca debe tumbar la escena.
 import { h, boton } from './ui.js';
 import { PREGUNTAS, VOCES } from '../datos/voces.js';
-import { murmullo } from '../nucleo/audio.js';
 import { FICHAS } from '../../personajes/fichas.js';
 
 const FRASE = ['serio', 'No tengo mucho que añadir. Pregunta por el camino o vuelve más tarde.'];
@@ -10,7 +9,7 @@ const ficha = persona => FICHAS[persona?.id] ?? { nombre: persona?.nombre ?? 'Ha
 const habla = (persona, voz, texto, gesto) => {
   const [humor, frase] = normaliza(texto);
   voz.textContent = frase;
-  try { persona?.ponHumor?.(humor, 1); persona?.di?.(Math.min(6, 1.1 + frase.length * .045)); murmullo(frase, ficha(persona).sexo === 'f' ? 1.75 : persona?.id === 'robin' ? 2 : 1); if (gesto) persona?.haceGesto?.(gesto); }
+  try { persona?.ponHumor?.(humor, 1); persona?.di?.(Math.min(6, 1.1 + frase.length * .045)); if (gesto) persona?.haceGesto?.(gesto); }
   catch (error) { console.warn('La voz o el gesto del personaje no está disponible:', error); }
 };
 const errorVisible = (voz, error) => { console.error('Error en una opción de diálogo:', error); voz.textContent = 'La conversación se ha interrumpido. Puedes continuar o despedirte.'; };

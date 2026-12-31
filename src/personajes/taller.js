@@ -11,6 +11,9 @@ const CHOCA = `if(caida>.015){ float zi=transformed.z; for(int i=0;i<22;i+=2){ v
 /** Montando: la capa se recoge en pliegues entre la espalda y el respaldo, y la falda pasa por detrás del pomo. Nada baja del asiento ni lo atraviesa. */
 const SILLA_CAPA = `if(uSi.x>.01&&caida>.015){ float yk=uSi.x+.3,q=max(0.,yk-transformed.y),u=1.-exp(-q/.25); if(q>0.)transformed.y=yk-.25*u; transformed.x*=mix(1.,.24/max(.24,abs(transformed.x)),smoothstep(0.,.5,u)); transformed.z=mix(max(transformed.z,-mix(.235,.36,smoothstep(.36,.5,transformed.y-uSi.x))),-.185-.03*sin(position.x*34.)-.012*sin(position.y*23.+position.x*9.),smoothstep(0.,.75,u)); }`;
 const SILLA_FALDA = `if(uSi.x>.01){ float ax=abs(transformed.x),w=1.-smoothstep(.13,.27,ax); if(transformed.z>.17)transformed.z=mix(transformed.z,.17+.09*(1.-exp(-(transformed.z-.17)/.09)),w); transformed.z=max(transformed.z,-.2-.01*sin(position.x*30.)); float ys=uSi.x-mix(.085,.17+uSi.y,smoothstep(.12,.36,ax))-.26*ax*ax; if(transformed.y<ys)transformed.y=ys+.012*sin(position.x*31.+position.z*23.); }`;
+let sorbos = null, ultimo = 0; /** Coser a sorbos: mientras `f()` se cumpla, cada pieza deja pasar un fotograma. Con `null`, de un tirón. */
+export const suave = f => { sorbos = f; ultimo = performance.now(); };
+const sorbo = async () => { if (sorbos?.() && performance.now() - ultimo > 8) { await new Promise(r => setTimeout(r, 10)); ultimo = performance.now(); } };
 export const viento = { value: 0 }; // reloj compartido por capas y telas
 
 /** Datos que no dependen de la persona: pesos y zona anatómica de cada vértice. */
@@ -103,6 +106,7 @@ export class Taller {
   y(h) { return this.yCad + (this.yCue - this.yCad) * h; }
 
   async material(e) {
+    await sorbo();
     const { tela = 'lana', color = '#777', escala = .25, rug, metal, hilo, fondo, motivos = 3, alfa, doble = true, fuerza = 1, brillo } = e;
     const t = hilo ? await brocado(e.casa ?? this.casa, fondo ?? color, hilo, { n: motivos, alfa }) : materia(tela);
     const metalico = ['acero', 'martillado', 'malla'].includes(tela) && !hilo;

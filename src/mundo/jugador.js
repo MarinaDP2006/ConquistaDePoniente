@@ -14,7 +14,7 @@ export class Jugador {
   terreno() { const z = this.zona, p = this.p; if (p.y > z.terr.y(p.x, p.z) + .15) return 'piedra'; if (z.camino(p.x, p.z) > .5) return 'piedra'; return { nieve: 'nieve', montana: 'nieve', desierto: 'arena' }[z.d.bioma] ?? 'tierra'; }
   accion(a) { if (a === 'saltar') this.pide.salta = .15; if (a === 'agachar') this.agachadoOn = !this.agachadoOn; if (a === 'recentrar') { this.centra = 1; } if (a === 'correr' && ajustes.correrFijo) this.correOn = !this.correOn; }
   habilidad() { if (this.enfria > 0 || this.muerto) return false; this.enfria = 45; this.impulso = 8; this.e.aguante = 100; this.agotado = false; son.habilidad(); this.persona.ponHumor('altivez', .8); return true; }
-  hiere(n) { this.e.vida = Math.max(0, this.e.vida - n * DAÑO[ajustes.dificultad]); this.vibra = Math.min(1, n / 40); son.duele(this.persona.f.sexo); this.golpeado = 4; if (this.e.vida <= 0) this.muere('Has caído.'); }
+  hiere(n) { this.e.vida = Math.max(0, this.e.vida - n * DAÑO[ajustes.dificultad]); this.vibra = Math.min(1, n / 40); son.duele(); this.golpeado = 4; if (this.e.vida <= 0) this.muere('Has caído.'); }
   /** Salto corto a un lado: hacia donde vas o, si no te mueves, hacia atrás. */
   esquiva() { const mx = (pulsada('izquierda') ? 1 : 0) - (pulsada('derecha') ? 1 : 0) - touchAxes.x, mz = (pulsada('adelante') ? 1 : 0) - (pulsada('atras') ? 1 : 0) - touchAxes.y, a = mx || mz ? this.yaw + Math.atan2(mx, mz) : this.rumbo + Math.PI; this.v.x = Math.sin(a) * 9.5; this.v.z = Math.cos(a) * 9.5; this.rueda = .3; }
   muere(t) { if (this.muerto) return; this.muerto = true; this.alMorir?.(t); }

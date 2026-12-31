@@ -1,7 +1,7 @@
 // Lo que hace la gente cuando hay un dragón a la vista: levanta la cabeza, lo señala, le abre paso, hinca la rodilla o corre a casa.
 // Solo pone gestos y pasos a la Gente que ya existe. Las batallas mandan sobre esto (guerra.js y gente.js).
 import { DICE } from '../cliente/datos/pueblo.js';
-import { murmullo, son } from '../cliente/nucleo/audio.js';
+import { son } from '../cliente/nucleo/audio.js';
 import { refugio } from './rutina.js';
 const plano = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), dif = a => Math.atan2(Math.sin(a), Math.cos(a)), de = l => l[Math.random() * l.length | 0], azar = (a, b) => a + Math.random() * (b - a);
 /** A menos de esto de un dragón en tierra, nadie se queda. */
@@ -16,7 +16,7 @@ export class Asombro {
     /* a una casa en guerra contigo le llega tu dragón: cuerno, una vez */
     const m = l.find(d => !d.propio && !d.tierra && d.alto < 60 && plano(d.p, c.j.p) < 70); if (m && !this.cuerno && g.rel === 'guerra' && !c.guerra?.viva && !g.tregua) { this.cuerno = true; son.cuerno(); g.ui.dice('Guardia', DICE.dragon.alerta, 4); } else if (!l.some(d => !d.propio)) this.cuerno = false;
   }
-  di(k, l) { if (this.voz > 0 || plano(k.raiz.position, this.g.c.j.p) > 16) return; this.voz = azar(16, 30); const t = de(l); murmullo(t, k.f.sexo === 'f' ? 1.75 : 1); this.g.ui.dice(k.nombre, t, 3.5); }
+  di(k, l) { if (this.voz > 0 || plano(k.raiz.position, this.g.c.j.p) > 16) return; this.voz = azar(16, 30); const t = de(l); this.g.ui.dice(k.nombre, t, 3.5); }
   /** Le toca reaccionar a `k`. Devuelve cierto mientras lleve el mando de esta persona. */
   manda(k, dt) {
     const q = k.raiz.position, g = this.g; k.asC = (k.asC ?? azar(0, 3)) - dt; let D = null, m = 1e9; for (const d of this.l) { const e = plano(d.p, q); if (e < m) { m = e; D = d; } }

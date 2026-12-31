@@ -1,5 +1,6 @@
 // Una persona de Poniente: cuerpo, cara, vestimenta, andares, mirada y voz (gesto) propios.
 import * as THREE from 'three';
+import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { loadHumanPackage, HumanAvatar } from './humanforge/runtime.ts';
 import { Taller } from './taller.js';
 import { FICHAS } from './fichas.js';
@@ -64,7 +65,7 @@ export class Persona {
   }
   async montar({ calidad = 'alta' } = {}) {
     const pkg = await cargarHumanos(), f = this.f, av = this.av = new HumanAvatar(pkg);
-    av.textureSize = calidad === 'baja' ? '1k' : '2k'; av.anisotropy = 8;
+    av.textureSize = (calidad === 'auto' ? ajustes.perfilAuto : calidad) === 'baja' ? '1k' : '2k'; av.anisotropy = 8;
     const { detalle = {}, ...cu } = f.cuerpo;
     await av.setConfig({ cupSize: .45, firmness: .6, proportions: .75, african: 0, asian: 0, caucasian: 1, clothes: [], eyelashes: f.sexo === 'm' ? 'eyelashes01' : 'eyelashes02', gender: f.sexo === 'm' ? 1 : 0, ...cu, detail: Object.fromEntries(Object.entries(detalle).map(([k, v]) => [k, THREE.MathUtils.clamp(v * 1.55, -1, 1)])) });
     const oj = av.proxies.get('eyes')?.mesh.material; if (oj) oj.color.set(f.ojos ?? ({ grey: '#a9a49f', ice: '#aaa7a4', blue: '#b3aeaa', bluegreen: '#aaa8a2', lightblue: '#aeaaa6' }[cu.eyes] ?? '#d6d0ca')); // el blanco del ojo nunca es blanco

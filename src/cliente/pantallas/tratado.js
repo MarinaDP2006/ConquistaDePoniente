@@ -3,7 +3,7 @@ import { h, boton, abre, cierra } from './ui.js';
 import { CASAS, RECURSOS, DESEOS } from '../datos/casas.js';
 import { RIVALES } from '../datos/rivales.js';
 import { eligeVia, voluntad, firma, FIRMA } from '../nucleo/campana.js';
-import { murmullo, son } from '../nucleo/audio.js';
+import { son } from '../nucleo/audio.js';
 import { FICHAS } from '../../personajes/fichas.js';
 const VIAS = [['trato', 'Tenderles la mano', 'Les haces un favor, te sientas a su mesa y firmáis. Conservan su nombre, sus tierras y casi todo su orgullo.'], ['miedo', 'Darles miedo', 'Sus torres de vigía arden, el castillo no. Luego llevas un papel y mucha educación.'], ['asalto', 'Tomar el castillo', 'Cuesta 250 de tropas y 120 de materiales. Al final decides qué queda en pie.']];
 export function abreVia(e, c, fin) {
@@ -11,7 +11,7 @@ export function abreVia(e, c, fin) {
 }
 /** Dentro de una conversación ya abierta: tres preguntas y una oferta sobre la mesa. */
 export function negocia(e, n, c, ultimatum, { voz, ops, cierraTodo, fin }) {
-  const R = RIVALES[c], f = FICHAS[n.id], cinta = (t, hu) => { voz.textContent = t; n.ponHumor(hu, 1); n.di(Math.min(6, 1.1 + t.length * .045)); murmullo(t, f.sexo === 'f' ? 1.75 : 1); }; e.charlas ??= {};
+  const R = RIVALES[c], f = FICHAS[n.id], cinta = (t, hu) => { voz.textContent = t; n.ponHumor(hu, 1); n.di(Math.min(6, 1.1 + t.length * .045)); }; e.charlas ??= {};
   const ronda = (i, suma) => { if (i >= R.charla.length) { e.charlas[c] = suma; return mesa(); } const [q, l] = R.charla[i]; cinta(q, 'serio'); const s = [...l].sort((a, b) => (a[0].length * 7 + i) % 5 - (b[0].length * 7 + i) % 5); ops.replaceChildren(...s.map(([t, v, r]) => boton(t, () => { cinta(r, v > 15 ? 'sorpresa' : v < 0 ? 'ira' : 'altivez'); ops.replaceChildren(boton('Seguir', () => ronda(i + 1, suma + v), { clase: 'respuesta' })); ops.firstChild.focus(); }, { clase: 'respuesta', 'data-puntos': v }))); ops.firstChild.focus({ preventScroll: true }); };
   const oferta = {}, mesa = () => {
     const charla = ultimatum ? 0 : e.charlas[c] ?? 0, sabe = (e.pistas[c] ?? 0) > 0, barra = h('i'), num = h('output'), det = h('ul.cuentas'); let sello; const firmar = boton(ultimatum ? 'Exigir la rendición' : 'Poner la firma', () => { sello = firma(e, c, { oferta, charla, ultimatum }); if (!sello) return son.no(); cinta(ultimatum ? 'Firmo. Que conste que lo hago por los que duermen detrás de mí.' : R.acepta, ultimatum ? 'miedo' : 'sorpresa'); son.jura(); ops.replaceChildren(boton('Sellar el tratado', () => { cierraTodo(); fin(sello); }, { clase: 'respuesta.jura', 'data-sellar': true })); ops.firstChild.focus(); }, { clase: 'respuesta.jura', 'data-firmar': true });
