@@ -3,7 +3,7 @@
 import { preview } from 'vite'; import { chromium, firefox } from './playwright.mjs';
 const cual = process.env.NAVEGADOR ?? 'chromium', FOTO = process.env.FOTO, zorro = cual === 'firefox'; let fallos = 0; const ok = (c, t) => { console.log(`${(performance.now() / 1000).toFixed(0).padStart(4)} s${c ? '  bien ' : '  MAL  '} ${t}`); if (!c) fallos++; };
 const srv = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), url = `http://127.0.0.1:${srv.httpServer.address().port}/?prueba`;
-const nav = zorro ? await firefox.launch({ firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false, 'media.autoplay.default': 0 } }) : await chromium.launch({ ...(cual !== 'chromium' && { channel: cual }), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const nav = zorro ? await firefox.launch({ headless: !process.env.DISPLAY /* sin ventana, Firefox no da gráfica en Linux */, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } }) : await chromium.launch({ ...(cual !== 'chromium' && { channel: cual }), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const cx = await nav.newContext({ viewport: { width: 640, height: 360 }, locale: 'es-ES' }), p = await cx.newPage(), err = []; p.setDefaultTimeout(120000);
 p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text().slice(0, 240)));
 await p.addInitScript(a => localStorage.setItem('poniente.ajustes', a), JSON.stringify({ calidad: 'baja', escala: 50, sombras: 'no', aa: 'no', vegetacion: 'baja', pausaOculta: false }));
