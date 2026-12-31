@@ -33,7 +33,7 @@ export const GLSL_CAMPOS = `uniform vec4 ald[12];uniform float umbral;varying ve
       if(length(m)>a.w*(.62+.3*h)||h<.14||length(m)<58.){float dd=length(d);c=mix(c,vec3(.17,.125,.08)*(.8+.4*hc(floor(mu*.7))),.8*llano*(1.-smoothstep(38.,74.,dd+12.*sin(mu.x*.11)*cos(mu.y*.13))));continue;}vec3 t=h<.42?vec3(.42,.3,.085):h<.6?vec3(.13,.082,.045):h<.8?vec3(.12,.2,.045):vec3(.3,.27,.09);
       float an=fwidth(q.x)*74.,surco=1.+(.05+.1*vn(mu*.09))*sin(q.x*74.*3.6+vn(mu*.12)*2.6)*smoothstep(1.1,.3,an);vec2 b=min(f,1.-f)*vec2(74.,112.);float seto=1.-smoothstep(1.6,3.2+an,min(b.x,b.y));
       t*=surco*(.82+.36*hc(id*3.+1.))*(.72+.56*vn(mu*.028+id*3.))*(1.-.3*fino*smoothstep(.55,.8,vn(mu*.5)));t=mix(t,c,.22+.3*smoothstep(.5,.8,vn(mu*.017+id)));c=mix(c,mix(t,vec3(.035,.06,.02),seto*.85),.86*llano);break;}
-    return mix(c,mix(c*vec3(.42,.42,.4),mix(vec3(.17,.045,.014),vec3(.2,.1,.02),vn(mu*.031+5.)),.7)*(.62+.76*mix(.5,vn(mu*.075),manto)),monte*llano);}`;
+    return mix(c,mix(c*vec3(.42,.42,.4),mix(vec3(.2,.075,.022),vec3(.25,.15,.04),vn(mu*.031+5.)),.62*(1.-smoothstep(.3,.5,c.b)))*(.62+.76*mix(.5,vn(mu*.075),manto)),monte*llano);}`;
 const pinta = (g, c) => { const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g = g.index ? g.toNonIndexed() : g; const m = g.attributes.position.count, b = new Float32Array(m * 3); for (let i = 0; i < m; i++) k.toArray(b, i * 3); g.setAttribute('color', new THREE.BufferAttribute(b, 3)); g.deleteAttribute('uv'); return g; };
 const caja = (x, y, z, px, py, pz, c) => pinta(new THREE.BoxGeometry(x, y, z).translate(px, py, pz), c);
 /** Tejado a dos aguas con alero. */
@@ -89,7 +89,7 @@ export class Campina {
     // de noche se sembró, de día se ve: todo cambia en el mismo cuadro
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), E = new THREE.Vector3(), C = new THREE.Color(), n = Object.fromEntries(Object.keys(this.l).map(k => [k, 0])), X = round(o.x), Z = round(o.z);
     const pon = (k, x, y, z, ry, s, col, sy = s) => { const m = this.l[k]; if (n[k] >= m.instanceMatrix.count) return; m.setMatrixAt(n[k], M.compose(P.set(x - X, y, z - Z), q.setFromEuler(e.set(0, ry, 0)), E.set(s, sy, s))); m.setColorAt(n[k]++, C.set(col)); };
-    const pino = o.y < 690; let lleno = this.radio; for (let i = 0; i < 9; i++) { let c = 0; for (const v of o.s) c += min(1, lleno / v[3]) ** 2; if (c > this.nT) lleno *= .8; else break; }
+    const pino = o.y < 690 || this.alto(round(o.x), round(o.z)) > 185; let lleno = this.radio; for (let i = 0; i < 9; i++) { let c = 0; for (const v of o.s) c += min(1, lleno / v[3]) ** 2; if (c > this.nT) lleno *= .8; else break; }
     // cerca, todos los que son; lejos, menos y más anchos: el monte se ve igual de cerrado
     o.s.forEach(([x, y, z, d, f]) => { const c = min(1, lleno / d) ** 2; if (azar(x, z) > c) return; const s = (.78 + f * .5) * min(1.7, c ** -.4); pon((pino ? 'pino' : 'roble') + (d < 750 ? 'C' : ''), x, y - 1.2, z, f * 40, s, pino ? (f > .5 ? '#3b4d38' : '#304231') : ['#8f3319', '#a5561c', '#a87d26', '#7c2817', '#666126', '#4c5a2a'][f * 6 | 0], s * (.85 + f * .3)); });
     this.casas = []; for (const v of o.al) { const N = 18 + floor(v.f * 14), pide = (k, x, z, ry, s, c, hunde = .25) => { const y = this.alto(x, z); if (y == null || y < .5) return; pon(k, x, y - hunde, z, ry, s, c); return y; };
