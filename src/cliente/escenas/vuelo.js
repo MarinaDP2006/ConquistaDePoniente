@@ -26,7 +26,7 @@ import { Escolta } from '../../mundo/acompana.js';
 import { debeLlevarEscolta } from '../../mundo/escolta.js';
 import { FICHAS } from '../../personajes/fichas.js';
 import { Corcel, criado } from '../../mundo/corcel.js';
-import { Velero } from '../../mundo/velero.js';
+import { Velero } from '../../mundo/velero.js'; import { semilla } from '../../personajes/multitud.js';
 import { CASAS } from '../datos/casas.js';
 import '../estilos/vuelo.css';
 
@@ -83,6 +83,7 @@ export class VistaVuelo {
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
   async sube() {
+    this.escena.add(semilla());
     if (this.jinetea) for (const o of [this.mundo.dragon.raiz]) o.visible = false;
     for (const d of this.vida.errantes) { d.carne(); await new Promise(r => setTimeout(r)); } if (!this.canibal.off && this.canibal.lejos < 7000) { this.canibal.carne(); await new Promise(r => setTimeout(r)); }
     const hace = async id => { const y = new Persona(id); await y.montar({ calidad: perfil() === 'baja' ? 'baja' : 'media' }); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); return y; };

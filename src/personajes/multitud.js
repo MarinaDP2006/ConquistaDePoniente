@@ -49,6 +49,24 @@ void teje(inout vec3 c){
 }`;
 /** Una silueta ligera de `id` con los clips pedidos. Devuelve { geometria, material, sombra, tomas }. Se guarda para la próxima vez. */
 export function hornea(id, clips = ['marcha', 'vela'], celda = .034) { const k = id + clips.join() + celda; if (!hechos.has(k)) hechos.set(k, cuece(id, clips, celda).catch(e => { hechos.delete(k); throw e; })); return hechos.get(k); }
+/** Los dos materiales de una tropa. El programa es el mismo para todas: solo cambia lo que leen. */
+function telas(N, tex, blason, armas, pelliza) {
+  const zona = blason ? new THREE.Vector4(blason.x, blason.y, blason.tam, blason.lado) : new THREE.Vector4(0, -9, 1, 1), viste = s => {
+    s.uniforms.tE = { value: blason?.t ?? BLANCO }; s.uniforms.tA = { value: armas ?? BLANCO }; s.uniforms.tF = { value: pelliza ?? BLANCO }; s.uniforms.uB = { value: zona };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 tej,cal; varying vec3 vR; varying vec2 vC; varying vec2 vJ; flat varying float vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position; vC=cal; vJ=tej; vI=fract(float(gl_InstanceID)*.618034+.37);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', TRAMA).replace('#include <color_fragment>', '#include <color_fragment>\nteje(diffuseColor.rgb);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=tR;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=tM;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 P=-vViewPosition,dx=dFdx(P),dy=dFdy(P),a=cross(dy,normal),b=cross(normal,dx); float d=dot(dx,a); vec3 q=sign(d)*(dFdx(tH1)*a+dFdy(tH1)*b); normal=normalize(abs(d)*normal-q+normal*1e-12); }');
+  };
+  const parche = m => { m.onBeforeCompile = s => { if (m.isMeshStandardMaterial) viste(s); s.uniforms.tH = { value: tex }; s.uniforms.uN = { value: N }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+uniform highp sampler2D tH;uniform int uN;attribute vec4 toma,previa;attribute float cuadro;
+vec3 hue(float f,int k){int i=(int(f)*uN+gl_VertexID)*2+k;return texelFetch(tH,ivec2(i%1024,i/1024),0).xyz;}
+vec3 hu(int k){float a=floor(cuadro),b=toma.w>.5?min(a+1.,toma.y-1.):mod(a+1.,toma.y);vec3 p=mix(hue(toma.x+a,k),hue(toma.x+b,k),fract(cuadro));return previa.y>.004?mix(p,hue(previa.x,k),previa.y):p;}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=hu(1);').replace('#include <begin_vertex>', 'vec3 transformed=hu(0);'); }; m.customProgramCacheKey = () => 'multitud'; /* el mismo programa para todas las tropas */ return m; };
+  return { material: parche(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 1, side: 2 })), sombra: parche(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: 2 })) };
+}
+let grano; /** Una multitud de nadie: se pone al cargar para que su programa se compile entonces y no cuando aparezca la primera tropa, que suele ser volando. */
+export function semilla() {
+  if (!grano) { const g = new THREE.BufferGeometry(), t = new THREE.DataTexture(new Uint16Array(8), 2, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; for (const [n, k] of [['position', 3], ['normal', 3], ['color', 3], ['tej', 2], ['cal', 2]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1); const { material, sombra } = telas(1, t); grano = { id: 'nadie', geometria: g, material, sombra }; }
+  const m = new Multitud(grano, 1).m; m.count = 0; m.frustumCulled = false; return m;
+}
 async function cuece(id, clips, celda) {
   const rica = ajustes.calidad !== 'baja' && !(ajustes.calidad === 'auto' && ajustes.perfilAuto === 'baja') /* en un equipo justo, cara y acero con menos puntos */, p = await recluta(id), piezas = [], c = new THREE.Color(), pausa = async () => { if (performance.now() - reloj > 7) { await new Promise(r => setTimeout(r)); reloj = performance.now(); } }; let reloj = performance.now(); p.t = 1; p.rasgo = .5; p.raiz.position.set(0, 0, 0); p.raiz.rotation.set(0, 0, 0); p.anima(0); p.raiz.updateMatrixWorld(true); const se = o => { for (let q = o; q && q !== p.raiz.parent; q = q.parent) if (!q.visible) return false; return true; };
   // la escoba, el saco, el hacha y el cesto van con quien los usa; en los demás clips se encogen dentro del puño
@@ -72,16 +90,7 @@ async function cuece(id, clips, celda) {
   }
   p.quita(); const h = new Uint16Array(d.length); for (let i = 0; i < d.length; i++) h[i] = THREE.DataUtils.toHalfFloat(d[i]); const tex = new THREE.DataTexture(h, W, alto, THREE.RGBAFormat, THREE.HalfFloatType); tex.needsUpdate = true;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(repo, 3)); /* en reposo: ahí se apoya la trama */ g.setAttribute('tej', new THREE.Float32BufferAttribute(tej, 2)); g.setAttribute('cal', new THREE.Float32BufferAttribute(cal, 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3).fill(.577), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(N > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
-  const zona = blason ? new THREE.Vector4(blason.x, blason.y, blason.tam, blason.lado) : new THREE.Vector4(0, -9, 1, 1), viste = s => {
-    s.uniforms.tE = { value: blason?.t ?? BLANCO }; s.uniforms.tA = { value: armas ?? BLANCO }; s.uniforms.tF = { value: pelliza ?? BLANCO }; s.uniforms.uB = { value: zona };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 tej,cal; varying vec3 vR; varying vec2 vC; varying vec2 vJ; flat varying float vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position; vC=cal; vJ=tej; vI=fract(float(gl_InstanceID)*.618034+.37);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', TRAMA).replace('#include <color_fragment>', '#include <color_fragment>\nteje(diffuseColor.rgb);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=tR;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=tM;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 P=-vViewPosition,dx=dFdx(P),dy=dFdy(P),a=cross(dy,normal),b=cross(normal,dx); float d=dot(dx,a); vec3 q=sign(d)*(dFdx(tH1)*a+dFdy(tH1)*b); normal=normalize(abs(d)*normal-q+normal*1e-12); }');
-  };
-  const parche = m => { m.onBeforeCompile = s => { if (m.isMeshStandardMaterial) viste(s); s.uniforms.tH = { value: tex }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-uniform highp sampler2D tH;attribute vec4 toma,previa;attribute float cuadro;
-vec3 hue(float f,int k){int i=(int(f)*${N}+gl_VertexID)*2+k;return texelFetch(tH,ivec2(i%${W},i/${W}),0).xyz;}
-vec3 hu(int k){float a=floor(cuadro),b=toma.w>.5?min(a+1.,toma.y-1.):mod(a+1.,toma.y);vec3 p=mix(hue(toma.x+a,k),hue(toma.x+b,k),fract(cuadro));return previa.y>.004?mix(p,hue(previa.x,k),previa.y):p;}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=hu(1);').replace('#include <begin_vertex>', 'vec3 transformed=hu(0);'); }; m.customProgramCacheKey = () => 'multitud' + N; return m; };
-  return { id, N, caras: idx.length / 3, tomas, geometria: g, material: parche(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 1, side: 2 })), sombra: parche(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: 2 })) };
+  return { id, N, caras: idx.length / 3, tomas, geometria: g, ...telas(N, tex, blason, armas, pelliza) };
 }
 const TINTE = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), U = new THREE.Vector3(1, 1, 1), ancho = i => .95 + (i * .7549 % 1) * .13; /* unos secos y otros de espaldas anchas */
 /** Un grupo de la misma tropa. Cada figura: { p, r, clip, t, ritmo, s }. */
