@@ -4,7 +4,7 @@ import { hornea, Multitud } from '../personajes/multitud.js';
 import { refugio } from './rutina.js';
 import { TIERRA, ANIMO } from '../cliente/datos/pueblo.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
-const { sin, cos, max, min, hypot: H, atan2 } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), CLIPS = ['anda', 'espera', 'habla1', 'escucha', 'acarrea', 'porta', 'barre', 'corre', 'refugia'], CUANTOS = { baja: 10, media: 20, alta: 32, ultra: 46 };
+const { sin, cos, max, min, abs, hypot: H, atan2 } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), CLIPS = ['anda', 'espera', 'habla1', 'escucha', 'acarrea', 'porta', 'barre', 'corre', 'refugia'], CUANTOS = { baja: 10, media: 20, alta: 32, ultra: 46 };
 export class Paseantes {
   constructor(campo) { this.c = campo; this.g = []; this.cola = []; this.vivo = true; this.calma = 0; }
   async monta() {
@@ -33,7 +33,9 @@ export class Paseantes {
         if (f.of === 0) { if (H(f.casa.x - f.p.x, f.casa.z - f.p.z) > 1) this.pide(f, f.casa); else { f.p.x += (f.casa.x - f.p.x) * min(1, 3 * dt); f.p.z += (f.casa.z - f.p.z) * min(1, 3 * dt); f.r += dif(f.mira - f.r) * min(1, 4 * dt); clip = ((this.q / 260 + f.i) | 0) % 2 === (f.sexo === 'm' ? 0 : 1) ? 'habla1' : 'escucha'; } }
         else if ((f.esp -= dt) < 0) { f.esp = f.of === 1 ? azar(3, 11) : f.obra === 'acarrea' ? azar(3, 7) : azar(14, 28); this.pide(f, f.of === 1 || Math.random() < .5 ? this.P[Math.random() * this.P.length | 0] : f.casa); } else clip = f.of === 2 ? f.obra : 'espera';
       }
-      if (dj < .85 && dj > .01) { const e = (.85 - dj) / dj; f.p.x += (f.p.x - j.x) * e; f.p.z += (f.p.z - j.z) * e; } if (dj < 60 || (this.q + f.i) % 4 === 0) { z.empuja(f.p, .32); f.p.y += (z.suelo(f.p.x, f.p.z, f.p.y + .3) - f.p.y) * min(1, 12 * dt); }
+      if (dj < .95 && dj > .01 && !f.dentro) { const jv = c.j.v, ux = (f.p.x - j.x) / dj, uz = (f.p.z - j.z) / dj, de = max(0, jv.x * ux + jv.z * uz), k = (.95 - dj) * 9 * dt; f.p.x += ux * k; f.p.z += uz * k; /* se hace a un lado; si le entras corriendo, sale trastabillando */ if (de > 1.2) { f.ix = ux * de * .8; f.iz = uz * de * .8; } if (dj < .55) { f.p.x = j.x + ux * .55; f.p.z = j.z + uz * .55; } }
+      const cab = c.j.monta; if (cab?.tipo === 'caballo' && cab.v > 3 && dj < max(4, cab.v * .8)) { const fx = sin(cab.rumbo), fz = cos(cab.rumbo), x = f.p.x - cab.p.x, z = f.p.z - cab.p.z, de = x * fx + z * fz, la = x * fz - z * fx; if (de > -.5 && abs(la) < 1.2) { const s = la >= 0 ? 1 : -1; f.ix = fz * s * 3.8; f.iz = -fx * s * 3.8; } }
+      if (f.ix || f.iz) { const v = H(f.ix, f.iz); f.p.x += f.ix * dt; f.p.z += f.iz * dt; const e = Math.exp(-4 * dt); f.ix *= e; f.iz *= e; if (v > .7) clip = v > 2.2 ? 'corre' : 'anda'; else if (v < .08) f.ix = f.iz = 0; } if (dj < 60 || (this.q + f.i) % 4 === 0) { z.empuja(f.p, .32); f.p.y += (z.suelo(f.p.x, f.p.z, f.p.y + .3) - f.p.y) * min(1, 12 * dt); }
       f.fuera = f.dentro || oculta; m.pon(f, clip);
     } m.avanza(dt); }
   }
