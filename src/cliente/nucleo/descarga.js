@@ -1,5 +1,6 @@
 // El juego guardado en el aparato: lo baja, lo comprueba, lo pone al día y lo quita. Lo sirve `public/sw.js`.
-const ESTADO = 'juego-estado', base = new URL('./', location.href.split(/[?#]/)[0]).href, FICHA = base + '_estado', A_LA_VEZ = 6;
+const ESTADO = 'juego-estado', base = new URL('./', location.href.split(/[?#]/)[0]).href, FICHA = base + '_estado', A_LA_VEZ = GAFAS ? 3 : 6; // en las gafas se baja mientras se juega: sin prisa
+import { GAFAS } from '../../mundo/recorte.js';
 export const PROGRAMA = location.protocol === 'poniente:' || location.hostname === 'appassets.androidplatform.net'; // el programa y la aplicación ya lo llevan todo dentro
 export const posible = () => !PROGRAMA && isSecureContext && 'serviceWorker' in navigator && 'caches' in window;
 export const guardada = async () => { if (!posible()) return null; try { const r = await caches.match(FICHA, { cacheName: ESTADO }); return r ? await r.json() : null; } catch { return null; } };

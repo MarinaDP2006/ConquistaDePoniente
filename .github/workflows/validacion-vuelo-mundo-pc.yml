@@ -32,7 +32,7 @@ jobs:
           - parte: gafas, botones y arco
             pruebas: prueba:vr-mandos
           - parte: gafas, a pie
-            pruebas: prueba:vr-pie
+            pruebas: prueba:vr-pie prueba:gafas-sin-red prueba:gafas-habitacion
           - parte: gafas, montando
             pruebas: prueba:vr-monta
     steps:

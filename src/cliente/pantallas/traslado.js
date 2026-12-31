@@ -1,5 +1,5 @@
 // En Ajustes › Juego: llevarse las partidas de un aparato a otro con un archivo y, para quien guardó el juego entero cuando se ofrecía, quitar esa copia.
-import { region } from '../idiomas/idioma.js'; import { h, boton, confirma, avisa } from './ui.js'; import { saca, mete } from '../nucleo/guardado.js'; import { PROGRAMA } from '../nucleo/descarga.js';
+import { region } from '../idiomas/idioma.js'; import { h, boton, confirma, avisa } from './ui.js'; import { saca, mete } from '../nucleo/guardado.js'; import { PROGRAMA } from '../nucleo/descarga.js'; import { GAFAS } from '../../mundo/recorte.js';
 const fila = (t, n, ...b) => h('div.ajuste', {}, h('span', {}, t, h('small', {}, n)), h('div.fila', {}, b));
 function guarda() { const t = saca(); if (!t) return avisa('Todavía no hay partidas que guardar.'); if (window.Aparato?.guarda) return window.Aparato.guarda('partidas-poniente.json', t); const u = URL.createObjectURL(new Blob([t], { type: 'application/json' })), a = h('a', { href: u, download: 'partidas-poniente.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); }
 /** Guardar y traer partidas. Quien esté mirando el menú se entera por el suceso `poniente-partidas`. */
@@ -15,5 +15,5 @@ export function filaVersion() {
 /** Solo aparece si este aparato tiene el juego guardado. */
 export function filaCopia() {
   if (!navigator.serviceWorker?.controller) return null; const n = h('div', { hidden: true });
-  import('../nucleo/descarga.js').then(async m => { const e = await m.guardada(); if (!e) return; n.replaceWith(fila('Copia guardada en este aparato', `${Math.round(e.bytes / 1e6)} MB. Se abre sin internet y se pone al día sola.`, boton('Quitar', ev => { const q = ev.currentTarget.closest('.ajuste'); confirma('Quitar la copia', 'Se borra la copia del juego. Tus partidas se quedan.', 'Quitar', async () => { await m.quita(); q.remove(); }); }, { 'data-quitar': true }))); }).catch(() => {}); return n;
+  import('../nucleo/descarga.js').then(async m => { const e = await m.guardada(); if (!e) return; n.replaceWith(fila('Copia guardada en este aparato', `${Math.round(e.bytes / 1e6)} MB. Se abre sin internet y se pone al día sola.`, boton('Quitar', ev => { const q = ev.currentTarget.closest('.ajuste'); confirma('Quitar la copia', 'Se borra la copia del juego. Tus partidas se quedan.', 'Quitar', async () => { await m.quita(); if (GAFAS) (await import('../vr/copia.js')).olvida(); q.remove(); }); }, { 'data-quitar': true }))); }).catch(() => {}); return n;
 }

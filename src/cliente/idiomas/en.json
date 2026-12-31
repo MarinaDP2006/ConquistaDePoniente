@@ -4427,5 +4427,11 @@
 "Se guardan en este aparato. Con un archivo las llevas de un sitio a otro.": "They are kept on this device. Use a file to move them from one place to another.",
 "Hay una versión nueva que pide volver a instalar el juego.": "There is a new version that needs the game to be installed again.",
 "Hay una versión nueva lista. Cierra el juego y vuelve a abrirlo para estrenarla.": "A new version is ready. Close the game and open it again to use it.",
-"Se pone al día sola cuando hay internet.": "It updates itself when there is internet."
+"Se pone al día sola cuando hay internet.": "It updates itself when there is internet.",
+"El juego está guardado en las gafas: se abre y se juega sin internet.": "The game is saved on the headset: it opens and plays without internet.",
+"Guardando el juego en las gafas: {0} %. Puedes entrar ya.": "Saving the game to the headset: {0}%. You can go in now.",
+"No cabe entero en las gafas. Con internet se juega igual.": "It does not all fit on the headset. It still plays fine online.",
+"No se ha podido guardar entero. Con internet se juega igual, y la próxima vez sigue por donde iba.": "It could not be saved in full. It still plays fine online, and next time it picks up where it left off.",
+"Guardar el juego en las gafas": "Save the game to the headset",
+"Entrar viendo tu habitación": "Enter with your room in view"
 }
