@@ -4,6 +4,7 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
+import { tramos } from './suelo-cercano.js';
 import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS, NODOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
@@ -154,10 +155,10 @@ export function terrainHeightAtWorld(x, z) {
 }
 
 const REGION_COLORS = Object.freeze({
-  norte: new THREE.Color('#697b75'), hierro: new THREE.Color('#65736e'),
-  rios: new THREE.Color('#657b52'), valle: new THREE.Color('#71815b'),
-  occidente: new THREE.Color('#82724f'), corona: new THREE.Color('#82734e'),
-  tormentas: new THREE.Color('#58745a'), dominio: new THREE.Color('#78904e'),
+  norte: new THREE.Color('#7f7b5c'), hierro: new THREE.Color('#65736e'),
+  rios: new THREE.Color('#978743'), valle: new THREE.Color('#958a4a'),
+  occidente: new THREE.Color('#9c8946'), corona: new THREE.Color('#9c8a45'),
+  tormentas: new THREE.Color('#7f7d45'), dominio: new THREE.Color('#a08f45'),
   dorne: new THREE.Color('#a58a58'), rocadragon: new THREE.Color('#4b4949'),
   'tierras-sin-region': new THREE.Color('#66766b'),
 });
@@ -177,7 +178,7 @@ export function terrainColor(region, height, mapY, out) {
 let FOREST_BUCKETS;
 function buildForestBuckets() {
   if (FOREST_BUCKETS) return FOREST_BUCKETS;
-  const buckets = new Map();
+  const buckets = new Map(), rios = tramos().filter(t => t.rio);
   BOSQUES.forEach(([cx, cy, rx, ry, count], cluster) => {
     for (let i = 0; i < count * 5; i++) {
       const a = hash(cluster * 101 + i * 17, cluster * 13 + i * 29);
@@ -186,7 +187,7 @@ function buildForestBuckets() {
       const mx = cx + Math.cos(angle) * rx * radius;
       const my = cy + Math.sin(angle) * ry * radius;
       const p = mapToWorld(mx, my), height = terrainHeightAtWorld(p.x, p.z);
-      if (height == null) continue;
+      if (height == null || rios.some(t => { const dx = t.bx - t.ax, dz = t.bz - t.az, u = clamp(((p.x - t.ax) * dx + (p.z - t.az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x - t.ax - dx * u, p.z - t.az - dz * u) < t.r * 1.3; })) continue; // nadie echa raíces en mitad del río
       const type = my < 650 ? 'pino' : my > 1580 ? 'palmera' : 'roble';
       const cell = chunkAtWorld(p.x, p.z), id = chunkId(cell.x, cell.z);
       let byType = buckets.get(id);
