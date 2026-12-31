@@ -75,7 +75,7 @@ if (!parte || ['apaisado', 'vertical'].includes(parte)) {
   }
 }
 if (!parte || parte === 'relevo') {
-  console.log('Cambiar de personaje con el dedo'); const p = await abre(844, 390); await entra(p, 'stark', 'jon'); await p.evaluate(() => { const e = poniente.estado; e.recursos.oro = 777; }); const antes = await p.evaluate(() => { const e = poniente.estado; return [e.seguida, poniente.K.fase(e, e.seguida)?.t]; });
+  console.log('Cambiar de personaje con el dedo'); const p = await abre(844, 390); await entra(p, 'stark', 'jon'); await p.evaluate(() => { const e = poniente.estado; e.recursos.oro = 777; e.hechos['fin-p1'] = true; e.seguida = 'p2'; }); const antes = await p.evaluate(() => { const e = poniente.estado; return [e.seguida, poniente.K.fase(e, e.seguida)?.t]; });
   const toca = async (s, t) => { const l = t ? p.locator(s, { hasText: t }).first() : p.locator(s).first(); await l.scrollIntoViewIfNeeded({ timeout: 90000 }); await l.tap({ timeout: 90000 }); };
   await toca('.dedos-pausa'); await p.waitForSelector('.pausa-menu'); await foto(p, 'relevo-pausa'); await toca('.pausa-menu button', 'Cambiar de personaje'); await p.waitForFunction(() => document.querySelectorAll('.etiquetas button').length === 3 && !poniente.ocupado, null, { timeout: 120000 });
   const dentro = () => p.evaluate(() => [...document.querySelectorAll('.seleccion button')].filter(b => b.offsetParent).filter(b => { const r = b.getBoundingClientRect(); return !b.closest('.casas') && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1); }).map(b => b.textContent)); ok(!(await dentro()).length, 'la elección cabe en el teléfono'); await foto(p, 'relevo-salon');
