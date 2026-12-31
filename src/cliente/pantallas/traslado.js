@@ -8,10 +8,10 @@ export function filaPartidas() {
   return fila('Tus partidas', PROGRAMA ? 'Se guardan en este aparato. Con un archivo las llevas de un sitio a otro.' : 'Cada navegador guarda las suyas. Con un archivo las llevas de un sitio a otro.', boton('Traer', () => elige.click(), { 'data-traer': true }), boton('Guardar', guarda, { 'data-guardar': true }), elige);
 }
 const SUELTA = 'https://github.com/MarinaDP2006/ConquistaDePoniente/releases/download/instaladores/Conquista-de-Poniente-';
-/** Desde el navegador de un ordenador: llevarse el juego entero. En el móvil, en las gafas y en el propio programa no pinta nada. */
+/** Desde el navegador de un ordenador o de un Android: llevarse el juego entero. En las gafas y en el propio programa no pinta nada. */
 export function filaInstala() {
-  if (PROGRAMA || GAFAS || matchMedia('(pointer: coarse)').matches) return null; const va = (u, x) => () => h('a', { href: SUELTA + u + x, rel: 'noopener' }).click();
-  return fila('Instalar en el ordenador', 'El juego entero, para jugar sin internet y sin navegador.', boton('Windows', va('Windows', '.exe'), { 'data-instala': 'windows' }), boton('Mac', va('Mac', '.dmg'), { 'data-instala': 'mac' }));
+  const movil = /Android/.test(navigator.userAgent); if (PROGRAMA || GAFAS || !movil && matchMedia('(pointer: coarse)').matches) return null; const va = (u, x) => () => h('a', { href: SUELTA + u + x, rel: 'noopener' }).click();
+  return fila('Instalar el juego', 'Entero, para jugar sin internet y sin navegador.', ...movil ? [boton('Android', va('Android', '.apk'), { 'data-instala': 'android' })] : [boton('Windows', va('Windows', '.exe'), { 'data-instala': 'windows' }), boton('Mac', va('Mac', '.dmg'), { 'data-instala': 'mac' })]);
 }
 /** En el programa instalado: de cuándo es y si hay otra versión esperando. */
 export function filaVersion() {

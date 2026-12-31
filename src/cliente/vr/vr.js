@@ -1,4 +1,5 @@
 // Conquista de Poniente en gafas. El mismo juego, dibujado para dos ojos: aquí se decide dónde está la cabeza, qué se ve en la pantalla flotante y qué hace cada mando. Pensado para Meta Quest 3 desde su navegador.
+import { instalable } from '../nucleo/instala.js';
 import './vr.css';
 import { gobierna, late } from './reloj.js';
 import { ArqueroVR } from './arquero.js';
@@ -136,7 +137,7 @@ export function instala(motor, c) {
   /** El navegador de Quest puede poner su propio botón de entrar junto a la dirección. */
   let ofrecida = false; function ofrece() { if (ofrecida || !navigator.xr.offerSession) return; ofrecida = true; navigator.xr.offerSession('immersive-vr', PIDE).then(s => sesion ? s.end() : pasa(s), () => { /* se entró por el botón de la página, o no quiso */ }).finally(() => { ofrecida = false; }); }
   const copia = (t, ofrece) => { copiaP.hidden = false; copiaP.replaceChildren(ofrece ? h('button.boton', { type: 'button', onclick: ofrece }, 'Guardar el juego en las gafas') : t); };
-  if (GAFAS) import('./copia.js').then(m => m.guarda(copia));
+  if (GAFAS) { import('./copia.js').then(m => m.guarda(copia)); const b = h('button.boton.vr-instala', { type: 'button', onclick: () => { b.remove(); instalable.pide.prompt(); } }, 'Instalar en las gafas'); (instalable.al = () => instalable.pide && copiaP.after(b))(); }
   visor.entra = () => pasa(); puerta(); navigator.xr?.addEventListener?.('devicechange', puerta); /* si se llega desde otra página ya en VR, el visor da el paso sin pedir nada */ navigator.xr?.addEventListener?.('sessiongranted', () => { if (!sesion) pasa(); }); Object.assign(vr, { carro, ojo, panel, cartel, manos, agarre, pose, rotulos, mandos, cabeza, sitio, entra, menuMano, coloca }); Object.defineProperties(vr, { estado: { get: estado }, modoPanel: { get: () => modoPanel } });
   if (new URLSearchParams(location.search).has('prueba')) window.vr = vr;
 }
