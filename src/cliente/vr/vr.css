@@ -16,3 +16,5 @@
 .vr-teclado > div { display: flex; gap: .4rem; justify-content: center; }
 .vr-tecla { min-width: 3.4rem; height: 3.2rem; text-align: center; font: 700 1.35rem/1 var(--dato); background: #37322d; color: var(--hueso); border-radius: .3rem; } .vr-tecla.ancha { min-width: 6rem; } .vr-tecla.larga { min-width: 16rem; }
 .en-vr #lienzo { pointer-events: none; }
+/* sin gafas, el aviso es cosa de la portada: en las demás pantallas taparía lo que hay en esa esquina */
+body:not(:has(.menu-lista)) .vr-entrada:not(.grande) { display: none; }

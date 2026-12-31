@@ -29,6 +29,8 @@ jobs:
             pruebas: prueba:asedios prueba:caricia prueba:fuego prueba:asombro prueba:tiro prueba:canibal
           - parte: teléfono
             pruebas: prueba:movil
+          - parte: gafas, botones y arco
+            pruebas: prueba:vr-mandos
           - parte: gafas, a pie
             pruebas: prueba:vr-pie
           - parte: gafas, montando
