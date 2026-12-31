@@ -49,6 +49,7 @@
     "prueba:supabase": "node pruebas/guardado-supabase.mjs",
     "presupuesto:rendimiento": "node pruebas/presupuesto-rendimiento.mjs",
     "prueba:escolta": "node pruebas/escolta.mjs",
+    "prueba:sueltos": "npx vite build && node pruebas/sueltos.mjs",
     "prueba:peso": "node pruebas/peso.mjs",
     "prueba:presenta": "node pruebas/presenta.mjs",
     "prueba:caballos": "node pruebas/caballos.mjs",
