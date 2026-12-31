@@ -28,7 +28,7 @@ jobs:
           - parte: guerra
             pruebas: prueba:asedios prueba:caricia prueba:fuego prueba:asombro prueba:tiro prueba:canibal prueba:relevo prueba:agil prueba:trapo prueba:sueltos
           - parte: teléfono
-            pruebas: prueba:movil
+            pruebas: prueba:movil prueba:personaje
           - parte: gafas, botones y arco
             pruebas: prueba:vr-mandos
           - parte: gafas, a pie

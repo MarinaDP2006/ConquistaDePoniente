@@ -21,6 +21,7 @@ export { abreRueda } from './pantallas/valyrio.js';
 export { conversa, escena, platica } from './pantallas/dialogo.js';
 export { abreMapa } from '../mapa/mapa.js';
 export { propio, trato, pacta } from './nucleo/pacto.js';
+export { releva } from './nucleo/relevo.js';
 export { parte } from '../mapa/frentes.js';
 export { manda } from './pantallas/mandar.js';
 export { terrainHeightAtWorld } from '../mapa/mundo-terreno.js';
