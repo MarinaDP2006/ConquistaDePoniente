@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { tramos } from './suelo-cercano.js';
+import { encajona } from './canon.js';
 import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS, NODOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
@@ -141,6 +142,7 @@ export function terrainHeightAtWorld(x, z) {
   const mountains = mountainInfluence(mx, my), base = baseEn(mx, my);
   let height = base, sierra = ridges(mx, my, mountains) + lomas(mx, my, region);
   if (sierra) { for (const site of LANDMARK_SITES) sierra *= smooth((Math.hypot(x - site.x, z - site.z) - 300) / 900); height = Math.max(2, base + sierra); }
+  height = encajona(x, z, height);
   let hondo = 0; for (const s of HONDOS) { const d = Math.hypot(x - s.x, z - s.z), k = 1 - smooth((d - 220) / 2300); if (k > 0) { height += (s.n + noise(mx, my, 2.3) * 5 * (1 - k) - height) * k; if (k > hondo) hondo = k; } }
   for (const b of BAHIAS) { const k = enBahia(b, x, z); if (k) height += (-15 - height) * k; }
   for (let i = 0; i < LANDMARK_SITES.length; i++) {
