@@ -40,7 +40,7 @@ jobs:
         env:
           NAVEGADOR: ${{ matrix.navegador }}
           FOTO: ${{ github.workspace }}/fotos
-        LIBGL_ALWAYS_SOFTWARE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
         run: mkdir -p fotos && ${{ matrix.navegador == 'firefox' && 'xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX"' || '' }} npm run prueba:navegadores
       - uses: actions/upload-artifact@v4
         if: always()
