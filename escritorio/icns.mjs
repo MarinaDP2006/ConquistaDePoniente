@@ -1,3 +1,0 @@
-// Hace el icono de Mac (.icns) con los PNG del juego: Mac admite PNG dentro. node icns.mjs
-import { readFileSync, writeFileSync } from 'node:fs'; const aqui = f => new URL(f, import.meta.url);
-const b = [['ic08', './icono-256.png'], ['ic09', '../src/cliente/public/iconos/512.png']].map(([t, f]) => { const x = readFileSync(aqui(f)), c = Buffer.alloc(8); c.write(t, 0, 'latin1'); c.writeUInt32BE(x.length + 8, 4); return Buffer.concat([c, x]); }), c = Buffer.alloc(8); c.write('icns', 0, 'latin1'); c.writeUInt32BE(8 + b.reduce((n, x) => n + x.length, 0), 4); writeFileSync(aqui('./icono.icns'), Buffer.concat([c, ...b]));
