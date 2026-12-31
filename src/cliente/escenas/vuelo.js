@@ -21,12 +21,12 @@ import { VidaMundo, perfil } from '../../mapa/vida-mundo.js';
 import { Frentes } from '../../mapa/frentes.js'; import { Caricia, ofrece } from '../../dragones/caricia.js';
 import { DRAGONES } from '../../dragones/dragon.js';
 import { mapToWorld } from '../../mapa/mundo-vuelo.js';
-import { Trajin } from '../../mapa/trajin.js'; import { hueco } from '../../dragones/claro.js'; import { Punta } from '../../dragones/punteria.js'; import { Canibal } from '../../mapa/canibal.js';
+import { Trajin } from '../../mapa/trajin.js'; import { hueco } from '../../dragones/claro.js'; import { Punta } from '../../dragones/punteria.js'; import { Canibal } from '../../mapa/canibal.js'; import { mimado } from '../../mapa/nido.js';
 import { Escolta } from '../../mundo/acompana.js';
 import { debeLlevarEscolta } from '../../mundo/escolta.js';
 import { FICHAS } from '../../personajes/fichas.js';
 import { Corcel, criado } from '../../mundo/corcel.js';
-import { Velero } from '../../mundo/velero.js';
+import { Velero } from '../../mundo/velero.js'; import { semilla } from '../../personajes/multitud.js';
 import { CASAS } from '../datos/casas.js';
 import '../estilos/vuelo.css';
 
@@ -83,8 +83,9 @@ export class VistaVuelo {
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
   async sube() {
+    this.escena.add(semilla());
     if (this.jinetea) for (const o of [this.mundo.dragon.raiz]) o.visible = false;
-    for (const d of this.vida.errantes) { d.carne(); await new Promise(r => setTimeout(r)); } if (!this.canibal.off && this.canibal.lejos < 7000) { this.canibal.carne(); await new Promise(r => setTimeout(r)); }
+    for (const d of this.vida.errantes) { d.carne(); await new Promise(r => setTimeout(r)); } if ((!this.canibal.off || this.canibal.modo === 'ala') && this.canibal.lejos < 7000) { this.canibal.carne(); await new Promise(r => setTimeout(r)); }
     const hace = async id => { const y = new Persona(id); await y.montar({ calidad: perfil() === 'baja' ? 'baja' : 'media' }); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); return y; };
     this.jinete = await hace(this.riderId); this.asiento = ensilla(this.mundo.dragon, !!this.viajeroId); if (this.viajeroId) this.viajero = await hace(this.viajeroId); this.yo = this.jinete; /* quien juega lleva las riendas; detrás va quien haya aceptado subir */ this.sentados(0); if (this.jinetea?.tipo === 'barco') await this.empiezaEnBarco(); else if (this.jinetea) this.empiezaACaballo();
   }
@@ -134,7 +135,7 @@ export class VistaVuelo {
     let blanco = null; const K = this.canibal; if (K.d?.raiz.visible && K.modo !== 'rendido' && !K.off) { /* si la mira pasa junto al Caníbal, la llama va a él */ let m = .15; for (const [q, r] of K.cuerpo()) { const w = q.clone().sub(a.o), l = w.length(), g = w.divideScalar(l).angleTo(a.d) - r / l; if (l < al && g < m) { m = g; blanco = q; } } } const p = blanco ? blanco.clone() : a.o.clone().addScaledVector(a.d, L), d = p.clone().sub(b).normalize(), h = Math.hypot(d.x, d.z) || 1, g = Math.hypot(f.x, f.z) || 1; this.mirilla = { p, b: blanco, fuera: (d.x * f.x + d.z * f.z) / (h * g) < .1 }; return this.mirilla.fuera ? f : d;
   }
   arde(dt) {
-    const D = this.mundo.dragon, a = D.d.aliento, echa = raton.izq && this.fase !== 'pie' && this.aliento > 2 && !this.ahogo; if (this.aliento <= 2) this.ahogo = true; if (this.aliento > 30) this.ahogo = false; this.habilita(dt); this.aliento = clamp(this.aliento + dt * (echa ? -a.gasto : 15), 0, 100); if (echa && !this.echa) son.fuego(); this.echa = echa;
+    const D = this.mundo.dragon, a0 = D.d.aliento, a = { ...a0, dano: a0.dano * mimado(this.estado, this.mundo.dragonId) }, echa = raton.izq && this.fase !== 'pie' && this.aliento > 2 && !this.ahogo; if (this.aliento <= 2) this.ahogo = true; if (this.aliento > 30) this.ahogo = false; this.habilita(dt); this.aliento = clamp(this.aliento + dt * (echa ? -a.gasto : 15), 0, 100); if (echa && !this.echa) son.fuego(); this.echa = echa;
     this.sopT = echa ? .16 : Math.max(0, (this.sopT ?? 0) - dt); this.fuego.on = D.sopla(this.sopT > 0, dt); const v = this.mundo.state.velocity, dir = this.señala(D); if (this.apunte || this.punta) (this.punta ??= new Punta(this.escena)).pon(this.apunte ? this.mirilla : null); const p = D.raiz.position, tierra = terrainHeightAtWorld(p.x, p.z), y = Math.max(tierra ?? -4, -4); this.fuego.paso(dt, D.boca(), dir, Math.hypot(v.x, v.y, v.z), y); if (this.fuego.on) { const u = this.vida.quema(D.boca(), dir, dt, { ...a, dano: a.dano * this.fuego.fuerza ** 1.6 }); this.canibal.quema(D.boca(), dir, dt, { ...a, dano: a.dano * this.fuego.fuerza ** 1.6 }); if (u) this.alQuemarHueste?.(u); }
     const h = p.y - y; this.polvo.paso(dt, p.x, y, p.z, h < 16 ? (1 - Math.max(0, h) / 16) * THREE.MathUtils.smoothstep(D.amp ?? 0, .3, .9) : 0, 5 * D.d.tam, tierra == null || tierra <= -4);
     son.llama(this.fuego.on ? 1 : 0); son.aire(this.fase === 'vuela' ? clamp(Math.hypot(v.x, v.y, v.z) / 110, .08, 1) : 0);

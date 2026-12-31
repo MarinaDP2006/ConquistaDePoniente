@@ -32,7 +32,7 @@ export class Gente {
   /** ¿La misión se juega aquí y ahora? Entonces hay tregua: ni desafíos ni asaltos por sorpresa. */
   get tregua() { const f = this.c.encargo.f; return !!f && f.l === this.e.zona; }
   /** Encaja la vida del lugar con la fase de la misión. */
-  encaja(f) { const aqui = f && (f.l ?? this.e.zona) === this.e.zona, bando = aqui && [f.tropa, f.guardia, f.campeon].includes(this.idG); this.sinG = aqui && (bando || ['sigilo', 'duelo'].includes(f.t) || !this.mandas && (f.asalto || ['quemar', 'puerta', 'escorpion'].includes(f.t))); this.sinP = aqui && f.t === 'sigilo'; const h = this.c.hostil || this.tregua; for (const k of this.banda) if (!k.sol) k.fuera = h; }
+  encaja(f) { const aqui = f && (f.l ?? this.e.zona) === this.e.zona, bando = aqui && [f.tropa, f.guardia, f.campeon].flat().includes(this.idG); this.sinG = aqui && (bando || ['sigilo', 'duelo'].includes(f.t) || !this.mandas && (f.asalto || ['quemar', 'puerta', 'escorpion'].includes(f.t))); this.sinP = aqui && f.t === 'sigilo'; const h = this.c.hostil || this.tregua; for (const k of this.banda) if (!k.sol) k.fuera = h; }
   oculto(k) { return k.fuera || k.adentro || k.guardia && this.sinG || k.pueblo && this.sinP; }
   // ---------- tomar las armas
   async arma(k, bando, o = {}) { if (k.sol || !k.h) return k.sol; const s = await this.c.combate.recluta(k.id, bando, k.raiz.position.clone(), { persona: k, r: k.raiz.rotation.y, ...o }); if (!s) return null; k.haz?.(null); k.sol = s; s.persona = true; s.local = true; s.sigue = !!o.sigue; k.cam = null; k.agacha = 0; return s; }

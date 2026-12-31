@@ -62,6 +62,7 @@ export class Tiro {
       const da = (q, al, r = .3) => { const x = P.x - q.x, w = P.z - q.z; return P.y > q.y && P.y < q.y + al + .06 && x * x + w * w < r * r; };
       for (const s of f.bando ? k.enemigos : k.aliados) if (s.pie && da(s.q, s.p.alto)) return this.hiere(f, s);
       if (!f.bando) { const j = c.j; if (!j.muerto && !j.monta && da(j.p, j.persona.alto * (j.agachado > .5 ? .7 : 1))) return this.meDa(f); }
+      { const o = c.sueltos?.flecha(P, f); if (o) { this.clava(f, .14); o.nodo.attach(f.m); f.q0 = f.m.quaternion.clone(); f.suelto = o; return true; } if (o === null) return this.pierde(f); }
       if (f.mio) {
         for (const o of k.objetivos) if (!o.roto && Math.abs(P.x - o.p.x) < (o.r ?? 1) * .8 && Math.abs(P.z - o.p.z) < (o.r ?? 1) * .8 && P.y > o.p.y - .1 && P.y < o.p.y + (o.alto ?? 1) + .1) { o.alGolpe(f.n * (f.tipo === 'lanza' ? .5 : .25)); return this.clava(f); }
         if (!k.activo) for (const g of c.gente.l) { if (g.sol || g.tendido || !g.raiz.visible || c.gente.oculto(g) || g.alto < 1.4 || !da(g.raiz.position, g.alto)) continue; c.gente.golpe(W.copy(g.raiz.position).addScaledVector(D, -.4).clone(), Math.atan2(D.x, D.z), 1, 3.2); return this.enCuerpo(f, g); }

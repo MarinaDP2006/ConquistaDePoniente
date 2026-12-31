@@ -1,7 +1,5 @@
 # Aplicación de Android
 
-No se publica de momento: el móvil tendrá su propia versión del juego. Todo esto queda listo para ella.
-
 El juego entero dentro de un `.apk`: se abre sin internet y a pantalla completa. Lleva la misma compilación que la web. Se construye solo con el SDK de Android (sin Gradle ni bibliotecas).
 
 ```

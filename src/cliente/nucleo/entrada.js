@@ -35,7 +35,7 @@ export function enlazaRaton(lienzo, alSoltar) {
   addEventListener('mousemove', e => { if (activa.juego && (raton.fijado || raton.arrastra)) { raton.x += e.movementX; raton.y += e.movementY; } });
   lienzo.addEventListener('mousedown', e => { if (!activa.juego) return; raton.arrastra = true; if (!raton.fijado) { fija(); if (!raton.sinFijar) return; } if (e.button === 0) raton.izq = true; if (e.button === 2) raton.der = true; }); addEventListener('mouseup', e => { raton.arrastra = false; if (e.button === 0) raton.izq = false; if (e.button === 2) raton.der = false; });
   lienzo.addEventListener('wheel', e => { if (activa.juego) { raton.rueda += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false }); lienzo.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('pointerlockchange', () => { const f = document.pointerLockElement === lienzo; if (raton.fijado && !f && !adrede && activa.juego) alSoltar(); raton.fijado = f; adrede = false; });
+  document.addEventListener('pointerlockchange', () => { const f = document.pointerLockElement === lienzo; if (raton.fijado && !f && !adrede && activa.juego) alSoltar(); raton.fijado = f; adrede = false; if (f && !activa.juego) { adrede = true; document.exitPointerLock(); } /* la captura llegó tarde, con un menú ya abierto: sin esto no habría cursor */ });
   const falla = () => { raton.sinFijar = true; }, fija = () => { if (activa.dedos) return; /* con el dedo no hay puntero que capturar */ try { lienzo.requestPointerLock()?.catch?.(falla); } catch { falla(); /* sin ratón capturable: se gira arrastrando */ } };
   return { fija, libera() { if (raton.fijado) { adrede = true; document.exitPointerLock(); } } };
 }

@@ -1,5 +1,5 @@
 // Español e inglés. El texto en español es la clave: el juego se escribe en español y aquí se traduce lo que llega a la pantalla.
-import { ajustes, alCambiar } from '../nucleo/ajustes.js'; import { huella } from './huella.js';
+import { ajustes, alCambiar } from '../nucleo/ajustes.js'; import { huella, LARGO } from './huella.js';
 // Husos horarios de países donde se habla español. No se consulta ninguna dirección IP: el país se deduce del reloj del dispositivo.
 const HISPANO = /^(Europe\/(Madrid|Andorra)|Africa\/(Ceuta|Malabo)|Atlantic\/Canary|Pacific\/(Easter|Galapagos)|Chile\/|Mexico\/|America\/(Argentina\/.+|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario|Asuncion|Bogota|Caracas|Guayaquil|La_Paz|Lima|Montevideo|Punta_Arenas|Santiago|Coyhaique|Costa_Rica|El_Salvador|Guatemala|Havana|Managua|Panama|Santo_Domingo|Tegucigalpa|Puerto_Rico|Bahia_Banderas|Cancun|Chihuahua|Ciudad_Juarez|Ensenada|Hermosillo|Matamoros|Mazatlan|Merida|Mexico_City|Monterrey|Ojinaga|Santa_Isabel|Tijuana)$)/;
 /** Idioma según el país del dispositivo; inglés si no se puede saber. */
@@ -11,7 +11,7 @@ export const idioma = () => actual, region = () => actual === 'en' ? 'en-GB' : '
 export const elegido = () => ajustes.idioma !== 'auto' ? ajustes.idioma : fijo ?? (url.has('prueba') ? 'es' : detecta());
 const LETRA = /\p{L}/u, esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function prepara(d) {
-  dic = new Map(d.v.map((v, i) => [d.h.slice(i * 8, i * 8 + 8), v])); moldes = [];
+  dic = new Map(d.v.map((v, i) => [d.h.slice(i * LARGO, i * LARGO + LARGO), v])); moldes = [];
   for (const [k, v] of Object.entries(d.m)) {
     const fija = k.replace(/\{\d+\}/g, ''); if (!LETRA.test(fija)) continue; const ids = [];
     const re = k.split(/((?:\{\d+\})+)/).map(p => /^\{\d+\}/.test(p) ? (ids.push(p.match(/\d+/g)), '([\\s\\S]*?)') : esc(p)).join('');
