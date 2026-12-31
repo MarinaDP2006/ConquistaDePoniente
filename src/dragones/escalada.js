@@ -79,7 +79,7 @@ export function aferra(q, y) {
     y.h[PATA[l][2]].getWorldPosition(C); planta(y, l, V().copy(C).lerp(T, w), w > .5 ? punta : null);
   }
   for (const i of [2, 3]) {
-    const l = i > 2 ? 'Right' : 'Left', sube = c.esc * (1 - s(m, 0, .2)), coge = s(m, .04, .3) * (1 - s(m, .62, .85)), w = Math.max(sube, coge); if (w < .004) continue; if (coge > sube) T.copy(en((l === 'Left' ? 1 : -1) * .13, q.D.d.pelo ? .06 : .3, .5)); else { apoyo(q, i, k, r); T.copy(r.p).addScaledVector(r.n, .045 * k); alcanza(q, y, l, k); }
+    const l = i > 2 ? 'Right' : 'Left', sube = c.esc * (1 - s(m, 0, .2)), coge = s(m, .04, .3) * (1 - s(m, .62, .85)), w = Math.max(sube, coge); if (w < .004) continue; if (coge > sube) T.copy(en((l === 'Left' ? 1 : -1) * (q.D.d.pelo ? .235 : .13), q.D.d.pelo ? -.03 : .3, q.D.d.pelo ? .67 : .5)); else { apoyo(q, i, k, r); T.copy(r.p).addScaledVector(r.n, .045 * k); alcanza(q, y, l, k); }
     y.h[l + 'Hand'].getWorldPosition(C); M4.multiplyMatrices(y.h[l + 'Hand'].matrixWorld, y.agarre[l]); C.setFromMatrixPosition(M4); estira(y, l, V().copy(C).lerp(T, w));
   }
 }

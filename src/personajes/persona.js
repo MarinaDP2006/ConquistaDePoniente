@@ -214,7 +214,7 @@ export class Persona {
   }
   /** Sentado en un dragón: el tronco busca la vertical cuando la silla se inclina, se vence con el viraje y acompaña cada aletazo; la cabeza se queda con el horizonte. */
   cabalga(mo) {
-    const { x, z, y } = this.vaiven, sp = this.an.Spine1; this.gira('Spine', this.an.Spine[0] + x * .45 * mo, 0, z * .4 * mo); this.gira('Spine1', sp[0] + x * .4 * mo + y * .5 * mo, 0, z * .35 * mo); this.gira('Spine2', this.an.Spine2[0] + x * .15 * mo - y * .3 * mo, 0, z * .25 * mo); this.h.Hips.position.y += Math.max(0, -y) * .16 * mo;
+    const { x: x0, z, y } = this.vaiven, x = x0 * (1 - .8 * (this.pr ?? 0)) /* echado, va con el cuello */, sp = this.an.Spine1; this.gira('Spine', this.an.Spine[0] + x * .45 * mo, 0, z * .4 * mo); this.gira('Spine1', sp[0] + x * .4 * mo + y * .5 * mo, 0, z * .35 * mo); this.gira('Spine2', this.an.Spine2[0] + x * .15 * mo - y * .3 * mo, 0, z * .25 * mo); this.h.Hips.position.y += Math.max(0, -y) * .16 * mo;
   }
 
   /** Avanza la animación. `vel` en m/s; `corre` 0..1. */
@@ -259,8 +259,9 @@ export class Persona {
     // encajar un golpe: el tronco se vence hacia atrás, la rodilla cede y la cabeza va después
     if (dl > .02) { const c = this.dlL ??= 1; this.gira('Hips', tira - .12 * dl * (this.dlF ?? 1), .28 * dl * c, .1 * dl * c); this.gira('RightLeg', .35 * dl, 0, 0); this.gira('RightUpLeg', .3 * dl, 0, 0); H.position.y -= .05 * dl; } else this.dlF = 1;
     if (rd > .01) { this.gira('LeftUpLeg', -1.5 * rd, 0, -.05); this.gira('LeftLeg', 1.5 * rd, 0, 0); this.gira('RightUpLeg', .05 * rd, 0, .05); this.gira('RightLeg', 1.55 * rd, 0, 0); this.gira('RightFoot', .6 * rd, 0, 0); H.position.y -= rd * .42; this.gira('Spine1', .25 * rd, 0, 0); }
-    if (this.av?.silla) this.av.silla.value.x = mo > .6 ? this.alto * .53 : 0;
-    if (mo > .01) { for (const [L, l] of [['Left', 1], ['Right', -1]]) { const [up, sp, kn] = this.pata?.a ?? [-1.15, .62, 1.25]; this.gira(L + 'UpLeg', up * mo, 0, l * sp * mo); this.gira(L + 'Leg', kn * mo, 0, 0); this.gira(L + 'Foot', THREE.MathUtils.clamp(-(up + kn), -.6, .6) * mo, 0, -l * sp * .5 * mo); } this.gira('Spine1', .22 * mo, 0, 0); }
+    if (this.av?.silla) this.av.silla.value.x = mo > .6 && !this.pegado ? this.alto * .53 : 0;
+    const pr = this.pr = mo * (this.pegado ?? 0); /* a pelo se va echado sobre el cuello, agarrado a las escamas: la cadera se vuelca, el lomo la sigue y la cara mira adelante */ if (pr > .01) this.gira('Hips', pr * 1.5, 0, 0);
+    if (mo > .01) { for (const [L, l] of [['Left', 1], ['Right', -1]]) { const [up, sp, kn] = this.pata?.a ?? [-1.15, .62, 1.25]; this.gira(L + 'UpLeg', up * mo * (1 - pr) - pr * .12, 0, l * (sp + (.3 - sp) * pr) * mo); this.gira(L + 'Leg', (kn + (.3 - kn) * pr) * mo, 0, 0); this.gira(L + 'Foot', (THREE.MathUtils.clamp(-(up + kn), -.6, .6) * (1 - pr) + .9 * pr) * mo, 0, -l * sp * .5 * mo); } this.gira('Spine1', .22 * mo - pr * .3, 0, 0); }
     const deAntes = ti > .01 && ti < .3 ? ['Hips', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg', 'RightFoot', 'Spine1'].map(n => [n, ...this.an[n]]) : null;
     if (ti > .01) { // de espaldas, de bruces o de costado: primero ceden las rodillas, luego cae el resto
       const m = this.caida ??= (Math.random() * 3) | 0, ro = Math.sin(Math.min(1, ti * 1.15) * Math.PI) * .9, e = S(ti, .12, 1), y = H.userData.p.y - .13 - this.baja; if (m === 1) { this.gira('Hips', 1.46 * e, .35 * e, -.1 * e); this.gira('LeftUpLeg', -.2 * e - ro * .5, 0, .16); this.gira('LeftLeg', .35 * e + ro * 1.1, 0, 0); this.gira('RightUpLeg', .12 * e - ro * .4, 0, -.1); this.gira('RightLeg', .2 * e + ro, 0, 0); } else if (m === 2) { const w = this.caidaL ?? 1; this.gira('Hips', -.5 * e, .7 * e * w, 1.42 * e * w); this.gira('LeftUpLeg', -.75 * e - ro * .3, 0, .05); this.gira('LeftLeg', 1.05 * e + ro * .5, 0, 0); this.gira('RightUpLeg', -.3 * e, 0, -.05); this.gira('RightLeg', .6 * e + ro * .6, 0, 0); } else { this.gira('Hips', -1.48 * e, .3 * e, .1 * e); this.gira('LeftUpLeg', -.35 * e - ro * .5, 0, .12); this.gira('LeftLeg', .6 * e + ro * .8, 0, 0); this.gira('RightUpLeg', -.1 * e - ro * .4, 0, -.14); this.gira('RightLeg', .06 * e + ro * .5, 0, 0); this.gira('RightFoot', .5 * e, 0, -.3 * e); } H.position.y -= ti * y; if (e > .3) { this.gira('Spine1', (m === 1 ? -.05 : .06) * e, .12 * e, 0); } } else if (!this.tendido) this.caida = null;
@@ -287,10 +288,10 @@ export class Persona {
     if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
     if (po_?.cabeza) { yw = L1(yw, po_.cabeza[1], wc * (this.mira ? .35 : 1)); pt = L1(pt, po_.cabeza[0], wc * (this.mira ? .4 : 1)); }
     this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); this.ojea(dt, yw, pt); const habla = this.voz * .05 * Math.sin(t * 5.3), incl = f.cabeza ?? 0;
-    this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
+    this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo - pr * .75, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo - pr * .75, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
     if (this.trapo) { const r = this.trapo; if (this.tendido) { r.va = null; r.paso(dt); r.pinta(); } else if (!r.vuelve(dt)) this.trapo = null; }
     if (this.util?.visible) coloca(this);
-    if (this.av.regazo) { const r = this.av.regazo.value; r.z = this.postP?.sienta ? wc * (1 - a) : mo; if (r.z > .01) { const b = this.h.LeftLeg; b.updateWorldMatrix(true, false); this.raiz.worldToLocal(V.setFromMatrixPosition(b.matrixWorld)); r.x = V.y + .06; r.y = V.z; } }
+    if (this.av.regazo) { const r = this.av.regazo.value; r.z = this.postP?.sienta ? wc * (1 - a) : mo - (this.pr ?? 0); if (r.z > .01) { const b = this.h.LeftLeg; b.updateWorldMatrix(true, false); this.raiz.worldToLocal(V.setFromMatrixPosition(b.matrixWorld)); r.x = V.y + .06; r.y = V.z; } }
     if (dt && !this.trapo && !this.tumbado && !this.monta) this.mece(dt, and, this.taller?.vainas ?? this.vainas);
     if (this.av.suelo) this.av.suelo.value = this.trapo ? 0 : 1; if (this.av.miembros && this.h.LeftArm) { if (this.trapo) for (const q of this.av.miembros.value) q.set(0, 0, 9, 0); else this.estorba(); } /* caído, el paño sigue al cuerpo: ni busca el suelo de quien está de pie ni esquiva piernas que ya no están debajo */
     // cara
@@ -298,7 +299,7 @@ export class Persona {
     this.vozT = Math.max(0, this.vozT - dt); this.voz = amortigua(this.voz, this.vozT > 0 ? 1 : 0, 12, dt); const hb = this.voz * (.16 + .2 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1)));
     for (const k of new Set([...Object.keys(this.humor), ...Object.keys(this.humorA)])) { const e = amortigua(this.humor[k] ?? 0, this.humorA[k] ?? 0, 5, dt || 1); this.humor[k] = e; this.av.setExpression(k, e); }
     const baj = Math.max(0, (this.av.ojo?.value.y ?? 0) - .04) * 1.1; /* al mirar abajo, el párpado va detrás */ this.av.setExpression('eyeBlinkLeft', Math.max(pz, (this.humor.eyeBlinkLeft ?? 0) + baj)); this.av.setExpression('eyeBlinkRight', Math.max(pz, (this.humor.eyeBlinkRight ?? 0) + baj)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
-    if (this.av.tiron && dt) this.vuela_(dt, vg);
+    if (this.av.tiron && dt) { this.vuela_(dt, vg); if (this.pr) this.av.tiron.value.y -= this.pr * .5; /* tendida, la falda le cae encima */ }
     if (this.av.avance) this.av.avance.value = amortigua(this.av.avance.value, Math.min(1.1, v / 5.5), 3, dt);
   }
   /** Los ojos llegan antes que la cabeza y nunca están quietos del todo: saltan de un punto a otro, y en los saltos largos se parpadea. */

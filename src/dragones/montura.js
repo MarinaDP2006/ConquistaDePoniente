@@ -84,22 +84,15 @@ export function piernas(piel, c, m, e) {
   }
   return mejor;
 }
-/** Sin silla: la quilla de placas de la cruz, que se monta a horcajadas, y sus púas. Las dos de delante son el asidero. Es dragón, no arreo. */
-function cruz(T, a, d, m, piel, dos) {
-  const H = new THREE.Color(d.mancha).lerp(new THREE.Color(d.cuerpo), .3).multiplyScalar(1.15), placa = z => .045 * ((z + 9) / .23 % 1);
-  T.malla((i, j) => { const z = 1.05 - 2.4 * j, x = i * 2 - 1, t = abs(x), g = Math.sign(x), e = (1 - S(z, .4, 1.05)) * S(z, -1.25, -.75), B = .27 + .13 * S(z, -.8, -.3), pie = piel(g * B * min(1, t * 1.3), z, -.03), alto = max(-.115 + .1 * S(z, .15, .45), piel(0, z, .05).y / T.u) + placa(z), w = .12 + .04 * S(z, .1, .4); if (t < .4) return pie.lerp(m(g * w * t / .4, alto - .05 * (t / .4) ** 2, z), e); const q = (t - .4) / .6; return m(g * w, alto - .05, z).lerp(piel(g * B, z, -.03), q).add(m(-g * .03 * sin(q * PI), 0, 0)).lerp(pie, 1 - e); }, 22, 66, H);
-  const pua = (x, z, h, r, y) => { const c = new THREE.ConeGeometry(r * u_, h * u_, 7, 4), v = c.attributes.position; c.translate(0, h * u_ * .42, 0); for (let i = 0; i < v.count; i++) v.setZ(i, v.getZ(i) - (max(0, v.getY(i)) / u_) ** 2 / h * .55 * u_); c.deleteAttribute('normal'); const q = y == null ? piel(x, z, 0) : m(x, max(y, piel(x, z, 0).y / T.u), z); T.mete(c.rotateZ(-x * 1.2).translate(q.x, q.y, q.z), d.cresta); }, u_ = T.u;
-  for (const s of [-1, 1]) pua(s * .13, .47, .42, .05, -.1); pua(0, .7, .4, .07, -.12); if (!dos) pua(0, -.5, .3, .07, -.14); pua(0, -1.12, .38, .08, dos ? -.2 : null); pua(0, -1.42, .42, .08);
-  T.en(a, { cuero: new THREE.MeshStandardMaterial({ ...materia('escamon', { fuerza: 4 }), vertexColors: true, metalness: 0, side: 2 }) }); a.pelo = [1, -1].map(s => m(s * .155, .06, .44)); a.riendas = { manos: null, tensa() {} };
-}
 /** Ensilla al dragón. `dos`: silla larga, con sitio detrás. Devuelve el asiento: su origen es la cadera de quien lleva las riendas. */
 export function ensilla(D, dos = false) {
-  const d = D.d, u = 1 / d.tam, E = ESTILOS[D.id],  mide = medidor(D), O = D.pecho.userData.abs, tronco = [D.pecho, D.cadera, D.cuello[0], ...E ? [] : [D.cuello[1]]], z0 = O.z + (E ? -.35 : .5 /* a pelo, en el arranque del cuello y por delante de las alas */), a = new THREE.Group(); a.name = 'montura';
+  const d = D.d, u = 1 / d.tam, E = ESTILOS[D.id],  mide = medidor(D), O = D.pecho.userData.abs, tronco = [D.pecho, D.cadera, D.cuello[0], ...E ? [] : [D.cuello[1]]], z0 = O.z + (E ? -.35 : .68 /* a pelo, en el arranque del cuello y por delante de las alas */), a = new THREE.Group(); a.name = 'montura';
   // el lomo, medido por rodajas bajo toda la silla
   const atras = dos || !E ? 1.36 : .74, NS = 9, zs = Array.from({ length: NS }, (_, i) => z0 + (.62 - (.62 + atras) * i / (NS - 1)) * u), lomo = zs.map(z => mide(z, .16, tronco, 0, .56)); for (let i = 0; i < NS; i++) lomo[i] ??= lomo.find(Boolean);
-  const cima = lomo[4].en(0), Y0 = (E ? lomo : lomo.slice(1, dos ? 7 : 4) /* el cuello baja: cuenta solo lo que pisa quien va encima */).reduce((m, r) => max(m, r.en(0)), E ? cima : 0) + (.27 + ALZA) * u; a.position.set(0, Y0 - O.y, z0 - O.z);
+  const cima = lomo[4].en(0), Y0 = E ? lomo.reduce((m, r) => max(m, r.en(0)), cima) + (.27 + ALZA) * u : mide(z0, .1, tronco, 0, .56).en(0) + .15 * u /* el vientre, sobre las escamas */; a.position.set(0, Y0 - O.y, z0 - O.z);
   const m = (x, y, z) => V(x * u, y * u, z * u), radio = (an, zm) => { const t = C((.62 - zm) / (.62 + atras) * (NS - 1), 0, NS - 1.001), i = floor(t); return lomo[i].en(an) * (1 - t + i) + lomo[i + 1].en(an) * (t - i); }, piel = (xm, zm, mas = 0) => { let an = 0; for (let k = 0; k < 5; k++) an = Math.asin(C(xm * u / radio(an, zm), -.95, .95)); const r = radio(an, zm) + mas * u; return V(sin(an) * r, cos(an) * r - Y0, zm * u); };
-  const pielM = (x, z, h) => piel(x, z, h).multiplyScalar(d.tam); a.dos = dos; a.piel = pielM; if (!E) { cruz(new Taller(u, 1.35), a, d, m, piel, dos); D.pecho.add(a); return a; }
+  const pielM = (x, z, h) => piel(x, z, h).multiplyScalar(d.tam); a.dos = dos; a.piel = pielM; if (!E) { /* sin silla ni nada que se le parezca: se va sobre su propia piel. Quien guía se coge a dos púas de la cresta; quien va detrás, a las escamas */ const s = D.cuerpo.children.find(o => o.isSkinnedMesh), P = s.geometry.attributes.position, de = q => { let k = 0, c = 9; for (let i = 0; i < P.count; i++) { const e = hypot(P.getX(i) - q.x, P.getY(i) - q.y, P.getZ(i) - q.z); if (e < c) { c = e; k = i; } } return k; }, lo = (x, z) => de(piel(x, z).add(a.position).add(O));
+    a.piel_ = { s, i: [lo(0, .55), lo(0, 0), lo(0, -.6), ...D.asas.map(de), lo(.15, -.46), lo(-.15, -.46)] }; a.riendas = { manos: null, tensa() {} }; D.pecho.add(a); return a; }
   const tc = materia('cuero'), M = { cuero: new THREE.MeshStandardMaterial({ ...tc, vertexColors: true, roughness: 1, metalness: 0, side: 2 }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: E.brillo, metalness: .85, envMapIntensity: 1.3 }) }, MR = new THREE.MeshStandardMaterial({ color: E.cuero, roughness: .8 });
   const T = new Taller(u), zF = .5, zB = -atras + .1, sesos = z => .57 + .15 * S(z, zF, .1) - .1 * S(z, -.1, zB); // media anchura del sudadero
   // sudadero y su ribete
@@ -130,15 +123,19 @@ export function ensilla(D, dos = false) {
   const pasos = [], N = D.cuello.length, col = new Set([floor(N * .66), floor(N * .36)]); for (let i = floor(N * .66); i > 0; i--) { const b = D.cuello[i], q = b.userData.abs, r = mide(q.z + .02, .16, D.cuello.slice(max(0, i - 2), i + 3), q.y); if (!r) continue; const p = pone(r, .95, .035).sub(q); pasos.push({ b, p }); if (!col.has(i)) continue; const K = new Taller(u), l = [], n = []; for (let k = 0; k < 36; k++) { const t = -PI + k / 36 * PI * 2; l.push(pone(r, t, .014).sub(q)); n.push(radial(t)); } K.cinta(l, n, .08 * u + .02, .014, E.cuero, true); for (const s of [-1, 1]) K.aro(V(p.x * s, p.y, p.z), .045, .01, [0, 0, 0], E.metal); K.en(b, M); }
   a.riendas = new Riendas(a, MR, pasos, u); a.riendas.asa = m(.2, .19, .41); return a;
 }
+const PELO = Array.from({ length: 7 }, () => V()), QT = new THREE.Quaternion(), EX = V(1, 0, 0);
 /** Lleva a quien monta a su silla, con la inclinación del dragón. `detras`: el segundo sitio. */
 export function sienta(asiento, raiz, y, detras = false) {
   raiz.updateMatrixWorld(true); const u = 1 / raiz.scale.x, q = asiento.getWorldQuaternion(new THREE.Quaternion()), a = asiento.localToWorld(V(0, detras ? .02 * u : 0, detras ? -.68 * u : -.02 * u)); y.raiz.quaternion.copy(q); y.raiz.position.copy(a).add(V(0, -(y.alto * .53), 0).applyQuaternion(q)); y.vel = 0; y.aire = 0;
   if (y.h?.LeftUpLeg && y.pata?.de !== asiento) { y.raiz.updateMatrixWorld(true); const k = raiz.scale.x, [c, r, t] = ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map(n => asiento.worldToLocal(y.h[n].getWorldPosition(V())).multiplyScalar(k)); if (y.av?.silla) y.av.silla.value.y = ALZA; y.pata = { de: asiento, a: piernas(asiento.piel, c, c.distanceTo(r), r.distanceTo(t)).a }; }
-  if (y.monta) mece(asiento, raiz, y, q);
+  y.pegado = asiento.piel_ && !detras ? 1 : 0; if (y.monta) mece(asiento, raiz, y, q);
+  if (asiento.piel_) { /* la piel se mueve con el cuello: el cuerpo se tiende sobre ella tal como está ahora mismo, y las manos van donde están las púas */
+    const { s, i } = asiento.piel_, P = PELO.map((v, k) => s.localToWorld(s.getVertexPosition(i[k], v))), w = y.pegado, [F, M, A] = P.map(v => asiento.worldToLocal(v.clone()));
+    if (w > .01) { const h = max(M.y, (F.y + A.y) / 2) + .03 * u, e = V(0, h, M.z); a.lerp(asiento.localToWorld(e), w); y.raiz.quaternion.multiply(QT.setFromAxisAngle(EX, Math.atan2(A.y - F.y, F.z - A.z) * w)); y.raiz.position.copy(a).add(V(0, -(y.alto * .53), 0).applyQuaternion(y.raiz.quaternion)); }
+    if (y.monta && y.h?.LeftHand) { y.raiz.updateMatrixWorld(true); ['Left', 'Right'].forEach((l, k) => estira(y, l, P[3 + k + (detras ? 2 : 0)])); }
+  }
   if (y.monta && !y.colgadas) enfunda(asiento, y, u, detras);
-  if (detras) return;
-  if (asiento.pelo) { if (y.monta && y.h?.LeftHand) { y.raiz.updateMatrixWorld(true); ['Left', 'Right'].forEach((l, i) => estira(y, l, asiento.localToWorld(PI_.copy(asiento.pelo[i])))); } return; }
-  const R = asiento.riendas; if (!R) return; y.raiz.updateMatrixWorld(true); const coge = y.monta && y.h?.LeftHand; R.tensa(coge ? puño(y.h.LeftHand, y.h.LeftHandMiddle1, PI_) : null, coge ? puño(y.h.RightHand, y.h.RightHandMiddle1, PD) : null);
+  const R = asiento.riendas; if (!R || detras || asiento.piel_) return; y.raiz.updateMatrixWorld(true); const coge = y.monta && y.h?.LeftHand; R.tensa(coge ? puño(y.h.LeftHand, y.h.LeftHandMiddle1, PI_) : null, coge ? puño(y.h.RightHand, y.h.RightHandMiddle1, PD) : null);
 }
 /** Lo que la silla le hace a quien va encima: cuánto se inclina (y él lo compensa) y cuánto sube y baja con cada aletazo, con la inercia de un cuerpo de verdad. */
 function mece(asiento, raiz, y, q) {
