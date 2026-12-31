@@ -13,6 +13,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "prueba": "node pruebas/campana.mjs && node pruebas/humo.mjs",
     "prueba:fases": "node pruebas/fases.mjs",
+    "prueba:deudas": "npx vite build && node pruebas/deudas.mjs",
     "prueba:zonas": "node pruebas/zonas.mjs",
     "prueba:vuelo": "node pruebas/vuelo.mjs",
     "prueba:mundo": "node pruebas/mundo-vuelo.mjs && node pruebas/mundo-terreno.mjs",

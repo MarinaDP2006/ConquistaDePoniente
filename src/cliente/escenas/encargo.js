@@ -8,7 +8,7 @@ import { Companero } from '../../dragones/companero.js';
 import { materia } from '../nucleo/texturas.js';
 import { viento } from '../../personajes/taller.js';
 import { son } from '../nucleo/audio.js';
-import { CASAS } from '../datos/casas.js';
+import { CASAS } from '../datos/casas.js'; import { DEUDAS } from '../datos/deudas.js'; import { RIVALES } from '../datos/rivales.js'; import { LIGERO } from '../../mundo/recorte.js';
 import { claseDe, pista, revisa } from '../../mundo/pistas.js';
 import { fase, cumple, indice, puede, falta, lista, paga, vidaMax } from '../nucleo/campana.js';
 import { ajustes } from '../nucleo/ajustes.js';
@@ -30,7 +30,7 @@ export class Encargo {
   get f() { return fase(this.e); }
   get sem() { return this.e.casa + this.e.seguida + indice(this.e, this.e.seguida); }
   get prog() { const k = this.e.seguida + ':' + indice(this.e, this.e.seguida); if (this.e.prog?.k !== k) this.e.prog = { k, l: [] }; return this.e.prog.l; }
-  limpia() { this.serie++; this.paso = null; this.tiempo = null; this.c.cosas = this.c.cosas.filter(x => !x.enc); this.c.npcs = this.c.npcs.filter(n => !n.enc); for (const f of this.lim.splice(0)) f(); this.c.combate.objetivos = []; this.c.combate.alPerder = null; this.c.combate.amistoso = false; this.ui.extra(''); }
+  limpia() { this.serie++; this.paso = this.luego = null; this.tiempo = null; this.c.cosas = this.c.cosas.filter(x => !x.enc); this.c.npcs = this.c.npcs.filter(n => !n.enc); for (const f of this.lim.splice(0)) f(); this.c.combate.objetivos = []; this.c.combate.alPerder = null; this.c.combate.amistoso = false; this.ui.extra(''); }
   pon(o) { this.c.escena.add(o); this.lim.push(() => { o.removeFromParent(); o.traverse(x => { x.geometry?.dispose(); if (x.isMesh || x.isPoints) for (const m of [].concat(x.material)) m.dispose(); }); }); return o; }
   cosa(p, txt, usa, o = {}) { const x = { p, txt, usa, enc: true, r: 1.9, clase: 'encargo', ...o }; if (o.marca !== false) x.g = this.pon(marca(p, CASAS[this.e.casa].claro)); this.c.cosas.push(x); return x; }
   quita(x) { x.g?.removeFromParent(); this.c.cosas = this.c.cosas.filter(y => y !== x); }
@@ -42,14 +42,23 @@ export class Encargo {
     this.limpia(); this.c.refriega = false; const f = this.f, s = this.serie; this.c.hostil = !!f && (f.l ?? this.e.zona) === this.e.zona && (['luchar', 'resistir', 'sigilo', 'puerta', 'quemar', 'escorpion', 'duelo'].includes(f.t) || f.asalto); this.c.gente?.encaja(f); if (!f || (f.l && f.l !== this.e.zona)) { this.c.combate.licencia(); return; }
     if (!['luchar', 'resistir', 'sigilo', 'puerta', 'quemar', 'escorpion', 'escolta', 'duelo'].includes(f.t)) this.c.combate.licencia(); await this[f.t === 'monta' ? 'montar' : f.t]?.(f, () => s === this.serie);
   }
-  tic(dt) { this.t += dt; for (const x of this.c.cosas) if (x.g?.children[0]) x.g.children[0].position.y = .1 + S(this.t * 2) * .05; this.paso?.(dt); }
+  tic(dt) { this.t += dt; if (this.luego && (this.luego.t -= dt) <= 0) { const { r } = this.luego; this.luego = null; r(); } for (const x of this.c.cosas) if (x.g?.children[0]) x.g.children[0].position.y = .1 + S(this.t * 2) * .05; this.paso?.(dt); }
   // ---------- gente
   async actor(id, p, { nombre, r, rinde, copia } = {}) { let n; if (FICHAS[id].generica || copia) n = await recluta(id); else { n = new Persona(id); await n.montar({ calidad: ajustes.calidad }); } if (!this.c.escena) { n.quita(); return null; } n.raiz.position.copy(p); n.raiz.position.y = this.c.z.suelo(p.x, p.z, p.y + .4); n.ry = n.raiz.rotation.y = r ?? Math.atan2(this.c.j.p.x - p.x, this.c.j.p.z - p.z); n.nombre = nombre ?? FICHAS[id].nombre; n.enc = true; if (rinde) n.rinde = true; this.c.escena.add(n.raiz); this.lim.push(() => n.quita()); return n; }
-  async tropa(id, n, o = {}) { const l = []; for (const p of this.c.rejilla.alrededor(o.cerca ?? this.c.j.p, o.a ?? 13, o.b ?? 25, n)) { const s = await this.c.combate.recluta(id, 0, p, { r: Math.atan2(this.c.j.p.x - p.x, this.c.j.p.z - p.z), ...o.s }); if (s) l.push(s); } return l; }
+  async tropa(id, n, o = {}) { const l = []; for (const p of this.c.rejilla.alrededor(o.cerca ?? this.c.j.p, o.a ?? 13, o.b ?? 25, n)) { const s = await this.c.combate.recluta(Array.isArray(id) ? id[(this.turno = (this.turno ?? -1) + 1) % id.length] : id, 0, p, { r: Math.atan2(this.c.j.p.x - p.x, this.c.j.p.z - p.z), ...o.s }); if (s) l.push(s); } return l; }
   /** Los tuyos. Quien no empuña armas lleva siempre dos, y valen por cinco; quien es soldado de oficio no lleva a nadie. */
   async escoltate() { const c = this.c.combate; await c.acompana(); if (!c.lucho && !c.escolta.length) await c.presta(); c.rehace(); }
   /** En un asedio nadie aguanta solo, tampoco quien va sin escolta por ser soldado: acuden `n` de los suyos desde atrás y se quedan mientras dure la refriega. */
   async refuerza(n, vale) { const c = this.c.combate, j = this.c.j, l = this.c.rejilla.alrededor(j.p, 6, 13, n); await Promise.all(Array.from({ length: n }, (_, i) => c.recluta('guardia-' + this.e.casa, 1, l[i] ?? j.p.clone(), { r: j.rumbo }))); if (!vale()) c.licencia(); }
+  /** Las casas que firmaron contigo llegan a mitad de la batalla: la más leal, con su campeón. Se quedan hasta el final. */
+  async acude(casas, vale) {
+    const c = this.c.combate, j = this.c.j; if (!casas?.length) return; await new Promise(r => { this.luego = { t: 5, r }; }); if (!vale()) return;
+    for (const [i, casa] of casas.slice(0, LIGERO ? 1 : 2).entries()) {
+      if (c.aliados.some(s => s.casa === casa)) continue; const R = RIVALES[casa], l = this.c.rejilla.alrededor(j.p, 13, 22, 3), r = p => Math.atan2(j.p.x - p.x, j.p.z - p.z), entra = async (id, p, o) => { const s = await c.recluta(id, 1, p, { r: r(p), ...o }); if (s) s.casa = casa; if (!vale()) c.licencia(); return s; };
+      if (!i && l[0] && !this.c.npcs.some(n => n.id === R.campeon)) { let n; if (FICHAS[R.campeon].generica) n = await recluta(R.campeon); else { n = new Persona(R.campeon); await n.montar({ calidad: ajustes.calidad }); } if (!vale()) { n.quita(); return; } if (!await entra(R.campeon, l.shift(), { persona: n, duro: 2.6 }) || !vale()) return; son.cuerno(); this.ui.dice((R.nombre ?? FICHAS[R.campeon].nombre).replace(/^Ser /, '').split(' ')[0], DEUDAS[casa][0], 6); }
+      for (const p of l.slice(0, LIGERO ? 1 : 2)) { if (!await entra('guardia-' + casa, p) || !vale()) return; }
+    }
+  }
   cuenta(t) { this.ui.extra(t); }
   // ---------- fases tranquilas
   buscar(f) {
@@ -78,13 +87,13 @@ export class Encargo {
   vuelo(f) { const l = this.prog, z = this.c.z, aros = [...Array(f.n)].map((_, i) => { const a = .6 + i / f.n * T * .93, r = 96 + (i % 3) * 34, x = S(a) * r, k = C(a) * r, y = Math.max(z.terr.y(x, k), z.d.agua ?? -1e9, z.suelo(x, k, 1e4, 0)) + 26 + (i % 2) * 14, g = this.pon(new THREE.Mesh(new THREE.TorusGeometry(9, .28, 10, 60), new THREE.MeshBasicMaterial({ color: CASAS[this.e.casa].claro, transparent: true, opacity: .35 }))); g.position.set(x, y, k); g.rotation.y = a + Math.PI / 2; return g; }), cos = { p: aros[0].position, enc: true, r: -1, clase: 'encargo' }; this.c.cosas.push(cos); const di = () => { this.cuenta(`${l.length} de ${f.n}`); aros.forEach((g, i) => { g.visible = i >= l.length; g.material.opacity = i === l.length ? 1 : .28; }); if (aros[l.length]) cos.p = aros[l.length].position; }; di(); this.paso = () => { if (!this.c.j.dragon) return; const g = aros[l.length]; if (g && g.position.distanceTo(this.c.j.monta.p) < 12) { son.aro?.(); l.push(1); di(); if (l.length >= f.n) this.hecho(); } }; }
   // ---------- acero
   async luchar(f, vale) {
-    const [p] = this.puntos(1, { min: 15, max: 34 }), l = this.prog; let on = false; const x = this.cosa(p, 'Dar la señal', () => ya()); const ya = async () => { if (on) return; on = this.c.refriega = true; this.quita(x); son.cuerno(); await this.escoltate(); for (let i = l.length; i < f.oleadas.length; i++) { if (!vale()) return; this.cuenta(f.oleadas.length > 1 ? `Oleada ${i + 1} de ${f.oleadas.length}` : ''); await this.tropa(f.tropa, f.oleadas[i]); if (!vale()) return; await this.hasta(() => !this.c.combate.activo, vale); if (!vale()) return; l.push(1); if (i < f.oleadas.length - 1) { son.cuerno(); await this.calla(1.6, vale); } } await this.calla(1.2, vale); if (vale()) this.hecho(); };
+    const [p] = this.puntos(1, { min: 15, max: 34 }), l = this.prog; let on = false; const x = this.cosa(p, 'Dar la señal', () => ya()); const ya = async () => { if (on) return; on = this.c.refriega = true; this.quita(x); son.cuerno(); await this.escoltate(); this.acude(f.acuden, vale); for (let i = l.length; i < f.oleadas.length; i++) { if (!vale()) return; this.cuenta(f.oleadas.length > 1 ? `Oleada ${i + 1} de ${f.oleadas.length}` : ''); await this.tropa(f.tropa, f.oleadas[i]); if (!vale()) return; await this.hasta(() => !this.c.combate.activo, vale); if (!vale()) return; l.push(1); if (i < f.oleadas.length - 1) { son.cuerno(); await this.calla(1.6, vale); } } await this.calla(1.2, vale); if (vale()) this.hecho(); };
     this.paso = () => { if (!on && !this.c.dentro && plano(this.c.j.p, p) < 5 && !this.c.j.monta) ya(); };
   }
   hasta(f, vale) { return new Promise(r => { const ant = this.paso; this.paso = dt => { ant?.(dt); if (!vale() || f(dt)) { this.paso = ant; r(); } }; }); }
   calla(s, vale) { return this.hasta(dt => (s -= dt) <= 0, vale); }
   async resistir(f, vale) {
-    const [p] = this.puntos(1, { min: 13, max: 30 }); let on = false, t = f.seg, cd = 0, pide = false, ca = 0, viene = false; if (f.noche) this.c.noche(true); this.lim.push(() => this.c.noche(false)); const x = this.cosa(p, 'Prepararse para resistir', () => ya()), ya = async () => { if (on) return; on = this.c.refriega = true; this.quita(x); son.cuerno(); await this.escoltate(); };
+    const [p] = this.puntos(1, { min: 13, max: 30 }); let on = false, t = f.seg, cd = 0, pide = false, ca = 0, viene = false; if (f.noche) this.c.noche(true); this.lim.push(() => this.c.noche(false)); const x = this.cosa(p, 'Prepararse para resistir', () => ya()), ya = async () => { if (on) return; on = this.c.refriega = true; this.quita(x); son.cuerno(); await this.escoltate(); this.acude(f.acuden, vale); };
     this.paso = dt => { if (!on) { if (!this.c.dentro && plano(this.c.j.p, p) < 4 && !this.c.j.monta) ya(); return; } t -= dt; cd -= dt; this.cuenta(`${Math.max(0, Math.floor(t / 60))}:${String(Math.max(0, Math.floor(t % 60))).padStart(2, '0')}`); const k = this.c.combate; if (t > 6 && !pide && cd <= 0 && k.vivos < (k.lucho ? t < f.seg * .5 ? 5 : 4 : 3)) { pide = true; cd = 4.5; this.tropa(f.tropa, 2, { a: 15, b: 28 }).finally(() => { pide = false; }); } ca -= dt; if (t > 6 && !viene && ca <= 0 && k.aliados.filter(s => s.pie).length < 2) { viene = true; ca = 16; /* los relevos tardan: la orilla la sigue aguantando quien juega */ this.refuerza(2, vale).finally(() => { viene = false; }); } if (t <= 0) { this.paso = null; for (const s of [...k.enemigos]) if (s.pie) k.derriba(s); son.logro(); this.ui.dice('', f.noche ? 'Amanece. Lo que quedaba en pie deja de estarlo.' : 'Se retiran. Los que pueden, corriendo.', 5); this.calla(2, vale).then(() => { if (vale()) this.hecho(); }); } };
   }
   async duelo(f, vale) {
