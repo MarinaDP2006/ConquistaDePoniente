@@ -13,10 +13,7 @@ Juego 3D para **PC (Windows, macOS y Linux)**, de conquista, dragones y casas no
 - Ajustes, guardado local y sincronización remota cuando está configurada.
 
 ## 🎮 Jugar
-
 - **Web:** https://conquista-de-poniente.onrender.com/
-
-La guía paso a paso de Windows está en [Jugar en local](Jugar%20en%20local.md).
 
 ## 🛠️ Tecnología
 Vite · Three.js · Node.js · WebSocket · Render · Supabase
