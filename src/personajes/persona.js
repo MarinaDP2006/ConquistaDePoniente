@@ -7,6 +7,7 @@ import { FICHAS } from './fichas.js';
 import { CLIPS, util, coloca, A_DOS } from './clips.js';
 import { mechones } from './piezas.js';
 import { volumen } from '../mundo/recorte.js';
+import { Trapo } from './trapo.js';
 
 const BASE = import.meta.env.BASE_URL + 'humanos';
 let paquete, ropa;
@@ -156,6 +157,9 @@ export class Persona {
   haz(n) { if ((this.clip?.n ?? null) === (n ?? null)) return; if (!n) { this.clip = null; return; } const c = CLIPS[n]; if (!c) return; this.clip = { n, c, t: 0 }; this.rasgo ??= Math.random(); if (this.tieneUtil !== c.util) { this.util?.removeFromParent(); this.util = null; this.tieneUtil = c.util; if (c.util && this.agarre) { this.util = this.trastos?.[c.util] ?? util(c.util); this.enMano(this.util, 'Right', EMPUNA_); } } }
   haceGesto(g) { this.gesto = { g, t: 0 }; }
 
+  /** Se le va el cuerpo: cae por donde lo empujan, hueso a hueso, y ahí se queda. Ver trapo.js. */
+  desploma(o) { if (!this.h || this.monta) return; this.haz(null); this.trapo = new Trapo(this, o); this.tendido = true; }
+
   /** Quien cae queda tendido sobre la ladera que hay, no horizontal y medio enterrado. */
   tumba(ti) {
     const R = this.raiz.rotation, vaina = k => { for (const o of this.taller?.vainas ?? []) if (o.parent === this.h.Hips) { const q = o.userData.q0 ??= o.quaternion.clone(); o.quaternion.copy(q); if (k) o.quaternion.premultiply(Q2.setFromAxisAngle(LADO, -.55 * k)); } };
@@ -244,14 +248,16 @@ export class Persona {
     if (rd > .01) { this.gira('LeftUpLeg', -1.5 * rd, 0, -.05); this.gira('LeftLeg', 1.5 * rd, 0, 0); this.gira('RightUpLeg', .05 * rd, 0, .05); this.gira('RightLeg', 1.55 * rd, 0, 0); this.gira('RightFoot', .6 * rd, 0, 0); H.position.y -= rd * .42; this.gira('Spine1', .25 * rd, 0, 0); }
     if (this.av?.silla) this.av.silla.value.x = mo > .6 ? this.alto * .53 : 0;
     if (mo > .01) { for (const [L, l] of [['Left', 1], ['Right', -1]]) { const [up, sp, kn] = this.pata?.a ?? [-1.15, .62, 1.25]; this.gira(L + 'UpLeg', up * mo, 0, l * sp * mo); this.gira(L + 'Leg', kn * mo, 0, 0); this.gira(L + 'Foot', THREE.MathUtils.clamp(-(up + kn), -.6, .6) * mo, 0, -l * sp * .5 * mo); } this.gira('Spine1', .22 * mo, 0, 0); }
+    const deAntes = ti > .01 && ti < .3 ? ['Hips', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg', 'RightFoot', 'Spine1'].map(n => [n, ...this.an[n]]) : null;
     if (ti > .01) { // de espaldas, de bruces o de costado: primero ceden las rodillas, luego cae el resto
       const m = this.caida ??= (Math.random() * 3) | 0, ro = Math.sin(Math.min(1, ti * 1.15) * Math.PI) * .9, e = S(ti, .12, 1), y = H.userData.p.y - .13 - this.baja; if (m === 1) { this.gira('Hips', 1.46 * e, .35 * e, -.1 * e); this.gira('LeftUpLeg', -.2 * e - ro * .5, 0, .16); this.gira('LeftLeg', .35 * e + ro * 1.1, 0, 0); this.gira('RightUpLeg', .12 * e - ro * .4, 0, -.1); this.gira('RightLeg', .2 * e + ro, 0, 0); } else if (m === 2) { const w = this.caidaL ?? 1; this.gira('Hips', -.5 * e, .7 * e * w, 1.42 * e * w); this.gira('LeftUpLeg', -.75 * e - ro * .3, 0, .05); this.gira('LeftLeg', 1.05 * e + ro * .5, 0, 0); this.gira('RightUpLeg', -.3 * e, 0, -.05); this.gira('RightLeg', .6 * e + ro * .6, 0, 0); } else { this.gira('Hips', -1.48 * e, .3 * e, .1 * e); this.gira('LeftUpLeg', -.35 * e - ro * .5, 0, .12); this.gira('LeftLeg', .6 * e + ro * .8, 0, 0); this.gira('RightUpLeg', -.1 * e - ro * .4, 0, -.14); this.gira('RightLeg', .06 * e + ro * .5, 0, 0); this.gira('RightFoot', .5 * e, 0, -.3 * e); } H.position.y -= ti * y; if (e > .3) { this.gira('Spine1', (m === 1 ? -.05 : .06) * e, .12 * e, 0); } } else if (!this.tendido) this.caida = null;
+    if (deAntes) { const w = S(ti, .01, .3); for (const [n, x, y, z] of deAntes) { const q = this.an[n]; this.gira(n, L1(x, q[0], w), L1(y, q[1], w), L1(z, q[2], w)); } } /* de pie a tendido y al revés, sin escalón */
     // oficio, charla, asiento o susto. Al soltarlo, la última postura se deshace poco a poco
     if (this.clip) { const q = this.clip; q.t += dt * (.88 + (this.rasgo ?? .5) * .24); this.post = q.c.f(q.t + (this.rasgo ?? 0) * 7 * (q.n === 'susto' ? 0 : 1), this.rasgo ?? .5, this); this.postP = q.c; if (q.n === 'susto') this.post = q.c.f(q.t, this.rasgo ?? .5, this); } const wc = this.wc = amortigua(this.wc ?? 0, this.clip && !(gu > .3) && !this.tendido ? 1 : 0, this.postP?.sienta ? 4.2 : 7.5, dt), po_ = wc > .004 ? this.post : null; if (this.util) this.util.visible = wc > .35;
     if (po_) { const w = S(wc, 0, 1), wp = w * (1 - a), tr = po_.tronco ?? [0, 0, 0]; if (po_.P && wp > .01) for (const L of ['Left', 'Right']) { const [x, y, z] = po_.P[L[0]]; this.gira(L + 'UpLeg', x * wp, 0, (L === 'Left' ? 1 : -1) * (ab + (po_.baja > .3 ? .16 * wp : 0))); this.gira(L + 'Leg', y * wp, 0, 0); this.gira(L + 'Foot', z * wp, 0, 0); } H.position.y -= (po_.baja ?? 0) * wp * (this.f.enano ? .7 : 1); this.gira('Spine', .02 + tr[0] * .4 * w, tr[1] * .35 * w + s * .05 * a, tr[2] * .4 * w); this.gira('Spine1', tr[0] * .35 * w + resp * .008, tr[1] * .35 * w + s * .05 * a, tr[2] * .3 * w); this.gira('Spine2', tr[0] * .25 * w + resp * .014, tr[1] * .3 * w + s * .05 * a, tr[2] * .3 * w); }
     // al tocar suelo tras un salto, las piernas ceden según de dónde se venga
     { const y = this.raiz.position.y; if (dt) { const vy = (y - (this.yA ?? y)) / dt; if (aire > .55) this.vCae = Math.min(this.vCae ?? 0, Math.max(-14, vy)); else if (this.vCae && aire < .5) { this.muV = -this.vCae * .62; this.vCae = 0; } this.yA = y; } if (this.mu || this.muV) { for (let r = dt; r > 0; r -= 1 / 60) { const h = Math.min(r, 1 / 60); this.muV = (this.muV ?? 0) + (-(this.mu ?? 0) * 150 - (this.muV ?? 0) * 19) * h; this.mu = (this.mu ?? 0) + this.muV * h; } if (Math.abs(this.mu) + Math.abs(this.muV) < .002) this.mu = this.muV = 0; } }
-    this.tumba(ti); this.asienta(dt, aire, ti, mo, po_, wc); if (this.mu > .003) { const q = Math.min(.5, this.mu); this.gira('Spine', this.an.Spine[0] + q * .9, this.an.Spine[1], this.an.Spine[2]); }
+    if (this.trapo) { if (this.tumbado) this.tumba(0); } else this.tumba(ti); if (!this.trapo) this.asienta(dt, aire, ti, mo, po_, wc); if (this.mu > .003) { const q = Math.min(.5, this.mu); this.gira('Spine', this.an.Spine[0] + q * .9, this.an.Spine[1], this.an.Spine[2]); }
     if (mo > .01 && this.vaiven) this.cabalga(mo);
     const br = (.5 + corre * .62) * (f.brazos ?? 1), G = g && GESTOS[g.g].pose, mz = THREE.MathUtils.lerp;
     for (const [L, q, l, qr] of [['L', s, 1, lat], ['R', -s, -1, -lat]]) {
@@ -262,16 +268,17 @@ export class Persona {
     this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
     const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') || this.util?.visible && A_DOS[this.tieneUtil] ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a;
     for (const [b, e, q, puno, L] of this.ejes) { const ap = po_ && this.postP.indice && L === 'Right' && !this.armada ? wc : 0; /* señala: el índice tendido y los demás recogidos */ Q.setFromAxisAngle(e, L1(L1(suelta * q, puno, cierra[L]), q === .8 ? .06 : puno * .92, ap)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
-    if (ti > .2) this.posaCaido();
+    if (ti > .2 && !this.trapo) this.posaCaido();
     // mirada
     let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a) + THREE.MathUtils.clamp(vg * .22, -.5, .5) /* los ojos llegan a la curva antes que los pies */, pt = Math.sin(t * .31) * .04 + jad * .06 * (1 - a);
     if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
     if (po_?.cabeza) { yw = L1(yw, po_.cabeza[1], wc * (this.mira ? .35 : 1)); pt = L1(pt, po_.cabeza[0], wc * (this.mira ? .4 : 1)); }
     this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); const habla = this.voz * .05 * Math.sin(t * 5.3), incl = f.cabeza ?? 0;
     this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
+    if (this.trapo) { const r = this.trapo; if (this.tendido) { r.va = null; r.paso(dt); r.pinta(); } else if (!r.vuelve(dt)) this.trapo = null; }
     if (this.util?.visible) coloca(this);
     if (this.av.regazo) { const r = this.av.regazo.value; r.z = this.postP?.sienta ? wc * (1 - a) : mo; if (r.z > .01) { const b = this.h.LeftLeg; b.updateWorldMatrix(true, false); this.raiz.worldToLocal(V.setFromMatrixPosition(b.matrixWorld)); r.x = V.y + .06; r.y = V.z; } }
-    if (this.av.miembros && this.h.LeftArm) this.estorba();
+    if (this.av.suelo) this.av.suelo.value = this.trapo ? 0 : 1; if (this.av.miembros && this.h.LeftArm) { if (this.trapo) for (const q of this.av.miembros.value) q.set(0, 0, 9, 0); else this.estorba(); } /* caído, el paño sigue al cuerpo: ni busca el suelo de quien está de pie ni esquiva piernas que ya no están debajo */
     // cara
     this.parp -= dt; const pz = this.parp < .16 ? Math.sin(Math.max(0, this.parp) / .16 * Math.PI) : 0; if (this.parp < 0) this.parp = 1.6 + Math.random() * 4.2;
     this.vozT = Math.max(0, this.vozT - dt); this.voz = amortigua(this.voz, this.vozT > 0 ? 1 : 0, 12, dt); const hb = this.voz * (.16 + .2 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1)));
