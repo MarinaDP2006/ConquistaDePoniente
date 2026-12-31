@@ -1,4 +1,4 @@
-// Sirve el juego descargado. Solo se instala cuando alguien pulsa «Descargar el juego»; sin descarga no toca nada.
+// Sirve el juego descargado. Ya no se ofrece: queda para quien lo guardó en su día. A los demás no les toca nada.
 // La lista de archivos y la versión salen de `descarga.json`, que escribe la compilación. Quien descarga y pone al día es `nucleo/descarga.js`.
 const AMBITO = self.registration.scope, ESTADO = 'juego-estado', FICHA = AMBITO + '_estado', INICIO = AMBITO + 'index.html', PACIENCIA = 1500;
 const guardada = async () => { const r = await caches.match(FICHA, { cacheName: ESTADO }); return r ? r.json() : null; };

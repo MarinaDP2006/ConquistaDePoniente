@@ -9,7 +9,7 @@ const r = p => fileURLToPath(new URL(p, import.meta.url));
 
 const servidorLocal = 'http://127.0.0.1:10000';
 
-// `descarga.json`: la lista de archivos que se guarda quien pulsa «Descargar el juego», con su tamaño y su huella.
+// `descarga.json`: la lista de archivos con su tamaño y su huella, para poner al día a quien tiene el juego guardado.
 function listaDeDescarga() {
   let salida;
   return {

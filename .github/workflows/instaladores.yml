@@ -1,0 +1,171 @@
+name: Instaladores
+# En una PR los construye, los instala y juega. En main, además, los deja en la publicación «instaladores».
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'escritorio/**', 'android/**', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/instaladores.yml']
+  pull_request:
+    branches: [main]
+    paths: ['src/**', 'escritorio/**', 'android/**', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/instaladores.yml']
+concurrency:
+  group: instaladores-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ordenador:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { sistema: Windows, maquina: windows-latest, archivo: Conquista-de-Poniente-Windows.exe }
+          - { sistema: Mac, maquina: macos-15, archivo: Conquista-de-Poniente-Mac.dmg }
+    name: ${{ matrix.sistema }}
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 40
+    env:
+      FOTO: ${{ github.workspace }}/fotos
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            escritorio/package-lock.json
+      - name: Compilar el juego
+        run: npm ci && npm run build && mkdir fotos
+      - name: Empaquetar y hacer el instalador
+        working-directory: escritorio
+        shell: bash
+        run: npm ci && node prueba-actualiza.mjs && npm run empaqueta && npm run instalador && npm install --no-save --package-lock=false playwright@1.66.1
+      - name: Instalar en Windows y jugar sin red
+        if: runner.os == 'Windows'
+        working-directory: escritorio
+        shell: pwsh
+        run: |
+          # como lo haría cualquiera: doble clic, Siguiente, Terminar. Con fotos de lo que se ve
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $teclas = New-Object -ComObject WScript.Shell
+          function Foto($n) { $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height; [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$env:FOTO/$n.png") }
+          function Espera($que, $s) { for ($i = 0; $i -lt $s * 2; $i++) { if (& $que) { return $true }; Start-Sleep -Milliseconds 500 }; return $false }
+          $p = Start-Process -PassThru -FilePath "salida/${{ matrix.archivo }}"
+          if (-not (Espera { $teclas.AppActivate($p.Id) } 90)) { Foto 'instalador-fallo'; throw 'No sale la ventana del instalador' }
+          Start-Sleep 3; Foto 'instalador-1-bienvenida'; $teclas.AppActivate($p.Id) | Out-Null; $teclas.SendKeys('{ENTER}')
+          $icono = "$([Environment]::GetFolderPath('Desktop'))/Conquista de Poniente.lnk"; Start-Sleep 3; Foto 'instalador-2-instalando'
+          if (-not (Espera { Test-Path $icono } 240)) { Foto 'instalador-fallo'; throw 'No termina de instalarse' }
+          Start-Sleep 8; Foto 'instalador-3-final'; $teclas.AppActivate($p.Id) | Out-Null; $teclas.SendKeys('{ENTER}')
+          if (-not (Espera { Get-Process Poniente -ErrorAction SilentlyContinue } 60)) { Foto 'instalador-fallo'; throw 'Al terminar no abre el juego' }
+          Start-Sleep 25; Foto 'instalador-4-juego'
+          $d = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Poniente.exe | Select-Object -First 1
+          if (-not $d) { throw 'No se ha instalado' }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))/Conquista de Poniente.lnk")) { throw 'Falta el icono del escritorio' }
+          Write-Host "Instalado en $($d.DirectoryName)"
+          Get-Process Poniente -ErrorAction SilentlyContinue | Stop-Process
+          node prueba.mjs $d.DirectoryName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Start-Process -Wait -FilePath (Get-ChildItem $d.DirectoryName -Filter 'Uninstall*.exe').FullName -ArgumentList '/S'
+      - name: Instalar en Mac y jugar sin red
+        if: runner.os == 'macOS'
+        working-directory: escritorio
+        run: |
+          hdiutil attach "salida/${{ matrix.archivo }}" -nobrowse -mountpoint /tmp/disco
+          mkdir -p /tmp/aplicaciones && cp -R "/tmp/disco/Conquista de Poniente.app" /tmp/aplicaciones/ && hdiutil detach /tmp/disco
+          codesign --verify --deep "/tmp/aplicaciones/Conquista de Poniente.app"
+          lipo -archs "/tmp/aplicaciones/Conquista de Poniente.app/Contents/MacOS/Poniente"
+          node prueba.mjs /tmp/aplicaciones
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-${{ matrix.sistema }}
+          path: escritorio/salida/${{ matrix.archivo }}
+          compression-level: 0
+          retention-days: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ matrix.sistema }}
+          path: fotos
+          retention-days: 5
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      FOTO: ${{ github.workspace }}/fotos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Compilar el juego
+        run: npm ci && npm run build && mkdir fotos
+      - name: Hacer el .apk
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' > /dev/null
+          node android/empaqueta.mjs && node android/empaqueta.mjs --prueba
+      - name: Dejar que el emulador use la máquina
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Instalar en Android y jugar sin red
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 6144M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: node android/prueba.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-Android
+          path: android/salida/Conquista-de-Poniente-Android.apk
+          compression-level: 0
+          retention-days: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-Android
+          path: fotos
+          retention-days: 5
+  publica:
+    # Si un sistema falla, su tarea queda en rojo y su instalador se queda como estaba; los demás salen.
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    needs: [ordenador, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: instalador-*
+          merge-multiple: true
+      - name: Dejarlos en la publicación
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la
+          cat > notas.md <<'FIN'
+          Se juega sin internet. Cuando la hay, el juego se pone al día solo.
+
+          **Windows** (`Conquista-de-Poniente-Windows.exe`): ábrelo, pulsa Instalar y Terminar. No está firmado con un certificado de pago, así que la primera vez Windows puede avisar: «Más información» y «Ejecutar de todas formas».
+
+          **Mac** (`Conquista-de-Poniente-Mac.dmg`): arrastra el juego a Aplicaciones. Si el Mac no lo deja abrir la primera vez: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».
+
+          **Android** (`Conquista-de-Poniente-Android.apk`): ábrelo y permite instalar aplicaciones desde el navegador cuando lo pregunte.
+
+          Proyecto de aficionados sin relación con George R. R. Martin ni con HBO. No se vende.
+          FIN
+          gh release view instaladores > /dev/null 2>&1 || gh release create instaladores --target "$GITHUB_SHA" --title "Conquista de Poniente: instaladores" --notes-file notas.md
+          gh release edit instaladores --title "Conquista de Poniente: instaladores" --notes-file notas.md
+          gh release upload instaladores Conquista-de-Poniente-* --clobber
