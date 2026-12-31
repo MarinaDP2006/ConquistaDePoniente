@@ -57,13 +57,13 @@ function vistePais(m) {
 const NIVEL = .34, CRUCERO = .22;
 export class VistaVuelo {
   /** `desde`: de dónde sale, en metros del mundo ({ x, y, z, rumbo, vel }). El personaje elegido lleva las riendas aunque no sea el jinete canónico del dragón. */
-  constructor({ estado, dragonId, viajeroId = null, riderId = DRAGONES[dragonId].jinete, render, cielo = 'claro', desde = null, jinetea = null }) {
+  constructor({ estado, dragonId, viajeroId = null, riderId = DRAGONES[dragonId].jinete, render, cielo = 'oro', desde = null, jinetea = null }) {
     this.estado = estado;
     this.escena = new THREE.Scene();
     this.escena.name = 'Poniente_Mundo_Global';
     // El mismo cielo que en tierra: sol, nubes y la luz del aire sobre las escamas.
     this.cielo = new Cielo(cielo); this.cielo.pon(this.escena, render); this.sol = this.cielo.sol;
-    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000); this.cielo.respira(this.escena, { alto: 2600, base: -4, fuerza: .4, lejos: 17000 }); this.jornada = new Jornada(this.cielo, this.escena, { bioma: 'volcan' }); this.jornada.avanza(0, horas(estado), true);
+    this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000); this.cielo.respira(this.escena, { alto: 2600, base: -4, fuerza: .2, lejos: 17000 }); this.jornada = new Jornada(this.cielo, this.escena, { bioma: 'volcan' }); this.jornada.avanza(0, horas(estado), true);
     const terrainSegments = ajustes.calidad === 'auto' ? ({ baja: 24, media: 40, alta: 56 }[ajustes.perfilAuto] ?? 32) : ({ baja: 24, media: 40, alta: 56, ultra: 64, personal: 40 })[ajustes.calidad] ?? 40;
     this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
     if (desde) this.coloca(desde);
@@ -197,7 +197,7 @@ export class VistaVuelo {
     { const s = (terrainHeightAtWorld(cam.position.x, cam.position.z) ?? -4) + 3; if (cam.position.y < s) cam.position.y = s; }
     cam.lookAt(this.foco); if (this.sacude > 0 && !ajustes.reducir) { const k = this.sacude ** 2 * .035; cam.rotateZ(Math.sin(this.mundo.elapsed * 47) * k); cam.rotateX(Math.sin(this.mundo.elapsed * 39) * k * .6); }
     if (cam.fov !== 68) { cam.fov = damp(cam.fov, 68, 3, dt); cam.updateProjectionMatrix(); }
-    this.jornada.avanza(dt, horas(this.estado)); this.cielo.sigue(p, 60);
+    this.jornada.avanza(dt, horas(this.estado)); this.cielo.sigue(p, 120);
     this.estado.tiempo += dt;
   }
   // ---------- en el aire, en tierra y a pie
