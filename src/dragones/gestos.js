@@ -21,7 +21,7 @@ export const GESTOS_DRAGON = {
   'Naejot': [1.9, [.26, { ag: .7, cb: -.1, cp: .07, pe: -.05, al: .2 }], [.5, { cb: .15, cp: -.14, cx: -.16, pe: .1, al: .5, co: .3, mb: .25 }], [.72, { cb: .13, cp: -.12, cx: -.12, pe: .08, al: .3 }]],
   // baja el hombro, tiende el ala y vuelve la cabeza para ver quién sube (o quién se va)
   monta: [2.3, [.2, { ag: 1, la: .16, cl: .2, cx: .12, cy: .45, pe: .06 }], [.7, { ag: 1.05, la: .17, cl: .22, cx: .16, cy: .5, cz: .12, pe: .06, ojo: .2, en: .3 }], [.86, { ag: .3, cb: -.05, cx: -.1, al: .14 }]],
-  desmonta: [2.4, [.22, { ag: 1.05, la: .17, pe: .08, cb: .04 }], [.62, { ag: 1.05, la: .17, cl: .18, cy: .45, cx: .1, pe: .07 }], [.84, { cl: .2, cy: .5, cx: .14, cz: -.14, en: .3 }]],
+  desmonta: [2.4, [.38 /* con peso: agacharse de golpe lanzaba hacia abajo a quien va encima */, { ag: 1.05, la: .17, pe: .08, cb: .04 }], [.62, { ag: 1.05, la: .17, cl: .18, cy: .45, cx: .1, pe: .07 }], [.84, { cl: .2, cy: .5, cx: .14, cz: -.14, en: .3 }]],
   // asienta el cuerpo después de tocar tierra: sacude cuello y alas
   asienta: [2.2, [.24, { al: .5, cb: -.06, co: .4, pe: .09, ag: .4 }], [.4, { al: .15, cz: .3, cl: .05, co: .6, la: .05, ag: .15 }], [.54, { al: .3, cz: -.3, cl: -.05, co: .6, la: -.05, pe: -.04 }], [.7, { cz: .18, co: .3, mb: .2 }]],
 };
