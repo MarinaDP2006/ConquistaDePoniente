@@ -12,6 +12,7 @@ const T = {
   arco: 'M7 3c9 3 9 15 0 18M7 3v18M3 12h17M16.500 8.500 20 12l-3.500 3.500', jabalina: 'M4 20 17 7M15 4l5 0 0 5-4-.5z',
   bandera: 'M6 21V3M6 4h12l-3 4 3 4H6', mapa: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15', diario: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9h6M9 13h6', ordenes: 'M4 5h16v10H11l-5 5v-5H4z', dragon: 'M2 6c4 0 7 2 9 5 .5-3 3-6 7-7l-1 3 4 0-3 2c3 0 5 2 4 5-2-2-4-2-6 0 1 3-1 6-5 8 1-3 1-5 0-7-3 1-5 0-6-3 2 1 3 1 4 0C7 9 5 7 2 6z',
   caballo: 'M8 21c0-4 1-6 3-8-2 0-4 1-6 1l-1-3 6-6 1-3 2 2c5 1 7 5 7 10v7M11 8h.01',
+  corona: 'M4 18h16M4 18 3 8l5 4 4-7 4 7 5-4-1 10',
   escalon: 'M4 20h5v-5h5v-5h6M12 3v5M9.500 5.500 12 8l2.500-2.500',
   mano: 'M7 13V7a1.500 1.500 0 0 1 3 0v4V4.500a1.500 1.500 0 0 1 3 0V11 5.500a1.500 1.500 0 0 1 3 0V12 8.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6c-3 0-4.500-1.500-6-4l-3-4.500c1-1.500 2.500-1 3 .500z', pausa: 'M8 5v14M16 5v14',
 };
@@ -25,9 +26,9 @@ const A = {
   claro: [], barco: [], caballo: [[4, 'Saltar', 'saltar', 'salta', true]],
 };
 const LADO = {
-  pie: [['Volar', 'montar', 'dragon', x => !x.dentro && x.jinete], ['Caballo', 'caballo', 'caballo', x => !x.dentro && !x.mima], ['Acariciar', 'acariciar', 'mano', x => x.mima], ['Volar', 'dragon', 'dragon', x => !x.dentro && !x.jinete], ['Órdenes', 'dragon', 'ordenes', x => x.jinete && !x.dentro], ['Escolta', 'tropa', 'bandera', x => x.tropa], ['Arma', 'arma', 'jabalina', x => x.arma], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario']],
-  aire: [['Aterrizar', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa']],
-  silla: [['Bajarse', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa']],
+  pie: [['Volar', 'montar', 'dragon', x => !x.dentro && x.jinete], ['Caballo', 'caballo', 'caballo', x => !x.dentro && !x.mima], ['Acariciar', 'acariciar', 'mano', x => x.mima], ['Volar', 'dragon', 'dragon', x => !x.dentro && !x.jinete], ['Órdenes', 'dragon', 'ordenes', x => x.jinete && !x.dentro], ['Escolta', 'tropa', 'bandera', x => x.tropa], ['Arma', 'arma', 'jabalina', x => x.arma], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario'], ['Acciones', 'acciones', 'corona']],
+  aire: [['Aterrizar', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa'], ['Acciones', 'acciones', 'corona']],
+  silla: [['Bajarse', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa'], ['Acciones', 'acciones', 'corona']],
   claro: [['Montar', 'montar', 'dragon', x => x.cerca], ['Acariciar', 'acariciar', 'mano', x => x.cerca], ['Caballo', 'caballo', 'caballo', x => !x.cerca], ['Órdenes', 'dragon', 'ordenes', x => x.jinete], ['Mapa', 'mapa', 'mapa']],
   barco: [['Bajarse', 'caballo', 'escalon'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos]],
   caballo: [['Bajarse', 'caballo', 'caballo'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos]],

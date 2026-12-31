@@ -138,7 +138,7 @@ export class Companero {
   /** Quiebro: un bandazo hacia el lado al que se gira. */
   esquiva() { if (this.enTierra || this.trepa || this.lleva || this.quiebro || this.modo !== 'montado') return false; const x = (pulsada('derecha') ? 1 : 0) - (pulsada('izquierda') ? 1 : 0) + touchAxes.x; this.quiebro = { t: 0, l: Math.abs(x) > .15 ? Math.sign(x) : (this.ladoQ = -(this.ladoQ ?? 1)) }; this.son?.aleteo(); return true; }
   /** Lo que duele y alcanza su llama ahora mismo. */
-  get llama() { const a = this.d.d.aliento, k = this.hab > 0 && this.d.d.habilidad.id === 'negro' ? 1.4 : 1; return { alcance: a.alcance * k, cono: a.cono, dano: a.dano * (k > 1 ? 2.6 : 1) }; }
+  get llama() { const a = this.d.d.aliento, k = this.hab > 0 && this.d.d.habilidad.id === 'negro' ? 1.4 : 1; return { alcance: a.alcance * k, cono: a.cono, dano: a.dano * (k > 1 ? 2.6 : 1) * (this.mimado?.() ?? 1) }; }
   /** Vuelo a mando: la cámara marca el rumbo; el cuerpo del dragón tarda lo suyo en obedecer. */
   vuela(dt, jug, cam) {
     if (this.lleva) { this.avanza(dt, jug); if (this.modo === 'posado') { this.lleva = null; this.modo = 'montado'; this.enTierra = true; this.d.gesto('asienta'); } this.coloca(jug); this.camara(dt, jug, cam); return; }
@@ -182,7 +182,7 @@ export class Companero {
   /** Lo que sigue haciendo por su cuenta después de una orden de guerra: dar caza desde el aire o guardar un sitio. Con «Lykirī» lo deja. */
   vela(dt, jug) {
     const g = this.guarda; if (!g || this.modo === 'montado') return; if (!this.guerra) { if ((g.paz += dt) > 4) this.guarda = null; return; } g.paz = 0; if ((g.cd -= dt) > 0 || this.fuegoT > 0 || this.ataque || this.desp != null) return;
-    const posado = this.modo === 'posado' || this.modo === 'espera', l = this.presas(jug); if (g.caza) { if (this.modo === 'ronda' && l.length) { this.ataque = { pasa: 1 }; g.cd = 3; } return; }
+    const posado = this.modo === 'posado' || this.modo === 'espera', l = this.presas(jug); if (g.caza) { if (this.modo === 'ronda' && l.length) { this.ataque = { pasa: 2 }; /* una se gasta al arrancar */ g.cd = 3; } return; }
     if (this.plan && !(this.plan[0].a === 'acude')) return; const al = Math.min(g.r, 52 * this.d.d.aliento.alcance), b = l.find(b => b.distanceTo(this.p) < al || b.distanceTo(jug.p) < 14 && b.distanceTo(this.p) < 58 * this.d.d.aliento.alcance); if (!b) return; g.cd = 2.6;
     if (posado) { this.oye = jug; this.d.saluda = null; this.modo = 'posado'; const cerca = Math.hypot(b.x - this.p.x, b.z - this.p.z) < this.alcance + 4 && b.y < this.p.y + 3; this.plan = [cerca && !this.jugadorCerca(jug, b) ? { a: 'caza', n: 1 } : { a: 'abrasa', b: b.clone(), p: b.clone(), t: 1.7, solo: true }]; } else if (this.modo === 'cernido') { this.tiro = b.clone(); }
   }

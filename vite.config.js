@@ -26,8 +26,25 @@ function listaDeDescarga() {
 // El diccionario se escribe con las frases en español y viaja con sus huellas: la mitad de peso para quien juega en inglés.
 const inglesLigero = { name: 'ingles-ligero', enforce: 'pre', transform: { filter: { id: /[\\/]idiomas[\\/]en\.json$/ }, handler: t => JSON.stringify(resume(JSON.parse(t))) } };
 
+// Los sombreadores viajan como texto y el compactador no los toca: se les quitan comentarios y sangrías, sin tocar una palabra de lo que se compila.
+// Los de Three se dejan como vienen: el juego injerta código en ellos buscando frases exactas.
+const aprieta = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*(?=\n)/g, '').replace(/\n\s+/g, '\n');
+const sombreadoresLigeros = {
+  name: 'sombreadores-ligeros', apply: 'build', transform: {
+    filter: { id: [/[\\/]src[\\/].*\.js$/, /[\\/]three[\\/]examples[\\/]jsm[\\/].*\.js$/], code: /gl_|vec[234]/ },
+    handler(t) {
+      const l = []; (function mira(n) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(mira); if (n.type === 'TemplateLiteral' && /void main|gl_|\bvec[234]\b/.test(n.quasis.map(q => q.value.raw).join(' '))) for (const q of n.quasis) l.push([q.start, q.value.raw]); for (const k in n) if (k !== 'type') mira(n[k]); })(this.parse(t).body);
+      for (const [a, v] of l.sort((x, y) => y[0] - x[0])) { const de = t.indexOf(v, a); if (v && de >= 0 && de <= a + 1) t = t.slice(0, de) + aprieta(v) + t.slice(de + v.length); }
+      return { code: t, map: null };
+    }
+  }
+};
+
+// El sistema de animación por pistas de Three no se usa (aquí los cuerpos se mueven con cuentas propias), pero unas asignaciones sueltas impedían dejarlo fuera.
+const sinPistas = { name: 'sin-pistas-de-three', apply: 'build', transform: { filter: { id: /[\\/]three[\\/]build[\\/]three\.core\.js$/ }, handler: t => ({ code: t.replace(/^(?:\w*KeyframeTrack|PropertyBinding)\.[\s\S]*?;$/gm, ''), map: null }) } };
+
 export default defineConfig({
-  plugins: [inglesLigero, listaDeDescarga()],
+  plugins: [inglesLigero, sombreadoresLigeros, sinPistas, listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),

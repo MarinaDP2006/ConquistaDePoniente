@@ -14,7 +14,7 @@ export { Campo } from './escenas/campo.js';
 export { VistaVuelo } from './escenas/vuelo.js';
 export { Hud } from './pantallas/hud.js';
 export { abreDiario } from './pantallas/diario.js';
-export { abreConsejo } from './pantallas/consejo.js';
+export { abreConsejo } from './pantallas/consejo.js'; export { abreAcciones } from './pantallas/acciones.js';
 export { abreVia, negocia } from './pantallas/tratado.js';
 export { abreEpilogo } from './pantallas/epilogo.js';
 export { abreRueda } from './pantallas/valyrio.js';

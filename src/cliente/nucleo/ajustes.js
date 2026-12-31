@@ -1,6 +1,6 @@
 // Ajustes: valores, guardado inmediato y avisos a quien le interese.
 const CLAVE = 'poniente.ajustes';
-export const TECLAS = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', saltar: 'Space', agachar: 'KeyC', interactuar: 'KeyE', esquivar: 'KeyX', arma: 'KeyZ', tropa: 'KeyG', habilidad: 'KeyF', mapa: 'KeyM', diario: 'KeyJ', consejo: 'KeyB', dragon: 'KeyQ', montar: 'KeyV', caballo: 'KeyH', acariciar: 'KeyT', recentrar: 'KeyR', ajustes: 'KeyO' };
+export const TECLAS = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', saltar: 'Space', agachar: 'KeyC', interactuar: 'KeyE', esquivar: 'KeyX', arma: 'KeyZ', tropa: 'KeyG', habilidad: 'KeyF', mapa: 'KeyM', diario: 'KeyJ', consejo: 'KeyB', acciones: 'KeyN', dragon: 'KeyQ', montar: 'KeyV', caballo: 'KeyH', acariciar: 'KeyT', recentrar: 'KeyR', ajustes: 'KeyO' };
 export const DEFECTO = {
   calidad: 'auto', escala: 100, sombras: 'media', rayos: 'auto', dia: 'pasa', reflejos: 'auto', aa: 'msaa4', vegetacion: 'media', distancia: 100, pos: true, estela: true, fov: 60, brillo: 100, fps: '0',
   volGeneral: 80, volMusica: 60, volAmbiente: 75, volEfectos: 80, volInterfaz: 60,

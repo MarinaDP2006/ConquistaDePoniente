@@ -18,11 +18,11 @@ export const ARMAS = {
   euron: [A.hacha, 1.15], yara: [A.hacha, 1.08], theon: [E({ l: .84 }), .95], jonarryn: [E({ l: .86, guarda: '#c9ced4' }), .95], edmure: [E({ l: .86, guarda: '#b4bcc4' }), 1], brynden: [E({ l: .9, guarda: '#7d8188' }), 1.15],
 };
 /** Cómo suena lo que empuña cada cual, y lo que lleva puesto quien lo recibe. */
-const TIPO = { tyrion: 'hacha', euron: 'hacha', yara: 'hacha', robert: 'mazo', oberyn: 'punta', arya: 'fino', arianne: 'fino' }, sobre = id => /^espectro/.test(id) ? 'hueso' : /^(capa|capitan)/.test(id) || FICHAS[id]?.soldado ? 'placa' : /^(bandido|mercenario|pirata|clan|salvaje|frey)/.test(id) || FICHAS[id]?.sexo === 'f' ? 'cuero' : 'malla';
+const TIPO = { tyrion: 'hacha', euron: 'hacha', yara: 'hacha', robert: 'mazo', oberyn: 'punta', arya: 'fino', arianne: 'fino', embustero: 'fino' }, sobre = id => /^espectro/.test(id) ? 'hueso' : /^(capa|capitan)/.test(id) || FICHAS[id]?.soldado ? 'placa' : /^(bandido|mercenario|pirata|clan|salvaje|frey)/.test(id) || FICHAS[id]?.sexo === 'f' ? 'cuero' : 'malla';
 const empuña = p => { let t = 'filo'; p.h?.RightHand.traverse(o => { if (o.name === 'hacha') t = 'hacha'; if (o.name === 'lanza') t = 'punta'; }); return t; };
 const garganta = id => /^espectro/.test(id) ? azar(56, 68) : FICHAS[id]?.sexo === 'f' ? azar(195, 225) : azar(98, 148);
 export const pelea = id => id in ARMAS || !!FICHAS[id].generica;
-const FUERZA = { bandido: [52, 8, 1], mercenario: [66, 10, 1], pirata: [58, 9, 1.05], salvaje: [66, 11, 1], clan: [66, 11, 1], espectro: [44, 9, .82], capadorada: [66, 10, 1], capablanca: [165, 15, 1.05], frey: [62, 10, 1], bolton: [66, 11, 1], guardia: [64, 10, 1], capitan: [150, 13, 1] }, CAMPEON = [390, 13, 1.1];
+const FUERZA = { bandido: [52, 8, 1], mercenario: [66, 10, 1], pirata: [58, 9, 1.05], salvaje: [66, 11, 1], clan: [66, 11, 1], espectro: [44, 9, .82], capadorada: [66, 10, 1], capablanca: [165, 15, 1.05], frey: [62, 10, 1], bolton: [66, 11, 1], guardia: [64, 10, 1], capitan: [150, 13, 1], embustero: [170, 15, 1.15] }, CAMPEON = [390, 13, 1.1];
 const COMBO = ['tajo', 'reves', 'bajo', 'estocada', 'giro'], TROPA = ['tajo', 'reves', 'estocada', 'bajo', 'alto', 'tajo'], uno = l => l[Math.random() * l.length | 0], CHISPA = new THREE.Color('#ffd79a'), AVISO = new THREE.Color('#ff5a2a'), TIERRA = new THREE.Color('#6f6350');
 const datos = id => FUERZA[id] ?? FUERZA[id.split('-')[0]] ?? [110, 11, 1];
 
