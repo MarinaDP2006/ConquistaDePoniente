@@ -60,7 +60,8 @@
     "prueba:caricia": "node pruebas/caricia.mjs",
     "prueba:movil": "node pruebas/movil.mjs",
     "prueba:vr": "npm run build:vr && node pruebas/vr.mjs",
-    "prueba:vr-pie": "npm run build:vr && node pruebas/vr.mjs botones arquero cuarto pie",
+    "prueba:vr-mandos": "npm run build:vr && node pruebas/vr.mjs botones arquero",
+    "prueba:vr-pie": "npm run build:vr && node pruebas/vr.mjs cuarto pie",
     "prueba:vr-monta": "npm run build:vr && node pruebas/vr.mjs volando jinete timonel jefe"
   },
   "dependencies": {
