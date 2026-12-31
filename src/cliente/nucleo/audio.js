@@ -34,7 +34,7 @@ const cuervo = sal => { for (let i = 0, n = 1 + Math.random() * 3 | 0; i < n; i+
 const trueno = () => { const s = lado(bus.ambiente, azar(-.9, .9)), d = azar(3, 6); if (Math.random() < .4) soplo(2600, .35, .3, s, 'bandpass', .6, 300); lenta(140, 90, 45, d, .75, s, 'lowpass', .12); lenta(70, 120, 40, d * 1.2, .5, s, 'lowpass', .3, .5); };
 const yunque = () => { const s = lado(bus.ambiente, azar(-.7, .7), .55), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) metal(1050 * azar(.985, 1.015), .5, i % 2 ? .014 : .026, s, i * azar(.5, .56)); };
 export function ambiente(bioma, cielo, mar, fuego) {
-  ultimoAmb = [bioma, cielo, mar, fuego]; if (!c) return; for (const n of amb) { try { n.stop(); } catch { /* ya callaba */ } } amb = []; son.llama(0); son.aire(0); if (!bioma) return;
+  ultimoAmb = [bioma, cielo, mar, fuego]; if (!c) return; for (const n of amb) { try { n.stop(); } catch { /* ya callaba */ } } amb = []; son.llama(0); son.aire(0); son.lluvia(0); if (!bioma) return;
   capa('bandpass', { nieve: 420, montana: 520, desierto: 300, volcan: 220 }[bioma] ?? 360, .7, { montana: .3, nieve: .24, costa: .24, volcan: .16 }[bioma] ?? .12, .11, .6, .45); if (['nieve', 'norte', 'montana', 'volcan'].includes(bioma)) capa('bandpass', 1150, 14, .05, .07, .95, .3); if (['verde', 'dominio', 'norte'].includes(bioma)) capa('highpass', 3400, .3, .016, .17, .9);
   if (mar) { capa('lowpass', 260, .4, .17, .09, .4); cada(2.6, 5.2, () => ola(.24)); } if (cielo === 'tormenta') { capa('highpass', 2600, .3, .075, .3, .2); capa('bandpass', 900, .5, .06, .21, .3); cada(11, 30, trueno); }
   if (fuego) { capa('lowpass', 420, .6, .035, 2.3, .5); cada(.25, 1.5, () => chasca(lado(bus.ambiente), .05)); } if (bioma === 'volcan') { capa('lowpass', 70, 1, .5, .07, .6); cada(14, 34, () => lenta(45, 80, 38, azar(3, 6), .6, bus.ambiente, 'lowpass', .4)); }
@@ -76,14 +76,18 @@ function garganta({ f, d, v, F, sube = 1.25, cae = .5, temblor = 27, aire = .5, 
 }
 /** Un fondo que se enciende y se apaga con suavidad: el chorro de fuego y el aire en la cara. */
 const lazo = capas => { let n, v = 0; return k => { if (!c || k === v || !n && !k) return; v = k; n ??= capas.map(([tipo, f, q, g, sube]) => { const s = c.createBufferSource(), fi = c.createBiquadFilter(), ga = c.createGain(); s.buffer = ruido; s.loop = true; fi.type = tipo; fi.frequency.value = f; fi.Q.value = q; ga.gain.value = 0; s.connect(fi).connect(ga).connect(bus.efectos); s.start(0, Math.random() * 3); return { fi, ga, f, g, sube }; }); for (const x of n) { x.ga.gain.setTargetAtTime(x.g * k, c.currentTime, k ? .07 : .22); x.fi.frequency.setTargetAtTime(x.f * (1 + x.sube * k), c.currentTime, .2); } }; };
-const llama = lazo([['lowpass', 170, .7, .75, .5], ['bandpass', 520, .6, .42, .7], ['highpass', 2400, .3, .05, .4]]), aire = lazo([['bandpass', 240, .6, .3, 2.2], ['bandpass', 900, 2.2, .07, 1.2]]); let tCh = 0;
+const llama = lazo([['lowpass', 170, .7, .75, .5], ['bandpass', 520, .6, .42, .7], ['highpass', 2400, .3, .05, .4]]), aire = lazo([['bandpass', 240, .6, .3, 2.2], ['bandpass', 900, 2.2, .07, 1.2]]), lluvia = lazo([['highpass', 3600, .4, .075, .3], ['bandpass', 1300, .5, .09, .5], ['lowpass', 260, .6, .1, .8]]); let tCh = 0;
 const ARMA = { // tono y largo del mazazo sordo · agudeza del aire que corta
   filo: [128, .13, .34, 1], fino: [165, .09, .24, 1.45], hacha: [92, .18, .46, .74], mazo: [64, .28, .62, .55], punta: [142, .1, .32, 1.3] };
-let ten = 0, tenV = 0, tenI = null;
+let ten = 0, tenV = 0, tenI = null, sit = 1;
+/** Cuánto pesa la música según lo que pasa: en voz baja al hablar o al acecho, de fondo al pasear, entera en el aire y en los menús. */
+const HUMOR = { menu: 1, vuelo: .85, mision: .72, calma: .55, dentro: .42, sigilo: .26, charla: .2 };
+const mezcla = (s = 1.1) => bus.pista?.gain.setTargetAtTime(tenI ? Math.min(.5, sit) : sit, c.currentTime, s);
+export function situa(que) { const v = HUMOR[que] ?? 1; if (v === sit) return; const baja = v < sit; sit = v; if (c) mezcla(baja ? .5 : 1.6); }
+export const pesoMusica = () => sit;
 /** Tambores de pelea: 0 calla, 1 refriega, 2 hay un campeón delante. Se pide en cada cuadro; si dejan de pedirlo (pausa, viaje), calla solo. */
 export function tension(k) {
-  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0; const baja = v => bus.pista.gain.setTargetAtTime(v, c.currentTime, .5); baja(.5); // dos orquestas a la vez son una pelea aparte
-  tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; baja(1); return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((TONICA[casaMus] ?? 82.4) / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190);
+  ten = k; tenV = performance.now(); if (!k || tenI || !c) return; let i = 0; /* dos orquestas a la vez son una pelea aparte */ tenI = setInterval(() => { if (!ten || performance.now() - tenV > 600) { clearInterval(tenI); tenI = null; mezcla(1.6); return; } if (!viva()) return; const p = i++ % 16, s = bus.musica, da = (f, v) => { golpazo(f, .34, v, s); soplo(f * 5, .09, v * .5, s, 'lowpass', .7, 90); }; if ([0, 6, 10].includes(p)) da(p ? 66 : 54, p ? .3 : .46); if (p === 3 || p === 13 || ten > 1 && p % 2) da(98, .12); if (ten > 1 && !p) cuerda((TONICA[casaMus] ?? 82.4) / 2 * (i % 32 > 16 ? 1.06 : 1), .3, 0); }, 190); mezcla(.5);
 }
 const PISA = { // talón: tono y fuerza · suela: filtro, dureza y duración
   nieve: { g: [70, .1], s: [1900, 1.2, .13, .3], grano: 5 }, arena: { g: [70, .07], s: [1500, .6, .14, .16], grano: 3 }, piedra: { g: [118, .16], s: [2300, 1.6, .035, .2], grano: 0 }, madera: { g: [185, .14], s: [900, 2.4, .05, .14], grano: 0 }, tierra: { g: [88, .16], s: [760, .8, .08, .17], grano: 2 },
@@ -94,6 +98,9 @@ export const son = {
   campana: () => { if (!viva()) return; for (let i = 0; i < 4; i++) for (const [k, v, d] of [[1, .15, 3], [2.02, .09, 2.2], [2.76, .06, 1.5], [5.4, .03, .7]]) nota(312 * k, d, v, 'sine', bus.efectos, i * 1.15); },
   pasa: () => nota(620, .06, .05, 'triangle', bus.interfaz), pulsa: () => { nota(330, .16, .1, 'triangle', bus.interfaz, 0, 220); soplo(1800, .07, .1, bus.interfaz, 'highpass'); }, abre: () => soplo(700, .35, .22, bus.interfaz, 'bandpass', .8, 2200), cierra: () => soplo(1900, .28, .2, bus.interfaz, 'bandpass', .8, 500), no: () => nota(150, .25, .14, 'triangle', bus.interfaz, 0, 110),
   jura: () => { for (const [i, k] of [1, 1.5, 2, 3].entries()) nota(196 * k, 2.2, .09, 'triangle', bus.interfaz, i * .12); if (c) metal(980, 1.8, .035, bus.interfaz); }, logro: () => [1, 1.25, 1.5, 2].forEach((k, i) => nota(392 * k, .7, .07, 'triangle', bus.interfaz, i * .1)), aro: () => { if (c) metal(1320, 1.3, .03, bus.interfaz); },
+  /** Un casco herrado: el golpe hueco y el roce del suelo; en piedra, además, el hierro. */
+  casco: (t, k = 1) => { if (!viva() || k < .03) return; const s = lado(bus.efectos, azar(-.15, .15)), p = PISA[t] ?? PISA.tierra, d = t === 'piedra' || t === 'madera'; golpazo(azar(150, 185) * (d ? 1.35 : 1), .07, .16 * k, s); golpazo(azar(82, 96), .1, .2 * k, s); soplo(p.s[0] * .9, d ? .03 : .08, p.s[3] * .8 * k, s, 'bandpass', p.s[1]); if (d) nota(azar(1900, 2300), .05, .02 * k, 'triangle', s); },
+  relincha: (k = 1) => { garganta({ f: azar(520, 600), d: 1.15, v: .3 * k, F: [[900, 1500, 5, 1], [1900, 2700, 7, .6], [3200, 2600, 6, .25]], sube: 1.55, cae: .42, temblor: 13, aire: .7 }); garganta({ f: 95, d: .45, v: .25 * k, F: [[320, 420, 3, 1], [800, 900, 4, .4]], sube: 1, cae: .8, temblor: 26, aire: 1, ret: 1.1 }); },
   paso: (t, r) => { if (!viva()) return; const p = PISA[t] ?? PISA.tierra, s = lado(bus.efectos, son.pie = son.pie > 0 ? -.12 : .12), k = (r ? 1.5 : 1) * azar(.8, 1.15), a = azar(.9, 1.12), dt = r ? .035 : .075; golpazo(p.g[0] * a, .09, p.g[1] * k, s); soplo(p.s[0] * a, p.s[2], p.s[3] * k, s, 'bandpass', p.s[1]); soplo(p.s[0] * a * 1.25, p.s[2] * .8, p.s[3] * k * .55, s, 'bandpass', p.s[1], undefined, dt); for (let i = 0; i < p.grano; i++) soplo(azar(1600, 4200), .02, p.s[3] * k * .4, s, 'bandpass', 3, undefined, azar(0, p.s[2])); },
   salto: () => { soplo(500, .2, .13, bus.efectos); soplo(1500, .12, .08, bus.efectos, 'bandpass', .8, 2600); }, cae: f => { if (!viva()) return; const v = Math.min(.8, .25 + f * .06); golpazo(95, .22, v); soplo(420, .16, v * .5, bus.efectos, 'lowpass', .8, 120); soplo(2100, .08, v * .18, bus.efectos, 'bandpass', 1); }, agua: () => { if (!viva()) return; lenta(500, 1900, 600, .5, .2, bus.efectos, 'bandpass', .25); for (let i = 0; i < 4; i++) { const f = azar(380, 900); nota(f, .07, .05, 'sine', bus.efectos, azar(.05, .35), f * 1.7); } },
   duele: sexo => garganta({ f: azar(125, 145) * (sexo === 'f' ? 1.6 : 1), d: .34, v: .3, F: [[620, 760, 5, 1], [1150, 1250, 7, .6], [2500, 2500, 8, .2]], sube: 1.3, cae: .7, temblor: 60, aire: .25 }), habilidad: () => { soplo(300, .9, .35, bus.efectos, 'bandpass', 1.4, 2400); nota(220, 1, .1, 'triangle', bus.efectos, 0, 440); },
@@ -127,6 +134,9 @@ export const son = {
   zarpa: (k = 1) => { if (!viva()) return; const s = lado(bus.efectos, azar(-.4, .4)); golpazo(52, .3, .3 * k, s); soplo(240, .22, .5 * k, s, 'lowpass', .8, 90); for (let i = 0; i < 3; i++) soplo(azar(900, 2400), .03, .08 * k, s, 'bandpass', 3, undefined, azar(.02, .14)); },
   /** Cuero, hebillas y mano en la escama: quien sube o baja de la silla. */
   cuero: () => { if (!viva()) return; lenta(520, 1100, 640, .34, .12, bus.efectos, 'bandpass', .5, 0, 6); metal(azar(2300, 2900), .2, .012, bus.efectos, .12); soplo(1500, .06, .12, bus.efectos, 'bandpass', 2, undefined, .05); },
+  /** La cuerda del arco: cruje al tensarse y canta al soltar. */
+  tensa: () => { if (!viva()) return; for (let i = 0; i < 4; i++) nota(azar(140, 210) + i * 22, .07, .035, 'triangle', bus.efectos, i * .16 + azar(0, .05)); lenta(300, 700, 900, .8, .05, bus.efectos, 'bandpass', .8, 0, 7); },
+  suelta: en => { if (!oido(en)) return; const s = en ? desde(en) : bus.efectos; nota(208, .16, .2, 'triangle', s, 0, 118); golpazo(160, .07, .22, s); lenta(5200, 3000, 1500, .4, .14, s, 'bandpass', .15, .02, 3); },
   /** Acero que resbala por acero cuando dos filos se traban. */
   traba: ({ en } = {}) => { if (!oido(en) || !cabe('choque', .05)) return; const s = en ? desde(en) : lado(bus.efectos, azar(-.3, .3)); metal(azar(1500, 2300), .4, .045, s); lenta(4200, 7400, 3600, .26, .12, s, 'bandpass', .35, .02, 5); },
   /** Una batalla o un abordaje que suena a lo lejos. `k`: 0..1 según lo cerca que esté; `x`: a qué lado. */
@@ -140,6 +150,8 @@ export const son = {
   llama: k => { llama(k); if (k && viva() && c.currentTime > tCh) { tCh = c.currentTime + azar(.05, .2); chasca(bus.efectos, .11); } },
   /** El aire en la cara según se vuela, de 0 a 1. */
   aire: k => aire(Math.round(k * 12) / 12),
+  /** La lluvia, de 0 a 1; bajo techo llega apagada. */
+  lluvia: k => lluvia(Math.round(k * 12) / 12),
   aleteo: () => { if (!viva()) return; const s = lado(bus.efectos, azar(-.15, .15)); lenta(70, 330, 85, .62, .7, s, 'lowpass', .38); lenta(380, 1150, 450, .5, .34, s, 'bandpass', .42); golpazo(62, .22, .2, s, .16); for (let i = 0; i < 3; i++) soplo(azar(700, 1500), .03, .1, s, 'bandpass', 2, undefined, .2 + i * .03); },
 };
 const VOCAL = { a: [760, 1250], e: [480, 1850], i: [310, 2250], o: [500, 900], u: [340, 760] };

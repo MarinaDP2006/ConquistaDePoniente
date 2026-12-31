@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { recluta } from '../personajes/tropas.js';
 import { banda, OFICIOS, TIERRA, ANIMO, GUARDIA, DICE } from '../cliente/datos/pueblo.js';
 import { reparte, tic, andando, refugio } from './rutina.js';
+import { Asombro } from './asombro.js';
 import * as K from '../cliente/nucleo/campana.js';
 import { son, murmullo } from '../cliente/nucleo/audio.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
@@ -12,7 +13,7 @@ const RUMBO = ['al norte', 'al nordeste', 'al este', 'al sudeste', 'al sur', 'al
 export const donde = (a, b) => { const d = plano(a, b); return d < 7 ? 'aquí mismo' : `${RUMBO[Math.round(((Math.atan2(b.x - a.x, -(b.z - a.z)) / (2 * Math.PI) + 1) % 1) * 8) % 8]}, a ${d < 20 ? 'unos veinte' : Math.round(d / 10) * 10} pasos`; };
 
 export class Gente {
-  constructor(campo) { this.c = campo; this.e = campo.e; this.l = campo.vecinos; this.banda = []; this.t = 0; this.paz = 0; this.aviso = 0; this.pan = new Set(); const c = campo.z.d.casa, r = this.e.reino[c]; this.casa = c; this.rel = c === this.e.casa ? 'propia' : r?.est ?? 'neutral'; this.mandas = this.rel === 'propia' || this.rel === 'conquistada' || this.rel === 'ruina'; this.idG = c === 'trono' ? 'capadorada' : 'guardia-' + (this.mandas ? this.e.casa : c); }
+  constructor(campo) { this.c = campo; this.e = campo.e; this.l = campo.vecinos; this.banda = []; this.t = 0; this.paz = 0; this.aviso = 0; this.pan = new Set(); this.asombro = new Asombro(this); const c = campo.z.d.casa, r = this.e.reino[c]; this.casa = c; this.rel = c === this.e.casa ? 'propia' : r?.est ?? 'neutral'; this.mandas = this.rel === 'propia' || this.rel === 'conquistada' || this.rel === 'ruina'; this.idG = c === 'trono' ? 'capadorada' : 'guardia-' + (this.mandas ? this.e.casa : c); }
   get ui() { return this.c.encargo.ui; }
   async carga() {
     const c = this.c, perfil = ajustes.calidad === 'auto' ? (ajustes.perfilAuto ?? 'media') : ajustes.calidad, n = { baja: [3, 4], media: [4, 7], alta: [6, 9], ultra: [8, 12] }[perfil] ?? [4, 7], R = c.rejilla, z = 'pueblo' + this.e.zona, P = this.P = R.puntos(30, z, { min: 6, max: 58, sep: 7 }); if (P.length < 4) return; const cerca = [...P].sort((a, b) => plano(a, c.j.p) - plano(b, c.j.p));
@@ -53,21 +54,23 @@ export class Gente {
     for (const o of this.l) { const p = o.raiz?.position; if (o === k || !p || o.tendido || Math.abs(p.y - q.y) > 1.2) continue; const ex = q.x - p.x, ez = q.z - p.z, e = Math.hypot(ex, ez); if (e < .62) { const f = (.62 - e) * Math.min(1, 9 * dt), m = e || 1; q.x += ex / m * f + dz / d * f * .7; q.z += ez / m * f - dx / d * f * .7; if (e < .02) q.x += .05; } }
     z.empuja(q, .28); k.quieto_ = Math.hypot(q.x - ox, q.z - oz) < v * dt * .15 ? (k.quieto_ ?? 0) + dt : 0; if (k.quieto_ > 2.5) { k.quieto_ = 0; k.cam = null; k.vel = 0; return false; } q.y += (z.suelo(q.x, q.z, q.y) - q.y) * Math.min(1, 12 * dt); k.vel = v; k.raiz.rotation.y += dif(Math.atan2(dx, dz) - k.raiz.rotation.y) * Math.min(1, 7 * dt); k.ry = k.raiz.rotation.y; return true; }
   avanza(dt, cam) {
-    if (!this.P) return; const c = this.c, j = c.j, m = c.combate, act = m.activo; this.t += dt; this.queja = Math.max(0, (this.queja ?? 0) - dt); this.cuadro = (this.cuadro ?? 0) + 1;
+    if (!this.P) return; const c = this.c, j = c.j, m = c.combate, act = m.activo; this.t += dt; this.queja = Math.max(0, (this.queja ?? 0) - dt); this.cuadro = (this.cuadro ?? 0) + 1; this.asombro.mira(dt);
     // empieza o acaba una pelea
     if (act) { this.paz = 0; if (c.habla) this.ui.corta(); /* nadie sigue de charla mientras lo apuñalan */ if (!this.lio) { this.lio = true; const e = m.enemigos.find(s => s.pie); if (e) { for (const k of this.l) if (k.pueblo && !this.oculto(k) && plano(k.raiz.position, e.q) < 60) this.huye(k, e.q); this.defiende(e); } } }
-    else if (this.lio && (this.paz += dt) > 2.5) this.calma();
+    else if (this.lio && !c.guerra?.viva && (this.paz += dt) > 2.5) this.calma();
     // la banda
     const vivos = this.banda.filter(k => !k.fuera && k.h); if (vivos.length && !this.batalla && !act && !c.habla) { const p = vivos[0].raiz.position; if (!j.monta && vivos.some(k => plano(k.raiz.position, j.p) < 13)) { this.ui.dice('', DICE.banda(this.nombreB), 4); this.ataca(); } else if (this.t > 150 && !this.tregua && !this.asalto && !j.monta) { const v = this.l.filter(k => k.pueblo && !k.sol && !this.oculto(k)).sort((a, b) => plano(a.raiz.position, p) - plano(b.raiz.position, p))[0]; this.asalto = true; if (v) { this.ui.dice('', DICE.asalto(this.nombreB), 5); this.ataca(this.presa(v)); } } }
     // guardias en tierra enemiga: primero la voz, luego el acero
-    this.aviso = Math.max(0, this.aviso - dt); if (this.rel === 'guerra' && !this.tregua && !act && !j.monta && !this.alzados && !c.habla) { const g = this.l.find(k => k.guardia && !k.sol && !this.oculto(k) && plano(k.raiz.position, j.p) < 11); if (g && !this.dado) { this.dado = this.t; g.ponHumor('ira', 1); const t = de(DICE.alto); murmullo(t, 1); this.ui.dice(g.nombre, t, 5); } else if (g && this.t - this.dado > 7) { this.ui.dice(g.nombre, DICE.ultimo, 4); this.alarma(); } else if (!g && this.dado && this.t - this.dado > 25) this.dado = 0; }
+    this.aviso = Math.max(0, this.aviso - dt); if (this.rel === 'guerra' && !this.tregua && !this.c.guerra?.viva && !act && !j.monta && !this.alzados && !c.habla) { const g = this.l.find(k => k.guardia && !k.sol && !this.oculto(k) && plano(k.raiz.position, j.p) < 11); if (g && !this.dado) { this.dado = this.t; g.ponHumor('ira', 1); const t = de(DICE.alto); murmullo(t, 1); this.ui.dice(g.nombre, t, 5); } else if (g && this.t - this.dado > 7) { this.ui.dice(g.nombre, DICE.ultimo, 4); this.alarma(); } else if (!g && this.dado && this.t - this.dado > 25) this.dado = 0; }
     for (const k of this.l) {
       if (!k.h) continue; const q = k.raiz.position, d = plano(q, j.p), ve = !this.oculto(k); k.raiz.visible = ve && d < (k.malo ? 110 : 75); { const so = d < 22; if (k.so !== so) { k.so = so; k.raiz.traverse(o => { if (o.isMesh) o.castShadow = so; }); } } if (!ve || k.sol) continue;
       if (k.tendido) { k.vel = 0; if (k.malo && (k.cae = (k.cae ?? 7) - dt) < 0) { k.quita(); continue; } if (d < 45) k.anima(dt); continue; }
       const hablo = c.habla === k; k.mira = null;
       if (hablo) { k.vel = 0; k.haz(null); k.mira = cam.position.clone(); k.raiz.rotation.y += dif(Math.atan2(j.p.x - q.x, j.p.z - q.z) - k.raiz.rotation.y) * Math.min(1, 6 * dt); }
+      else if (k.alArma) c.guerra.corre(k, dt);
       else if (k.huye) { if (k.susto > 0) { k.susto -= dt; k.vel = 0; if (k.susto <= 0) k.haz(null); } else if (!this.anda(k, dt, 3.9)) { k.vel = 0; if (k.puerta && plano(q, k.puerta.p) < 2.6) { k.adentro = true; this.c.hojas?.cruza(k.puerta); } /* llegó a la puerta y cierra por dentro */ else k.haz('refugia'); } }
       else if (k.malo) k.vel = 0;
+      else if (!act && this.asombro.manda(k, dt)) { /* hay un dragón a la vista */ }
       else if (d < 3 && !c.pausado && !k.cam) { k.vel = 0; k.haz(null); k.raiz.rotation.y += dif(Math.atan2(j.p.x - q.x, j.p.z - q.z) - k.raiz.rotation.y) * Math.min(1, 4 * dt); }
       else if (k.cam) { k.haz(andando(k)); this.anda(k, dt, k.guardia ? 1.35 : 1.15); }
       else if (tic(this, k, dt)) { k.vel = 0; k.esp -= dt * .35; }
@@ -79,7 +82,7 @@ export class Gente {
   }
   presa(k) { const pr = { pie: true, q: k.raiz.position, p: k, vida: 60, alGolpe: n => { pr.vida -= n; k.dl = 1; if (pr.vida <= 0 && pr.pie) { pr.pie = false; k.tendido = true; k.cam = null; for (const s of this.c.combate.enemigos) if (s.presa === pr) s.presa = null; this.ui.dice('', DICE.caido, 4); K.aplica(this.e, { confianza: -1 }); } } }; return pr; }
   /** Los guardias que no están contra ti salen a defender el lugar. */
-  defiende(e) { const m = this.c.combate; if (this.alzados || this.rel === 'guerra' || m.amistoso || m.enemigos.some(s => s.campeon) || e.p.id === this.idG) return; const l = this.l.filter(k => k.guardia && !k.sol && !this.oculto(k) && plano(k.raiz.position, e.q) < 70).sort((a, b) => plano(a.raiz.position, e.q) - plano(b.raiz.position, e.q)).slice(0, 2); if (!l.length) return; for (const k of l) this.arma(k, 1); if (this.batalla) this.ui.dice(l[0].nombre, DICE.defiende, 3); }
+  defiende(e) { const m = this.c.combate; if (this.alzados || this.c.guerra?.viva || this.rel === 'guerra' || m.amistoso || m.enemigos.some(s => s.campeon) || e.p.id === this.idG) return; const l = this.l.filter(k => k.guardia && !k.sol && !this.oculto(k) && plano(k.raiz.position, e.q) < 70).sort((a, b) => plano(a.raiz.position, e.q) - plano(b.raiz.position, e.q)).slice(0, 2); if (!l.length) return; for (const k of l) this.arma(k, 1); if (this.batalla) this.ui.dice(l[0].nombre, DICE.defiende, 3); }
   calma() {
     this.lio = false; this.suelta(true); if (this.batalla) { this.batalla = false; for (const k of this.banda) if (k.sol) { const v = k.sol.pie; this.licencia(k); if (!v) k.tendido = true; } this.banda = this.banda.filter(k => !k.tendido); if (!this.banda.length) { (this.e.limpias ??= {})[this.e.zona] = this.e.tiempo; this.e.exp += 12; son.logro(); const t = K.aplica(this.e, { oro: 25, influencia: 8, confianza: this.casa === 'trono' ? 1 : 2 }); this.ui.avisa(`${DICE.limpio(this.nombreB)} ${t.join(', ')}.`); this.gracias = true; } for (const k of this.l) if (k.guardia && !k.sol && !k.tendido && plano(k.raiz.position, this.c.j.p) < 45) { k.cam = null; k.haz('celebra'); k.fiesta = 5; k.esp = 6; } }
     if (this.alzados) { this.alzados = false; this.dado = 0; for (const k of this.l) if (k.guardia && k.sol) { const v = k.sol.pie; this.licencia(k); if (!v) { k.rinde = true; k.sinPelea = true; k.puesto = true; } } }

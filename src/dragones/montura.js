@@ -9,6 +9,7 @@ const ESTILOS = {
   drogon: { cuero: '#33241f', borde: '#6d1a16', manta: '#241c1b', acolcha: '#5a1a17', metal: '#5d5a58', brillo: .45, respaldo: 'puas' },
   syrax: { cuero: '#6b3f22', borde: '#c79a4a', manta: '#7c2a22', acolcha: '#8d5a34', metal: '#c9983f', brillo: .32, respaldo: 'calado' },
   caraxes: { cuero: '#46291c', borde: '#2b1a13', manta: '#4d3a2c', acolcha: '#5b3324', metal: '#6b5f55', brillo: .55, respaldo: 'pieles' },
+  canibal: { cuero: '#211d1c', borde: '#3f4a38', manta: '#1a1b1a', acolcha: '#33302c', metal: '#4b4d4a', brillo: .5, respaldo: 'pieles' }, // sin adornos: quien lo monta no va de visita
 };
 /** Junta piezas del mismo material, con su color por vértice y la veta del cuero a escala de jinete. */
 class Taller {
@@ -112,7 +113,7 @@ export function ensilla(D, dos = false) {
   // cinchas al cuerpo entero, con hebillas; y el petral, por delante de las alas
   const pasa = (r, an, ancho, mas = .02) => { if (!r) return; const l = [], n = []; for (let i = 0; i < 48; i++) { const q = -PI + i / 48 * PI * 2; l.push(pone(r, q, mas).sub(V(0, Y0, z0))); n.push(radial(q)); } T.cinta(l, n, ancho * u, .014 * u, E.cuero, true); for (const s of an) { const p = pone(r, s, mas + .02 * u).sub(V(0, Y0, z0)), g = new THREE.TorusGeometry(ancho * .62 * u, .011 * u, 5, 4, PI * 2).rotateZ(PI / 4).rotateX(-PI / 2).rotateZ(-s); g.translate(p.x, p.y, p.z); T.mete(g, E.metal, true); } };
   for (const z of [z0 - .3 * u - .12, z0 - atras * u - .02]) pasa(mide(z, .2, tronco, 0, .42), [-.75, .75], .11, .035); const cu0 = D.cuello[0], petral = mide(2.32, .16, [D.pecho, ...D.cuello.slice(0, 3)], .05); pasa(petral, [-.4, .4], .09, .03);
-  if (petral) for (const s of [-1, 1]) { const l = [], n = []; for (let i = 0; i <= 8; i++) { const t = i / 8, z = z0 + zF * .8 * u + (2.32 - z0 - zF * .8 * u) * t, r = mide(z, .2, tronco, .05 * t, .42) ?? petral, an = s * (.2 + .2 * t); l.push(pone(r, an, .05).setZ(z).sub(V(0, Y0, z0))); n.push(radial(an)); } T.cinta(l, n, .06 * u, .012 * u, E.cuero); }
+  if (petral) for (const s of [-1, 1]) { const l = [], n = []; for (let i = 0; i <= 8; i++) { const t = i / 8, zi = z0 + zF * .1 * u, z = zi + (2.32 - zi) * t, r = mide(z, .2, tronco, .05 * t, .42) ?? petral, an = s * (.12 + .28 * t); l.push(pone(r, an, .015 + .03 * t).setZ(z).sub(V(0, Y0, z0))); n.push(radial(an)); } T.cinta(l, n, .06 * u, .012 * u, E.cuero); }
   // escala de cuerda por el costado izquierdo, para subir
   { const zc = -.36, L = [-.13, .13].map(o => { const l = []; for (let i = 0; i <= 12; i++) { const an = .3 + i / 12 * 1.45, r = radio(an, zc + o) + .07 * u; l.push(V(sin(an) * r, cos(an) * r - Y0, (zc + o) * u)); } T.tubo(l, .011 * u, '#8a7350', false, 5); return l; }); for (let i = 3; i <= 12; i += 1) T.tubo([L[0][i], L[0][i].clone().lerp(L[1][i], .5), L[1][i]], .014 * u, '#6a5136', false, 6); }
   if (E.respaldo === 'pieles') { const abajo = V(0, -1, 0), l = []; for (let i = 0; i <= 26; i++) { const x = (i / 26 * 2 - 1) * .3; for (let k = 0; k < 3; k++) l.push([dob(x / .3, COPETE.pieles(abs(x / .3)) - k * .04, .045), V(0, .35, -1), abajo]); } for (let j = 0; j <= 16; j++) for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const z = zF + (zB - zF) * j / 16, x = s * (sesos(z) * (.98 - k * .075)); l.push([piel(x, z, .05), radial(s * .5), V(s, -.8, 0)]); } pelo(T, l, .13 * u, '#7b6650'); }

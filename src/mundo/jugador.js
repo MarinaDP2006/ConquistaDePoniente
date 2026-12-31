@@ -9,6 +9,8 @@ export const LIMITE = 232;
 export class Jugador {
   constructor(persona, zona, estado) { this.persona = persona; this.zona = zona; this.e = estado; this.p = persona.raiz.position; this.v = new THREE.Vector3(); this.rumbo = 0; this.yaw = 0; this.pitch = .16; this.dist = 3.9; this.distR = 3.9; this.suelo = true; this.corre = false; this.agachado = 0; this.vibra = 0; this.pie = 0; this.pide = {}; this.enfria = 0; this.impulso = 0; this.agotado = false; this.foco = new THREE.Vector3(); this.muerto = false; this.recorrido = 0; }
   coloca(x, z, r) { this.p.set(x, this.zona.suelo(x, z, this.zona.terr.y(x, z) + 1, 1), z); this.rumbo = this.yaw = r; this.v.set(0, 0, 0); this.persona.raiz.rotation.y = r; this.foco.copy(this.p); this.cae0 = this.p.y; }
+  /** El dragón que lleva debajo, si es un dragón. */
+  get dragon() { return this.monta?.d ? this.monta : null; }
   terreno() { const z = this.zona, p = this.p; if (p.y > z.terr.y(p.x, p.z) + .15) return 'piedra'; if (z.camino(p.x, p.z) > .5) return 'piedra'; return { nieve: 'nieve', montana: 'nieve', desierto: 'arena' }[z.d.bioma] ?? 'tierra'; }
   accion(a) { if (a === 'saltar') this.pide.salta = .15; if (a === 'agachar') this.agachadoOn = !this.agachadoOn; if (a === 'recentrar') { this.centra = 1; } if (a === 'correr' && ajustes.correrFijo) this.correOn = !this.correOn; }
   habilidad() { if (this.enfria > 0 || this.muerto) return false; this.enfria = 45; this.impulso = 8; this.e.aguante = 100; this.agotado = false; son.habilidad(); this.persona.ponHumor('altivez', .8); return true; }
@@ -40,8 +42,8 @@ export class Jugador {
     this.camara(dt, cam);
   }
   camara(dt, cam) {
-    const p = this.p, P = this.persona, alto = P.yCabeza - this.agachado * .4; this.foco.x = am(this.foco.x, p.x, 16, dt); this.foco.z = am(this.foco.z, p.z, 16, dt); this.foco.y = am(this.foco.y, p.y, 10, dt); const f = this.foco.clone(); f.y += alto * .93; const c = Math.cos(this.pitch), d = new THREE.Vector3(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c), hom = Math.min(.42, this.dist * .1); f.x -= Math.cos(this.yaw) * hom; f.z += Math.sin(this.yaw) * hom;
-    const L = this.zona.libre(f, f.clone().addScaledVector(d, this.dist)); this.distR = L < this.distR ? L : am(this.distR, L, 4, dt); cam.position.copy(f).addScaledVector(d, this.distR); this.vibra = Math.max(0, this.vibra - dt * 2.4); const v = this.vibra ** 2 * .16 * ajustes.vibracion / 100 * (ajustes.reducir ? 0 : 1); if (v) { cam.position.x += (Math.random() - .5) * v; cam.position.y += (Math.random() - .5) * v; } cam.lookAt(f.x, f.y + .06, f.z); P.raiz.visible = this.distR > .75;
-    const fo = ajustes.fov + (this.corre && !ajustes.reducir ? 4 : 0); if (Math.abs(cam.fov - fo) > .02) { cam.fov = am(cam.fov, fo, 5, dt); cam.updateProjectionMatrix(); }
+    const p = this.p, P = this.persona, alto = P.yCabeza - this.agachado * .4, ap = this.ap = am(this.ap ?? 0, this.apuntaA ? 1 : 0, 8, dt) /* apuntando: la cámara se arrima por encima del hombro */; this.foco.x = am(this.foco.x, p.x, 16, dt); this.foco.z = am(this.foco.z, p.z, 16, dt); this.foco.y = am(this.foco.y, p.y, 10, dt); const f = this.foco.clone(); f.y += alto * .93; const c = Math.cos(this.pitch), d = new THREE.Vector3(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c), dist = this.dist + (Math.min(this.dist, 2) - this.dist) * ap, hom = Math.min(.42, this.dist * .1) * (1 - ap) + .52 * ap; f.x -= Math.cos(this.yaw) * hom; f.z += Math.sin(this.yaw) * hom;
+    const L = this.zona.libre(f, f.clone().addScaledVector(d, dist)); this.distR = L < this.distR ? L : am(this.distR, L, 4, dt); cam.position.copy(f).addScaledVector(d, this.distR); this.vibra = Math.max(0, this.vibra - dt * 2.4); const v = this.vibra ** 2 * .16 * ajustes.vibracion / 100 * (ajustes.reducir ? 0 : 1); if (v) { cam.position.x += (Math.random() - .5) * v; cam.position.y += (Math.random() - .5) * v; } cam.lookAt(f.x, f.y + .06, f.z); P.raiz.visible = this.distR > .75;
+    const fo = ajustes.fov + (this.corre && !ajustes.reducir ? 4 : 0) - 13 * ap; if (Math.abs(cam.fov - fo) > .02) { cam.fov = am(cam.fov, fo, 5, dt); cam.updateProjectionMatrix(); }
   }
 }

@@ -34,6 +34,8 @@ const recetas = {
   // escamas solapadas: cada una se levanta hacia la cola, con quilla y grano; el dibujo lo hace el relieve, no una raya negra
   dragon: (u, v) => { const w = N(u, v, 4, 2) * .05, [a, b, id, , cy] = celdas(u + w, v, 20, 24, .72), g = paso(0, .3, b - a), n = N(u, v, 60, 3), m = N2(u, v, 5), q = 1 - paso(0, .6, a); return [g * (.35 + .4 * q - cy * .55) + n * .2, .5 + .28 * g + (id - .5) * .22 + (m - .5) * .25 + (n - .5) * .2, .7, 0]; },
   // pellejo de ala: fibras largas, arrugas finas y venas que apenas se adivinan
+  /** Escamones de dragón: abombados, desiguales y con el surco marcado (el tono es la máscara del surco). */
+  escamon: (u, v) => { const w = N(u, v, 4, 2) * .06, [a, b, id] = celdas(u + w, v + w * .5, 9, 11, .74), g = paso(.0, .13, b - a), bo = paso(.05, .42, b - a), q = 1 - paso(0, .7, a), n = N(u, v, 40, 3), ar = N2(u, v, 90, 2); return [g * (.34 + .26 * bo + .3 * q) + (n * .16 + ar * .07) * g, g * (.56 + .24 * bo + (id - .5) * .24) + (n - .5) * .2, .7, 0]; },
   membrana: (u, v) => { const w = N(u, v, 5, 3), f = N(u, v * .25 % 1, 44, 3), a = N2(u + w * .08, v * .5 % 1, 16, 3), ve = Math.pow(1 - Math.abs(N2(u + w * .1, v * .25 % 1, 9, 2) * 2 - 1), 22), n = N2(u, v, 70, 2); return [f * .5 + a * .45 + ve * .3 + n * .1, .74 + (w - .5) * .3 + (f - .5) * .22 + (a - .5) * .2 - ve * .1, .75, 0]; },
   escamasGrandes: (u, v) => escama(u, v, 9, 11),
   acero: (u, v) => { const n = N(u, v, 6), r = N(u * 1, v, 64, 2), c = Math.pow(N2(u, v, 10, 5), 3); return [.5 + (n - .5) * .35 - c * .3, .84 + (n - .5) * .24 - c * .5, .3 + r * .2 + c * .5, 1]; },

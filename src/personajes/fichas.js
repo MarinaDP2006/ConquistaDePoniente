@@ -43,7 +43,7 @@ pon('daenerys', 'targaryen', { titulo: 'Madre de Dragones', transporte: 'dragon'
     await t.prenda({ torso: [-.1, 1.06], cuello: 1.14, brazo: [0, 1.93], grosor: .013, tela: 'escamas', color: '#4a454c', escala: .2, metal: .55, ribete: { tela: 'cuero', color: '#17141a', r: .004 } });
     await t.pano({ de: .2, a: 10.2, ang: [.16, 6.12], vuelo: .3, pliegues: .02, margen: .02, tela: 'terciopelo', color: '#26222a', escala: .3, ribete: { tela: 'martillado', color: '#a9adb4', r: .003 } });
     await t.prenda({ brazo: [-.2, .42], torso: [.86, 9], abierto: .95, grosor: .026, tela: 'escamasGrandes', color: '#6b1218', escala: .2, alisa: 4, ribete: { tela: 'martillado', color: '#c2c6cc', r: .003 } });
-    await capa(t, '#7a0f18', { tela: 'terciopelo', ang: [1.35, 4.93], cola: .1 }); await cinto(t, '#17141a', .16);
+    await capa(t, '#7a0f18', { tela: 'terciopelo', ang: [1.35, 4.93], cola: .1, margen: .047 }); await cinto(t, '#17141a', .16);
     for (const [r, dy] of [[.5, 0], [.62, -.05], [.74, -.1]]) t.cuelga(A.cadena([t.prendedor[-1].p.clone(), t.punto(.8 + dy, -.4 * r, .035), t.punto(.74 + dy, 0, .035), t.punto(.8 + dy, .4 * r, .035), t.prendedor[1].p.clone()], { color: '#d5d8dc' }), 'Spine2', V(0, 0, 0));
     diadema(t); diadema(t, { y: .07, r: .008 }); colgante(t, 1); colgante(t, -1);
     for (const s of [-1, 1]) enPecho(t, A.broche('#d5d8dc', .026, '#8a0d18'), .96, s * .85, .042, hombro(s)); enPecho(t, A.broche('#d5d8dc', .022, '#8a0d18'), .74, 0, .036);

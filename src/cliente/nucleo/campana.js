@@ -79,6 +79,10 @@ export function pasa(e, dt) { const a = []; e.reloj += dt; while (e.reloj >= JOR
 export const libres = e => ORDEN.filter(c => c !== e.casa && !e.rivales.includes(c) && !GANADA.includes(e.reino[c].est));
 export function eligeRival(e, c) { const f = fase(e, actual(e) ?? 'p20'); if (f?.t !== 'rival' || !libres(e).includes(c)) return null; e.rivales[f.n] = c; e.reino[c].est = 'tratos'; return cumple(e, actual(e)); }
 export function eligeVia(e, c, via) { const r = e.reino[c]; r.via = via; r.est = via === 'trato' ? 'tratos' : 'guerra'; e.fase[actual(e)] = 3; return cumple(e, actual(e)); }
+/** Declarar la guerra o firmar tregua fuera de la conquista principal. La casa que te ocupa la campaña tiene su propio camino. */
+export const puedeGuerra = (e, c) => e.reino?.[c]?.est === 'neutral' && !e.rivales.includes(c), puedeTregua = (e, c) => e.reino?.[c]?.est === 'guerra' && !e.rivales.includes(c);
+export function declara(e, c) { if (!puedeGuerra(e, c)) return false; e.reino[c].est = 'guerra'; e.fama.miedo = cl(e.fama.miedo + 2, -50, 100); return true; }
+export function tregua(e, c) { if (!puedeTregua(e, c) || !paga(e, { influencia: 10 })) return false; e.reino[c].est = 'neutral'; if (e.mundo?.unidades) e.mundo.unidades = e.mundo.unidades.filter(u => !(u.mando && u.casa === c) && !(u.mando && u.casa === e.casa && NODOS.find(n => n.id === u.a) && LEALES[c].includes(u.a))); return true; }
 const VALE = { oro: .11, comida: .09, materiales: .09, influencia: .2, tropas: .05 };
 /** Voluntad de un señor ante una oferta: 0 a 100. Con 60 firma. */
 export function voluntad(e, c, { oferta = {}, charla = 0, ultimatum = false } = {}) {

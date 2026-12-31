@@ -15,12 +15,12 @@ export const WORLD = Object.freeze({
   maxAltitude: 12000,
 });
 
-export const DRAGON_HANDLING = Object.freeze({
+export const DRAGON_HANDLING = Object.freeze(Object.defineProperty({
   // Parámetros iniciales de jugabilidad, no medidas canónicas.
   drogon: Object.freeze({ acceleration: 34, maxSpeed: 260, turnRate: 0.72, climbRate: 62, drag: 0.22, bank: 0.58 }),
   caraxes: Object.freeze({ acceleration: 43, maxSpeed: 285, turnRate: 1.02, climbRate: 78, drag: 0.19, bank: 0.82 }),
   syrax: Object.freeze({ acceleration: 38, maxSpeed: 252, turnRate: 0.9, climbRate: 64, drag: 0.22, bank: 0.72 }),
-});
+}, 'canibal', { value: Object.freeze({ acceleration: 36, maxSpeed: 275, turnRate: 0.62, climbRate: 66, drag: 0.2, bank: 0.5 }) /* salvaje: no está en el reparto hasta que se le gana */ }));
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const finite = v => Number.isFinite(v) ? v : 0;
