@@ -1,21 +1,21 @@
-// La silla de cada dragón, cosida a su lomo: sudadero, asiento hondo con respaldo, pomo con dos asas, estribos, cinchas, escala de cuerda y cabezada
-// con riendas que llegan de verdad a las manos. Medidas en metros de jinete (`m`) sobre un cuerpo medido vértice a vértice: nada flota ni se clava.
+// La silla de cada dragón, cosida a su lomo: sudadero, asiento hondo con respaldo, pomo con dos asas, estribos, cinchas, escala de cuerda y riendas
+// atadas al cuello y a la silla, que pasan de verdad por las manos. Nada en la cabeza. Drogon va a pelo: ni silla ni riendas. Medidas en metros de jinete (`m`) sobre un cuerpo medido vértice a vértice: nada flota ni se clava.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { materia } from '../cliente/nucleo/texturas.js';
+import { estira } from '../personajes/clips.js';
 const { PI, sin, cos, abs, min, max, hypot, floor } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = (v, a, b) => min(b, max(a, v)), S = THREE.MathUtils.smoothstep, NB = 48, ALZA = .2; // lo que el armazón levanta el asiento, para que las rodillas doblen
-/** Cómo es la de cada uno. Syrax: regia, respaldo calado y dorados. Caraxes: tosca, con pieles. Drogon: cuero negro, hierro y sangre. */
+/** Cómo es la de cada uno. Syrax: regia, respaldo calado y dorados. Caraxes: tosca, con pieles. */
 const ESTILOS = {
-  drogon: { cuero: '#33241f', borde: '#6d1a16', manta: '#241c1b', acolcha: '#5a1a17', metal: '#5d5a58', brillo: .45, respaldo: 'puas' },
   syrax: { cuero: '#6b3f22', borde: '#c79a4a', manta: '#7c2a22', acolcha: '#8d5a34', metal: '#c9983f', brillo: .32, respaldo: 'calado' },
   caraxes: { cuero: '#46291c', borde: '#2b1a13', manta: '#4d3a2c', acolcha: '#5b3324', metal: '#6b5f55', brillo: .55, respaldo: 'pieles' },
   canibal: { cuero: '#211d1c', borde: '#3f4a38', manta: '#1a1b1a', acolcha: '#33302c', metal: '#4b4d4a', brillo: .5, respaldo: 'pieles' }, // sin adornos: quien lo monta no va de visita
 };
 /** Junta piezas del mismo material, con su color por vértice y la veta del cuero a escala de jinete. */
 class Taller {
-  constructor(u) { this.u = u; this.cuero = []; this.metal = []; }
+  constructor(u, veta = 2.4) { this.u = u; this.veta = veta; this.cuero = []; this.metal = []; }
   mete(g, color, metal) {
-    if (g.index) g = g.toNonIndexed(); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, p = g.attributes.position, q = g.attributes.normal, c = new Float32Array(n * 3), t = new Float32Array(n * 2), k = new THREE.Color(color), e = 2.4 / this.u;
+    if (g.index) g = g.toNonIndexed(); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, p = g.attributes.position, q = g.attributes.normal, c = new Float32Array(n * 3), t = new Float32Array(n * 2), k = new THREE.Color(color), e = this.veta / this.u;
     for (let i = 0; i < n; i++) { const a = abs(q.getX(i)), b = abs(q.getY(i)), d = abs(q.getZ(i)); t[i * 2] = (a > b && a > d ? p.getZ(i) : p.getX(i)) * e; t[i * 2 + 1] = (b > a && b > d ? p.getZ(i) : p.getY(i)) * e; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
     const o = new THREE.BufferGeometry(); o.setAttribute('position', p); o.setAttribute('normal', q); o.setAttribute('uv', new THREE.BufferAttribute(t, 2)); o.setAttribute('color', new THREE.BufferAttribute(c, 3)); this[metal ? 'metal' : 'cuero'].push(o);
   }
@@ -43,25 +43,25 @@ function medidor(D) {
   };
 }
 const pone = (m, a, mas = 0) => V(sin(a) * (m.en(a) + mas), m.y0 + cos(a) * (m.en(a) + mas), m.z), radial = a => V(sin(a), cos(a), 0);
-/** Riendas: una tira por lado, de la cabezada a la mano, pasando por las anillas del cuello. Se rehacen en cada fotograma sin crear nada. */
+/** Riendas: una tira por lado, del collar alto del cuello a la silla, pasando por las anillas y por la mano. Se rehacen en cada fotograma sin crear nada. */
 const NR = 44, K0 = V(), K1 = V(), INV = new THREE.Matrix4();
 class Riendas {
-  constructor(asiento, mat, pasos, u) { this.a = asiento; this.pasos = pasos; this.u = u; this.manos = null; this.l = [1, -1].map(s => { const g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NR * 12), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NR * 12), 3)); for (let i = 0; i < NR - 1; i++) for (let k = 0; k < 4; k++) { const a = i * 4 + k, b = i * 4 + (k + 1) % 4; ix.push(a, a + 4, b, b, a + 4, b + 4); } g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = true; m.name = 'rienda'; asiento.add(m); return { s, m, c: new THREE.CatmullRomCurve3(Array.from({ length: pasos.length + 2 }, () => V()), false, 'centripetal') }; }); }
-  /** `i` y `d`: las manos, en el mundo. Sin mano, la rienda descansa en su asa del pomo. */
+  constructor(asiento, mat, pasos, u) { this.a = asiento; this.pasos = pasos; this.u = u; this.manos = null; this.l = [1, -1].map(s => { const g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NR * 12), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NR * 12), 3)); for (let i = 0; i < NR - 1; i++) for (let k = 0; k < 4; k++) { const a = i * 4 + k, b = i * 4 + (k + 1) % 4; ix.push(a, a + 4, b, b, a + 4, b + 4); } g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = true; m.name = 'rienda'; asiento.add(m); return { s, m, c: new THREE.CatmullRomCurve3(Array.from({ length: pasos.length + 3 }, () => V()), false, 'centripetal') }; }); }
+  /** `i` y `d`: las manos, en el mundo. Siempre acaba atada al asa del pomo; sin mano, cuelga de ella. */
   tensa(i, d) {
     INV.copy(this.a.matrixWorld).invert(); for (const { s, m, c } of this.l) {
-      const P = c.points, mano = this.manos ? this.manos[s > 0 ? 'i' : 'd'] : s > 0 ? i : d; this.pasos.forEach((q, k) => P[k].set(q.p.x * s, q.p.y, q.p.z).applyMatrix4(q.b.matrixWorld).applyMatrix4(INV)); const f = P[P.length - 1], a = P[P.length - 3], e = P[P.length - 2]; if (mano) f.copy(mano).applyMatrix4(INV); else f.copy(this.asa).setX(this.asa.x * s); e.lerpVectors(a, f, .55); e.y -= mano ? .05 * this.u : .1 * this.u;
+      const P = c.points, mano = this.manos ? this.manos[s > 0 ? 'i' : 'd'] : s > 0 ? i : d; this.pasos.forEach((q, k) => P[k].set(q.p.x * s, q.p.y, q.p.z).applyMatrix4(q.b.matrixWorld).applyMatrix4(INV)); const n_ = P.length, a = P[n_ - 4], e = P[n_ - 3], f = P[n_ - 2], z = P[n_ - 1].copy(this.asa); z.x *= s; if (mano) f.copy(mano).applyMatrix4(INV); else { f.lerpVectors(a, z, .85); f.y -= .06 * this.u; } e.lerpVectors(a, f, .55); e.y -= mano ? .05 * this.u : .1 * this.u;
       const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, w = .017 * this.u, h = .006 * this.u; for (let k = 0; k < NR; k++) { c.getPoint(k / (NR - 1), K0); c.getPoint(min(1, k / (NR - 1) + .01), K1); K1.sub(K0); const L = hypot(K1.x, K1.z) || 1, ax = K1.z / L, az = -K1.x / L; for (let q = 0; q < 4; q++) { const x = q === 0 || q === 3 ? -1 : 1, y = q < 2 ? 1 : -1; p.setXYZ(k * 4 + q, K0.x + ax * h * x, K0.y + w * y, K0.z + az * h * x); n.setXYZ(k * 4 + q, ax * x * .9, y * .43, az * x * .9); } } p.needsUpdate = n.needsUpdate = true;
     }
   }
 }
 /** Alto del respaldo a cada lado del centro (`x` de 0 a 1), en metros. */
-const COPETE = { calado: x => .3 + .3 * cos(x * PI / 2) ** .7 + .07 * max(0, 1 - x * 5), puas: x => .33 + .17 * cos(x * PI / 2) + .05 * abs(cos(x * PI * 2.5)), pieles: x => .27 + .17 * cos(x * PI / 2) ** .5 };
+const COPETE = { calado: x => .3 + .3 * cos(x * PI / 2) ** .7 + .07 * max(0, 1 - x * 5), pieles: x => .27 + .17 * cos(x * PI / 2) ** .5 };
 /** Respaldo alto, abarquillado hacia los riñones. Devuelve la función que lleva (x de -1 a 1, y en metros, z hacia atrás) a su sitio. */
 function respaldo(T, E, m, z0) {
   const top = COPETE[E.respaldo], calado = E.respaldo === 'calado', u = T.u, dobla = (x, y, z) => { const w = .21 + .075 * S(y, 0, .22) - .03 * S(y, .3, .6), X = x * w; return m(X, y - .15, z0 - z - y * .1 + X * X * 2.8); };
   const chapa = (hasta, color) => { for (const z of [0, .04]) T.malla((i, j) => { const x = i * 2 - 1; return dobla(x, j * (hasta(abs(x)) + .12 + ALZA) - .12 - ALZA, z); }, 24, 12, color); }; if (calado) chapa(x => .27 + .05 * cos(x * PI / 2), E.cuero); else chapa(top, E.cuero);
-  const orla = (f, r, color, metal, a = 1) => { const l = []; for (let k = -16; k <= 16; k++) l.push(dobla(k / 16 * a, f(abs(k / 16)), .02)); T.tubo(l, r * u, color, metal, 7); }; orla(top, .02, calado || E.respaldo === 'puas' ? E.metal : E.borde, E.respaldo !== 'pieles'); for (const s of [-1, 1]) T.tubo([-.1 - ALZA, -.05, .1, top(1)].map(y => dobla(s, y, .02)), .02 * u, calado || E.respaldo === 'puas' ? E.metal : E.borde, E.respaldo !== 'pieles', 7);
+  const orla = (f, r, color, metal, a = 1) => { const l = []; for (let k = -16; k <= 16; k++) l.push(dobla(k / 16 * a, f(abs(k / 16)), .02)); T.tubo(l, r * u, color, metal, 7); }; orla(top, .02, calado ? E.metal : E.borde, calado); for (const s of [-1, 1]) T.tubo([-.1 - ALZA, -.05, .1, top(1)].map(y => dobla(s, y, .02)), .02 * u, calado ? E.metal : E.borde, calado, 7);
   if (calado) { // la greca de Syrax: volutas y alas de forja entre el cuero y el arco, con luz de por medio
     orla(x => .28 + .05 * cos(x * PI / 2), .013, E.metal, true); const hilo = (l, r = .0085) => { for (const s of [-1, 1]) T.tubo(l.map(([x, y]) => dobla(x * s, y, .02)), r * u, E.metal, true, 6); };
     for (let k = 0; k < 5; k++) { const x = .06 + k * .19, b = .29 + .04 * cos(x * PI / 2), t = top(x); hilo([[x, b], [x + .09, b + (t - b) * .3], [x + .02, b + (t - b) * .65], [x - .03, t]]); hilo([[x + .1, b], [x, b + (t - b) * .35], [x + .07, b + (t - b) * .7], [x + .13, top(min(1, x + .13))]]); } for (let k = 0; k < 4; k++) { const x = .16 + k * .19, y = (.3 + top(x)) / 2 + .02; hilo(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * PI * 3, r = 1 - i / 10; return [x + cos(a) * .07 * r, y + sin(a) * .045 * r]; }), .0065); }
@@ -70,7 +70,6 @@ function respaldo(T, E, m, z0) {
   // acolchado de los riñones, en gajos con su botón
   const alto = calado ? .25 : .34; for (let k = -2; k <= 2; k++) for (const h of [0, 1]) { const q = new THREE.SphereGeometry(1, 12, 10), v = q.attributes.position, A = alto / 2 * (h ? 1 - .12 * k * k / 2 : 1); for (let i = 0; i < v.count; i++) { const c = dobla(k * .36 + v.getX(i) * .19, .03 + h * alto / 2 + A / 2 + v.getY(i) * A * .54, -.03 * v.getZ(i)); v.setXYZ(i, c.x, c.y, c.z); } q.deleteAttribute('normal'); T.mete(q, E.acolcha); }
   for (let k = -2; k <= 3; k++) T.mete(new THREE.SphereGeometry(.011 * u, 7, 6).translate(...dobla((k - .5) * .36, .03 + alto / 2, -.012).toArray()), E.metal, true);
-  if (E.respaldo === 'puas') for (const x of [-1, -.6, -.2, .2, .6, 1]) { const c = dobla(x, top(abs(x)) - .015, .02), h = .13 + .08 * (1 - abs(x)); T.mete(new THREE.ConeGeometry(.024 * u, h * u, 7).translate(0, h * u / 2, 0).rotateX(-.4).rotateZ(-x * .45).translate(c.x, c.y, c.z), E.metal, true); }
   if (E.respaldo === 'pieles') for (const s of [-1, 1]) T.tubo([dobla(s * .95, .02, .07), dobla(s * .2, .27, .08), dobla(-s * .45, .47, .07)], .02 * u, '#b9a888', false, 7); // dos huesos cruzados y atados por detrás
   return dobla;
 }
@@ -85,14 +84,23 @@ export function piernas(piel, c, m, e) {
   }
   return mejor;
 }
+/** Sin silla: la quilla de placas de la cruz, que se monta a horcajadas, y sus púas. Las dos de delante son el asidero. Es dragón, no arreo. */
+function cruz(T, a, d, m, piel, dos) {
+  const H = new THREE.Color(d.mancha).lerp(new THREE.Color(d.cuerpo), .3).multiplyScalar(1.15), placa = z => .045 * ((z + 9) / .23 % 1);
+  T.malla((i, j) => { const z = 1.05 - 2.4 * j, x = i * 2 - 1, t = abs(x), g = Math.sign(x), e = (1 - S(z, .4, 1.05)) * S(z, -1.25, -.75), B = .27 + .13 * S(z, -.8, -.3), pie = piel(g * B * min(1, t * 1.3), z, -.03), alto = max(-.115 + .1 * S(z, .15, .45), piel(0, z, .05).y / T.u) + placa(z), w = .12 + .04 * S(z, .1, .4); if (t < .4) return pie.lerp(m(g * w * t / .4, alto - .05 * (t / .4) ** 2, z), e); const q = (t - .4) / .6; return m(g * w, alto - .05, z).lerp(piel(g * B, z, -.03), q).add(m(-g * .03 * sin(q * PI), 0, 0)).lerp(pie, 1 - e); }, 22, 66, H);
+  const pua = (x, z, h, r, y) => { const c = new THREE.ConeGeometry(r * u_, h * u_, 7, 4), v = c.attributes.position; c.translate(0, h * u_ * .42, 0); for (let i = 0; i < v.count; i++) v.setZ(i, v.getZ(i) - (max(0, v.getY(i)) / u_) ** 2 / h * .55 * u_); c.deleteAttribute('normal'); const q = y == null ? piel(x, z, 0) : m(x, max(y, piel(x, z, 0).y / T.u), z); T.mete(c.rotateZ(-x * 1.2).translate(q.x, q.y, q.z), d.cresta); }, u_ = T.u;
+  for (const s of [-1, 1]) pua(s * .13, .47, .42, .05, -.1); pua(0, .7, .4, .07, -.12); if (!dos) pua(0, -.5, .3, .07, -.14); pua(0, -1.12, .38, .08, dos ? -.2 : null); pua(0, -1.42, .42, .08);
+  T.en(a, { cuero: new THREE.MeshStandardMaterial({ ...materia('escamon', { fuerza: 4 }), vertexColors: true, metalness: 0, side: 2 }) }); a.pelo = [1, -1].map(s => m(s * .155, .06, .44)); a.riendas = { manos: null, tensa() {} };
+}
 /** Ensilla al dragón. `dos`: silla larga, con sitio detrás. Devuelve el asiento: su origen es la cadera de quien lleva las riendas. */
 export function ensilla(D, dos = false) {
-  const d = D.d, u = 1 / d.tam, E = ESTILOS[D.id] ?? ESTILOS.drogon, mide = medidor(D), O = D.pecho.userData.abs, tronco = [D.pecho, D.cadera, D.cuello[0]], z0 = O.z - .35, a = new THREE.Group(); a.name = 'montura';
-  const tc = materia('cuero'), M = { cuero: new THREE.MeshStandardMaterial({ ...tc, vertexColors: true, roughness: 1, metalness: 0, side: 2 }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: E.brillo, metalness: .85, envMapIntensity: 1.3 }) }, MR = new THREE.MeshStandardMaterial({ color: E.cuero, roughness: .8 });
+  const d = D.d, u = 1 / d.tam, E = ESTILOS[D.id],  mide = medidor(D), O = D.pecho.userData.abs, tronco = [D.pecho, D.cadera, D.cuello[0], ...E ? [] : [D.cuello[1]]], z0 = O.z + (E ? -.35 : .5 /* a pelo, en el arranque del cuello y por delante de las alas */), a = new THREE.Group(); a.name = 'montura';
   // el lomo, medido por rodajas bajo toda la silla
-  const atras = dos ? 1.36 : .74, NS = 9, zs = Array.from({ length: NS }, (_, i) => z0 + (.62 - (.62 + atras) * i / (NS - 1)) * u), lomo = zs.map(z => mide(z, .16, tronco, 0, .56)); for (let i = 0; i < NS; i++) lomo[i] ??= lomo.find(Boolean);
-  const cima = lomo[4].en(0), Y0 = lomo.reduce((m, r) => max(m, r.en(0)), cima) + (.27 + ALZA) * u; a.position.set(0, Y0 - O.y, z0 - O.z);
+  const atras = dos || !E ? 1.36 : .74, NS = 9, zs = Array.from({ length: NS }, (_, i) => z0 + (.62 - (.62 + atras) * i / (NS - 1)) * u), lomo = zs.map(z => mide(z, .16, tronco, 0, .56)); for (let i = 0; i < NS; i++) lomo[i] ??= lomo.find(Boolean);
+  const cima = lomo[4].en(0), Y0 = (E ? lomo : lomo.slice(1, dos ? 7 : 4) /* el cuello baja: cuenta solo lo que pisa quien va encima */).reduce((m, r) => max(m, r.en(0)), E ? cima : 0) + (.27 + ALZA) * u; a.position.set(0, Y0 - O.y, z0 - O.z);
   const m = (x, y, z) => V(x * u, y * u, z * u), radio = (an, zm) => { const t = C((.62 - zm) / (.62 + atras) * (NS - 1), 0, NS - 1.001), i = floor(t); return lomo[i].en(an) * (1 - t + i) + lomo[i + 1].en(an) * (t - i); }, piel = (xm, zm, mas = 0) => { let an = 0; for (let k = 0; k < 5; k++) an = Math.asin(C(xm * u / radio(an, zm), -.95, .95)); const r = radio(an, zm) + mas * u; return V(sin(an) * r, cos(an) * r - Y0, zm * u); };
+  const pielM = (x, z, h) => piel(x, z, h).multiplyScalar(d.tam); a.dos = dos; a.piel = pielM; if (!E) { cruz(new Taller(u, 1.35), a, d, m, piel, dos); D.pecho.add(a); return a; }
+  const tc = materia('cuero'), M = { cuero: new THREE.MeshStandardMaterial({ ...tc, vertexColors: true, roughness: 1, metalness: 0, side: 2 }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: E.brillo, metalness: .85, envMapIntensity: 1.3 }) }, MR = new THREE.MeshStandardMaterial({ color: E.cuero, roughness: .8 });
   const T = new Taller(u), zF = .5, zB = -atras + .1, sesos = z => .57 + .15 * S(z, zF, .1) - .1 * S(z, -.1, zB); // media anchura del sudadero
   // sudadero y su ribete
   const manta = (h, mas) => (i, j) => { const z = zF + (zB - zF) * j, w = sesos(z) * (1 - .34 * max(0, abs(j - .5) * 2) ** 5) * h; return piel((i * 2 - 1) * w, z, mas); }; const f1 = manta(1, .035); T.malla(f1, 16, 18, E.manta); T.malla(manta(.86, .055), 16, 18, E.cuero);
@@ -104,7 +112,7 @@ export function ensilla(D, dos = false) {
   T.tubo([m(0, -.06, .36), m(0, .06, .4), m(0, .15, .44), m(0, .2, .5)], .045 * u, E.cuero, false, 10); T.mete(new THREE.SphereGeometry(.058 * u, 14, 10).scale(1, .75, 1.1).translate(0, .215 * u, .52 * u), E.metal, true);
   for (const s of [-1, 1]) { const l = [m(s * .1, -.02, .36), m(s * .17, .1, .4), m(s * .2, .19, .41), m(s * .15, .255, .43), m(s * .04, .2, .46)]; T.tubo(l, .017 * u, E.metal, true, 8); T.tubo([m(s * .172, .11, .402), m(s * .2, .165, .41), m(s * .19, .215, .418)], .025 * u, E.borde, false, 8); }
   // rodilleras, arciones y estribos
-  const pielM = (x, z, h) => piel(x, z, h).multiplyScalar(d.tam); for (const s of [-1, 1]) for (const zc of dos ? [0, -.68] : [0]) {
+  for (const s of [-1, 1]) for (const zc of dos ? [0, -.68] : [0]) {
     const pt = piernas(pielM, V(.09, -.04, zc - .02), .43, .42).pie, q = piel(s * .36, .16 + zc, .07); if (!zc) { const g = new THREE.CapsuleGeometry(.05 * u, .2 * u, 4, 10); const A = m(s * .15, .02, .3), Bq = piel(s * .33, .3, .07), dq = Bq.clone().sub(A).normalize(); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dq)); A.lerp(Bq, .55); g.translate(A.x, A.y + .02 * u, A.z); T.mete(g, E.acolcha); }
     const base = m(s * (pt[0] + .02), pt[1] + .07, pt[2] + .07); T.cinta([q, q.clone().lerp(base, .5).add(m(s * .03, .02, 0)), base], [radial(s * .5), radial(s * .6), radial(s * .7)], .06 * u, .008 * u, E.cuero); const e = base.clone().add(m(0, -.075, 0)); T.aro(e, .085 * u, .009 * u, [0, 0, 0], E.metal); T.mete(new THREE.BoxGeometry(.13 * u, .014 * u, .07 * u).translate(e.x, e.y - .08 * u, e.z), E.metal, true);
     // cadena que ata al jinete a la silla
@@ -118,12 +126,9 @@ export function ensilla(D, dos = false) {
   { const zc = -.36, L = [-.13, .13].map(o => { const l = []; for (let i = 0; i <= 12; i++) { const an = .3 + i / 12 * 1.45, r = radio(an, zc + o) + .07 * u; l.push(V(sin(an) * r, cos(an) * r - Y0, (zc + o) * u)); } T.tubo(l, .011 * u, '#8a7350', false, 5); return l; }); for (let i = 3; i <= 12; i += 1) T.tubo([L[0][i], L[0][i].clone().lerp(L[1][i], .5), L[1][i]], .014 * u, '#6a5136', false, 6); }
   if (E.respaldo === 'pieles') { const abajo = V(0, -1, 0), l = []; for (let i = 0; i <= 26; i++) { const x = (i / 26 * 2 - 1) * .3; for (let k = 0; k < 3; k++) l.push([dob(x / .3, COPETE.pieles(abs(x / .3)) - k * .04, .045), V(0, .35, -1), abajo]); } for (let j = 0; j <= 16; j++) for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const z = zF + (zB - zF) * j / 16, x = s * (sesos(z) * (.98 - k * .075)); l.push([piel(x, z, .05), radial(s * .5), V(s, -.8, 0)]); } pelo(T, l, .13 * u, '#7b6650'); }
   T.en(a, M); D.pecho.add(a);
-  // cabezada: muserola, frontalera, carrilleras y las anillas de las que salen las riendas
-  const hz = d.cabeza[2], hb = D.cabeza, ha = hb.userData.abs, B = new Taller(u / d.testa), arco = (z, tope, ancho, desde = 0) => { const r = mide(ha.z + z * hz, .07, [hb], ha.y - .02); if (!r) return null; const l = [], n = []; for (let i = 0; i <= 22; i++) { const q = -tope + i / 11 * tope; l.push(pone(r, q, .012).sub(ha)); n.push(radial(q)); } if (desde) for (const lado of [[l, n], [[...l].reverse(), [...n].reverse()]]) { const c = lado[0].slice(0, Math.round(11 * (1 - desde / tope)) + 1); B.cinta(c, lado[1].slice(0, c.length), ancho, .014, E.cuero); } else B.cinta(l, n, ancho, .014, E.cuero); return l; };
-  const morro = arco(.46, 1.75, .06), frente = arco(-.02, 1.7, .06, 1.05 /* por debajo de los cuernos */), pasos = []; if (morro && frente) for (const s of [0, 1]) { const p = morro.at(-s), q = frente.at(-s), l = [p, p.clone().lerp(q, .5).add(V((s ? 1 : -1) * .02, -.02, 0)), q]; B.cinta(l, l.map(() => V(s ? 1 : -1, 0, 0)), .045, .012, E.cuero); B.aro(p, .05, .011, [0, PI / 2, 0], E.metal); B.aro(q, .036, .009, [0, PI / 2, 0], E.metal); if (s) pasos.push({ b: hb, p: p.clone() }); } B.en(hb, M);
   // collares del cuello: por sus anillas corre la rienda
-  const N = D.cuello.length, col = new Set([floor(N * .78), floor(N * .42)]); for (let i = N - 1; i > 0; i--) { const b = D.cuello[i], q = b.userData.abs, r = mide(q.z + .02, .16, D.cuello.slice(max(0, i - 2), i + 3).concat(i > N - 3 ? hb : []), q.y); if (!r) continue; const p = pone(r, .95, .035).sub(q); if (i > N - 2) continue; pasos.push({ b, p }); if (!col.has(i)) continue; const K = new Taller(u), l = [], n = []; for (let k = 0; k < 36; k++) { const t = -PI + k / 36 * PI * 2; l.push(pone(r, t, .014).sub(q)); n.push(radial(t)); } K.cinta(l, n, .08 * u + .02, .014, E.cuero, true); for (const s of [-1, 1]) K.aro(V(p.x * s, p.y, p.z), .045, .01, [0, 0, 0], E.metal); K.en(b, M); }
-  a.riendas = new Riendas(a, MR, pasos, u); a.riendas.asa = m(.2, .19, .41); a.dos = dos; a.piel = pielM; return a;
+  const pasos = [], N = D.cuello.length, col = new Set([floor(N * .66), floor(N * .36)]); for (let i = floor(N * .66); i > 0; i--) { const b = D.cuello[i], q = b.userData.abs, r = mide(q.z + .02, .16, D.cuello.slice(max(0, i - 2), i + 3), q.y); if (!r) continue; const p = pone(r, .95, .035).sub(q); pasos.push({ b, p }); if (!col.has(i)) continue; const K = new Taller(u), l = [], n = []; for (let k = 0; k < 36; k++) { const t = -PI + k / 36 * PI * 2; l.push(pone(r, t, .014).sub(q)); n.push(radial(t)); } K.cinta(l, n, .08 * u + .02, .014, E.cuero, true); for (const s of [-1, 1]) K.aro(V(p.x * s, p.y, p.z), .045, .01, [0, 0, 0], E.metal); K.en(b, M); }
+  a.riendas = new Riendas(a, MR, pasos, u); a.riendas.asa = m(.2, .19, .41); return a;
 }
 /** Lleva a quien monta a su silla, con la inclinación del dragón. `detras`: el segundo sitio. */
 export function sienta(asiento, raiz, y, detras = false) {
@@ -132,6 +137,7 @@ export function sienta(asiento, raiz, y, detras = false) {
   if (y.monta) mece(asiento, raiz, y, q);
   if (y.monta && !y.colgadas) enfunda(asiento, y, u, detras);
   if (detras) return;
+  if (asiento.pelo) { if (y.monta && y.h?.LeftHand) { y.raiz.updateMatrixWorld(true); ['Left', 'Right'].forEach((l, i) => estira(y, l, asiento.localToWorld(PI_.copy(asiento.pelo[i])))); } return; }
   const R = asiento.riendas; if (!R) return; y.raiz.updateMatrixWorld(true); const coge = y.monta && y.h?.LeftHand; R.tensa(coge ? puño(y.h.LeftHand, y.h.LeftHandMiddle1, PI_) : null, coge ? puño(y.h.RightHand, y.h.RightHandMiddle1, PD) : null);
 }
 /** Lo que la silla le hace a quien va encima: cuánto se inclina (y él lo compensa) y cuánto sube y baja con cada aletazo, con la inercia de un cuerpo de verdad. */

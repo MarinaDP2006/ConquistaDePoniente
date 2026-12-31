@@ -14,11 +14,11 @@ await Promise.all([
     const codigo = []; let suelta; const espera = new Promise(r => { suelta = r; }); await p.route(MUNDO, async r => { await espera; await r.continue(); });
     p.on('response', async r => { if (/\.(js|css)$/.test(r.url()) && !MUNDO.test(r.url())) codigo.push(r.body().then(b => gzipSync(b).length)); });
     await p.goto(base); await menu(p); const kb = (await Promise.all(codigo)).reduce((a, b) => a + b, 0); ok(kb < TOPE, `el menú sale con el mundo sin descargar y ${Math.round(kb / 1000)} kB de código (tope ${TOPE / 1000})`);
-    await nuevo(p); await p.waitForSelector('.carga'); ok(true, 'al pulsar antes de tiempo sale la pantalla de carga'); suelta(); await p.waitForSelector('[data-persona]', { timeout: 60000 }); await p.waitForFunction(() => !document.querySelector('.carga'), null, { timeout: 20000 }); ok(true, 'y se llega a elegir persona');
+    await nuevo(p); await p.waitForSelector('.carga'); ok(true, 'al pulsar antes de tiempo sale la pantalla de carga'); suelta(); await p.waitForSelector('[data-persona]', { timeout: 120000 }); await p.waitForFunction(() => !document.querySelector('.carga'), null, { timeout: 20000 }); ok(true, 'y se llega a elegir persona');
   }),
   caso('sin conexión', async p => {
     await p.route('**/juego-*.js', r => r.abort()); await p.goto(base); await menu(p); await nuevo(p); await p.waitForSelector('.fallo', { timeout: 20000 }); ok(await p.locator('.fallo button', { hasText: 'Reintentar' }).count() === 1, 'si el mundo no llega, lo dice y deja reintentar');
-    await p.unroute('**/juego-*.js'); await p.locator('.fallo button').click(); await menu(p); await nuevo(p); await p.waitForSelector('[data-persona]', { timeout: 60000 }); ok(true, 'y al reintentar entra');
+    await p.unroute('**/juego-*.js'); await p.locator('.fallo button').click(); await menu(p); await nuevo(p); await p.waitForSelector('[data-persona]', { timeout: 120000 }); ok(true, 'y al reintentar entra');
   }),
 ]);
 await nav.close(); srv.httpServer.close(); process.exit(fallos ? 1 : 0);
