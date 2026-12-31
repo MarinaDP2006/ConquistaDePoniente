@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { loadHumanPackage, HumanAvatar } from './humanforge/runtime.ts';
-import { Taller } from './taller.js';
+import { Taller, viento } from './taller.js';
 import { FICHAS } from './fichas.js';
 import { CLIPS, util, coloca, A_DOS } from './clips.js';
 import { mechones } from './piezas.js';
@@ -59,6 +59,15 @@ const peloSombreado = liso => sh => {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : ''));
 };
 
+/** Los ojos giran en su cuenca y la melena larga llega tarde a los giros: las dos cosas, en la gráfica. */
+function ojoVivo(m, malla, uni) {
+  const p = malla.geometry.attributes.position, c = [new THREE.Box3(), new THREE.Box3()]; for (let i = 0; i < p.count; i++) c[p.getX(i) > 0 ? 0 : 1].expandByPoint(V.fromBufferAttribute(p, i)); const [a, b] = c.map(q => { const o = q.getCenter(new THREE.Vector3()); o.z = q.min.z + (q.max.x - q.min.x) / 2; return o; }), antes = m.onBeforeCompile, clave = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { antes?.call(m, s, r); Object.assign(s.uniforms, { uOjo: uni, uOa: { value: a }, uOb: { value: b } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uOjo; uniform vec3 uOa,uOb; vec3 mirada(vec3 v){ float c=cos(uOjo.y),s=sin(uOjo.y); v=vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c); c=cos(uOjo.x); s=sin(uOjo.x); return vec3(v.x*c+v.z*s,v.y,v.z*c-v.x*s); }').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=mirada(objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 oc=position.x>0.?uOa:uOb; transformed=oc+mirada(transformed-oc); }'); }; m.customProgramCacheKey = () => 'ojo-vivo' + clave; m.needsUpdate = true;
+}
+function peloVivo(m, av, y) {
+  const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { antes?.call(m, s, r); Object.assign(s.uniforms, { uTi: av.tiron, uPt: viento, uPy: { value: y } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uTi; uniform float uPt,uPy;').replace('#include <skinning_vertex>', '{ float pw=smoothstep(0.,.24,uPy-position.y); pw*=pw; transformed.x+=pw*(clamp(uTi.x*.34,-.05,.05)+.0035*sin(uPt*1.9+position.y*14.)); transformed.z+=pw*(clamp(uTi.z*.3,-.05,.0)*step(position.z,.03)+.003*sin(uPt*1.5+position.x*11.)); transformed.y+=pw*clamp(uTi.y*.22,0.,.07); }\n#include <skinning_vertex>'); }; m.customProgramCacheKey = () => 'pelo-vivo' + clave; m.needsUpdate = true;
+}
+
 export class Persona {
   constructor(id) {
     this.id = id; this.f = FICHAS[id]; this.raiz = new THREE.Group(); this.raiz.name = id; this.raiz.userData.persona = this;
@@ -74,6 +83,7 @@ export class Persona {
     await f.viste(t, this); if (!f.sinMechones) mechones(t); t.ocultaPiel(); av.group.add(t.grupo);
     this.piel(); if (f.barba) await this.barba(f.barba);
     for (const m of av.group.children) if (m.isSkinnedMesh) { m.castShadow = !m.userData.softPass; m.receiveShadow = true; }
+    if (!t.tosca) { av.tiron ??= { value: new THREE.Vector3() }; const e = av.proxies.get('eyes')?.mesh; if (e) ojoVivo(e.material, e, av.ojo = { value: new THREE.Vector2() }); if (cu.hair === 'long01') { const y = t.h.Head.pos.y + .02, P = av.proxies.get('hair'), l = new Set([P?.mesh.material, P?.soft?.material]); av.group.traverse(o => { if (o.name === 'mechones') l.add(o.material); }); for (const m of l) if (m) peloVivo(m, av, y); } }
     av.bones.forEach(b => { b.userData.q = b.quaternion.clone(); b.userData.p = b.position.clone(); });
     this.h = {}; this.reposo = {}; for (const b of av.bones) { const n = b.name.replace('mixamorig:', ''); this.h[n] = b; this.reposo[n] = b.matrixWorld.clone(); const w = new THREE.Quaternion(); b.getWorldQuaternion(w); b.userData.w = w.premultiply(this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert()); b.userData.wi = b.userData.w.clone().invert(); }
     this.dedos(); this.baja = 0; this.talla = 1;
@@ -123,7 +133,7 @@ export class Persona {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
     for (let i = 0; i < ix.length; i += 3) { const v = [mh[ix[i]], mh[ix[i + 1]], mh[ix[i + 2]]]; if (v.some(a => barbaEn(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], estilo) > .1)) tri.push(v); }
     const y0 = this.taller.h.Head.pos.y;
-    const r = await this.taller.pelaje({ malla: tri, n: n * 4, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); return u < barbaEn(...c, estilo) ? (c[1] > 1.49 && Math.abs(c[0]) < .036 ? Math.min(.42, .0065 / largo) : .4 + .6 * barbaEn(...c, estilo)) : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
+    let big = 0; const r = await this.taller.pelaje({ malla: tri, n: n * 7, peina: (o, d, nn) => { if (!big) return; /* el bigote se peina hacia los lados y cae por la comisura; pegado al labio, pero por fuera */ d.x += Math.sign(o.x) * .85 * Math.min(1, Math.abs(o.x) / .008); d.addScaledVector(nn, .3).normalize(); o.addScaledVector(nn, .0012); }, acepta: (v, A, B, u) => { const c = [0, 1, 2].map(k => p[v[0] * 3 + k] * (1 - A - B) + p[v[1] * 3 + k] * A + p[v[2] * 3 + k] * B); const b = barbaEn(...c, estilo); big = c[1] > 1.49 && Math.abs(c[0]) < .04; /* en el labio, tupido; en el resto, se queda más o menos lo de siempre y se aclara hacia el pómulo */ return big ? u < b * 1.5 ? Math.min(.5, .0085 / largo) : 0 : u < b * b * .8 ? .3 + .7 * b : 0; }, largo: o => largo * (o.y < y0 + .03 ? 1.1 : .55), ancho: .0042 + largo * .06, color: new THREE.Color(color ?? this.f.cuerpo.hairColor).multiplyScalar(2.3), cae: .95, tipo: 'barba', base: -.0012 });
     if (!r) return; r.m.name = 'barba'; r.m.userData.largo = largo; av.attachMorphs(r.m.geometry, (i, k) => r.mh[i] * 3 + k); r.m.updateMorphTargets(); r.m.morphTargetInfluences = av.body.morphTargetInfluences; r.m.castShadow = false;
   }
   dedos() {
@@ -262,18 +272,18 @@ export class Persona {
     const br = (.5 + corre * .62) * (f.brazos ?? 1), G = g && GESTOS[g.g].pose, mz = THREE.MathUtils.lerp;
     for (const [L, q, l, qr] of [['L', s, 1, lat], ['R', -s, -1, -lat]]) {
       const n = l > 0 ? 'Left' : 'Right', ab2 = (f.abre ?? 0) * (1 - corre), po = P[L], na = N.L, k = a * (1 - (po && FIJA[f.pose] ? FIJA[f.pose] * (L === 'R' && f.pose !== 'juntas' ? 1 : 1 - corre) : 0)), ge = G?.[L], v = (i, j) => { let e = mz((po ?? na)[i]?.[j] ?? 0, na[i]?.[j] ?? 0, k); if (po_?.[L]) e = mz(e, po_[L][i]?.[j] ?? 0, wc); if (gu > .001) e = mz(e, (L === 'L' && !this.esc ? LIBRE : GUARDIA[L])[i]?.[j] ?? 0, gu * (1 - corre * a * .5)); if (gb) { const A = gb[0]?.[L]?.[i]?.[j] ?? e, B = gb[1]?.[L]?.[i]?.[j] ?? e; e = mz(A, B, gb[2]); } if (bl > .001) e = mz(e, BLOQUEO[L][i]?.[j] ?? 0, bl); if (mo > .001) e = mz(e, RIENDA[L][i]?.[j] ?? 0, mo); if (ti > .001) e = mz(e, SUELO[L][i]?.[j] ?? 0, ti); if (ge) e = mz(e, ge[i]?.[j] ?? 0, gk); /* inercia: ninguna postura, golpe o gesto entra de sopetón */ const B = (this.inercia ??= { L: [], R: [] })[L], n = i * 3 + j; return B[n] = dt && B[n] != null ? amortigua(B[n], e, gb ? 44 : 20, dt) : e; }, oc = Math.sin(t * .8 + l) * .012;
-      this.gira(n + 'Shoulder', 0, 0, l * (resp * .012 - (f.hombros ?? 0)));
       this.brazo(n, l, v(0, 0) - ab2 + q * br * k + corre * .12 * k + oc - aire * .3, v(0, 1), v(0, 2) + ab2 * .35 + corre * .06 * k + aire * .5, v(1, 0) - (.12 + .34 * Math.max(0, -qr) + corre * (1.22 + .42 * -qr)) * k, v(1, 1) - corre * .35 * k, v(1, 2)); this.gira(n + 'Hand', v(2, 0), l * v(2, 1), l * v(2, 2));
+      { /* la clavícula acompaña: sube con el brazo alto y se adelanta al alcanzar */ const B = this.inercia[L], el = Math.acos(THREE.MathUtils.clamp(Math.cos(B[0]) * Math.cos(B[2]), -1, 1)); this.gira(n + 'Shoulder', 0, -l * .15 * THREE.MathUtils.clamp(-B[0], -.7, 1.5) * (1 - mo), l * (resp * .012 - (f.hombros ?? 0) + .3 * S(el, .75, 2.5))); }
     }
     this.embraza(Math.max(gu, bl, this.clip?.n === 'escudo' ? wc : 0), ti);
-    const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') || this.util?.visible && A_DOS[this.tieneUtil] ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a;
-    for (const [b, e, q, puno, L] of this.ejes) { const ap = po_ && this.postP.indice && L === 'Right' && !this.armada ? wc : 0; /* señala: el índice tendido y los demás recogidos */ Q.setFromAxisAngle(e, L1(L1(suelta * q, puno, cierra[L]), q === .8 ? .06 : puno * .92, ap)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
+    const cierra = { Left: f.puno?.includes('L') || this.lleva?.includes('L') || this.util?.visible && A_DOS[this.tieneUtil] ? 1 : Math.max(Math.max(gu, gb ? 1 : 0) * .55, mo * .9 /* las riendas */), Right: f.puno?.includes('R') || this.lleva?.includes('R') || gu > .3 || this.armada || this.util?.visible ? 1 : mo * .9 }, suelta = .28 + corre * .5 * a; let nd = 0;
+    for (const [b, e, q, puno, L] of this.ejes) { nd++; const ap = po_ && this.postP.indice && L === 'Right' && !this.armada ? wc : 0; /* señala: el índice tendido y los demás recogidos */ Q.setFromAxisAngle(e, L1(L1((suelta + .05 * Math.sin(t * .6 + nd * .9)) * q, puno, cierra[L]), q === .8 ? .06 : puno * .92, ap)); b.quaternion.copy(b.userData.q).multiply(b.userData.wi).multiply(Q).multiply(b.userData.w); }
     if (ti > .2 && !this.trapo) this.posaCaido();
     // mirada
     let yw = Math.sin(t * .23 + this.id.length * 3) * .16 * (1 - a) + THREE.MathUtils.clamp(vg * .22, -.5, .5) /* los ojos llegan a la curva antes que los pies */, pt = Math.sin(t * .31) * .04 + jad * .06 * (1 - a);
     if (this.mira) { this.raiz.worldToLocal(V.copy(this.mira)); const d = Math.hypot(V.x, V.z); if (V.z > -d * .55) { yw = THREE.MathUtils.clamp(Math.atan2(V.x, V.z), -1.1, 1.1); pt = THREE.MathUtils.clamp(-Math.atan2(V.y - (this.yCabeza ?? 1.6), d), -.5, .5); } }
     if (po_?.cabeza) { yw = L1(yw, po_.cabeza[1], wc * (this.mira ? .35 : 1)); pt = L1(pt, po_.cabeza[0], wc * (this.mira ? .4 : 1)); }
-    this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); const habla = this.voz * .05 * Math.sin(t * 5.3), incl = f.cabeza ?? 0;
+    this.cab.x = amortigua(this.cab.x, yw, 5, dt || 1); this.cab.y = amortigua(this.cab.y, pt, 5, dt || 1); this.ojea(dt, yw, pt); const habla = this.voz * .05 * Math.sin(t * 5.3), incl = f.cabeza ?? 0;
     this.gira('Neck', this.cab.y * .4 - encorva * .45 - dl * .3 * (this.dlF ?? 1) * (1 - ti) - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .42, (this.vaiven?.c ?? 0) * .5 * mo); this.gira('Head', this.cab.y * .6 - encorva * .5 + habla - (this.vaiven?.x ?? 0) * .3 * mo, this.cab.x * .5, incl * (1 - a) + habla * .4 + (this.vaiven?.c ?? 0) * .5 * mo);
     if (this.trapo) { const r = this.trapo; if (this.tendido) { r.va = null; r.paso(dt); r.pinta(); } else if (!r.vuelve(dt)) this.trapo = null; }
     if (this.util?.visible) coloca(this);
@@ -283,8 +293,22 @@ export class Persona {
     this.parp -= dt; const pz = this.parp < .16 ? Math.sin(Math.max(0, this.parp) / .16 * Math.PI) : 0; if (this.parp < 0) this.parp = 1.6 + Math.random() * 4.2;
     this.vozT = Math.max(0, this.vozT - dt); this.voz = amortigua(this.voz, this.vozT > 0 ? 1 : 0, 12, dt); const hb = this.voz * (.16 + .2 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1)));
     for (const k of new Set([...Object.keys(this.humor), ...Object.keys(this.humorA)])) { const e = amortigua(this.humor[k] ?? 0, this.humorA[k] ?? 0, 5, dt || 1); this.humor[k] = e; this.av.setExpression(k, e); }
-    this.av.setExpression('eyeBlinkLeft', Math.max(pz, this.humor.eyeBlinkLeft ?? 0)); this.av.setExpression('eyeBlinkRight', Math.max(pz, this.humor.eyeBlinkRight ?? 0)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
+    const baj = Math.max(0, (this.av.ojo?.value.y ?? 0) - .04) * 1.1; /* al mirar abajo, el párpado va detrás */ this.av.setExpression('eyeBlinkLeft', Math.max(pz, (this.humor.eyeBlinkLeft ?? 0) + baj)); this.av.setExpression('eyeBlinkRight', Math.max(pz, (this.humor.eyeBlinkRight ?? 0) + baj)); this.av.setExpression('jawOpen', hb + (this.humor.jawOpen ?? 0)); this.av.setExpression('mouthFunnel', this.voz * .25 * Math.max(0, Math.sin(t * 6.3)));
+    if (this.av.tiron && dt) this.vuela_(dt, vg);
     if (this.av.avance) this.av.avance.value = amortigua(this.av.avance.value, Math.min(1.1, v / 5.5), 3, dt);
+  }
+  /** Los ojos llegan antes que la cabeza y nunca están quietos del todo: saltan de un punto a otro, y en los saltos largos se parpadea. */
+  ojea(dt, yw, pt) {
+    const o = this.av.ojo?.value; if (!o || !dt) return; const s = this.sac ??= { t: 0, x: 0, y: 0 }; if ((s.t -= dt) <= 0) { const k = this.mira ? .045 : .13; s.t = .35 + Math.random() * (this.mira ? 1.3 : 2.4); s.x = (Math.random() * 2 - 1) * k; s.y = (Math.random() * 2 - 1) * k * .5; }
+    const c = THREE.MathUtils.clamp, x = c(yw - this.cab.x * .92 + s.x, -.42, .42), y = c(pt - this.cab.y + s.y, -.2, .26); if (Math.abs(x - o.x) > .24 && this.parp > .4 && Math.random() < .5) this.parp = .16; const k = 1 - Math.exp(-38 * dt); o.x += (x - o.x) * k; o.y += (y - o.y) * k;
+  }
+  /** La capa y la falda, colgadas de un muelle: lo que acelera el cuerpo, la tela lo acusa al revés y tarde, y luego se mece hasta parar. */
+  vuela_(dt, vg) {
+    const m = this.mu_ ??= { a: this.raiz.position.clone(), v: new THREE.Vector3(), x: new THREE.Vector3(), d: new THREE.Vector3() }, p = this.raiz.position, h = Math.min(dt, .05), ry = this.raiz.rotation.y, u = this.av.tiron.value; V.subVectors(p, m.a).divideScalar(dt); m.a.copy(p); if (V.length() > 30) { m.v.set(0, 0, 0); return; } /* lo han movido de sitio, no corre */
+    const sx = V.x * Math.cos(ry) - V.z * Math.sin(ry), sz = V.x * Math.sin(ry) + V.z * Math.cos(ry), q = 1 - Math.exp(-9 * h); m.v.x += (sx - m.v.x) * q; m.v.z += (sz - m.v.z) * q; m.v.y += (V.y - m.v.y) * q;
+    // adónde quiere irse: contra el viento de andar de lado, barrida por el giro, arriba si se cae; y el tirón de lo que acaba de cambiar
+    const k = this.monta || this.trapo ? 0 : 1, X = k * (-.075 * m.v.x + .085 * vg), Y = k * THREE.MathUtils.clamp(-m.v.y * .06, -.06, .5), Z = k * (.09 * (m.v.z - sz)) * 2; for (let r = h; r > 0; r -= 1 / 60) { const s = Math.min(r, 1 / 60); for (const [c, w] of [['x', X], ['y', Y], ['z', Z]]) { m.d[c] += ((w - m.x[c]) * 62 - m.d[c] * 5.2) * s; m.x[c] += m.d[c] * s; } }
+    u.set(THREE.MathUtils.clamp(m.x.x, -.42, .42), THREE.MathUtils.clamp(m.x.y, -.05, .55), THREE.MathUtils.clamp(m.x.z, -.35, .3));
   }
   /** Dónde andan brazos y piernas, para que la capa caiga por detrás. */
   estorba() {

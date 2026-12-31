@@ -162,5 +162,6 @@ export function hebras(tipo = 'piel') {
     q.addColorStop(0, `rgba(${l * .55},${l * .55},${l * .55},1)`); q.addColorStop(.6, `rgba(${l},${l},${l},1)`); q.addColorStop(1, `rgba(${l},${l},${l},0)`);
     g.strokeStyle = q; g.lineWidth = tipo === 'piel' ? 1.6 + r() * 2.4 : 1.4 + r() * 2; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + cv * .2, h - L * .5, x + cv + (x - w / 2) * .25, h - L); g.stroke();
   }
+  if (tipo === 'barba') { /* a la izquierda, un pelo macizo para los cortos: un mechón de medio centímetro con huecos parece pimienta */ g.clearRect(0, 0, 12, h); const q = g.createLinearGradient(0, h, 0, 0); q.addColorStop(0, '#5a5a5a'); q.addColorStop(1, '#b4b4b4'); g.fillStyle = q; g.fillRect(0, 0, 10, h); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; cache.set(k, t); return t;
 }
