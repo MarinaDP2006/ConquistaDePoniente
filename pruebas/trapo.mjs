@@ -23,4 +23,13 @@ console.log('  ', JSON.stringify(r)); ok('ningún hueso estira', r.estira < .02,
   }, '/@fs' + resolve('src/personajes/persona.js')); console.log('  ', JSON.stringify(v));
   ok('la capa llega tarde al giro y luego se calma', v.quieta < .02 && v.giro > .08 && v.tope < .6 && v.calma < .03, v); ok('al frenar se adelanta y al caer sube', v.frena > .04 && v.cae > .08, v); ok('si lo mueven de sitio, la tela no estalla', v.salto < .5, v);
   ok('los ojos llegan antes que la cabeza y luego la cabeza los alcanza', v.ojo > .2 && v.cabeza < v.ojo && v.ojo2 < .3 && v.cabeza2 > .3, v); ok('al levantar el brazo sube también el hombro', v.clavicula > .015 && v.clavicula < .12, v); }
+// el acero al cinto: se queda atrás al correr, se adelanta al frenar y nunca araña el suelo
+{ const l = await p.evaluate(async ruta => {
+    const { Persona } = await import(ruta), { recluta } = await import(ruta.replace('persona.js', 'tropas.js')), T = await import('/@id/three'), dt = 1 / 60, sal = [];
+    for (const [id, tropa] of [['jon'], ['ned'], ['jaime'], ['robert'], ['loras'], ['brynden'], ['guardia-stark', 1], ['guardia-lannister', 1]]) {
+      const y = tropa ? await recluta(id) : new Persona(id); if (!tropa) await y.montar({ calidad: 'baja' }); y.pisa = () => 0; const va = (y.taller?.vainas ?? y.vainas ?? []).find(o => o.parent === y.h.Hips); if (!va) { y.quita(); continue; } const R = y.raiz, o = { id }, w = new T.Vector3();
+      const mide = (v, n) => { let m = 9, z = 0; y.vel = v; for (let i = 0; i < n; i++) { R.position.z += v * dt; y.anima(dt); if (i < n / 2) continue; R.updateMatrixWorld(true); const [a, b] = (va.userData.eje ?? []).map(e => R.worldToLocal(w.copy(e).applyMatrix4(va.matrixWorld)).clone()), q = a.y < b.y ? a : b, p = a.y < b.y ? b : a; m = Math.min(m, q.y); z += Math.atan2(p.z - q.z, p.y - q.y) / (n / 2); } return [+m.toFixed(2), +z.toFixed(2)]; };
+      o.quieto = mide(0, 60); o.anda = mide(1.6, 120); o.corre = mide(5, 120); y.quita(); sal.push(o); } return sal;
+  }, '/@fs' + resolve('src/personajes/persona.js')); if (process.env.VER) console.log(l.map(x => JSON.stringify(x)).join('\n'));
+  ok('la espada al cinto no toca el suelo, ni quieta ni corriendo', l.length > 3 && l.every(x => x.quieto[0] > .03 && x.anda[0] > .03 && x.corre[0] > .1), l); ok('y al correr se queda atrás', l.every(x => x.corre[1] > .55 && x.corre[1] < 1.35), l); }
 ok('sin errores', !err.length, err[0]); await b.close(); await sv.close(); console.log(mal ? mal + ' MAL' : 'Todo en orden'); process.exit(mal ? 1 : 0);
