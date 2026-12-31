@@ -158,7 +158,7 @@ jobs:
           cat > notas.md <<'FIN'
           Se juega sin internet. Cuando la hay, el juego se pone al día solo.
 
-          **Windows** (`Conquista-de-Poniente-Windows.exe`): ábrelo, pulsa Instalar y Terminar. No está firmado con un certificado de pago, así que la primera vez Windows puede avisar: «Más información» y «Ejecutar de todas formas».
+          **Windows** (`Conquista-de-Poniente-Windows.exe`): ábrelo y pulsa «Siguiente» y «Terminar». No está firmado con un certificado de pago, así que la primera vez Windows puede avisar: «Más información» y «Ejecutar de todas formas».
 
           **Mac** (`Conquista-de-Poniente-Mac.dmg`): arrastra el juego a Aplicaciones. Si el Mac no lo deja abrir la primera vez: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».
 
