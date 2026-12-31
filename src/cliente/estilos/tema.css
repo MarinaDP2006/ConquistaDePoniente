@@ -22,7 +22,7 @@ button[aria-disabled=true] { cursor: not-allowed; } :focus-visible { outline: 2p
 .boton { font: 700 var(--t-m)/1.2 var(--dato); padding: .6em 1.3em; background: linear-gradient(#3b3530, #28231f); border: 1px solid #544b42; border-bottom-color: #0c0a09; box-shadow: inset 0 1px rgba(255, 255, 255, .08); text-align: center; white-space: nowrap; }
 .boton:hover:not([aria-disabled=true]), .boton:focus-visible { background: linear-gradient(#4b433c, #332d27); border-color: var(--peltre); }
 .boton.fuerte { background: linear-gradient(color-mix(in srgb, var(--casa) 88%, #fff 6%), color-mix(in srgb, var(--casa) 72%, #000)); border-color: color-mix(in srgb, var(--casa-claro) 70%, #000); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); } .boton.fuerte:hover { filter: brightness(1.18); }
-.boton.breve { font-size: var(--t-s); padding: .45em .9em; } .boton:is([aria-disabled=true], :disabled) { opacity: .45; filter: saturate(.3); cursor: not-allowed; } .boton:active:not([aria-disabled=true]) { transform: translateY(1px); }
+.boton.breve { font-size: var(--t-s); padding: .45em .9em; } .boton.breve small { margin-left: .55em; } .boton:is([aria-disabled=true], :disabled) { opacity: .45; filter: saturate(.3); cursor: not-allowed; } .boton:active:not([aria-disabled=true]) { transform: translateY(1px); }
 .icono { display: inline-grid; place-items: center; } .icono svg { display: block; }
 
 /* opciones de menú: la elegida despliega el pendón de la casa */

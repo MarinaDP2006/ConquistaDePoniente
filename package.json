@@ -64,6 +64,7 @@
     "prueba:trazador": "node pruebas/trazador.mjs",
     "prueba:tiro": "node pruebas/tiro.mjs",
     "prueba:canibal": "node pruebas/canibal.mjs",
+    "prueba:aliado": "node pruebas/aliado.mjs",
     "prueba:fuego": "node pruebas/fuego.mjs",
     "prueba:asombro": "node pruebas/asombro.mjs",
     "prueba:caricia": "node pruebas/caricia.mjs",
