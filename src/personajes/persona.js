@@ -54,9 +54,10 @@ const peloSombreado = liso => sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
     .replace('#include <map_fragment>', `#include <map_fragment>
 	diffuseColor.rgb = diffuse * max(sampledDiffuseColor.rgb, vec3(.42)); /* entre hebra y hebra la textura es negra, y en un pelo claro eso son tachones */ diffuseColor.rgb *= mix(.72, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
-	float lejos=1.-smoothstep(.3,1.4,fwidth(vMapUv.x)*330.); float hebra=${liso ? 'mix(.5,rv(vec2(vMapUv.x*330.,vMapUv.y*5.))*.55+rv(vec2(vMapUv.x*140.+3.,vMapUv.y*3.))*.45,max(.35,lejos))' : '.62'}; float mecha=${liso ? 'rv(vec2(vMapUv.x*38.+7.,vMapUv.y*2.2))' : '.6'};
-	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : '.92'};`)
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : ''));
+	${liso ? '' : /* pelo corto: la hebra sale de su propia textura, comparada con ella misma borrosa */ 'float bor=dot(texture2D(map,vMapUv,3.6).rgb,vec3(.333)),raya=smoothstep(.45,1.6,dot(sampledDiffuseColor.rgb,vec3(.333))/max(bor,.02));'} float lejos=1.-smoothstep(.3,1.4,fwidth(vMapUv.x)*330.); float hebra=${liso ? 'mix(.5,rv(vec2(vMapUv.x*330.,vMapUv.y*5.))*.55+rv(vec2(vMapUv.x*140.+3.,vMapUv.y*3.))*.45,max(.35,lejos))' : 'raya'}; float mecha=${liso ? 'rv(vec2(vMapUv.x*38.+7.,vMapUv.y*2.2))' : '.6'};
+	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : 'mix(.7,1.16,raya)'};`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.86,roughnessFactor,smoothstep(.35,.95,hebra)); /* brilla la hebra, no el casco entero */')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : 'normal=relieve(normal,-vViewPosition,raya,.0007);'));
 };
 
 /** Los ojos giran en su cuenca y la melena larga llega tarde a los giros: las dos cosas, en la gráfica. */
@@ -127,7 +128,7 @@ export class Persona {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .56; mat.needsUpdate = true;
     mat.onBeforeCompile = pielSombreada; mat.customProgramCacheKey = () => 'piel-poniente';
-    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente3' + liso; m.needsUpdate = true; }
+    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente4' + liso; m.needsUpdate = true; }
   }
   async barba({ estilo = 'cerrada', color, largo = .02, n = 1500 }) {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
