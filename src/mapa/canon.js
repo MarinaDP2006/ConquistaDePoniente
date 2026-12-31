@@ -7,6 +7,8 @@ const S = THREE.MathUtils.smoothstep; export const PASO = mapToWorld(636, 1078),
 /** El eje del paso, `v` metros al norte del castillo. */
 export const eje = v => PASO.x + (Math.sin((v - 300) / 210) * 95 + Math.sin(v / 97) * 16) * S(v, 300, 620) * (1 - S(v, 1420, 1640));
 export const fondo = v => 14 + 92 * S(v, 280, FIN);
+/** ¿Se está fuera del arroyo y sus orillas? */
+export const orilla = (x, z) => { const v = PASO.z - z; return v < 290 || v > FIN + 70 || Math.abs(x - eje(v)) > 10; };
 /** El relieve `h` del país, encajonado. Lo de fuera se queda como estaba. */
 export function encajona(x, z, h) {
   const v = PASO.z - z; if (v < 250 || v > 2050 || Math.abs(x - PASO.x) > 900) return h;
