@@ -11,7 +11,7 @@ npm run instalador           # y con ella, el .exe o el .dmg que se instala
 npm run prueba               # la abre sin red y juega (necesita playwright)
 ```
 
-GitHub los hace, los instala y los prueba con cada cambio que llega a `main`, y los deja en la publicación `instaladores` junto con el de Android. El menú del juego no los enlaza: se comparten con el enlace de la publicación.
+GitHub los hace, los instala y los prueba con cada cambio que llega a `main`, y los deja en la publicación `instaladores`. `prueba-mapa.mjs` comprueba que va todo dentro: cada archivo y cada lugar del mapa, con la red cortada. El menú del juego no los enlaza: se comparten con el enlace de la publicación.
 
 - **Se pone al día solo.** Al abrirse, si hay internet, mira la lista de archivos del sitio, baja los que han cambiado y comprueba su huella (`actualiza.cjs`). Si le da tiempo en unos segundos, abre ya con la versión nueva; si no, sigue bajando y la estrena la próxima vez. Si la nueva no llega al menú, vuelve la anterior.
 - F11 o Alt+Intro: pantalla completa o ventana.
