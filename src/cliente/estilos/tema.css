@@ -148,3 +148,5 @@ select { width: 100%; padding: .45em .7em; background: #171412; border: 1px soli
 /* Se juega, no se copia: arrastrar no pinta de azul los rótulos. Donde se escribe, sí se puede seleccionar. */
 #ui { user-select: none; -webkit-user-select: none; }
 #ui :is(input, textarea, [contenteditable], output, code) { user-select: text; -webkit-user-select: text; }
+/* mientras la casa se presenta manda la escena: lo de abajo espera a que llegue la familia */
+.casa-pie { transition: opacity .5s; } .presenta .casa-pie { opacity: 0; }
