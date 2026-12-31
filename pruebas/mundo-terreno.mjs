@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   WORLD, mapToWorld, worldToMap, chunkAtWorld, chunkId,
 } from '../src/mapa/mundo-vuelo.js';
+import { torrente } from '../src/mapa/cascadas.js';
 import { ISLAS, NODOS } from '../src/mapa/geografia.js';
 import { LUGARES } from '../src/mundo/lugares.js';
 import {
@@ -61,5 +62,9 @@ for (let i = 0; i < 3; i++) next = streamer.update({ x: invernalia.x + WORLD.chu
 assert.equal(next.length, 9, 'mantiene una ventana 3x3 tras desplazarse');
 assert.ok(streamer.loaded.size === 9, 'descarga chunks fuera de la ventana');
 streamer.dispose();
+
+// ningún castillo en el fondo de un pozo: alrededor del recinto, el terreno no lo encierra
+for (const n of NODOS.filter(n => n.zona)) { const p = mapToWorld(n.x, n.y); let m = 0; for (let i = 0; i < 24; i++) m += (terrainHeightAtWorld(p.x + Math.cos(i * .262) * 420, p.z + Math.sin(i * .262) * 420) ?? -5) / 24; assert.ok(m - (terrainHeightAtWorld(p.x, p.z) ?? 0) < 40, n.nombre + ' no queda hundido entre paredes: ' + Math.round(m)); }
+{ const n = NODOS.find(n => n.id === 'nido'), p = mapToWorld(n.x, n.y), l = torrente(p.x + 95, p.z - 150); assert.ok(l && l[0][1] - l.at(-1)[1] > 100, 'las Lágrimas de Alyssa caen junto al Nido'); for (let i = 1; i < l.length; i++) assert.ok(l[i][1] < l[i - 1][1] + 3, 'el agua no sube cuestas'); }
 
 console.log('Mundo-terreno: geografía, altura, geometría y streaming correctos.');
