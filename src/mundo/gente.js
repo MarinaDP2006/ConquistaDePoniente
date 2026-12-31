@@ -4,6 +4,7 @@ import { recluta } from '../personajes/tropas.js';
 import { banda, OFICIOS, TIERRA, ANIMO, GUARDIA, DICE } from '../cliente/datos/pueblo.js';
 import { reparte, tic, andando, refugio } from './rutina.js';
 import { Asombro } from './asombro.js';
+import { Peso } from './peso.js';
 import * as K from '../cliente/nucleo/campana.js';
 import { son } from '../cliente/nucleo/audio.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
@@ -13,7 +14,7 @@ const RUMBO = ['al norte', 'al nordeste', 'al este', 'al sudeste', 'al sur', 'al
 export const donde = (a, b) => { const d = plano(a, b); return d < 7 ? 'aquí mismo' : `${RUMBO[Math.round(((Math.atan2(b.x - a.x, -(b.z - a.z)) / (2 * Math.PI) + 1) % 1) * 8) % 8]}, a ${d < 20 ? 'unos veinte' : Math.round(d / 10) * 10} pasos`; };
 
 export class Gente {
-  constructor(campo) { this.c = campo; this.e = campo.e; this.l = campo.vecinos; this.banda = []; this.t = 0; this.paz = 0; this.aviso = 0; this.pan = new Set(); this.asombro = new Asombro(this); const c = campo.z.d.casa, r = this.e.reino[c]; this.casa = c; this.rel = c === this.e.casa ? 'propia' : r?.est ?? 'neutral'; this.mandas = this.rel === 'propia' || this.rel === 'conquistada' || this.rel === 'ruina'; this.idG = c === 'trono' ? 'capadorada' : 'guardia-' + (this.mandas ? this.e.casa : c); }
+  constructor(campo) { this.c = campo; this.e = campo.e; this.l = campo.vecinos; this.banda = []; this.t = 0; this.paz = 0; this.aviso = 0; this.pan = new Set(); this.asombro = new Asombro(this); this.peso = new Peso(campo); const c = campo.z.d.casa, r = this.e.reino[c]; this.casa = c; this.rel = c === this.e.casa ? 'propia' : r?.est ?? 'neutral'; this.mandas = this.rel === 'propia' || this.rel === 'conquistada' || this.rel === 'ruina'; this.idG = c === 'trono' ? 'capadorada' : 'guardia-' + (this.mandas ? this.e.casa : c); }
   get ui() { return this.c.encargo.ui; }
   async carga() {
     const c = this.c, perfil = ajustes.calidad === 'auto' ? (ajustes.perfilAuto ?? 'media') : ajustes.calidad, n = { baja: [3, 4], media: [4, 7], alta: [6, 9], ultra: [8, 12] }[perfil] ?? [4, 7], R = c.rejilla, z = 'pueblo' + this.e.zona, P = this.P = R.puntos(30, z, { min: 6, max: 58, sep: 7 }); if (P.length < 4) return; const cerca = [...P].sort((a, b) => plano(a, c.j.p) - plano(b, c.j.p));
@@ -38,12 +39,14 @@ export class Gente {
   /** Vuelve a su puesto. */
   licencia(k) { const s = k.sol, m = this.c.combate; if (!s) return; for (const n of ['enemigos', 'aliados', 'escolta']) m[n] = m[n].filter(x => x !== s); k.sol = null; k.enGuardia = false; k.bloquea = false; k.gp = null; k.vel = 0; if (s.pie || k.guardia) k.tendido = false; k.esp = azar(1, 4); k.cam = null; k.ry = k.raiz.rotation.y; }
   suelta(solo) { for (const k of this.l) if (k.sol && !k.malo && !(solo && k.sol.sigue)) this.licencia(k); }
+  /** Arrollar a un vecino con el caballo se paga: a nadie le gusta ese señor. */
+  atropello(k) { if (k.pueblo) { for (const t of K.aplica(this.e, { confianza: -1 })) this.ui.avisa(t + '.'); } else if (this.rel === 'guerra') this.alarma(); }
   alarma() { if (this.alzados || this.rel === 'propia') return; this.alzados = true; son.cuerno(); this.ui.dice('Guardia', DICE.alarma, 4); for (const k of this.l) if (k.guardia && !this.oculto(k) && plano(k.raiz.position, this.c.j.p) < 55) { if (k.sol) this.licencia(k); this.arma(k, 0); } for (const t of K.aplica(this.e, { confianza: -3, miedo: 2 })) this.ui.avisa(t + '.'); }
   ataca(presa) { this.batalla = true; son.cuerno(); for (const k of this.banda) if (!k.fuera) this.arma(k, 0).then(s => { if (s && presa) s.presa = presa; }); }
   /** Un golpe tuyo que no ha dado a ningún enemigo. */
   golpe(p, r, al, an) {
     if (this.c.combate.activo) return; // en plena refriega nadie se ofende por un codazo
-    for (const k of this.l) { const q = k.raiz.position; if (k.sol || this.oculto(k) || q.distanceTo(p) > al || Math.abs(dif(Math.atan2(q.x - p.x, q.z - p.z) - r)) > an) continue; k.encaja(1, p); son.golpe({ arma: this.c.combate.tipo }); if (k.malo) return this.ataca(); if (k.pueblo) { this.huye(k, p); this.ui.dice(k.nombre, de(DICE.golpe), 3); for (const t of K.aplica(this.e, { confianza: -2 })) this.ui.avisa(t + '.'); if (this.rel !== 'propia' && !this.mandas) this.alarma(); } else if (this.mandas) this.ui.dice(k.nombre, DICE.mios, 3); else this.alarma(); return; }
+    for (const k of this.l) { const q = k.raiz.position; if (k.sol || this.oculto(k) || q.distanceTo(p) > al || Math.abs(dif(Math.atan2(q.x - p.x, q.z - p.z) - r)) > an) continue; { const x = k.raiz.position; this.peso.empuja(k, x.x - p.x, x.z - p.z, 1.9); } k.encaja(1, p); son.golpe({ arma: this.c.combate.tipo }); if (k.malo) return this.ataca(); if (k.pueblo) { this.huye(k, p); this.ui.dice(k.nombre, de(DICE.golpe), 3); for (const t of K.aplica(this.e, { confianza: -2 })) this.ui.avisa(t + '.'); if (this.rel !== 'propia' && !this.mandas) this.alarma(); } else if (this.mandas) this.ui.dice(k.nombre, DICE.mios, 3); else this.alarma(); return; }
   }
   quema(b, dir) { for (const k of this.l) { if (k.sol || this.oculto(k)) continue; V.copy(k.raiz.position).setY(k.raiz.position.y + 1).sub(b); const L = V.length(); if (L > 50 || V.divideScalar(L).dot(dir) < .9) continue; if (k.malo) { this.ataca(); return; } if (this.c.combate.activo && k.guardia) continue; if (k.pueblo) { if (!k.huye) { this.huye(k, b); if (!this.queja) { this.queja = 30; for (const t of K.aplica(this.e, { confianza: -2, miedo: 2 })) this.ui.avisa(t + '.'); } } } else if (!this.mandas) this.alarma(); } }
   // ---------- moverse
@@ -54,7 +57,7 @@ export class Gente {
     for (const o of this.l) { const p = o.raiz?.position; if (o === k || !p || o.tendido || Math.abs(p.y - q.y) > 1.2) continue; const ex = q.x - p.x, ez = q.z - p.z, e = Math.hypot(ex, ez); if (e < .62) { const f = (.62 - e) * Math.min(1, 9 * dt), m = e || 1; q.x += ex / m * f + dz / d * f * .7; q.z += ez / m * f - dx / d * f * .7; if (e < .02) q.x += .05; } }
     z.empuja(q, .28); k.quieto_ = Math.hypot(q.x - ox, q.z - oz) < v * dt * .15 ? (k.quieto_ ?? 0) + dt : 0; if (k.quieto_ > 2.5) { k.quieto_ = 0; k.cam = null; k.vel = 0; return false; } q.y += (z.suelo(q.x, q.z, q.y) - q.y) * Math.min(1, 12 * dt); k.vel = v; k.raiz.rotation.y += dif(Math.atan2(dx, dz) - k.raiz.rotation.y) * Math.min(1, 7 * dt); k.ry = k.raiz.rotation.y; return true; }
   avanza(dt, cam) {
-    if (!this.P) return; const c = this.c, j = c.j, m = c.combate, act = m.activo; this.t += dt; this.queja = Math.max(0, (this.queja ?? 0) - dt); this.cuadro = (this.cuadro ?? 0) + 1; this.asombro.mira(dt);
+    if (!this.P) return; const c = this.c, j = c.j, m = c.combate, act = m.activo; this.t += dt; this.queja = Math.max(0, (this.queja ?? 0) - dt); this.cuadro = (this.cuadro ?? 0) + 1; this.asombro.mira(dt); this.peso.avanza(dt);
     // empieza o acaba una pelea
     if (act) { this.paz = 0; if (c.habla) this.ui.corta(); /* nadie sigue de charla mientras lo apuñalan */ if (!this.lio) { this.lio = true; const e = m.enemigos.find(s => s.pie); if (e) { for (const k of this.l) if (k.pueblo && !this.oculto(k) && plano(k.raiz.position, e.q) < 60) this.huye(k, e.q); this.defiende(e); } } }
     else if (this.lio && !c.guerra?.viva && (this.paz += dt) > 2.5) this.calma();
@@ -64,6 +67,7 @@ export class Gente {
     this.aviso = Math.max(0, this.aviso - dt); if (this.rel === 'guerra' && !this.tregua && !this.c.guerra?.viva && !act && !j.monta && !this.alzados && !c.habla) { const g = this.l.find(k => k.guardia && !k.sol && !this.oculto(k) && plano(k.raiz.position, j.p) < 11); if (g && !this.dado) { this.dado = this.t; g.ponHumor('ira', 1); const t = de(DICE.alto); this.ui.dice(g.nombre, t, 5); } else if (g && this.t - this.dado > 7) { this.ui.dice(g.nombre, DICE.ultimo, 4); this.alarma(); } else if (!g && this.dado && this.t - this.dado > 25) this.dado = 0; }
     for (const k of this.l) {
       if (!k.h) continue; const q = k.raiz.position, d = plano(q, j.p), ve = !this.oculto(k); k.raiz.visible = ve && d < (k.malo ? 110 : 75); { const so = d < 22; if (k.so !== so) { k.so = so; k.raiz.traverse(o => { if (o.isMesh) o.castShadow = so; }); } } if (!ve || k.sol) continue;
+      if ((k.ip || k.rueda_ || k.sacude > 0) && this.peso.lleva(k, dt)) { if (d < 60) k.anima(dt); continue; }
       if (k.tendido) { k.vel = 0; if (k.malo && (k.cae = (k.cae ?? 7) - dt) < 0) { k.quita(); continue; } if (d < 45) k.anima(dt); continue; }
       const hablo = c.habla === k; k.mira = null;
       if (hablo) { k.vel = 0; k.haz(null); k.mira = cam.position.clone(); k.raiz.rotation.y += dif(Math.atan2(j.p.x - q.x, j.p.z - q.z) - k.raiz.rotation.y) * Math.min(1, 6 * dt); }

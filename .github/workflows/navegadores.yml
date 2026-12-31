@@ -1,0 +1,50 @@
+name: Navegadores
+# Una partida corta en Chrome, Edge y Firefox de verdad.
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'pruebas/navegadores.mjs', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/navegadores.yml']
+  pull_request:
+    branches: [main]
+    paths: ['src/**', 'pruebas/navegadores.mjs', 'vite.config.js', 'package.json', 'package-lock.json', '.github/workflows/navegadores.yml']
+concurrency:
+  group: navegadores-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  partida:
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chrome, msedge, firefox]
+    name: ${{ matrix.navegador }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Instalar el navegador
+        run: |
+          npm install --no-save --package-lock=false playwright@1.66.1
+          npx playwright install --with-deps ${{ matrix.navegador }}
+      - name: Pantalla y gráfica por procesador para Firefox
+        if: matrix.navegador == 'firefox'
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libegl1 libgl1 mesa-utils && xvfb-run -a glxinfo -B | head -20
+      - run: npm run build
+      - name: Jugar
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
+          FOTO: ${{ github.workspace }}/fotos
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: mkdir -p fotos && ${{ matrix.navegador == 'firefox' && 'xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX"' || '' }} npm run prueba:navegadores
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-${{ matrix.navegador }}
+          path: fotos
+          retention-days: 7

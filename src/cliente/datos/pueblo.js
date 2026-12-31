@@ -49,5 +49,6 @@ export const DICE = {
     aparta: ['¡Paso, paso! ¡Que pisa!', '¡Cuidado con la cola!', 'Yo ya me iba.'], rodilla: ['Sangre del dragón.', 'Que su fuego os guarde.'], alerta: '¡Dragón a la vista! ¡Los escorpiones, a los escorpiones!',
   },
   asalto: b => `${b} caen sobre los vecinos.`, banda: b => `${b}. Te han visto.`, limpio: b => `Los caminos respiran: no quedan ${b[0].toLowerCase()}${b.slice(1)} por aquí.`, caido: 'Un vecino ha caído. Se levantará; la confianza, ya veremos.', gracias: ['Seguimos vivos. Es más de lo que esperaba de la mañana.', 'Os debo la vida. No pidáis nada más caro.'], defiende: '¡Proteged a la gente!', sigue: 'Detrás de vos. Alguien tiene que ver el peligro después que vos.', vuelve: 'Vuelvo a la muralla. La echaba de menos.',
-  pan: ['Pan de verdad. Sin serrín. Me vais a malacostumbrar.', 'Los míos cenan hoy. Mañana preguntad por mí y diré cosas buenas.'], golpe: ['¿Y eso por qué? ¡Si yo voto por vos! Es decir, votaría.', '¡Ay! ¡Guardias!'],
+  pan: ['Pan de verdad. Sin serrín. Me vais a malacostumbrar.', 'Los míos cenan hoy. Mañana preguntad por mí y diré cosas buenas.'], empellon: ['¡Eh! ¡Que esto es una calle, no un torneo!', '¡Mirad por dónde vais!', 'Tranquilo, el suelo estaba ahí para algo.'], caballo: ['¡Que me lleváis por delante!', '¡Paso, paso! ¡Que no frena!', 'Un día de estos ese caballo aprenderá a leer.'], arrollado: ['Estoy bien. Creo. ¿Cuántas piernas me contáis?', '¡Cuatro patas y ninguna educación!'],
+  golpe: ['¿Y eso por qué? ¡Si yo voto por vos! Es decir, votaría.', '¡Ay! ¡Guardias!'],
 };
