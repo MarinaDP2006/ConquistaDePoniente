@@ -85,6 +85,7 @@ export class Persona {
     this.lleva = (this.taller.manos ?? []).map(m => m.L[0]).join(''); for (const { obj, L, rot } of this.taller.manos ?? []) this.enMano(obj, L, rot);
     if (f.brilla) for (const l of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.0075, 10, 8), new THREE.MeshBasicMaterial({ color: f.brilla })), e = this.av.proxies.get('eyes').mesh.geometry.attributes.position, c = new THREE.Vector3(); let n = 0, z = -9; for (let i = 0; i < e.count; i++) if (Math.sign(e.getX(i)) === l) { c.x += e.getX(i); c.y += e.getY(i); z = Math.max(z, e.getZ(i)); n++; } this.taller.cuelga(o, 'Head', new THREE.Vector3(c.x / n, c.y / n, z - .003)); }
     volumen(this.raiz);
+    this.calidad = calidad; this.nace = { ...this };
     return this;
   }
   /** Coloca un objeto en la mano: +Y del objeto, hacia arriba con el brazo colgando. */
@@ -288,6 +289,8 @@ export class Persona {
       if (!o.parent) continue; const [A, B_] = e.map(v => this.raiz.worldToLocal(v.clone().applyMatrix4(o.matrixWorld))), atras = o.parent !== h.Hips && (A.z + B_.z) / 2 < -.08, n = atras ? 22 : 20, r = atras ? .03 : .045; if (atras || (A.z + B_.z) / 2 < .1) { m[n].set(A.x, A.y, A.z, r); m[n + 1].set(B_.x, B_.y, B_.z, r); }
     }
   }
+  /** Como recién vestida: sin gesto, sin mirada, sin nada en la mano que no fuera suyo. Lo que se le fue apuntando se borra y lo demás vuelve a su valor. */
+  reposa() { this.haz(null); this.util?.removeFromParent(); this.raiz.removeFromParent(); const n = this.nace; for (const k of Object.keys(this)) if (!(k in n) && k !== 'nace') delete this[k]; for (const k in n) if (n[k] === null || typeof n[k] !== 'object' && typeof n[k] !== 'function') this[k] = n[k]; if (this.f.humor) this.ponHumor(this.f.humor, .6); this.raiz.position.set(0, 0, 0); this.raiz.rotation.set(0, 0, 0); this.raiz.visible = true; this.anima(0); return this; }
   quita() { this.descuelga?.(); this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
 }
 
@@ -329,3 +332,9 @@ export function barbaEn(x, y, z, estilo) {
   if (estilo === 'bigote') return bigote; if (estilo === 'perilla') return Math.max(perilla, bigote); if (estilo === 'candado') return Math.max(bigote, S(.038 - a, 0, .008) * +(menton > 0 && z > .09));
   return Math.max(bigote, menton * .96 * (1 - .3 * S(a, .045, .07)));
 }
+// Quien se elige y su familia ya están vestidos al dar a «Empezar»: pasan tal cual al mundo en vez de coserse otra vez.
+const esperan = new Map();
+export const cede = p => { esperan.get(p.id)?.quita(); esperan.set(p.id, p.reposa()); };
+export const despide = () => { for (const p of esperan.values()) p.quita(); esperan.clear(); };
+/** La persona `id`, vestida: la que esperaba si es de la misma calidad, o una nueva. */
+export async function trae(id, calidad) { const y = esperan.get(id); if (y) { esperan.delete(id); if (y.calidad === calidad) return y; y.quita(); } const p = new Persona(id); await p.montar({ calidad }); return p; }
