@@ -93,4 +93,8 @@ assert.ok(Math.hypot(islandFlight.position.x - islandStart.x, islandFlight.posit
 assert.ok(islandRemaining < 2500, 'Syrax alcanza la zona de Tarth sin teletransporte');
 assert.notDeepEqual(chunkAtWorld(islandFlight.position.x, islandFlight.position.z), chunkAtWorld(islandStart.x, islandStart.z), 'el vuelo insular atraviesa varios chunks');
 
+{ // cambia altura por velocidad: el picado acelera y la remontada frena
+  const v = c => { const s = createFlightState({ x: 0, y: 3000, z: 0, heading: 0 }); for (let i = 0; i < 480; i++) stepDragonFlight(s, { forward: .5, climb: c }, 'drogon', 1 / 60, () => 0); return Math.hypot(s.velocity.x, s.velocity.z); };
+  assert.ok(v(-1) > v(0) * 1.2, 'en picado se gana velocidad'); assert.ok(v(1) < v(0) * .95, 'al remontar se gasta');
+}
 console.log('Mundo-vuelo: conversiones, regiones, chunks, vuelo, aterrizaje y pilotaje libre por cualquier personaje correctos.');
