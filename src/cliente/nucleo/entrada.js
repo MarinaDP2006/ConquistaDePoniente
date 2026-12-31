@@ -7,7 +7,9 @@ export const ponAlza = v => { touchAxes.alza = Math.max(-1, Math.min(1, Number(v
 export const setTouchAxes = (x, y) => { touchAxes.x = Math.max(-1, Math.min(1, Number(x) || 0)); touchAxes.y = Math.max(-1, Math.min(1, Number(y) || 0)); };
 export const pulsaVirtual = (a, on) => { if (on) virtual.add(a); else virtual.delete(a); };
 export const ejecutaVirtual = a => { for (const f of oyen) f(a, { preventDefault() {}, virtual: true }); };
-export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false, izq: false, der: false };
+export const raton = { x: 0, y: 0, rueda: 0, fijado: false, arrastra: false, der: false, _i: false, toque: false,
+  /** `toque` recuerda un clic que empezó y acabó entre dos cuadros: en un equipo lento también cuenta. */
+  get izq() { return this._i; }, set izq(v) { if (v && !this._i) this.toque = true; this._i = !!v; } };
 /** `mando` y `dedos`: con qué se está jugando ahora mismo, para nombrar bien los botones. */
 export const activa = { juego: false, mando: false, dedos: false };
 /** Las pruebas de servidor cargan este archivo sin navegador: allí no hay a quién escuchar. */
@@ -23,7 +25,7 @@ oye('keydown', e => {
   for (const f of oyen) f(e.code === 'Escape' ? 'escape' : a, e);
 }, true);
 oye('keyup', e => { const a = accion(e.code); if (a) puls.delete(a); });
-export const suelta = () => { puls.clear(); virtual.clear(); setTouchAxes(0, 0); ponAlza(0); raton.x = raton.y = raton.rueda = 0; raton.arrastra = raton.izq = raton.der = false; };
+export const suelta = () => { puls.clear(); virtual.clear(); setTouchAxes(0, 0); ponAlza(0); raton.x = raton.y = raton.rueda = 0; raton.arrastra = raton.izq = raton.der = raton.toque = false; };
 oye('blur', suelta);
 export const pulsada = a => puls.has(a) || virtual.has(a);
 /** Espera la próxima tecla (para reasignar). */
