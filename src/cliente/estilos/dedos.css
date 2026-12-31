@@ -75,6 +75,7 @@ html.dedos .mapa-mando { left: max(1.6rem, env(safe-area-inset-left)); right: 1.
 html.dedos .leyenda { left: max(1.6rem, env(safe-area-inset-left)); bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 3.3rem); } html.dedos .leyenda summary { min-height: 2rem; line-height: 2rem; }
 html.dedos .ficha { z-index: 12; margin: 0; right: max(1.6rem, env(safe-area-inset-right)); width: min(21rem, 46vw); max-height: calc(100dvh - 3rem); box-sizing: border-box; padding: .8rem 1rem; gap: .6rem; pointer-events: auto; touch-action: pan-y; }
 @media (orientation: portrait) {
+  .dedos-lado { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - var(--dcha) - var(--izda)); }
   html.dedos .ficha { left: .6rem; right: .6rem; width: auto; top: auto; bottom: max(.6rem, env(safe-area-inset-bottom)); transform: none; max-height: 58dvh; }
   html.dedos .leyenda { bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 6.4rem); }
   html.dedos .hud-vuelo { top: calc(max(.7rem, env(safe-area-inset-top)) + 6.9rem); }
