@@ -10,7 +10,7 @@ export async function abreGafas({ ancho = 1280, alto = 720, ajustes = {}, prefs 
   await p.goto(`http://127.0.0.1:${srv.httpServer.address().port}/?prueba`); await p.waitForFunction(() => window.vr && window.poniente?.motor); await p.waitForSelector('.menu-lista button');
   const G = {
     p, errores, entra: async () => { await p.addStyleTag({ content: '[data-webxr_runtime],[data-webxr_runtime] *{pointer-events:none!important}' }); /* el emulador se pone encima de la página */ await p.click('.vr-boton'); await p.waitForFunction(() => vr.sesion && vr.cuadros > 2); },
-    cuadros: async (n = 2) => { const c = await p.evaluate(() => vr.cuadros); await p.waitForFunction(([c, n]) => vr.cuadros >= c + n, [c, n]); },
+    cuadros: async (n = 2) => { const c = await p.evaluate(() => vr.cuadros); for (let i = 1; i <= n; i++) await p.waitForFunction(m => vr.cuadros >= m, c + i); } /* el límite es por cuadro, no por tanda: sin tarjeta gráfica cada uno tarda segundos */,
     boton: async (mano, b, ms = 0) => { await p.evaluate(([m, b]) => gafas.controllers[m].updateButtonValue(b, 1), [mano, b]); await G.cuadros(2); if (ms) await p.waitForTimeout(ms); await p.evaluate(([m, b]) => gafas.controllers[m].updateButtonValue(b, 0), [mano, b]); await G.cuadros(2); },
     aprieta: (mano, b, v) => p.evaluate(([m, b, v]) => gafas.controllers[m].updateButtonValue(b, v), [mano, b, v]), palanca: (mano, x, y) => p.evaluate(([m, x, y]) => gafas.controllers[m].updateAxes('thumbstick', x, y), [mano, x, y]),
     /** Lleva una mano a un sitio, medido desde los ojos (derecha, arriba, atrás). `q`: hacia dónde apunta. */
