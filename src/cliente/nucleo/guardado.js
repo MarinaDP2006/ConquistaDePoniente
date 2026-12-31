@@ -4,6 +4,8 @@ export const RANURAS = 10;
 const lee = () => { try { const p = JSON.parse(localStorage.getItem(CLAVE)); return p && typeof p === 'object' && !Array.isArray(p) ? p : {}; } catch { return {}; } };
 const valida = p => p?.v === VERSION && p.estado?.casa && p.estado?.persona && p.estado?.zona;
 export const partidas = () => { const p = lee(); return Object.entries(p).filter(([, x]) => valida(x)).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.fecha - a.fecha); };
+/** El juego instalado es solo tuyo y de tu aparato: ni sube las partidas ni pregunta por ellas. */
+const SOLO = typeof location !== 'undefined' && (location.protocol === 'poniente:' || location.hostname === 'appassets.androidplatform.net');
 let sincronizando = null;
 let colaSubidas = Promise.resolve();
 const encolaSubida = () => {
@@ -12,7 +14,7 @@ const encolaSubida = () => {
 };
 const tokenActual = () => { try { return localStorage.getItem(TOKEN); } catch { return null; } };
 async function subeRemoto(token = tokenActual()) {
-  if (!token || typeof fetch !== 'function') return false;
+  if (SOLO || !token || typeof fetch !== 'function') return false;
   try {
     const response = await fetch('/api/save', { method: 'PUT', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ estado: { partidas: lee() } }) });
     return response.ok;
@@ -21,7 +23,7 @@ async function subeRemoto(token = tokenActual()) {
 export async function sincronizaRemoto() {
   if (sincronizando) return sincronizando;
   sincronizando = (async () => {
-    if (typeof fetch !== 'function' || typeof location === 'undefined' || !location.origin) return false;
+    if (SOLO || typeof fetch !== 'function' || typeof location === 'undefined' || !location.origin) return false;
     let token = tokenActual();
     try {
       if (!token) {
