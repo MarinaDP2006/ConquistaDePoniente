@@ -56,14 +56,14 @@ function apaga(m, s = CRUCE) { if (!m || m.fin) return; m.fin = true; if (!m.s) 
 let atareado = () => false; /** Una pista pesa cinco megas. Mientras `f` diga que se está cargando una escena, espera: lo primero es entrar. */
 export const cedeMusica = f => { atareado = f; };
 export function musica(casa) {
-  casaMus = casa; if (!c || mus?.casa === casa) return; const vieja = mus?.s ? mus : mus?.vieja; if (vieja?.casa === casa && !vieja.fin) { mus = vieja; return; }
-  const url = pista(casa), yo = mus = { casa, vieja };
+  casaMus = casa; if (!c || mus?.casa === casa) return; const vieja = mus?.s ? mus : mus?.vieja; mus?.corta?.abort(); /* pasar deprisa por tres casas no descarga ni descodifica tres canciones */ if (vieja?.casa === casa && !vieja.fin) { mus = vieja; return; }
+  const url = pista(casa), corta = new AbortController(), yo = mus = { casa, vieja, corta };
   (async () => {
     while (atareado()) { await new Promise(r => setTimeout(r, 200)); if (mus !== yo) return; }
     setTimeout(() => { if (mus !== vieja) apaga(vieja); }, 4000); // si la nueva tarda, la de la otra casa no se queda a vivir aquí
-    const r = await fetch(url); if (!r.ok) throw Error('respuesta ' + r.status); const datos = await r.arrayBuffer(), cabeza = datos.slice(0, 8192), b = await c.decodeAudioData(datos); if (mus !== yo) return;
-    const [a, z] = bucle(cabeza, b.duration), g = yo.g = c.createGain(), s = c.createBufferSource(), t = c.currentTime + .02; s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + CRUCE); s.connect(g).connect(bus.pista); Object.assign(yo, { s, t0: t, T: z - a, de0: porDonde[casa] ?? 0, vieja: null }); s.start(t, a + yo.de0); apaga(vieja);
-  })().catch(e => { if (mus === yo) { mus = null; apaga(vieja); } console.error(`Música: no se ha podido cargar ${url} (${e.message}). El juego sigue sin ella.`); });
+    const r = await fetch(url, { signal: corta.signal }); if (!r.ok) throw Error('respuesta ' + r.status); const datos = await r.arrayBuffer(); if (mus !== yo) return; const cabeza = datos.slice(0, 8192), b = await c.decodeAudioData(datos); if (mus !== yo) return;
+    const [a, z] = bucle(cabeza, b.duration), g = yo.g = c.createGain(), s = c.createBufferSource(), t = c.currentTime + .02; s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + CRUCE); s.connect(g).connect(bus.pista); Object.assign(yo, { s, t0: t, T: z - a, de0: porDonde[casa] ?? 0, vieja: null }); s.start(t, a + yo.de0); yo.corta = null; apaga(vieja);
+  })().catch(e => { if (corta.signal.aborted) return; if (mus === yo) { mus = null; apaga(vieja); } console.error(`Música: no se ha podido cargar ${url} (${e.message}). El juego sigue sin ella.`); });
 }
 /** Para pruebas: qué suena y por dónde va. */
 export const queSuena = () => mus?.s ? { casa: mus.casa, seg: (mus.de0 + c.currentTime - mus.t0) % mus.T, T: mus.T, bucle: [mus.s.loopStart, mus.s.loopEnd] } : null;
