@@ -20,6 +20,7 @@
     "prueba:guaridas": "node pruebas/guaridas.mjs",
     "prueba:gente": "node pruebas/gente.mjs",
     "prueba:relevo": "node pruebas/relevo.mjs",
+    "prueba:navegadores": "node pruebas/navegadores.mjs",
     "prueba:puertas": "node pruebas/puertas.mjs",
     "prueba:inicio": "node pruebas/inicio.mjs",
     "prueba:arranque": "node pruebas/arranque.mjs",

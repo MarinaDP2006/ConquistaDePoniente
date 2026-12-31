@@ -15,4 +15,4 @@ try {
     throw new Error('Falta Playwright. Instálalo en la carpeta del juego con: npm install --no-save --package-lock=false playwright && npx playwright install chromium', { cause: localError });
   }
 }
-export const { chromium } = playwright;
+export const { chromium, firefox } = playwright;
