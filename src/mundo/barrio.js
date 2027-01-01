@@ -27,7 +27,8 @@ const alCamino = (d, x, z) => { let m = 99; for (const [p, w] of d.caminos ?? []
 class Seca extends Obra { mete() { return this; } uv(g) { return g; } ventana() {} pano() { return this; } toldo(x, z, ry) { const y = this.alt(x, z); this.choca(x, z, 1.5, .5, ry, y, y + .9); return this; } cara() {} rosales() {} leon(x, y, z, ry, s) { this.choca(x, z, 1.1 * s, 1.6 * s, ry, y, y + 3); } }
 const planes = new Map();
 /** Levanta el barrio de `id` sobre la obra `o`. El plano se calcula una vez y vale igual a pie que desde el aire. */
-export function barrio(o, d, id) { let p = planes.get(id); if (!p) { const s = new Seca((x, z) => d.pisa ? d.pisa(x, z) : d.alt(x, z)); d.construye(s); planes.set(id, p = proyecta(s, d, id)); } for (const q of p) q.f(o, azar(q.sem)); return p; }
+export function plano(d, id) { let p = planes.get(id); if (!p) { const s = new Seca((x, z) => d.pisa ? d.pisa(x, z) : d.alt(x, z)); d.construye(s); planes.set(id, p = proyecta(s, d, id)); } return p; }
+export function barrio(o, d, id) { const p = plano(d, id); for (const q of p) q.f(o, azar(q.sem)); return p; }
 function proyecta(o, d, id) {
   const [ix, iz, ir = 0] = d.inicio, r = azar([...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) & 0x7ffffff | 1), E = d.casa === 'martell' ? ESTILO.desierto : ESTILO[d.bioma] ?? ESTILO.verde, puesto = [], y0 = o.alt(ix, iz), noble = (o.torres?.length ?? 0) > 3;
   const bocas = [...(o.casas ?? []).map(c => [c.x + sin(c.ry) * (c.d / 2 + 3), c.z + cos(c.ry) * (c.d / 2 + 3), 3.4]), ...(d.gente ?? []).map(([x, z]) => [x, z, 3]), [ix, iz, 13], ...(d.dragones ?? []).map(q => [q[0], q[1], 16])];

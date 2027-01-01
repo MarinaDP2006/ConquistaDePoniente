@@ -6,7 +6,7 @@ import { fx } from './nivel.js';
 const P = new THREE.Plane(), Q = new THREE.Vector4(), C = new THREE.Vector4(), V = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(), B = new THREE.Vector2(), R = new THREE.Matrix4();
 export class Espejo {
   constructor(escena, mar) { this.e = escena; this.mar = mar; this.nivel = mar.position.y; this.u = mar.material.userData.u; this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = this.cam.matrixWorldAutoUpdate = false; this.rt = null; this.n = 0; }
-  quiere() { return ajustes.reflejos === 'si' || ajustes.reflejos !== 'no' && fx.nivel === 'alta'; }
+  quiere() { return !fx.corto && (ajustes.reflejos === 'si' || ajustes.reflejos !== 'no' && fx.nivel === 'alta'); }
   pinta(r, cam) {
     const u = this.u; if (r.xr.isPresenting || !this.quiere()) { u.uRe.value = 0; return; } cam.updateMatrixWorld(); const y = cam.matrixWorld.elements[13]; if (y < this.nivel + .3 || y > this.nivel + 220) { u.uRe.value = 0; return; }
     r.getDrawingBufferSize(B); const w = Math.max(64, B.x >> 1), h = Math.max(64, B.y >> 1); if (!this.rt) this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); else if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);

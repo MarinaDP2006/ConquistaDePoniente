@@ -12,7 +12,7 @@ const DICE = {
 /** Llena la estancia. Cada puesto: [x, z, rumbo, qué hace, quién, altura]. */
 export async function puebla(I) {
   const casa = I.casa, id = q => q === 'g' ? (casa === 'trono' ? 'capadorada' : 'guardia-' + casa) : q === 'm' ? 'vecino-' + casa : q === 's' ? 'maestre' : 'vecina-' + casa, G = I.gente ??= [];
-  for (const [i, [x, z, r, haz, q, y = 0]] of (I.vive ?? []).entries()) { const k = await recluta(id(q)).catch(() => null); if (!k) continue; k.raiz.position.set(x, y, z); k.raiz.rotation.y = r; k.rasgo = I.r(); k.haz(haz); for (let j = 0; j < 40; j++) k.anima(.05); I.escena.add(k.raiz); G.push(k); if (!/sentado|bebe|teje/.test(haz)) I.o.chocaC(x, z, .34, y, y + 1.7); }
+  for (const [i, [x, z, r, haz, q, y = 0]] of (I.vive ?? []).entries()) { const k = await recluta(id(q)).catch(() => null); if (!k) continue; k.raiz.position.set(x, y, z); k.raiz.rotation.y = r; k.rasgo = I.r(); k.raiz.traverse(o => { if (o.name === 'escudo') o.visible = false; }); /* en casa, el escudo se queda colgado */ k.haz(haz); for (let j = 0; j < 40; j++) k.anima(.05); I.escena.add(k.raiz); G.push(k); if (!/sentado|bebe|teje/.test(haz)) I.o.chocaC(x, z, .34, y, y + 1.7); }
   const D = DICE[I.q.tipo], v = I.vive ?? []; if (D) for (let i = 0; i < Math.min(v.length, D.length); i++) { const [x, z, , , , y = 0] = v[i * Math.max(1, Math.floor(v.length / D.length))], [t, d] = D[(i + (I.r() * D.length | 0)) % D.length]; I.cosas.push({ p: new THREE.Vector3(x, y, z), r: 1.5, txt: 'Hablar', titulo: t, dice: d }); }
 }
 /** Hoja de la puerta principal vista desde dentro: gira, y detrás está la calle. */

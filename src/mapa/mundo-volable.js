@@ -17,7 +17,7 @@ export function validaPiloto(riderId) {
 }
 
 export class MundoVolable {
-  constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64 } = {}) {
+  constructor({ scene, dragonId = 'drogon', riderId = null, startLocation = 'rocadragon', heading = 0, streamRadius = 1, terrainSegments = 64, dragon = null } = {}) {
     if (!scene?.isScene) throw new TypeError('MundoVolable necesita una THREE.Scene');
     if (!DRAGON_HANDLING[dragonId] || !DRAGONES[dragonId]) throw new RangeError('Dragón no reconocido: ' + dragonId);
     validaPiloto(riderId);
@@ -27,7 +27,7 @@ export class MundoVolable {
     this.dragonId = dragonId;
     this.streamer = new TerrainStreamer({ radius: streamRadius, segments: terrainSegments });
     this.scene.add(this.streamer.root);
-    this.dragon = new Dragon(dragonId, { detalle: .8 });
+    this.dragon = dragon ?? new Dragon(dragonId, { detalle: .8 });
     this.dragon.raiz.name = 'Dragon_Jugador_' + dragonId;
     this.dragon.raiz.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.scene.add(this.dragon.raiz);
@@ -62,7 +62,7 @@ export class MundoVolable {
     this.elapsed += dt;
     stepDragonFlight(this.state, this.controls, this.dragonId, dt, groundAt);
     // Un chunk por frame mantiene acotado el trabajo de generación del mundo.
-    this.streamer.update(this.state.position, { budget: 1 });
+    this.streamer.update(this.state.position, { budget: 1, ms: 4 }); // a tandas: entero eran tres cuadros perdidos
     this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, this.state.velocity.y > 5 ? 1.6 : this.state.velocity.y < -10 ? .2 : this.controls.boost > .5 ? 1.3 : Math.hypot(this.state.velocity.x, this.state.velocity.z) < 25 ? 1.5 : .8, 2.2, dt);
     this.dragon.freno = THREE.MathUtils.damp(this.dragon.freno ?? 0, this.controls.brake > .5 ? 1 : 0, 2.4, dt);
     this.dragon.anima(dt);

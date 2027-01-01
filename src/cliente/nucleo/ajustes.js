@@ -2,7 +2,7 @@
 const CLAVE = 'poniente.ajustes';
 export const TECLAS = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', correr: 'ShiftLeft', saltar: 'Space', agachar: 'KeyC', interactuar: 'KeyE', esquivar: 'KeyX', arma: 'KeyZ', tropa: 'KeyG', habilidad: 'KeyF', mapa: 'KeyM', diario: 'KeyJ', consejo: 'KeyB', acciones: 'KeyN', dragon: 'KeyQ', montar: 'KeyV', caballo: 'KeyH', acariciar: 'KeyT', recentrar: 'KeyR', ajustes: 'KeyO' };
 export const DEFECTO = {
-  calidad: 'auto', escala: 100, sombras: 'media', rayos: 'auto', dia: 'pasa', reflejos: 'auto', aa: 'msaa4', vegetacion: 'media', distancia: 100, pos: true, estela: true, fov: 60, brillo: 100, fps: '0',
+  calidad: 'auto', fluido: true, escala: 100, sombras: 'media', rayos: 'auto', dia: 'pasa', reflejos: 'auto', aa: 'msaa4', vegetacion: 'media', distancia: 100, pos: true, estela: true, fov: 60, brillo: 100, fps: '0',
   volGeneral: 80, volMusica: 60, volAmbiente: 75, volEfectos: 80, volInterfaz: 60,
   sensibilidad: 100, invertirY: false, correrFijo: false, teclas: { ...TECLAS }, dedosTam: 100, dedosVer: 90, dedosZurdo: false,
   idioma: 'auto', dificultad: 'normal', traduccion: true, consejos: true, autoguardado: '3', hud: true, pausaOculta: true,
@@ -15,9 +15,9 @@ export const CALIDADES = {
 let d; const oyen = new Set();
 try { const g = JSON.parse(localStorage.getItem(CLAVE)) ?? {}; d = { ...DEFECTO, ...Object.fromEntries(Object.entries(g).filter(([k, v]) => k in DEFECTO && typeof v === typeof DEFECTO[k])) }; d.teclas = { ...TECLAS, ...d.teclas }; } catch { d = structuredClone(DEFECTO); }
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch { /* almacenamiento lleno o bloqueado */ } };
-export const ajustes = d;
+export const ajustes = d, equipo = { linea: null };
 export function pon(k, v) {
-  d[k] = v; if (k === 'calidad') Object.assign(d, CALIDADES[v === 'auto' ? 'media' : v]); else if (k in CALIDADES.media && d.calidad !== 'personal') d.calidad = 'personal';
+  d[k] = v; if (k === 'calidad') Object.assign(d, CALIDADES[v === 'auto' ? 'media' : v], { rayos: 'auto', reflejos: 'auto' }); else if (k in CALIDADES.media && d.calidad !== 'personal') d.calidad = 'personal';
   guarda(); for (const f of oyen) f(k, v);
 }
 export function restaura(claves) { for (const k of claves) d[k] = structuredClone(DEFECTO[k]); guarda(); for (const f of oyen) f('todo'); }

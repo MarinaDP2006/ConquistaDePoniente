@@ -5,7 +5,9 @@ import { chispas } from '../efectos/particulas.js';
 import { relieve, cresta, arboleda } from './paisaje.js';
 import { ENTRANAS, monte, cavado } from './entranas.js';
 import { viento } from '../personajes/taller.js';
-import { Dragon } from '../dragones/dragon.js';
+import { Dragon, talla } from '../dragones/dragon.js';
+/** Los dragones de piedra de Rocadragón. Una talla por dragón y para siempre: hay tres Drogon y el castillo se levanta también de lejos. */
+const piedras = new Map(), FINO = n => n || LIGERO ? .3 : .45 /* a .7 eran 390.000 triángulos de piedra y varios segundos de espera al entrar */, estatua = (id, n) => { const k = id + FINO(n); if (!piedras.has(k)) { const d = new Dragon(id, { piedra: '#43464e', detalle: FINO(n) }); d.pose = 1; d.t = 0; piedras.set(k, d.estatua()); } return piedras.get(k); };
 const S = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, L = THREE.MathUtils.lerp, H = Math.hypot, T = 2 * Math.PI, sin = Math.sin, cos = Math.cos;
 const meseta = (x, z, { c = [0, 0], r, R, y, fondo, rug = 40, e = 60 }) => L(y, fondo, S(H(x - c[0], z - c[1]) + (relieve(x, z, e) - .5) * rug, r, R));
 const llano = (h, x, z, y, r, R, c = [0, 0]) => L(y, h, S(H(x - c[0], z - c[1]), r, R));
@@ -28,8 +30,9 @@ Z.rocadragon = { entranas: ENTRANAS, sendero: ENTRANAS.sendero, nombre: 'Rocadra
   pisa(x, z) { return cavado(Z.rocadragon.alt(x, z), x, z); },
   alt(x, z) { const d = H(x, z * .9 + 20), costa = S(d + (relieve(x, z, 70) - .5) * 90, 235, 120); let y = L(-16, 13 + relieve(x, z, 45) * 9, costa); y += 175 * Math.pow(S(H(x + 60, z + 330), 300, 18), 1.7) * (.75 + cresta(x, z, 130) * .45) - 26 * S(H(x + 60, z + 330), 24, 6); y = llano(y, x, z, 17, 62, 92); const rampa = S(Math.abs(x + sin(z * .03) * 12), 17, 7) * S(z, 66, 84) * S(z, 235, 190); return monte(L(y, L(17, 2.2, S(z, 72, 170)), rampa), x, z); },
   caminos: [[[[0, 66], [2, 100], [-6, 140], [-2, 190]], 6], [ENTRANAS.sendero.map(([x, z]) => [x, z]), 2.6], [[[0, 60], [0, 0]], 7], [[[0, 6], [0, 6.1]], 24]],
+  async previo(n, cede) { for (const id of ['drogon', 'syrax', 'caraxes']) { await talla(id, FINO(n), cede); estatua(id, n); await cede(); } },
   construye(o) {
-    const m = 'negra', dr = (id, x, y, z, ry, s, pose = 1) => { const d = new Dragon(id, { piedra: '#43464e', detalle: o.nivel || LIGERO ? .3 : .45 /* a .7 eran 390.000 triángulos de piedra y varios segundos de espera al entrar */ }); d.pose = pose; d.t = x; const e = d.estatua(); e.scale.setScalar(s); e.position.set(x, y, z); e.rotation.y = ry; o.grupo.add(e); };
+    const m = 'negra', dr = (id, x, y, z, ry, s) => { const e = estatua(id, o.nivel).clone(); e.scale.setScalar(s); e.position.set(x, y, z); e.rotation.y = ry; o.grupo.add(e); };
     anillo(o, m, 60, 9, 11, 3.4, { a0: T / 18, rt: 4.6, salta: [8], ht: 5, techo: 'puas' }); const g = [0, 58]; o.muro(m, sin(-T / 18) * 60, cos(T / 18) * 60, -9, 58, 11, 3.4); o.muro(m, 9, 58, sin(T / 18) * 60, cos(T / 18) * 60, 11, 3.4); o.puerta(m, ...g, 0, 'targaryen', { h: 13, r: 4 });
     // Tambor de Piedra: el gran torreón, con la Mesa Pintada arriba
     const t = o.torre(m, 0, -26, 15, 36, { techo: 'puas' }); dr('drogon', 0, t + 3.5, -26, 0, 2.1); o.pano('targaryen', -6, -11.4, 37, -.42, 3.4, 9); o.pano('targaryen', 6, -11.4, 37, .42, 3.4, 9); o.pano('targaryen', 0, -9.9, 43, 0, 4, 11);

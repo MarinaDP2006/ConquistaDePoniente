@@ -52,16 +52,16 @@ export function amasa(k) { aligera(k.raiz); const f = hornea(k.raiz, new Set());
 export function aligera(esc) { esc.traverse(o => { for (const m of [].concat(o.material ?? [])) { if (m.userData.ligero) continue; m.userData.ligero = true; if (m.isMeshPhysicalMaterial) { m.sheen = 0; if (m.clearcoat && !/ojo|eye/i.test(o.name)) m.clearcoat = 0; m.needsUpdate = true; } if (m.transparent && m.side === 2) m.forceSinglePass = true; } }); }
 export class Dieta {
   /** `corte`: a partir de cuántos metros vale la versión ligera. `sombra`: si esa versión también la echa. */
-  constructor(corte = LEJOS, sombra = false) { this.corte = corte; this.sombra = sombra; this.t = 0; this.l = new Map(); this.esc = null; this.ms = 0; }
+  constructor(corte = LEJOS, sombra = false, brillos = false) { this.brillos = brillos; /* deja los brillos del paño de cerca: un PC puede */ this.corte = corte; this.sombra = sombra; this.t = 0; this.l = new Map(); this.esc = null; this.ms = 0; }
   avanza(dt, esc, gente, ojo) {
     if (esc !== this.esc) { this.esc = esc; for (const f of this.l.values()) if (f) deja(f); this.l.clear(); }
     this.t -= dt; if (this.t < 0) { this.t = .35; for (const k of gente) if (this.falta(k) && k.raiz.getWorldPosition(V).distanceTo(ojo) > this.corte - 2) { this.pon(k); break; /* de uno en uno, que no dé tirones; y a quien está al lado no le hace falta todavía */ } }
     for (const [k, f] of this.l) { if (!k.raiz.parent) { if (f) deja(f); this.l.delete(k); continue; } if (!f) continue; const d = k.raiz.getWorldPosition(V).distanceTo(ojo), lejos = d > (f.lejos ? this.corte - 1 : this.corte); if (lejos === f.lejos) continue; f.lejos = lejos; f.m.layers.mask = lejos ? 1 : 0; f.suyas.forEach((o, i) => { o.layers.mask = lejos ? 0 : f.masc[i]; }); }
   }
-  aligera(esc) { aligera(esc); }
+  aligera(esc) { if (!this.brillos) aligera(esc); }
   falta(k) { return k?.raiz?.parent && k.h && !this.l.has(k); }
-  pon(k) { const t0 = performance.now(); aligera(k.raiz); let f = null; try { f = hornea(k.raiz, new Set((k.taller?.manos ?? []).map(q => q.obj).filter(Boolean))); } catch (e) { console.warn('dieta', e); } if (f) f.m.castShadow = this.sombra; this.l.set(k, f); this.ms = performance.now() - t0; }
+  pon(k) { const t0 = performance.now(); this.aligera(k.raiz); let f = null; try { f = hornea(k.raiz, new Set((k.taller?.manos ?? []).map(q => q.obj).filter(Boolean))); } catch (e) { console.warn('dieta', e); } if (f) f.m.castShadow = this.sombra; this.l.set(k, f); this.ms = performance.now() - t0; }
   /** Antes de abrir el telón: materiales ligeros para que se compilen ya así, y amasado quien vaya a verse de lejos. */
-  dispon(esc, gente, ojo) { aligera(esc); if (esc !== this.esc) this.avanza(-1, esc, [], ojo); for (const k of gente) if (this.falta(k) && k.raiz.getWorldPosition(V).distanceTo(ojo) > this.corte - 2) this.pon(k); this.avanza(0, esc, [], ojo); }
+  dispon(esc, gente, ojo) { this.aligera(esc); if (esc !== this.esc) this.avanza(-1, esc, [], ojo); for (const k of gente) if (this.falta(k) && k.raiz.getWorldPosition(V).distanceTo(ojo) > this.corte - 2) this.pon(k); this.avanza(0, esc, [], ojo); }
   suelta() { for (const f of this.l.values()) if (f) { f.m.layers.mask = 0; f.suyas.forEach((o, i) => { o.layers.mask = f.masc[i]; }); f.lejos = false; } }
 }

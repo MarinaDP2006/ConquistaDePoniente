@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Particulas, LLAMA, HUMO, ASCUA } from '../efectos/particulas.js';
 import { segun } from '../efectos/nivel.js';
 import { materia, ruidoPeriodico } from '../cliente/nucleo/texturas.js';
-import { esculpe, deCache, visteMaterial, traslucida } from './escultura.js';
+import { aRatos, deCache, visteMaterial, traslucida } from './escultura.js';
 import { volumenAlas, LIGERO } from '../mundo/recorte.js';
 import { gestea, GESTOS_DRAGON } from './gestos.js';
 
@@ -70,6 +70,15 @@ const dif = a => Math.atan2(Math.sin(a), Math.cos(a));
 const lerp = THREE.MathUtils.lerp, S = THREE.MathUtils.smoothstep;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+/** Las medidas del cuerpo, de las que sale la escultura. */
+function forma(d, detalle) {
+  const g = d.grosor, to = d.torso, zc = -2.4 * to, cu = 5.2 * d.cuello, co = 9.5 * d.largo, z0 = zc - co - .6, z1 = 2 + cu + .14, [Pc, Ph, Pi, Pp, Pb, Pm, Pn] = d.perfil;
+  const guia = [[z0, .025], [zc - co * .5, Pc], [-2.3 * to, Ph * .92], [-1.5 * to, Ph], [-.55 * to, Pi], [.75, Pp], [1.8, Pb], [2 + cu * .22, lerp(Pb, Pm, .72)], [2 + cu * .6, Pm], [2 + cu * .9, Pn], [z1 - .2, Pn * .86], [z1 - .06, Pn * .6], [z1, .02]], radio = z => { let i = 0; while (i < guia.length - 2 && z > guia[i + 1][0]) i++; const h = guia, [a, A] = h[i], [b, B] = h[i + 1], pe = j => { const p = h[Math.max(0, j - 1)], q = h[Math.min(h.length - 1, j + 1)]; return (q[1] - p[1]) / (q[0] - p[0]); }, w = b - a, t = THREE.MathUtils.clamp((z - a) / w, 0, 1), t2 = t * t, t3 = t2 * t; return Math.max(.02, (2 * t3 - 3 * t2 + 1) * A + (t3 - 2 * t2 + t) * w * pe(i) + (-2 * t3 + 3 * t2) * B + (t3 - t2) * w * pe(i + 1)) * g; };
+  const altoEn = z => lerp(1.03, d.alto, S(z, -2.6, -.6) * (1 - S(z, 1.4, 3)));
+  return { d, radio, alto: altoEn, z0, z1, H: 2 + cu, detalle };
+}
+/** Esculpe de antemano, a ratos, un dragón que va a hacer falta: de golpe eran tres décimas de segundo con el juego parado. */
+export const talla = (id, detalle, cede) => aRatos(id + detalle, forma(DRAGONES[id], detalle), cede);
 export class Dragon {
   constructor(id, { piedra = null, detalle = LIGERO ? .62 : 1 } = {}) {
     const d = this.d = DRAGONES[id]; this.id = id; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); this.raiz.scale.setScalar(d.tam); this.t = Math.random() * 9; this.pose = 0; this.fase = 0; this.batir = 1; this.fauces = 0;
@@ -83,11 +92,7 @@ export class Dragon {
     const vert = (q, uv, b, w, c, mz = [1, 0, 0]) => { G.mz.push(...mz); G.p.push(q.x, q.y, q.z); G.uv.push(...uv); while (b.length < 4) { b.push(0); w.push(0); } G.si.push(...b); G.sw.push(...w); G.c.push(c.r, c.g, c.b); return G.p.length / 3 - 1; };
     const ej = [...this.cola].reverse().concat(cadera, pecho, this.cuello, this.cabeza), zs = ej.map(b => b.userData.abs.z);
     const pesos = z => { let i = 0; while (i < zs.length - 2 && z > zs[i + 1]) i++; const k = THREE.MathUtils.clamp((z - zs[i]) / (zs[i + 1] - zs[i]), 0, 1); return [[ej[i].userData.i, ej[i + 1].userData.i], [1 - k, k]]; };
-    const z0 = zc - co - .6, z1 = 2 + cu + .14, nz = Math.round((d.cuello > 1.5 ? 240 : 180) * detalle), na = Math.round(28 * detalle), [Pc, Ph, Pi, Pp, Pb, Pm, Pn] = d.perfil;
-    const guia = [[z0, .025], [zc - co * .5, Pc], [-2.3 * to, Ph * .92], [-1.5 * to, Ph], [-.55 * to, Pi], [.75, Pp], [1.8, Pb], [2 + cu * .22, lerp(Pb, Pm, .72)], [2 + cu * .6, Pm], [2 + cu * .9, Pn], [z1 - .2, Pn * .86], [z1 - .06, Pn * .6], [z1, .02]], radio = z => { let i = 0; while (i < guia.length - 2 && z > guia[i + 1][0]) i++; const h = guia, [a, A] = h[i], [b, B] = h[i + 1], pe = j => { const p = h[Math.max(0, j - 1)], q = h[Math.min(h.length - 1, j + 1)]; return (q[1] - p[1]) / (q[0] - p[0]); }, w = b - a, t = THREE.MathUtils.clamp((z - a) / w, 0, 1), t2 = t * t, t3 = t2 * t; return Math.max(.02, (2 * t3 - 3 * t2 + 1) * A + (t3 - 2 * t2 + t) * w * pe(i) + (-2 * t3 + 3 * t2) * B + (t3 - t2) * w * pe(i + 1)) * g; };
-    const altoEn = z => lerp(1.03, d.alto, S(z, -2.6, -.6) * (1 - S(z, 1.4, 3)));
-    // carne, músculo y cabeza: una sola escultura
-    const HC = 2 + cu, esc = deCache(id + detalle, () => esculpe({ d, radio, alto: altoEn, z0, z1, H: HC, detalle }));
+    const fo = forma(d, detalle), { radio, z0, z1, H: HC } = fo, esc = deCache(id + detalle, fo); // carne, músculo y cabeza: una sola escultura
     const cT = new THREE.Color(); const tubo = (pts, rs, b, c, { n = 10, m = 6, tex = 1, queratina = false, placa = .35, tono = .72 } = {}) => { const cv = new THREE.CatmullRomCurve3(pts), T = V(), A = V(), B = V(), o = G.p.length / 3; for (let i = 0; i <= m; i++) { const s = i / m, q = cv.getPoint(s); cv.getTangent(s, T); if (!i) { A.set(0, 0, 1); if (Math.abs(T.z) > .8) A.set(1, 0, 0); } B.crossVectors(T, A).normalize(); A.crossVectors(B, T); const f = s * (rs.length - 1), fi = Math.min(rs.length - 2, Math.floor(f)), r = lerp(rs[fi], rs[fi + 1], f - fi); for (let k = 0; k <= n; k++) { const a = k / n * 2 * Math.PI, w = typeof b === 'function' ? b(s) : [[b], [1]]; vert(q.clone().addScaledVector(A, Math.cos(a) * r).addScaledVector(B, Math.sin(a) * r), queratina ? [k / n * .5, s * .06] : [k / n * tex, s * tex * 2], [...w[0]], [...w[1]], queratina ? cT.copy(c).multiplyScalar(lerp(.6, 1.1, s)) : cT.copy(c).lerp(cM, .3 * S(rN(s * .7 + q.x * .1, k / n * .3, 9), .45, .65)).multiplyScalar(tono), queratina ? [1, 0, 0] : [0, placa, 0]); } } for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) { const a = o + i * (n + 1) + k, q = a + n + 1; G.ix.push(a, q, a + 1, a + 1, q, q + 1); } };
     const cono = (q, dir, l, r, b, c, curva = .25) => tubo([q, q.clone().addScaledVector(dir, l * .5), q.clone().addScaledVector(dir, l).add(V(0, l * curva * .3, -l * curva))], [r, r * .6, .004], b, c, { n: 7, m: 5, queratina: true });
     // lomo: placas (Drogon), volantes crema (Syrax) o púas finas (Caraxes)

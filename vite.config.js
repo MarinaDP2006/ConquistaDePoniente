@@ -43,6 +43,13 @@ const sombreadoresLigeros = {
 // El sistema de animación por pistas de Three no se usa (aquí los cuerpos se mueven con cuentas propias), pero unas asignaciones sueltas impedían dejarlo fuera.
 const sinPistas = { name: 'sin-pistas-de-three', apply: 'build', transform: { filter: { id: /[\\/]three[\\/]build[\\/]three\.core\.js$/ }, handler: t => ({ code: t.replace(/^(?:\w*KeyframeTrack|PropertyBinding)\.[\s\S]*?;$/gm, ''), map: null }) } };
 
+// Los nombres en inglés de las medidas del cuerpo y de la cara son de un editor que el juego no lleva.
+const sinRotulosDeEditor = { name: 'sin-rotulos-de-editor', apply: 'build', enforce: 'pre', transform: { filter: { id: /[\\/]humanforge[\\/]sliders\.ts$/ }, handler: t => ({ code: t.replace(/\b(pair|pairLR|one)\(('\w+'), '[^']*', '(\w+)'/g, "$1($2, '', ''"), map: null }) } };
+// Los avisos de Three para quien programa: en el juego ya hecho no los lee nadie.
+const sinAvisos = { name: 'sin-avisos-de-three', apply: 'build', transform: { filter: { id: /[\\/]three[\\/]build[\\/]three\.(?:core|module)\.js$/ }, handler: t => ({ code: t.replace(/^\s*warn(?:Once)?\( [^\n]* \);(?=\s*(?:\/\/.*)?$)/gm, ';').replace(/^\ttoJSON\([^\n]*\) \{\n(?:(?!\t\}\n)[^\n]*\n)*?\t\}\n/gm, m => /super\.toJSON|metadata|data\./.test(m) ? '' : m) /* ni se guardan escenas de Three en un archivo: eso es de su editor */, map: null }) } };
+// Y las quejas de su ayudante de geometrías, que repite la misma frase una docena de veces. En desarrollo se siguen viendo.
+const sinQuejas = { name: 'sin-quejas-de-geometrias', apply: 'build', transform: { filter: { id: /[\\/]utils[\\/]BufferGeometryUtils\.js$/ }, handler: t => ({ code: t.replace(/^\s*console\.error\( [^\n]* \);$/gm, ';'), map: null }) } };
+
 // Lo mismo con los sombreadores de materiales que el juego no usa: dibujos animados, plástico, «matcap», cristal que deja pasar la luz, irisado, normales, fondos de foto y líneas a trazos. El mate no se quita: con él se hacen los focos de la sala de luz de Three (RoomEnvironment). Si alguno hiciera falta, se borra su nombre de aquí.
 const SOBRAN = /^\t(?:(?:meshtoon|meshmatcap|meshnormal|meshphong|shadow|equirect|backgroundCube|linedashed)_(?:vert|frag)|lights_(?:toon|phong)_(?:pars_)?fragment|gradientmap_pars_fragment|(?:transmission|iridescence|alphahash)_(?:pars_)?fragment|vsm_(?:vert|frag)|batching_(?:pars_)?vertex|displacementmap_(?:pars_)?vertex|clipping_planes_(?:pars_)?(?:vertex|fragment)|logdepthbuf_(?:pars_)?(?:vertex|fragment)): (\w+(?:\$\w+)?),?$/gm;
 // Y dentro de los que sí se usan, los trozos de lo que ningún material del juego enciende.
@@ -61,7 +68,7 @@ const joltDirecto = {
 };
 
 export default defineConfig({
-  plugins: [joltDirecto, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
+  plugins: [joltDirecto, sinRotulosDeEditor, sinAvisos, sinQuejas, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),
