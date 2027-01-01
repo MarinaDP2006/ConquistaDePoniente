@@ -5,7 +5,8 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
-const limits = { jsTotal: 2_500_000, jsGzipTotal: 850_000, cssTotal: 350_000, cssGzipTotal: 100_000, jsChunkGzip: 400_000 };
+// El juego ya no se baja por la web: viaja entero en el instalador. Con Babylon.js dentro pesa más en disco; ningún trozo suelto puede crecer más que antes.
+const limits = { jsTotal: 4_400_000, jsGzipTotal: 1_300_000, cssTotal: 350_000, cssGzipTotal: 100_000, jsChunkGzip: 400_000 };
 const files = [];
 async function walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
