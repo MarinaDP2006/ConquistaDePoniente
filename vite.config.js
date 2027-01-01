@@ -67,8 +67,11 @@ const joltDirecto = {
   }
 };
 
+// Babylon trae cada sombreador dos veces: para WebGL y para WebGPU. El juego dibuja con WebGL, que es lo que tiene cualquier equipo; los otros se dejan en blanco.
+const sinWebGPU = { name: 'sin-webgpu', apply: 'build', enforce: 'pre', transform: { filter: { id: /[\\/]@babylonjs[\\/]core[\\/]ShadersWGSL[\\/].*\.js$/ }, handler: t => ({ code: t.replace(/^import .*$/gm, '').replace(/^(const shader = )`[\s\S]*?`;$/m, "$1'';").replace(/^\/\/ Sideeffect[\s\S]*?(?=\/\*\*|^export)/m, '').replace(/^.*ShaderStore\..*$/gm, ''), map: null }) } };
+
 export default defineConfig({
-  plugins: [joltDirecto, sinRotulosDeEditor, sinAvisos, sinQuejas, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
+  plugins: [sinWebGPU, joltDirecto, sinRotulosDeEditor, sinAvisos, sinQuejas, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),
@@ -84,6 +87,8 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'three-vendor', test: /[\\/]node_modules[\\/]three[\\/]/, priority: 3 },
+            { name: 'babylon-sombras', test: /[\\/]@babylonjs[\\/]core[\\/]Shaders/, priority: 3 },
+            { name: 'babylon', test: /[\\/]node_modules[\\/]@babylonjs[\\/]/, priority: 2 },
             { name: 'reino', test: /[\\/](?:datos[\\/]casas|mapa[\\/]geografia)\.js$/, priority: 2 },
             { name: 'historia', test: /[\\/]datos[\\/](?:cronicas|misiones|voces|rivales)\.js$/, priority: 1 },
             /* oficios y patios: tablas que no dependen de nada más que de three, para que el trozo grande no crezca sin fin */ { name: 'oficios', test: /[\\/](?:personajes[\\/]clips|mundo[\\/]patios)\.js$/, priority: 1 }

@@ -39,7 +39,7 @@ export class Retoque extends MaterialPluginBase {
   get mueve() { return /\btransformed(\.\w+)?\s*[-+*\/]?=(?!=)/.test(this.d.v[1] + this.d.v[2] + this.d.v[3]) || /\bmvPosition(\.\w+)?\s*[-+*\/]?=(?!=)/.test(this.d.v[3]); }
   isCompatible() { return true; }
   prepareDefinesBeforeAttributes(def, s, malla) { def['RETOQUE' + this.d.n] = true; const uv = malla.isVerticesDataPresent('uv'); def.RET_UV = uv; if (uv) { def._needUVs = true; def.MAINUV1 = true; } }
-  prepareDefines(def, s, malla) { if (malla.isVerticesDataPresent('uv')) def.UV1 = true; }
+  prepareDefines(def, s, malla) { def.VERTEX_PULLING_INDEX_BUFFER_32BITS = false; /* aquí no se usa, y partía cada programa en dos */ if (malla.isVerticesDataPresent('uv')) def.UV1 = true; }
   getAttributes(l, s, malla) { for (const a of Object.keys(this.d.a)) if (!l.includes(a)) l.push(a); if (malla.isVerticesDataPresent('uv') && !l.includes('uv')) l.push('uv'); }
   getSamplers(l) { for (const [n, t] of Object.entries(this.d.u)) if (/sampler/.test(t)) l.push(n); }
   getUniforms() { return { externalUniforms: ['uSolD', 'uSolL', 'uAire', 'uMoja', 'rNiebla', 'rDen', 'rRu', 'rSol', 'rSolD', ...Object.entries(this.d.u).filter(([, t]) => !/sampler/.test(t)).map(([n]) => n)] }; }

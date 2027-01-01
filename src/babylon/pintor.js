@@ -18,8 +18,6 @@ import { SpotLight } from '@babylonjs/core/Lights/spotLight.js';
 import { PointLight } from '@babylonjs/core/Lights/pointLight.js';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator.js';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
-import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
-import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
 import { Hueso } from './huesos.js';
 import { Materias } from './materias.js';
 import { Ambiente } from './cielos.js';
@@ -36,14 +34,9 @@ export class Pintor {
   casa(esc) {
     let c = this.casas.get(esc); if (c) return c; const s = new Scene(this.motor, { useGeometryUniqueIdsMap: true, useMaterialMeshMap: true, useClonedMeshMap: true }); s.useRightHandedSystem = true; s.autoClear = true; s.skipPointerMovePicking = true; s.detachControl?.(); s.skipFrustumClipping = false; s.clearColor = new Color4(0, 0, 0, 1);
     const cam = new FreeCamera('ojo', Vector3.Zero(), s); cam.inputs.clear(); cam.minZ = .1; s.activeCamera = cam; c = { s, cam, l: new Map(), luces: new Map(), mat: new Materias(s, esc, this), amb: new Ambiente(s), activas: { data: [], length: 0 }, cast: [], tramos: [] }; s.getActiveMeshCandidates = () => c.activas; s.getActiveSubMeshCandidates = m => ({ data: m.subMeshes, length: m.subMeshes.length }); s.getIntersectingSubMeshCandidates = s.getCollidingSubMeshCandidates = s.getActiveSubMeshCandidates;
-    const im = s.imageProcessingConfiguration; im.toneMappingEnabled = true; im.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES; im.applyByPostProcess = true; /* los materiales dejan la luz entera; el tono se da al final, y solo en la pantalla */
+    const im = s.imageProcessingConfiguration; im.applyByPostProcess = true; /* los materiales dejan la luz entera; el tono se da al final, y solo en la pantalla */
     this.casas.set(esc, c); return c;
   }
-  /** El acabado de la pantalla, con el gusto de ahora. Se rehace solo si cambia. */
-  tubo(c) {
-    const q = this.gusto, k = [q.bloom, q.samples].join(); if (c.tubo?.k === k) return c.tubo.p; c.tubo?.p.dispose(); c.final?.suelta(c.cam); const p = new DefaultRenderingPipeline('tubo' + ++this.nt, true, c.s, [c.cam]); p.samples = q.samples; p.fxaaEnabled = false; p.bloomEnabled = q.bloom; if (q.bloom) { p.bloomThreshold = 1; p.bloomWeight = .3; p.bloomKernel = 64; p.bloomScale = .5; } p.imageProcessingEnabled = true; c.tubo = { k, p }; c.final = new Acabado(this, c.cam); return p;
-  }
-  nt = 0;
   forma(g, s, grupo) {
     let m = this.formas.get(g); if (!m) this.formas.set(g, m = new Map()); let f = m.get(s); if (!f) { f = new Geometry('g' + g.id, s); f.v = {}; m.set(s, f); g.addEventListener('dispose', () => { m.delete(s); f.dispose(); }); }
     for (const [k, a] of Object.entries(g.attributes)) { if (a.isInstancedBufferAttribute) continue; const ver = (a.isInterleavedBufferAttribute ? a.data : a).version; if (f.v[k] === ver && f.q?.[k] === a) continue; const nombre = ATR[k] ?? k, d = llano(a), vivo = (a.usage ?? 0) === THREE.DynamicDrawUsage || f.v[k] !== undefined; (f.q ??= {})[k] = a; if (f.v[k] !== undefined && f.w?.[k] && f.n?.[k] === d.length) f.getVertexBuffer(nombre).update(d); else { f.setVerticesBuffer(new VertexBuffer(this.motor, d, nombre, { updatable: vivo, stride: a.itemSize, size: a.itemSize, type: VertexBuffer.GetDataType(d), normalized: a.normalized, useBytes: false }), a.count); (f.w ??= {})[k] = vivo; (f.n ??= {})[k] = d.length; } f.v[k] = ver; }
@@ -105,12 +98,15 @@ export class Pintor {
   ojo(k, cam) {
     const e = cam.matrixWorld.elements; k.position.set(e[12], e[13], e[14]); k.rotationQuaternion ??= new Quaternion(); QT.setFromRotationMatrix(MT.extractRotation(cam.matrixWorld)); k.rotationQuaternion.set(QT.x, QT.y, QT.z, QT.w); k.minZ = cam.near ?? .1; k.maxZ = cam.far ?? 1e4; k.freezeProjectionMatrix(Matrix.FromArrayToRef(cam.projectionMatrix.elements, 0, k.P ??= new Matrix()) ?? k.P);
   }
+  bruma(s, esc) {
+    const f = esc.fog; if (f) { s.fogMode = f.isFogExp2 ? Scene.FOGMODE_EXP2 : Scene.FOGMODE_LINEAR; s.fogDensity = f.density ?? 0; s.fogStart = f.near ?? 0; s.fogEnd = f.far ?? 1e4; s.fogColor.set(f.color.r, f.color.g, f.color.b); } else s.fogMode = Scene.FOGMODE_NONE;
+  }
   /** Un fotograma. Sin `lienzo` va a la pantalla, con su acabado; con él, a ese lienzo y con la luz tal cual. */
   pinta(esc, cam, exposicion, lienzo = null, { limpia = true, sombra = true } = {}) {
-    if (cam.matrixWorldAutoUpdate) cam.updateMatrixWorld(); const c = this.casa(esc), s = c.s; this.copia(c, esc, cam, sombra); const k = lienzo ? c.otro ??= Object.assign(new FreeCamera('otro', Vector3.Zero(), s), { minZ: .1 }) : c.cam; if (lienzo) { c.cam.onDisposeObservable; k.outputRenderTarget = lienzo; lienzo.skipInitialClear = !limpia; } else this.tubo(c); this.ojo(k, cam); s.activeCamera = k; s.cameraToUseForPointers = null;
-    const f = esc.fog; if (f) { s.fogMode = f.isFogExp2 ? Scene.FOGMODE_EXP2 : Scene.FOGMODE_LINEAR; s.fogDensity = f.density ?? 0; s.fogStart = f.near ?? 0; s.fogEnd = f.far ?? 1e4; s.fogColor.set(f.color.r, f.color.g, f.color.b); } else s.fogMode = Scene.FOGMODE_NONE; if (esc.background?.isColor) s.clearColor.set(esc.background.r, esc.background.g, esc.background.b, 1);
-    s.autoClear = !lienzo || limpia; if (c.sombra) { if (sombra) c.sombra.getShadowMap().resetRefreshCounter(); if (c.fino !== this.gusto.sombra) { c.fino = this.gusto.sombra; c.sombra.mapSize = c.fino; } } s.shadowsEnabled = this.gusto.sombra > 0;
-    s.imageProcessingConfiguration.exposure = exposicion / .6; s.environmentIntensity = esc.environmentIntensity ?? 1; s.render(false); return c;
+    if (cam.matrixWorldAutoUpdate) cam.updateMatrixWorld(); const c = this.casa(esc), s = c.s; this.copia(c, esc, cam, sombra); const k = c.cam, pantalla = !lienzo, A = this.acabado ??= new Acabado(this); if (pantalla) lienzo = A.lienzo(this.motor.getRenderWidth(true), this.motor.getRenderHeight(true)); k.outputRenderTarget = lienzo; lienzo.skipInitialClear = !limpia; this.ojo(k, cam); s.activeCamera = k; s.cameraToUseForPointers = null;
+    this.bruma(s, esc); if (esc.background?.isColor) s.clearColor.set(esc.background.r, esc.background.g, esc.background.b, 1);
+    s.autoClear = limpia; if (c.sombra) { if (sombra) c.sombra.getShadowMap().resetRefreshCounter(); if (c.fino !== this.gusto.sombra) { c.fino = this.gusto.sombra; c.sombra.mapSize = c.fino; } } s.shadowsEnabled = this.gusto.sombra > 0;
+    s.environmentIntensity = esc.environmentIntensity ?? 1; s.render(false); if (pantalla) A.pinta(cam, exposicion); return c;
   }
   mide(w, h) { this.motor.setSize(w, h); }
 }
