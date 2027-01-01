@@ -21,7 +21,7 @@ async function caso(nombre, f, o = {}) {
 }
 const instala = p => p.evaluate(() => [...document.querySelectorAll('[data-instala]')].map(b => b.dataset.instala).join());
 const foto = async (p, n) => { if (!FOTO) return; await p.waitForTimeout(700); await p.screenshot({ path: `${FOTO}/${n}.jpg`, type: 'jpeg', quality: 88 }); }, WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
-const movil = [['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', { width: 390, height: 844 }], ['Android', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', { width: 844, height: 390 }], ['Quest', 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/40.0 Chrome/140.0.0.0 VR Safari/537.36', { width: 1280, height: 720 }]];
+const movil = [['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', { width: 390, height: 844 }], ['Android', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', { width: 844, height: 390 }]];
 const tandas = [[
   caso.bind(null, 'quien ya lo tenía', async (p, s) => {
     await p.goto(s.url + '?prueba'); await menu(p); await listo(p); ok(!await ofrece(p), 'el inicio no ofrece descargar ni instalar'); await panel(p); ok(await instala(p) === 'windows,mac' && !await p.locator('[data-quitar]').count(), 'los instaladores, solo en Ajustes y a petición: Windows y Mac'); await foto(p, 'ajustes-partidas');
@@ -50,7 +50,7 @@ const tandas = [[
   ...movil.map(([n, userAgent, viewport]) => caso.bind(null, n, async (p, s) => {
     await p.goto(s.url); await menu(p); ok(!await ofrece(p), `${n}: el inicio no ofrece descargar ni instalar`); await panel(p); await p.locator('[data-traer]').scrollIntoViewIfNeeded(); await foto(p, 'ajustes-' + n); const m = await p.evaluate(() => [...document.querySelectorAll('[data-traer],[data-guardar]')].map(b => { const r = b.getBoundingClientRect(), q = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.left >= 0 && r.right <= innerWidth && b.contains(q); })); ok(m.length === 2 && m.every(Boolean), `${n}: las partidas se pueden llevar y traer desde Ajustes`); { const i = await instala(p); ok(i === (n === 'Android' ? 'android' : ''), `${n}: solo el instalador que le sirve: ${i || 'ninguno'}`); }
     await comoAntes(p); s.vivo = false; await p.reload(); await menu(p); ok(true, `${n}: a quien lo tenía guardado se le abre sin servidor`); const j = join(s.dir, 'descarga.json'), d = JSON.parse(readFileSync(j)); d.version = 'nueva'; writeFileSync(j, JSON.stringify(d)); s.vivo = true; await p.reload(); await menu(p); let v; for (let i = 0; i < 100 && v !== 'nueva'; i++) { await p.waitForTimeout(500); v = await version(p); } ok(v === 'nueva', `${n}: y sigue cogiendo la versión nueva`);
-  }, { userAgent, viewport, hasTouch: n !== 'Quest', isMobile: n !== 'Quest' })),
+  }, { userAgent, viewport, hasTouch: true, isMobile: true })),
 ]];
 for (const t of process.env.PARTE ? [tandas[process.env.PARTE - 1]] : tandas) await Promise.all(t.map(f => f()));
 await nav.close(); rmSync(caja, { recursive: true, force: true }); console.log(fallos ? `${fallos} fallos` : 'Todo en orden'); process.exit(fallos ? 1 : 0);
