@@ -22,6 +22,7 @@ import { Hueso } from './huesos.js';
 import { Materias } from './materias.js';
 import { Ambiente } from './cielos.js';
 import { Acabado } from './acabado.js';
+Scene.prototype.attachControl = () => {}; /* el ratón, las teclas y el mando los lleva el juego: Babylon se los quedaba, y con algunos mandos reventaba al entrar */
 const PI = Math.PI, ATR = { position: VertexBuffer.PositionKind, normal: VertexBuffer.NormalKind, tangent: VertexBuffer.TangentKind, uv: VertexBuffer.UVKind, uv1: VertexBuffer.UV2Kind, uv2: VertexBuffer.UV2Kind, color: VertexBuffer.ColorKind, skinIndex: VertexBuffer.MatricesIndicesKind, skinWeight: VertexBuffer.MatricesWeightsKind };
 const PLANO = new THREE.PlaneGeometry(1, 1), V3 = new THREE.Vector3(), F = new THREE.Frustum(), QT = new THREE.Quaternion(), MT = new THREE.Matrix4();
 /** Los números de un atributo, tal como los lee el sombreador. */
