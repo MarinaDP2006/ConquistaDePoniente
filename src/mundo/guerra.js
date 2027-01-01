@@ -7,7 +7,7 @@ import { Persona } from '../personajes/persona.js';
 import { Companero } from '../dragones/companero.js';
 import { DRAGONES } from '../dragones/dragon.js';
 import { Nave } from './naves.js';
-import { dueno, nodo } from '../mapa/frentes.js';
+import { aliadas, dueno, nodo } from '../mapa/frentes.js';
 import { CASAS } from '../cliente/datos/casas.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 import { son } from '../cliente/nucleo/audio.js';
@@ -72,10 +72,11 @@ export class Guerra {
     c.alParte?.(mio ? `Tu gente llega a ${nodo(this.zona).nombre}. Abre camino.` : { hueste: `Estandartes en el camino: ${nombre(u.casa)} ataca. Todos a las armas.`, flota: `Velas en la bahía: ${nombre(u.casa)} desembarca. Todos a las armas.`, dragon: `Fuego en el cielo: ${nombre(u.casa)} ataca con dragones. A los escorpiones.` }[u.tipo]);
     this.foco = this.entrada(u.tipo); this.refugia(); if (c.hueste?.listo) { c.hueste.alerta = !mio; if (u.tipo === 'hueste') c.hueste.asedio(guardia(mio ? u.casa : def === 'trono' ? 'trono' : this.c.gente.mandas ? this.e.casa : def), guardia(mio ? def : u.casa), mio ? u.casa : def, mio ? def : u.casa).catch(e => console.warn('asedio', e)); }
     c.encargo.escoltate?.().catch(() => {}); this.aLasArmas(mio ? 0 : 1); const naves = u.tipo === 'flota' ? this.flota(u, v) : null; if (u.tipo === 'dragon') for (const [i, id] of (u.ids?.length ? u.ids : ['caraxes']).entries()) { const j = await Jinete.llega(this, id, mio ? 1 : 0, i); if (!vale()) { j?.quita(); return; } if (j) this.jinetes.push(j); }
-    const n = ajustes.calidad === 'baja' ? [3, 3] : k.lucho ? [3, 4, 4] : [3, 3, 3]; let gana = null;
+    const n = ajustes.calidad === 'baja' ? [3, 3] : k.lucho ? [3, 4, 4] : [3, 3, 3]; let gana = null; const am = aliadas(this.e, mio ? this.e.casa : def).slice(0, 2), suya = mio ? aliadas(this.e, def)[0] : null, pocos = ajustes.calidad === 'baja' ? 2 : 3;
+    if (am.length) this.hasta(() => v.t > (mio ? 16 : 24)).then(async () => { for (const a of am) { if (!vale()) return; c.alParte?.(`La casa ${CASAS[a].nombre} acude a tu lado.`); son.cuerno(); await this.tropa(a, 1, pocos); } });
     if (mio && u.tipo !== 'dragon') { if (naves) await this.hasta(() => v.orilla || v.t > 26); if (!vale()) return; await this.tropa(u.casa, 1, 4); }
     if (mio || u.tipo !== 'dragon') {
-      if (mio) await this.hasta(() => v.t > 6); else await this.hasta(() => v.t > (naves ? 26 : 15) || v.orilla); for (let i = 0; i < n.length; i++) { if (!vale()) return; if (v.hundida && i) break; /* con la nave a pique solo llega quien sabe nadar */ v.quedan = (v.hundida ? n.slice(i, i + 1) : n.slice(i)).reduce((a, b) => a + b, 0); son.cuerno(); await this.tropa(mio ? def : u.casa, 0, n[i]); if (!vale()) return; const t = v.t; await this.hasta(() => k.vivos <= (i < n.length - 1 ? 1 : 0) || v.t - t > 150); }
+      if (mio) await this.hasta(() => v.t > 6); else await this.hasta(() => v.t > (naves ? 26 : 15) || v.orilla); for (let i = 0; i < n.length; i++) { if (!vale()) return; if (v.hundida && i) break; /* con la nave a pique solo llega quien sabe nadar */ v.quedan = (v.hundida ? n.slice(i, i + 1) : n.slice(i)).reduce((a, b) => a + b, 0); son.cuerno(); await this.tropa(mio ? def : u.casa, 0, n[i]); if (!vale()) return; if (suya && i === 1) { c.alParte?.(`La casa ${CASAS[suya].nombre} acude en ayuda de la casa ${CASAS[def].nombre}.`); await this.tropa(suya, 0, 2); if (!vale()) return; } const t = v.t; await this.hasta(() => k.vivos <= (i < n.length - 1 ? 1 : 0) || v.t - t > 150); }
       gana = mio;
     } else { await this.hasta(() => this.jinetes.every(j => j.fuera) || v.t > 110); gana = !this.jinetes.every(j => j.fuera); }
     if (!vale()) return; this.acaba(gana);

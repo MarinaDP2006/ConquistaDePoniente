@@ -76,6 +76,6 @@ export class Copia extends Persona {
     const g = copia(m.raiz); let i = 0; m.raiz.traverse(o => { o.userData = u[i++]; const c = par.get(o); if (c) c.userData = o.userData; }); m.raiz.traverse(o => { if (!o.isSkinnedMesh || !par.has(o)) return; const c = par.get(o); if (!esq.has(o.skeleton)) esq.set(o.skeleton, new THREE.Skeleton(o.skeleton.bones.map(b => par.get(b)), o.skeleton.boneInverses)); c.bind(esq.get(o.skeleton), o.bindMatrix); volumen(c); });
     this.raiz = g; g.userData = { persona: this }; this.h = Object.fromEntries(Object.entries(m.h).map(([k, b]) => [k, par.get(b)])); this.ejes = m.ejes.map(([b, ...r]) => [par.get(b), ...r]); Object.assign(this, { reposo: m.reposo, _c: m._c, baja: m.baja, talla: m.talla, alto: m.alto, yCabeza: m.yCabeza, agarre: m.agarre, agarreEsc: m.agarreEsc, lleva: m.lleva, av: { setExpression() {} }, esq: [...esq.values()], molde: m, vainas: m.taller?.vainas?.map(o => par.get(o)).filter(Boolean) }); g.position.set(0, 0, 0); g.scale.copy(m.raiz.scale); m.copias = (m.copias ?? 0) + 1;
   }
-  quita() { this.raiz.removeFromParent(); for (const s of this.esq ?? []) s.dispose(); this.h = null; this.molde.copias--; }
+  quita() { this.trapo?.suelta(); /* si no, sus once piezas siguen en el motor: un cadáver que no se ve y con el que se tropieza */ this.raiz.removeFromParent(); for (const s of this.esq ?? []) s.dispose(); this.h = null; this.molde.copias--; }
 }
 export const recluta = async id => new Copia(await molde(id));

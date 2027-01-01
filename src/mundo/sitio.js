@@ -1,5 +1,5 @@
 // Cada cual en su sitio: nadie se queda metido dentro de otro, ni en la pared, ni tapando una puerta. Vale para quien anda y para quien está parado.
-const { sin, cos, hypot: H, min, abs } = Math, HOLGURA = .76, CERCA = 60;
+const { sin, cos, hypot: H, min, abs } = Math, HOLGURA = .95 /* hombro con hombro no basta: quien gesticula mete el brazo en el de al lado */, CERCA = 60;
 /** ¿Es un paso estrecho? Pared a los dos lados a menos de tres metros: una puerta, un arco, un callejón. */
 export function angosto(z, x, y, k) {
   const pega = (a, s) => { for (const d of [.9, 1.6, 2.3, 3]) if (z.obra.dentro(x + sin(a) * d * s, k + cos(a) * d * s, y + .9)) return true; return false; };

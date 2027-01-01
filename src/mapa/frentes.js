@@ -5,14 +5,22 @@ import { NODOS, LEALES, duenaDe } from './geografia.js';
 import { ruta, en } from './rutas.js';
 import { mapToWorld } from './mundo-vuelo.js';
 import { CASAS } from '../cliente/datos/casas.js';
+import { arrasa } from '../cliente/nucleo/campana.js';
 /** Quién se la tiene jurada a quién mientras la partida no diga otra cosa (Guerra de los Cinco Reyes). Tratar o aliarse con una casa apaga la suya contigo. */
 const RENCOR = [['lannister', 'stark'], ['lannister', 'tully'], ['greyjoy', 'stark'], ['baratheon', 'lannister'], ['baratheon', 'trono'], ['tyrell', 'greyjoy'], ['martell', 'lannister'], ['targaryen', 'trono']];
+/** Quién acude por quién aunque tú no hayas firmado nada con ellos: sangre, bodas y pactos. */
+const PACTO = [['stark', 'tully'], ['arryn', 'tully'], ['baratheon', 'tyrell'], ['martell', 'targaryen']];
 const AMIGA = ['aliada', 'vasalla', 'conquistada'], SALE = { hueste: ['stark', 'lannister', 'tully', 'tyrell', 'baratheon', 'martell', 'arryn', 'stark', 'lannister', 'tully', 'baratheon', 'lannister'], flota: ['greyjoy', 'baratheon', 'targaryen', 'lannister', 'tyrell', 'greyjoy', 'martell', 'arryn', 'stark'] };
 export const nodo = id => NODOS.find(n => n.id === id);
 /** De quién es hoy un lugar: el mapa de siempre, salvo lo que haya cambiado de manos en la guerra. */
-export const dueno = (e, id) => { const d = duenaDe(nodo(id)); return e.mundo?.duenos?.[id] ?? (e.reino?.[d]?.est === 'conquistada' ? e.casa : d); };
+export const dueno = (e, id) => { const d = duenaDe(nodo(id)); return e.mundo?.duenos?.[id] ?? (['conquistada', 'ruina'].includes(e.reino?.[d]?.est) ? e.casa : d); };
 /** ¿Puede `a` atacar una base de `d`? Con tu casa de por medio hace falta guerra declarada: con una casa neutral no hay asedios. */
 export function enGuerra(e, a, d) { const R = c => c === e.casa ? 'propia' : e.reino?.[c]?.est ?? 'neutral', mia = c => R(c) === 'propia' || AMIGA.includes(R(c)); return mia(a) !== mia(d) && (mia(a) || mia(d)) ? R(mia(a) ? d : a) === 'guerra' : enemigos(e, a, d); }
+/** Las casas que intervienen si atacan a `casa`: con los tuyos, tu casa y todas las que te son leales; con las demás, sus pactos. */
+export function aliadas(e, casa) {
+  const est = c => c === e.casa ? 'propia' : e.reino?.[c]?.est ?? 'neutral', mia = c => est(c) === 'propia' || AMIGA.includes(est(c)), leal = c => c === e.casa || AMIGA.includes(est(c)) && e.reino[c].lealtad >= 25; if (est(casa) === 'ruina') return [];
+  return mia(casa) ? [e.casa, ...Object.keys(CASAS).filter(c => c !== e.casa && leal(c)).sort((a, b) => e.reino[b].lealtad - e.reino[a].lealtad)].filter(c => c !== casa) : PACTO.filter(p => p.includes(casa)).map(p => p[0] === casa ? p[1] : p[0]).filter(c => !mia(c) && !['ruina', 'tratos'].includes(est(c)));
+}
 export function enemigos(e, a, b) {
   if (a === b) return false; const R = c => c === e.casa ? 'propia' : e.reino?.[c]?.est ?? 'neutral', x = R(a), y = R(b), mia = r => r === 'propia' || AMIGA.includes(r); if (x === 'ruina' || y === 'ruina') return false;
   if (mia(x) && mia(y)) return false; if (mia(x) && y === 'guerra' || mia(y) && x === 'guerra') return true; if (x === 'propia' && y === 'tratos' || y === 'propia' && x === 'tratos') return false; return RENCOR.some(([p, q]) => p === a && q === b || p === b && q === a);
@@ -48,7 +56,7 @@ export class Frentes {
     for (const u of U) {
       if (u.ref) { /* la batalla de quien juega la lleva refriega.js: aquí solo pasa el tiempo */ u.t += d; u.lejos = ojo ? Math.hypot(u.x - ojo.x, u.z - ojo.z) : 1e9; if (u.fin != null) { u.fin -= d; if (u.est === 'retirada') { const a = u.r + (u.lado ? 0 : Math.PI) + Math.PI / 2; u.x += Math.sin(a) * u.vel * d; u.z += Math.cos(a) * u.vel * d; } if (u.fin <= 0) u.fuera = true; } continue; }
       const r = this.ruta(u); if (!r) { u.fuera = true; continue; } const p = this.pos(u); u.x = p.x + (u.dx ?? 0); u.z = p.z + (u.dz ?? 0); u.r = p.r; u.lejos = ojo ? Math.hypot(u.x - ojo.x, u.z - ojo.z) : 1e9; const [cerca, lejos] = PASO[u.tipo], v = (u.lejos < CERCA ? cerca : lejos) * (u.mando && !(u.lejos < CERCA) ? 2.5 : 1); u.t += d;
-      if (u.est === 'marcha') { u.vel = v; u.u += v * d; if (u.u >= r.L - (u.ata ? 260 : 30)) this.llega(u); }
+      if (u.est === 'marcha') { u.vel = v; u.u += v * d; if (u.u >= r.L - (u.ata || u.socorro ? 260 : 30)) this.llega(u); }
       else if (u.est === 'carga') { u.vel = u.tipo === 'hueste' ? 4.2 : 5.5; const o = U.find(x => x.id === u.con); if (!o || o.fuera) this.sigue(u); else { const k = Math.hypot(o.x - u.x, o.z - u.z); if (k > (u.tipo === 'hueste' ? 9 : 60)) { u.dx = (u.dx ?? 0) + (o.x - u.x) / k * u.vel * d; u.dz = (u.dz ?? 0) + (o.z - u.z) / k * u.vel * d; u.r = Math.atan2(o.x - u.x, o.z - u.z); } else this.choca(u, o); } }
       else if (u.est === 'batalla' || u.est === 'asedio') { u.vel = 0; if (u.t > u.T && !u.aqui) u.est === 'batalla' ? this.resuelve(u) : this.asalta(u); }
       else if (u.est === 'retirada') { u.vel = u.lejos < CERCA ? (u.tipo === 'hueste' ? 3.9 : 5) : lejos; if (!u.vuelta) { u.vuelta = true; u.u = r.L - u.u; } u.u += u.vel * d; if (u.t > 25 && u.lejos < CERCA) u.vel = Math.min(u.vel, cerca); if (u.u >= r.L - 20) u.fuera = true; }
@@ -67,7 +75,12 @@ export class Frentes {
   /** Lo que una victoria o una derrota le hace a tu casa. */
   pesa(gana, cae) { const r = this.e.recursos, su = (k, v) => { r[k] = Math.max(0, r[k] + v); }; if (gana.casa === this.e.casa) { su('influencia', 3); this.e.fama.miedo = Math.min(100, this.e.fama.miedo + 1); } if (cae.casa === this.e.casa) su('tropas', -3); const x = this.e.reino?.[cae.casa]; if (x && AMIGA.includes(x.est)) x.lealtad = Math.max(0, x.lealtad - 2); }
   sigue(u, gira) { u.est = 'marcha'; u.t = 0; u.con = null; if (gira) { const r = this.ruta(u); u.vuelta = !u.vuelta; u.u = r.L - u.u; u.ata = false; if (u.vuelta === false && this.azar() < .4) u.fuera = true; } }
-  llega(u) { const id = u.vuelta ? u.de : u.a, d = dueno(this.e, id); if (enGuerra(this.e, u.casa, d)) { u.est = 'asedio'; u.t = 0; u.T = u.lejos < CERCA ? 90 : 60; u.sitio = id; this.cuenta('asedio', { u, id, d }); } else if (u.vuelta) u.fuera = true; else { u.est = 'descansa'; u.t = 0; } }
+  llega(u) { const id = u.vuelta ? u.de : u.a, d = dueno(this.e, id); if (u.socorro) { const s = this.m.unidades.find(x => x.id === u.socorro); u.socorro = null; u.cerca = false; if (s?.est === 'asedio' && !s.aqui) { if (s.tipo === u.tipo) return this.choca(u, s); s.fuerza = Math.round(s.fuerza * (u.tipo === 'dragon' ? .3 : .6)); } } if (enGuerra(this.e, u.casa, d)) { u.est = 'asedio'; u.t = 0; u.T = u.lejos < CERCA ? 90 : aliadas(this.e, d).includes(this.e.casa) || d === this.e.casa ? 120 /* da tiempo a ir */ : 60; u.sitio = id; this.cuenta('asedio', { u, id, d }); this.socorre(u, id, d); } else if (u.vuelta) u.fuera = true; else { u.est = 'descansa'; u.t = 0; } }
+  /** Atacan a una casa y la aliada que tiene más cerca sale en su ayuda. Una vez por asedio: nadie tiene soldados infinitos. */
+  socorre(u, id, d) {
+    if (u.socorrido || this.m.unidades.length > 23) return null; u.socorrido = true; const l = []; for (const c of aliadas(this.e, d)) if (this.viva(c) && c !== u.casa) for (const tipo of [...(u.tipo === 'flota' ? ['flota', 'hueste'] : ['hueste', 'flota']), ...(c === 'targaryen' ? ['dragon'] : []) /* desde una isla, a tierra adentro solo se llega volando */]) { const s = this.salida(c, id, tipo); if (s) { l.push({ c, tipo, ...s }); break; } } const m = l.sort((a, b) => a.L - b.L)[0]; if (!m) return null;
+    const k = 18 + this.azar() * 10, v = PASO[m.tipo][u.lejos < CERCA ? 0 : 1], n = { id: 'u' + this.m.n++, tipo: m.tipo, casa: m.c, de: m.de, a: id, u: Math.max(0, m.L - 260 - v * k), fuerza: Math.round(70 + this.azar() * 50), est: 'marcha', t: 0, ata: false, cerca: true, socorro: u.id, ...(m.tipo === 'dragon' && { ids: [this.e.persona === 'daemon' ? 'syrax' : 'caraxes'] }) }; this.m.unidades.push(n); this.cuenta('acude', { u: n, id, d, contra: u.casa }); return n;
+  }
   /** Las sedes no caen en una escaramuza: para eso está la campaña. Las villas, sí. */
   asalta(u) { if (u.mando && nodo(u.sitio).base) return this.saquea(u); const id = u.sitio, n = nodo(id), d = dueno(this.e, id), cae = !n.base && this.azar() < .25 + u.fuerza / 300; if (cae) { this.m.duenos[id] = u.casa; if (duenaDe(n) === u.casa) delete this.m.duenos[id]; const r = this.e.recursos; if (u.casa === this.e.casa) { r.influencia += 6; r.oro += 15; } if (d === this.e.casa) { r.influencia = Math.max(0, r.influencia - 5); r.oro = Math.max(0, r.oro - 10); } } u.fuerza = Math.round(u.fuerza * .7); this.cuenta(cae ? 'toma' : 'levanta', { u, id, d }); this.sigue(u, true); }
   // ---------- lo que mandas tú, y lo que te mandan a ti
@@ -76,19 +89,21 @@ export class Frentes {
   /** Una orden de ataque. `ids`: los dragones que van. `ya`: a la vista de la plaza en vez de a jornadas de distancia. */
   manda(casa, id, tipo, { ids = [], ya = false } = {}) { const s = this.salida(casa, id, tipo); if (!s) return null; const v = PASO[tipo][1], u = { id: 'u' + this.m.n++, tipo, casa, de: s.de, a: id, u: ya ? Math.max(0, s.L - 260 - v * 9) : 0, fuerza: tipo === 'dragon' ? 90 + 50 * ids.length : 110, est: 'marcha', t: 0, ata: true, mando: true, ...(ya && { cerca: true }) /* ya está a la puerta: nadie lo entretiene por el camino */, ...(ids.length && { ids }) }; this.m.unidades.push(u); this.cuenta('sale', { u, id, min: Math.max(1, Math.round((s.L - u.u) / v / 2.5 / 60)) }); return u; }
   /** Una sede no cambia de manos por un asalto, pero se le puede hacer daño. */
-  saquea(u, gana = this.azar() < .3 + u.fuerza / 320) { const id = u.sitio, d = dueno(this.e, id), mia = u.casa === this.e.casa, r = this.e.recursos, su = (k, v) => { r[k] = Math.max(0, r[k] + v); }; if (gana) { if (mia) { su('oro', 45); su('influencia', 8); this.e.fama.miedo = Math.min(100, this.e.fama.miedo + 2); } else if (d === this.e.casa) { su('oro', -30); su('comida', -25); } } else if (mia) su('tropas', -10); else if (d === this.e.casa) su('influencia', 6); u.fuerza = Math.round(u.fuerza * (gana ? .8 : .45)); u.aqui = false; this.cuenta(gana ? 'saqueo' : 'rechazo', { u, id, d }); u.est = 'retirada'; u.t = 0; }
+  saquea(u, gana = this.azar() < .3 + u.fuerza / 320) { const id = u.sitio, d = dueno(this.e, id), mia = u.casa === this.e.casa, r = this.e.recursos, su = (k, v) => { r[k] = Math.max(0, r[k] + v); }, arde = gana && mia && u.tipo === 'dragon' && nodo(id).base && this.e.reino[d]?.est === 'guerra'; if (gana) { if (mia) { su('oro', 45); su('influencia', 8); this.e.fama.miedo = Math.min(100, this.e.fama.miedo + 2); } else if (d === this.e.casa) { su('oro', -30); su('comida', -25); } } else if (mia) su('tropas', -10); else if (d === this.e.casa) su('influencia', 6); u.fuerza = Math.round(u.fuerza * (gana ? .8 : .45)); u.aqui = false; if (arde) arrasa(this.e, d); this.cuenta(arde ? 'arrasa' : gana ? 'saqueo' : 'rechazo', { u, id, d }); u.est = 'retirada'; u.t = 0; }
   /** Batallas y asedios en curso, con su sitio, para el mapa y para quien vuele. */
   focos() { const l = []; for (const u of this.m.unidades) if (u.est === 'batalla' && u.lado === 0) l.push({ id: u.id, tipo: u.tipo, x: u.frente.x, z: u.frente.z, a: u.casa, b: this.m.unidades.find(o => o.id === u.con)?.casa }); else if (u.est === 'asedio') { const n = nodo(u.sitio), p = mapToWorld(n.x, n.y); l.push({ id: u.id, tipo: 'asedio', x: p.x, z: p.z, a: u.casa, b: dueno(this.e, u.sitio), lugar: u.sitio }); } return l; }
 }
 /** Un parte de guerra en una frase. */
 export function parte(t, d, e) {
-  const yo = c => c === e.casa, N = c => c === 'trono' ? 'el Trono' : CASAS[c].nombre;
+  const yo = c => c === e.casa, mia = c => yo(c) || AMIGA.includes(e.reino?.[c]?.est), N = c => c === 'trono' ? 'el Trono' : CASAS[c].nombre;
   if (t === 'batalla') return { txt: `${d.a.tipo === 'flota' ? 'Combate naval' : 'Batalla'}: ${N(d.a.casa)} contra ${N(d.b.casa)}.`, mio: yo(d.a.casa) || yo(d.b.casa) };
   if (t === 'fin') return { txt: `${N(d.gana.casa)} vence. ${N(d.cae.casa)} se retira.`, mio: yo(d.gana.casa) || yo(d.cae.casa) };
+  if (t === 'acude') return { txt: `${N(d.u.casa)} acude en ayuda de ${nodo(d.id).nombre}.`, mio: mia(d.u.casa) || mia(d.d) || yo(d.contra) };
+  if (t === 'arrasa') return { txt: `${nodo(d.id).nombre} arde. La casa ${N(d.d)} ya no existe y sus tierras son de la casa ${N(d.u.casa)}.`, mio: true };
   if (t === 'sale') return { txt: d.u.tipo === 'dragon' ? `Alas en el cielo: la casa ${N(d.u.casa)} vuela hacia ${nodo(d.id).nombre}.` : d.u.tipo === 'flota' ? `La flota de la casa ${N(d.u.casa)} zarpa hacia ${nodo(d.id).nombre}.` : `El ejército de la casa ${N(d.u.casa)} marcha hacia ${nodo(d.id).nombre}.`, mio: yo(d.u.casa) || yo(dueno(e, d.id)) };
   if (t === 'saqueo') return { txt: `${N(d.u.casa)} golpea ${nodo(d.id).nombre} y se lleva lo que puede.`, mio: yo(d.u.casa) || yo(d.d) };
   if (t === 'rechazo') return { txt: `${nodo(d.id).nombre} aguanta. ${N(d.u.casa)} se retira.`, mio: yo(d.u.casa) || yo(d.d) };
-  if (t === 'asedio') return { txt: `${N(d.u.casa)} pone sitio a ${nodo(d.id).nombre}.`, mio: yo(d.u.casa) || yo(d.d) };
+  if (t === 'asedio') return { txt: !yo(d.d) && mia(d.d) ? `${N(d.u.casa)} pone sitio a ${nodo(d.id).nombre}. Son de los tuyos: piden ayuda.` : `${N(d.u.casa)} pone sitio a ${nodo(d.id).nombre}.`, mio: yo(d.u.casa) || mia(d.d) };
   if (t === 'toma') return { txt: `${nodo(d.id).nombre} cae en manos de ${N(d.u.casa)}.`, mio: yo(d.u.casa) || yo(d.d) };
   if (t === 'levanta') return { txt: `${N(d.u.casa)} levanta el sitio de ${nodo(d.id).nombre}.`, mio: yo(d.u.casa) || yo(d.d) }; return null;
 }

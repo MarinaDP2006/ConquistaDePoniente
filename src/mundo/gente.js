@@ -43,6 +43,8 @@ export class Gente {
   /** Arrollar a un vecino con el caballo se paga: a nadie le gusta ese señor. */
   atropello(k) { if (k.pueblo) { for (const t of K.aplica(this.e, { confianza: -1 })) this.ui.avisa(t + '.'); } else if (this.rel === 'guerra') this.alarma(); }
   alarma() { if (this.alzados || this.rel === 'propia') return; this.alzados = true; son.cuerno(); this.ui.dice('Guardia', DICE.alarma, 4); for (const k of this.l) if (k.guardia && !this.oculto(k) && plano(k.raiz.position, this.c.j.p) < 55) { if (k.sol) this.licencia(k); this.arma(k, 0); } for (const t of K.aplica(this.e, { confianza: -3, miedo: 2 })) this.ui.avisa(t + '.'); }
+  /** Cae la casa que pagaba a esta guardia: sueltan el hierro y desde ahora mandas tú. */
+  rinde() { this.rel = 'ruina'; this.mandas = true; this.alzados = false; for (const k of this.l) if (k.guardia && !k.tendido) { if (k.sol) this.licencia(k); k.rinde = k.sinPelea = k.puesto = true; } }
   ataca(presa) { this.batalla = true; son.cuerno(); for (const k of this.banda) if (!k.fuera) this.arma(k, 0).then(s => { if (s && presa) s.presa = presa; }); }
   /** Un golpe tuyo que no ha dado a ningún enemigo. */
   golpe(p, r, al, an) {
