@@ -23,7 +23,7 @@ export class Materias {
   apunta(k) { this.falta.set(k, (this.falta.get(k) ?? 0) + 1); }
   de(m, o) { let r = this.m.get(m.uuid); if (r) return r.b; const b = this.crea(m, o); this.m.set(m.uuid, { b, m, ver: m.version }); m.addEventListener('dispose', () => { this.m.delete(m.uuid); b.dispose(true, false); }); return b; }
   crea(m, o) {
-    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); new Retoque(b, m, this);
+    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); b.brdf.baseDiffuseModel = 2 /* Lambert, como estaba pintado el juego, y el más barato */; new Retoque(b, m, this);
     b.sideOrientation = Material.CounterClockWiseSideOrientation; this.ajusta(b, m); return b;
   }
   ajusta(b, m) {
@@ -31,7 +31,7 @@ export class Materias {
     const r = m.roughnessMap ?? m.metalnessMap ?? m.aoMap; b.metallicTexture = this.textura(r); b.useRoughnessFromMetallicTextureGreen = !!m.roughnessMap; b.useRoughnessFromMetallicTextureAlpha = false; b.useMetallnessFromMetallicTextureBlue = !!m.metalnessMap; if (m.aoMap) { b.ambientTexture = this.textura(m.aoMap); b.ambientTextureStrength = m.aoMapIntensity; }
     b.emissiveColor = m.emissive ? new Color3(m.emissive.r, m.emissive.g, m.emissive.b).scale(m.emissiveIntensity) : Color3.Black(); b.emissiveTexture = this.textura(m.emissiveMap); b.backFaceCulling = m.side !== THREE.DoubleSide; b.cullBackFaces = m.side !== THREE.BackSide; b.twoSidedLighting = m.side === THREE.DoubleSide; b.alpha = m.transparent ? m.opacity : 1; b.disableDepthWrite = !m.depthWrite; b.fogEnabled = false; /* el aire lo pone el retoque */
     b.transparencyMode = m.transparent ? 2 : m.alphaTest > 0 ? 1 : 0; b.alphaCutOff = m.alphaTest || .4; b.useAlphaFromAlbedoTexture = !!m.map && (m.transparent || m.alphaTest > 0); if (m.blending === THREE.AdditiveBlending) b.alphaMode = Constants.ALPHA_ADD;
-    b.environmentIntensity = 1; b.maxSimultaneousLights = 6;
+    b.environmentIntensity = 1; b.maxSimultaneousLights = 10;
   }
   sigue(cam) { this.cam = cam; for (const r of this.m.values()) { if (r.b.nada) continue; const m = r.m, b = r.b; if (r.ver !== m.version) { r.ver = m.version; this.ajusta(b, m); continue; } if (m.color) b.albedoColor.set(m.color.r, m.color.g, m.color.b); if (m.emissive) { const k = m.emissiveIntensity; b.emissiveColor.set(m.emissive.r * k, m.emissive.g * k, m.emissive.b * k); } if (m.transparent) b.alpha = m.opacity; for (const t of [m.map, m.normalMap]) if (t) { const q = this.t.get(t.uuid); if (q && q.ver !== t.version) this.textura(t); } } }
 }
