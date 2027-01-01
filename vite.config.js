@@ -85,7 +85,8 @@ export default defineConfig({
           groups: [
             { name: 'three-vendor', test: /[\\/]node_modules[\\/]three[\\/]/, priority: 3 },
             { name: 'reino', test: /[\\/](?:datos[\\/]casas|mapa[\\/]geografia)\.js$/, priority: 2 },
-            { name: 'historia', test: /[\\/]datos[\\/](?:cronicas|misiones|voces|rivales)\.js$/, priority: 1 }
+            { name: 'historia', test: /[\\/]datos[\\/](?:cronicas|misiones|voces|rivales)\.js$/, priority: 1 },
+            /* oficios y patios: tablas que no dependen de nada más que de three, para que el trozo grande no crezca sin fin */ { name: 'oficios', test: /[\\/](?:personajes[\\/]clips|mundo[\\/]patios)\.js$/, priority: 1 }
           ]
         }
       }

@@ -6,7 +6,7 @@ import { Taller, viento } from './taller.js';
 import { FICHAS } from './fichas.js';
 import { CLIPS, util, coloca, A_DOS } from './clips.js';
 import { mechones } from './piezas.js';
-import { volumen } from '../mundo/recorte.js';
+import { sombraJusta, volumen } from '../mundo/recorte.js';
 import { Trapo } from './trapo.js'; import { mundo } from '../mundo/jolt.js';
 
 const BASE = import.meta.env.BASE_URL + 'humanos';
@@ -33,7 +33,7 @@ const CON_CAPA = {
   espalda: { L: [[-.02, 0, .17], [-1.02, -1.02, 0]], R: [[-.02, 0, .17], [-1.12, -.96, 0]] },
 };
 const EMPUNA_ = new THREE.Euler(Math.PI / 2 + .3, 0, 0);
-const FIJA = { lanza: 1, apoyo: .85, juntas: .7, copa: .6 };
+const FIJA = { lanza: 1, apoyo: .85, juntas: .12 /* con las manos recogidas no se camina: los brazos van sueltos */, copa: .6 };
 
 // Ruido barato compartido por piel y pelo.
 const RUIDO = `
@@ -44,20 +44,22 @@ vec3 relieve(vec3 n, vec3 pos, float h, float k){ vec3 dx=dFdx(pos),dy=dFdy(pos)
 /** Piel: color sin quemar, poros que se apagan de lejos, brillo irregular y luz que se cuela en rojo por el borde de la sombra. */
 function pielSombreada(sh) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
-    .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 q=diffuseColor.rgb; float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=max(vec3(0.),mix(vec3(l),q,1.06))*mix(.74,.9,l); }')
+    .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 q=diffuseColor.rgb; float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=max(vec3(0.),mix(vec3(l),q,1.1))*mix(.6,.76,l); }')
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat poroK=1.-smoothstep(.25,1.1,length(fwidth(vMapUv))*900.); float poro=rv(vMapUv*900.)*.6+rv(vMapUv*1700.)*.4; roughnessFactor*=mix(1.,.82+.36*poro,poroK);')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=relieve(normal,-vViewPosition,poro*poroK,.00035);')
-    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); reflectedLight.directDiffuse/=1.+.75*lu; }');
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.09,.022,.012)*smoothstep(.0,.12,lu)*(1.-smoothstep(.12,.5,lu)); reflectedLight.directDiffuse/=1.+1.15*lu; }\n{ /* lo que mira al suelo recibe menos cielo: mentón, cejas, nariz y axilas dejan de ser una máscara lisa */ float ab=inverseTransformDirection(normal,viewMatrix).y; reflectedLight.indirectDiffuse*=mix(.42,1.,smoothstep(-.75,.55,ab)); }');
 }
 /** Pelo: mechones finos a lo largo de la melena (la textura lisa no trae ninguno), raíz más oscura y puntas que se apagan. */
 const peloSombreado = liso => sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
     .replace('#include <map_fragment>', `#include <map_fragment>
-	diffuseColor.rgb = diffuse * max(sampledDiffuseColor.rgb, vec3(.42)); /* entre hebra y hebra la textura es negra, y en un pelo claro eso son tachones */ diffuseColor.rgb *= mix(.72, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
+	diffuseColor.rgb = diffuse * .74 * max(sampledDiffuseColor.rgb, vec3(.36)); /* entre hebra y hebra la textura es negra, y en un pelo claro eso son tachones */ diffuseColor.rgb *= mix(.72, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
 	${liso ? '' : /* pelo corto: la hebra sale de su propia textura, comparada con ella misma borrosa */ 'float bor=dot(texture2D(map,vMapUv,3.6).rgb,vec3(.333)),raya=smoothstep(.45,1.6,dot(sampledDiffuseColor.rgb,vec3(.333))/max(bor,.02));'} float lejos=1.-smoothstep(.3,1.4,fwidth(vMapUv.x)*330.); float hebra=${liso ? 'mix(.5,rv(vec2(vMapUv.x*330.,vMapUv.y*5.))*.55+rv(vec2(vMapUv.x*140.+3.,vMapUv.y*3.))*.45,max(.35,lejos))' : 'raya'}; float mecha=${liso ? 'rv(vec2(vMapUv.x*38.+7.,vMapUv.y*2.2))' : '.6'};
-	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : 'mix(.7,1.16,raya)'};`)
+	diffuseColor.rgb *= ${liso ? 'mix(.3,1.14,smoothstep(.12,.82,hebra))*mix(.58,1.08,mecha)' : 'mix(.7,1.16,raya)'};
+	${liso ? '{ /* la punta se abre en hebras: sin esto acababa en escalones */ float pa=texture2D(map,vMapUv,-1.).a; float fino=rv(vec2(vMapUv.x*520.,vMapUv.y*3.)); pa=clamp(pa-(1.-smoothstep(.55,.98,pa))*fino*.4,0.,1.); diffuseColor.a=clamp((pa-.45)/max(fwidth(pa)*1.4,.08)+.5,0.,1.); /*PUNTA*/ }' : ''}`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.86,roughnessFactor,smoothstep(.35,.95,hebra)); /* brilla la hebra, no el casco entero */')
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : 'normal=relieve(normal,-vViewPosition,raya,.0007);'));
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : 'normal=relieve(normal,-vViewPosition,raya,.0007);'))
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lu=dot(reflectedLight.directDiffuse,vec3(.333)); reflectedLight.directDiffuse/=1.+1.1*lu; }\n{ /* lo que mira al suelo recibe menos cielo: mentón, cejas, nariz y axilas dejan de ser una máscara lisa */ float ab=inverseTransformDirection(normal,viewMatrix).y; reflectedLight.indirectDiffuse*=mix(.38,1.,smoothstep(-.75,.55,ab)); }');
 };
 
 /** Los ojos giran en su cuenca y la melena larga llega tarde a los giros: las dos cosas, en la gráfica. */
@@ -65,8 +67,8 @@ function ojoVivo(m, malla, uni) {
   const p = malla.geometry.attributes.position, c = [new THREE.Box3(), new THREE.Box3()]; for (let i = 0; i < p.count; i++) c[p.getX(i) > 0 ? 0 : 1].expandByPoint(V.fromBufferAttribute(p, i)); const [a, b] = c.map(q => { const o = q.getCenter(new THREE.Vector3()); o.z = q.min.z + (q.max.x - q.min.x) / 2; return o; }), antes = m.onBeforeCompile, clave = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => { antes?.call(m, s, r); Object.assign(s.uniforms, { uOjo: uni, uOa: { value: a }, uOb: { value: b } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uOjo; uniform vec3 uOa,uOb; vec3 mirada(vec3 v){ float c=cos(uOjo.y),s=sin(uOjo.y); v=vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c); c=cos(uOjo.x); s=sin(uOjo.x); return vec3(v.x*c+v.z*s,v.y,v.z*c-v.x*s); }').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=mirada(objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 oc=position.x>0.?uOa:uOb; transformed=oc+mirada(transformed-oc); }'); }; m.customProgramCacheKey = () => 'ojo-vivo' + clave; m.needsUpdate = true;
 }
-function peloVivo(m, av, y, nuca) {
-  const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { antes?.call(m, s, r); Object.assign(s.uniforms, { uTi: av.tiron, uPt: viento, uPy: { value: y }, uNu: { value: nuca } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uTi; uniform vec2 uNu; uniform float uPt,uPy;').replace('#include <skinning_vertex>', '{ /* por detrás cae por fuera del cuello de la ropa */ float nu=(position.y-uNu.x-.035)/.1; transformed.z-=.07*exp(-nu*nu)*smoothstep(.0,.04,uNu.y-position.z); float pw=smoothstep(0.,.24,uPy-position.y); pw*=pw; transformed.x+=pw*(clamp(uTi.x*.34,-.05,.05)+.0035*sin(uPt*1.9+position.y*14.)); transformed.z+=pw*(clamp(uTi.z*.3,-.05,.0)*step(position.z,.03)+.003*sin(uPt*1.5+position.x*11.)); transformed.y+=pw*clamp(uTi.y*.22,0.,.07); }\n#include <skinning_vertex>'); }; m.customProgramCacheKey = () => 'pelo-vivo' + clave; m.needsUpdate = true;
+function peloVivo(m, av, y, nuca, fin) {
+  const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { antes?.call(m, s, r); Object.assign(s.uniforms, { uTi: av.tiron, uPt: viento, uPy: { value: y }, uNu: { value: nuca } }); s.uniforms.uPb = { value: fin }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPp; uniform float uPb;').replace('/*PUNTA*/', '{ /* cada mechón acaba a su altura y se afina: ni flequillo de tijera ni agujeros redondos */ float an=atan(vPp.x,.06-vPp.z)*.12,c=uPb+.012+.075*rv(vec2(an*85.,1.))+.05*rv(vec2(an*520.,4.)); diffuseColor.a*=smoothstep(c-.012,c+.02,vPp.y); }'); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPp; uniform vec3 uTi; uniform vec2 uNu; uniform float uPt,uPy;').replace('#include <skinning_vertex>', 'vPp=position; { /* por detrás cae por fuera del cuello de la ropa */ float nu=(position.y-uNu.x-.035)/.1; transformed.z-=.07*exp(-nu*nu)*smoothstep(.0,.04,uNu.y-position.z); float pw=smoothstep(0.,.24,uPy-position.y); pw*=pw; transformed.x+=pw*(clamp(uTi.x*.34,-.05,.05)+.0035*sin(uPt*1.9+position.y*14.)); transformed.z+=pw*(clamp(uTi.z*.3,-.05,.0)*step(position.z,.03)+.003*sin(uPt*1.5+position.x*11.)); transformed.y+=pw*clamp(uTi.y*.22,0.,.07); }\n#include <skinning_vertex>'); }; m.customProgramCacheKey = () => 'pelo-vivo2' + clave; m.needsUpdate = true;
 }
 
 /** Las dos puntas de una vaina, en su propio espacio. */
@@ -88,7 +90,7 @@ export class Persona {
     await f.viste(t, this); if (!f.sinMechones) mechones(t); t.ocultaPiel(); av.group.add(t.grupo);
     this.piel(); if (f.barba) await this.barba(f.barba);
     for (const m of av.group.children) if (m.isSkinnedMesh) { m.castShadow = !m.userData.softPass; m.receiveShadow = true; }
-    if (!t.tosca) { av.tiron ??= { value: new THREE.Vector3() }; const e = av.proxies.get('eyes')?.mesh; if (e) ojoVivo(e.material, e, av.ojo = { value: new THREE.Vector2() }); if (cu.hair === 'long01') { const y = t.h.Head.pos.y + .02, P = av.proxies.get('hair'), l = new Set([P?.mesh.material, P?.soft?.material]); av.group.traverse(o => { if (o.name === 'mechones') l.add(o.material); }); for (const m of l) if (m) peloVivo(m, av, y, new THREE.Vector2(t.h.Neck.pos.y, t.h.Neck.pos.z)); } }
+    if (!t.tosca) { av.tiron ??= { value: new THREE.Vector3() }; const e = av.proxies.get('eyes')?.mesh; if (e) ojoVivo(e.material, e, av.ojo = { value: new THREE.Vector2() }); if (cu.hair === 'long01') { const y = t.h.Head.pos.y + .02, P = av.proxies.get('hair'), l = new Set([P?.mesh.material, P?.soft?.material]); av.group.traverse(o => { if (o.name === 'mechones') l.add(o.material); }); const ps = P?.mesh.geometry.attributes.position; let fin = 9; if (ps) for (let i = 0; i < ps.count; i++) fin = Math.min(fin, ps.getY(i)); fin = Math.max(fin, t.h.Hips.pos.y + .12); /* más abajo la tapa la falda y parecía cortada a escuadra */ for (const m of l) if (m) peloVivo(m, av, y, new THREE.Vector2(t.h.Neck.pos.y, t.h.Neck.pos.z), m === P?.mesh.material || m === P?.soft?.material ? fin : -9); } }
     av.bones.forEach(b => { b.userData.q = b.quaternion.clone(); b.userData.p = b.position.clone(); });
     this.h = {}; this.reposo = {}; for (const b of av.bones) { const n = b.name.replace('mixamorig:', ''); this.h[n] = b; this.reposo[n] = b.matrixWorld.clone(); const w = new THREE.Quaternion(); b.getWorldQuaternion(w); b.userData.w = w.premultiply(this.raiz.getWorldQuaternion(new THREE.Quaternion()).invert()); b.userData.wi = b.userData.w.clone().invert(); }
     this.dedos(); this.baja = 0; this.talla = 1;
@@ -101,11 +103,12 @@ export class Persona {
     this.lleva = (this.taller.manos ?? []).map(m => m.L[0]).join(''); for (const { obj, L, rot } of this.taller.manos ?? []) this.enMano(obj, L, rot);
     if (f.brilla) for (const l of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.0075, 10, 8), new THREE.MeshBasicMaterial({ color: f.brilla })), e = this.av.proxies.get('eyes').mesh.geometry.attributes.position, c = new THREE.Vector3(); let n = 0, z = -9; for (let i = 0; i < e.count; i++) if (Math.sign(e.getX(i)) === l) { c.x += e.getX(i); c.y += e.getY(i); z = Math.max(z, e.getZ(i)); n++; } this.taller.cuelga(o, 'Head', new THREE.Vector3(c.x / n, c.y / n, z - .003)); }
     volumen(this.raiz);
+    sombraJusta(this.raiz);
     this.calidad = calidad; this.nace = { ...this };
     return this;
   }
   /** Coloca un objeto en la mano: +Y del objeto, hacia arriba con el brazo colgando. */
-  enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.userData.mano = L; obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy((obj.name === 'escudo' ? this.agarreEsc : this.agarre)[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return obj; }
+  enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.userData.mano = L; obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy((obj.name === 'escudo' ? this.agarreEsc : this.agarre)[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return sombraJusta(obj); }
   /** El escudo va siempre derecho: con el brazo caído mira hacia fuera, pegado al muslo; en guardia, al frente. Nunca plano como una bandeja. */
   embraza(w, suelo) {
     if (this.esc === undefined) { this.esc = this.h.LeftHand.children.find(o => o.name === 'escudo') ?? null; if (this.esc) this.escQ = this.esc.quaternion.clone(); } if (!this.esc) return;
@@ -132,7 +135,7 @@ export class Persona {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); mat.vertexColors = true; mat.roughness = .56; mat.needsUpdate = true;
     mat.onBeforeCompile = pielSombreada; mat.customProgramCacheKey = () => 'piel-poniente';
-    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente4' + liso; m.needsUpdate = true; }
+    const pelo = av.proxies.get('hair'); if (pelo) for (const m of [pelo.mesh.material, pelo.soft?.material]) if (m) { const liso = fi.cuerpo.hair === 'long01'; m.roughness = .5; m.onBeforeCompile = peloSombreado(liso); m.customProgramCacheKey = () => 'pelo-poniente5' + liso; m.needsUpdate = true; }
   }
   async barba({ estilo = 'cerrada', color, largo = .02, n = 1500 }) {
     const av = this.av, p = av.pkg.base, mh = av.mh, ix = av.fullIndex, tri = [];
@@ -350,7 +353,7 @@ export class Persona {
 }
 
 const LIBRE = [[.16, 0, .46], [-1.02, -.05, 0]]; // sin escudo, el brazo libre equilibra atrás y a un lado: nunca se cruza con el de la espada
-const GUARDIA = { R: [[-.18, 0, .3], [-1.2, -.15, 0], [.05, 0, 0]], L: [[-.42, 0, .22], [-1.25, -.55, 0]] }, BLOQUEO = { R: [[-1.05, 0, .1], [-1.5, -.85, 0], [0, 0, .2]], L: [[-1.05, 0, .12], [-1.45, -.7, 0]] }, SUELO = { R: [[.12, 0, .8], [-.2, 2.35, 0]], L: [[.1, 0, .55], [-.3, -.5, 0]] }, RIENDA = { R: [[-.75, 0, .2], [-.75, -.2, 0]], L: [[-.75, 0, .2], [-.75, -.2, 0]] };
+const GUARDIA = { R: [[-.18, 0, .3], [-1.2, -.15, 0], [.05, 0, 0]], L: [[-.42, 0, .22], [-1.25, -.55, 0]] }, BLOQUEO = { /* la hoja cruzada por delante de la cara, no al hombro */ R: [[-1.43, -.29, .62], [-.41, -.78, -.14], [-.33, -.09, .07]], L: [[-1.05, 0, .12], [-1.45, -.7, 0]] }, SUELO = { R: [[.12, 0, .8], [-.2, 2.35, 0]], L: [[.1, 0, .55], [-.3, -.5, 0]] }, RIENDA = { R: [[-.75, 0, .2], [-.75, -.2, 0]], L: [[-.75, 0, .2], [-.75, -.2, 0]] };
 // Cada clave: [momento 0..1, brazos, giro del tronco]. La hoja cae sobre la mitad del recorrido.
 const ESC = new THREE.Quaternion(), ESC_A = new THREE.Quaternion(), CAIDO = new THREE.Quaternion().setFromEuler(new THREE.Euler(.06, 1.32, 0, 'YXZ')), ALFRENTE = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08, .25, 0));
 // Cada golpe es [momento, brazos, torsión del tronco, piernas]: `pie` adelanta la zancada (- la recoge), `baja` hunde la cadera, `inc` inclina el pecho.
@@ -361,7 +364,7 @@ export const GOLPES = {
   guarda: { T: .42, k: [[0, null, 0], [.45, { R: [[-.6, 0, -.42], [-1.55, -.7, 0]], L: [[.08, 0, .12], [-.75, -.3, 0]] }, .35, PASO(.05, .02, .08)], [.75, { R: [[-.4, 0, -.48], [-1.35, -.7, 0]] }, .32, PASO(0, .01, .05)], [1, null, 0]] },
   tajo: { T: .58, k: [[0, null, 0], [.3, { R: [[-2.3, 0, .55], [-1.5, 0, 0]], L: [[-.55, 0, .35], [-1.2, -.3, 0]] }, -.85, PASO(-.35, .03, -.1)], [.52, { R: [[-.95, 0, -.15], [-.3, -.2, 0]], L: [[.25, 0, .45], [-.9, 0, 0]] }, .8, PASO(1, .1, .2)], [.68, { R: [[-.45, 0, -.25], [-.5, -.5, 0]] }, .9, PASO(.95, .12, .26)], [1, null, 0]] },
   reves: { T: .56, k: [[0, null, 0], [.3, { R: [[-1.15, 0, -.75], [-1.7, -.6, 0]], L: [[-.3, 0, .3], [-1.3, -.5, 0]] }, .9, PASO(.3, .06, .1)], [.52, { R: [[-1.25, 0, .6], [-.35, 0, 0]], L: [[.35, 0, .3], [-.7, 0, 0]] }, -.75, PASO(-.7, .08, .06)], [.68, { R: [[-.8, 0, .95], [-.4, 0, 0]] }, -.85, PASO(-.75, .09, 0)], [1, null, 0]] },
-  estocada: { T: .62, k: [[0, null, 0], [.34, { R: [[.55, 0, .25], [-1.75, 0, 0]], L: [[-.8, 0, .15], [-.7, 0, 0]] }, -.75, PASO(-.5, .08, -.12)], [.5, { R: [[-1.35, 0, 0], [-.12, 0, 0], [-1.1, 0, 0]], L: [[.5, 0, .4], [-.4, 0, 0]] }, .75, PASO(1.45, .2, .3)], [.7, { R: [[-1.3, 0, 0], [-.2, 0, 0], [-1.1, 0, 0]] }, .7, PASO(1.4, .2, .28)], [1, null, 0]] },
+  estocada: { T: .62, k: [[0, null, 0], [.34, { R: [[.55, 0, .25], [-1.75, 0, 0]], L: [[-.8, 0, .15], [-.7, 0, 0]] }, -.75, PASO(-.5, .08, -.12)], [.5, { /* la punta va derecha al pecho del otro */ R: [[-2.15, .3, .78], [-.13, .06, .5], [1.2, .51, -.19]], L: [[.5, 0, .4], [-.4, 0, 0]] }, .75, PASO(1.45, .2, .3)], [.7, { R: [[-2.1, .3, .78], [-.2, .06, .5], [1.2, .51, -.19]] }, .7, PASO(1.4, .2, .28)], [1, null, 0]] },
   alto: { T: .72, k: [[0, null, 0], [.36, { R: [[-2.95, 0, .12], [-1.55, 0, 0]], L: [[-2.5, 0, .05], [-1.7, -.5, 0]] }, -.3, PASO(-.25, -.02, -.26)], [.54, { R: [[-.75, 0, -.05], [-.12, 0, 0]], L: [[-.7, 0, 0], [-.5, -.5, 0]] }, .3, PASO(1.05, .16, .42)], [.72, { R: [[-.4, 0, -.05], [-.25, 0, 0]], L: [[-.5, 0, 0], [-.6, -.5, 0]] }, .32, PASO(1, .18, .46)], [1, null, 0]] },
   bajo: { T: .6, k: [[0, null, 0], [.3, { R: [[.5, 0, .8], [-.5, 0, 0]], L: [[-.7, 0, .2], [-1.3, -.5, 0]] }, -.8, PASO(-.3, .16, .2)], [.52, { R: [[-.75, 0, -.3], [-.15, -.2, 0]] }, .7, PASO(.9, .22, .26)], [.7, { R: [[-1.9, 0, -.45], [-.6, -.4, 0]] }, .85, PASO(.8, .08, .02)], [1, null, 0]] },
   giro: { T: .86, vuelta: 1, k: [[0, null, 0], [.24, { R: [[-1.1, 0, -.6], [-1.6, -.6, 0]] }, .95, PASO(.4, .1, .1)], [.6, { R: [[-1.35, 0, .75], [-.15, 0, 0]], L: [[.3, 0, .6], [-.6, 0, 0]] }, -.5, PASO(-.5, .14, .14)], [.78, { R: [[-.9, 0, 1], [-.35, 0, 0]] }, -.8, PASO(-.8, .14, .1)], [1, null, 0]] },

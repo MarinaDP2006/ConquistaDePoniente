@@ -14,3 +14,5 @@
 /* La mirilla del fuego: roja con un enemigo debajo, tenue donde el cuello no llega. */
 .punto-mira { transition: border-color .12s, opacity .12s; } .punto-mira.enemigo { border-color: #ff5a3a; width: .9rem; height: .9rem; margin: -.45rem; } .punto-mira.lejos { opacity: .3; }
 .municion { position: absolute; left: calc(50% + 1.7rem); top: calc(50% + 1.1rem); margin: 0; font: 700 var(--t-m)/1 var(--dato); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, .6); white-space: nowrap; } .municion.bajo { color: #ff8a6a; } .en-vuelo .municion { display: none; }
+/* con la barra de un rival en pantalla sobran el lugar y la altura: se pisaban */
+.hud-vuelo.con-rival span { visibility: hidden; } .hud-vuelo.con-rival .suceso { top: calc(100% + 1.4rem); }

@@ -1,7 +1,8 @@
 // Dragones vivos: cuerpo de una pieza con esqueleto (cola, cuello, alas y patas) generado a medida de cada uno.
+import { lumbre } from '../efectos/lumbre.js';
 import * as THREE from 'three';
 import { Particulas, LLAMA, HUMO, ASCUA } from '../efectos/particulas.js';
-import { segun } from '../efectos/nivel.js';
+import { fx, segun } from '../efectos/nivel.js';
 import { materia, ruidoPeriodico } from '../cliente/nucleo/texturas.js';
 import { aRatos, deCache, visteMaterial, traslucida } from './escultura.js';
 import { volumenAlas, LIGERO } from '../mundo/recorte.js';
@@ -39,8 +40,8 @@ export const DRAGONES = {
     habilidad: { id: 'guarda', nombre: 'Guardiana', txt: 'Ruge por su jinete: tumba a la tropa cercana y durante cuatro segundos los virotes apenas te rozan.', dura: 4, espera: 24 }, rasgos: ['Protege a su jinete', 'Llama ancha y larga', 'Bien alimentada, poco rodada en batalla'],
   },
   caraxes: {
-    nombre: 'Caraxes', apodo: 'El Guiverno Sanguíneo', jinete: 'daemon', cuerpo: '#8a261a', vientre: '#8a4732', mancha: '#2a0f0d', manchas: .7, membrana: ['#6e2219', '#8f2f20'], cresta: '#5c2015', cuerno: '#5a2a1e', punta: '#8a6a45', barba: '#86683c', ollar: 1.45, ojo: '#d99a16', diente: '#a59570',
-    vertebras: [11, 17], torso: 1.42, brazo: [2.3, .2, 4.7, 1.05], pata: 1.02, cuello: 1.6, grosor: .82, largo: 1.7, envergadura: 1.46, tam: 1.8, perfil: [.25, .5, .44, .86, .54, .42, .37], musculo: .9, fuerte: 1, placa: .95, cuero: { surco: '#1d0504', hondo: .6, talla: 2.3, panza: 3, lustre: .3 }, alto: 1.02, testa: 1.36, luzAla: 1.5,
+    nombre: 'Caraxes', apodo: 'El Guiverno Sanguíneo', jinete: 'daemon', cuerpo: '#5f1a14', vientre: '#6d3b2d', mancha: '#1c0908', manchas: .8, membrana: ['#4a1611', '#682018'], cresta: '#3f140e', cuerno: '#5a2a1e', punta: '#8a6a45', barba: '#86683c', ollar: 1.45, ojo: '#d99a16', diente: '#a59570',
+    vertebras: [11, 17], torso: 1.42, brazo: [2.3, .2, 4.7, 1.05], pata: 1.02, cuello: 1.6, grosor: .82, largo: 1.7, envergadura: 1.46, tam: 1.8, perfil: [.25, .5, .44, .86, .54, .42, .37], musculo: .9, fuerte: 1, placa: .95, cuero: { surco: '#1d0504', hondo: .6, talla: 2.3, panza: 3, lustre: .3 }, alto: 1.02, testa: 1.36, luzAla: 1.1,
     tierra: { paso: 1.35, pulso: 1.6, ovillo: [.42, .2], reto: [-.14, .16], abre: .45, tienda: .75, sueno: .8, anda: 4.2, genio: 'acecha', furia: { arq: .27, est: .7, barre: [.08, 2.6], yergue: .26, abre: .15, tiembla: 1.5 } }, /* se recoge como una cobra y suelta el cuello de un latigazo */ // la serpiente: duerme en espiral, anda a tirones y amenaza irguiendo todo el cuello
     aire: { amp: 1.2, lag: 1.35, cuerpo: .7, diedro: .04, codo: .14, muneca: .2, reposo: [-.31, .33], testa: .5, vaiven: 1.7, cola: 1.6 }, dibujo: 'tigre', metal: .05, brillo: .35, escama: 1.7, sierpe: 1.15, ritmo: 1.28,
     cabeza: [1.08, 1.12, .9], cuernos: 'carnotauro', lomo: 'aletas', cola: 'hacha', faldon: true, dedos: [[10.4, -1.9], [8.5, -3.7], [6.1, -4.4], [3.8, -4.1]], feston: .2, roto: .09,
@@ -80,7 +81,7 @@ function forma(d, detalle) {
 /** Esculpe de antemano, a ratos, un dragón que va a hacer falta: de golpe eran tres décimas de segundo con el juego parado. */
 export const talla = (id, detalle, cede) => aRatos(id + detalle, forma(DRAGONES[id], detalle), cede);
 export class Dragon {
-  constructor(id, { piedra = null, detalle = LIGERO ? .62 : 1 } = {}) {
+  constructor(id, { piedra = null, detalle = LIGERO ? .62 : fx.fino } = {}) {
     const d = this.d = DRAGONES[id]; this.id = id; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); this.raiz.scale.setScalar(d.tam); this.t = Math.random() * 9; this.pose = 0; this.fase = 0; this.batir = 1; this.fauces = 0;
     const g = d.grosor, [NC, NT] = d.vertebras, to = d.torso, zc = -2.4 * to, cu = 5.2 * d.cuello, co = 9.5 * d.largo, bones = [], nodo = (n, p, padre) => { const b = new THREE.Bone(); b.name = n; b.userData.abs = p.clone(); if (padre) { b.position.copy(p).sub(padre.userData.abs); padre.add(b); } else b.position.copy(p); bones.push(b); b.userData.i = bones.length - 1; return b; };
     const pecho = this.pecho = nodo('pecho', V(0, 0, 1.2)), cadera = this.cadera = nodo('cadera', V(0, -.05, -1.6 * to), pecho); this.cola = []; this.cuello = [];
@@ -299,9 +300,9 @@ export class Dragon {
 }
 /** Lengua de fuego (Dracarys). La de Drogon es negra de verdad: tapa la luz en vez de sumarla. */
 export class Fuego {
-  constructor(escena, f) { this.f = f; this.on = false; this.fuerza = 1; this.debe = 0; this.q = new Particulas(escena, segun({ baja: 420, media: 900, alta: 1500 }), f); this.m = this.q.m; this.luz = { color: new THREE.Color(f.medio), intensity: 0, position: new THREE.Vector3() }; this.L = escena.userData.lumbre ??= Array.from({ length: segun({ baja: 1, media: 2 }) }, () => { const l = new THREE.PointLight(f.medio, 0, 60, 1.5); escena.add(l); return l; }); }
+  constructor(escena, f) { this.f = f; this.on = false; this.fuerza = 1; this.debe = 0; this.q = new Particulas(escena, segun({ baja: 420, media: 900, alta: 1500 }), f); this.m = this.q.m; this.luz = { color: new THREE.Color(f.medio), intensity: 0, position: new THREE.Vector3() }; this.L = lumbre(escena, f.medio); }
   /** Las luces del fuego son de la escena, siempre las mismas: las usa quien más arde. Una por dragón obligaba a rehacer todos los materiales cada vez que llegaba o se iba alguno, y a calcularlas aunque estuvieran apagadas. */
-  alumbra() { const q = this.luz, L = this.L, l = L.find(l => l.de === this) ?? L.reduce((a, b) => b.intensity < a.intensity ? b : a); if (l.de !== this && q.intensity <= l.intensity + 1) return; l.de = this; l.color.copy(q.color); l.intensity = q.intensity; l.position.copy(q.position); if (q.intensity < .5) l.de = l.intensity = 0; }
+  alumbra() { const q = this.luz, L = this.L, l = L.find(l => l.de === this) ?? L.reduce((a, b) => b.intensity < a.intensity ? b : a); if (l.de !== this && (q.intensity < 1 || !l.de?.esAscua && q.intensity <= l.intensity + 1)) return; l.de = this; l.distance = 60; l.decay = 1.5; l.color.copy(q.color); l.intensity = q.intensity; l.position.copy(q.position); if (q.intensity < .5) l.de = l.intensity = 0; }
   /** Drogon guarda dos llamas: la de la serie y la negra de los libros. */
   tinte(f) { if (this.t_ === f) return; this.t_ = f; const u = this.m.material.uniforms; u.a.value.set(f.claro); u.b.value.set(f.medio); u.co.value.set(f.borde); u.negro.value = f.negro; this.luz.color.set(f.medio); }
   /** La boca solo suelta llama, humo y ascuas; el recorrido lo hace la gráfica. `suelo`: cota donde la llama se aplasta y se abre. */

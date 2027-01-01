@@ -90,7 +90,7 @@ export class Companero {
   despega() { if (!this.enTierra || this.trepa) return; this.enTierra = false; this.desp = 0; this.vy = 10; this.vel = 9; this.d.gesto('Sōvēs'); this.son?.aleteo(); this.voz(); }
   /** Subir y bajar cuestan: se trepa por el ala plegada hasta la silla, o se baja por ella. Devuelve cierto mientras dura. */
   escala(dt, jug) {
-    const q = this.trepa; if (!q) return false; this.pinta(dt, 0, jug, true); this.coloca(jug); if (!trepa(q, jug.persona, dt)) this.trepa = null; return !!this.trepa;
+    const q = this.trepa; if (!q) return false; const k = a => !jug.quieto && pulsada(a), alza = k('saltar') || !jug.quieto && touchAxes.alza > .6; if (q.sube && alza) q.vuela = true; /* la orden de despegar no se pierde por darla a media subida */ this.pinta(dt, 0, jug, true); this.coloca(jug); if (!trepa(q, jug.persona, dt * (q.vuela || k('adelante') || k('correr') ? 2.1 : 1.25))) { this.trepa = null; if (q.vuela) this.despega(); } return !!this.trepa;
   }
   /** Dónde pone el pie quien baja: [x, z]. */
   pie() { const c = Math.cos(this.rumbo), s = Math.sin(this.rumbo), z = this.z, B = this.d.bultos(); let m = null, d = 0; for (const l of [1, -1]) for (const [x, k] of this.d.estribos(l)) { /* junto a la zarpa del ala */ const y = z.terr.y(x, k); if (z.obra.dentro(x, k, y) || y <= (z.d.agua ?? -1e9) + .4) continue; /* y donde no esté él mismo: al enroscarse deja a veces el cuello justo ahí */ let e = 0; for (const [b, r] of B) { const h = Math.max(y + .15, Math.min(y + 1.6, b.y)) - b.y; if (Math.abs(h) < r) e = Math.max(e, Math.sqrt(r * r - h * h) + .4 - Math.hypot(x - b.x, k - b.z)); } if (e < .3) return [x, k]; if (!m || e < d) { m = [x, k]; d = e; } } return m ?? [this.p.x + c * 4, this.p.z - s * 4]; }

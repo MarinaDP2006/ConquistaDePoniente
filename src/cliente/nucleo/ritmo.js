@@ -2,7 +2,7 @@
 // Primero cede resolución. Si eso no alivia, el tapón no son los píxeles y quita trabajo. Lo aprendido se guarda para ese equipo: la próxima vez empieza ya en su sitio.
 const CLAVE = 'poniente.ritmo', MAX = 3;
 export class Ritmo {
-  constructor(quien = '') { Object.assign(this, { quien, a: 1, n: 0, ms: 16.7, l: [], t: 0, mal: 0, bien: 0, tope: 1, min: 0, calma: 0, ya: null }); try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g?.q === quien && g.a >= .5 && g.a <= 1 && g.n >= 0 && g.n <= MAX) { this.a = g.a; this.n = g.n; } } catch { /* sin nada guardado */ } }
+  constructor(quien = '') { Object.assign(this, { quien, a: 1, n: 0, ms: 16.7, l: [], t: 0, mal: 0, bien: 0, tope: 1, min: 0, calma: 0, ya: null }); try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g?.q === quien && g.a >= .5 && g.a <= 1 && g.n >= 0 && g.n <= MAX) { this.a = g.a; this.n = g.n; this.sabe = true; } } catch { /* sin nada guardado */ } }
   /** Un cuadro más. Devuelve si ha cambiado algo. */
   cuadro(ms, meta = 16.7) {
     const suelto = ms > 1200 && !this.largo; this.largo = ms > 1200; if (suelto) return false; /* uno solo es una carga; dos seguidos, que no puede con su alma */ this.l.push(ms); if ((this.t += ms) < 700 || this.l.length < (ms > 300 ? 2 : 4)) return false; const l = this.l.sort((x, y) => x - y); this.ms = l[l.length >> 1]; this.l = []; this.t = 0; if (this.calma > 0) { this.calma--; return false; }

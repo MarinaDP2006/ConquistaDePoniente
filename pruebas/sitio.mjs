@@ -1,0 +1,16 @@
+// La gente ocupa sitio: nadie dentro de nadie, nadie clavado en una puerta ni contra un muro, y las plazas se despejan cuando hay guerra.
+import { preview } from 'vite'; import { chromium } from './playwright.mjs';
+const sv = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errores = []; let mal = 0;
+const ok = (x, t, d = '') => { console.log(x ? '  bien ' : '  MAL  ', t, x ? '' : d); if (!x) mal++; }; p.on('pageerror', e => errores.push(e.message)); p.setDefaultTimeout(90000);
+await p.addInitScript(() => { localStorage.setItem('poniente.ajustes', JSON.stringify({ calidad: 'media', pausaOculta: false })); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {}; });
+await p.goto(`http://127.0.0.1:${sv.httpServer.address().port}/?prueba`); await p.waitForFunction(() => window.poniente && !poniente.ocupado);
+for (const [casa, quien] of [['targaryen', 'daenerys'], ['stark', 'jon']]) {
+  await p.evaluate(([c, q]) => { const e = poniente.nueva(c, q); e.hechos.anda = true; poniente.entra(e); }, [casa, quien]); await p.waitForFunction(() => poniente.campo && !poniente.ocupado && !document.querySelector('.carga'));
+  const r = await p.evaluate(async () => {
+    const c = poniente.campo, m = poniente.motor; m.vista = null; const todos = () => [...c.paseo.g.flatMap(g => g.l.filter(f => !f.fuera).map(f => ['paseante', f.p])), ...c.vecinos.filter(k => !k.adentro && !k.tendido && k.raiz.visible).map(k => [k.id, k.raiz.position]), ...c.npcs.map(k => [k.id, k.raiz.position])], juntos = () => { const l = todos(), o = []; for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) { const d = l[i][1].distanceTo(l[j][1]); if (d < .5) o.push(l[i][0] + '+' + l[j][0] + ' ' + d.toFixed(2)); } return o; };
+    const anda = async s => { for (let i = 0; i < s * 20; i++) { c.combate.intocable = 9; c.avanza(.05, m.cam); if (i % 20 === 0) await new Promise(r => setTimeout(r)); } }; await anda(8); const paz = juntos(); for (let i = 0; i < 4; i++) await c.combate.recluta('guardia-lannister', 0, { x: c.j.p.x + 12 + i, y: c.j.p.y, z: c.j.p.z + 12 }); await anda(20); const guerra = juntos();
+    /* quien huye avanza de verdad: nadie corre contra una pared */ const huyen = c.vecinos.filter(k => k.huye && !k.adentro), de = huyen.map(k => k.raiz.position.clone()); await anda(6); const clavados = huyen.filter((k, i) => k.huye && !k.adentro && (k.v ?? 0) > 1 && k.raiz.position.distanceTo(de[i]) < .4).map(k => k.id); m.vista = c; return { paz, guerra, clavados, n: todos().length };
+  });
+  ok(r.n > 4, `${casa}: hay gente (${r.n})`); ok(!r.paz.length, `${casa}: en paz nadie está dentro de nadie`, r.paz.join(' ; ')); ok(!r.guerra.length, `${casa}: y con enemigos en el patio, tampoco`, r.guerra.join(' ; ')); ok(!r.clavados.length, `${casa}: nadie huye contra un muro`, r.clavados.join());
+}
+ok(!errores.length, 'sin errores', errores.join(' | ')); await b.close(); await sv.close(); console.log(mal ? mal + ' fallos' : 'Todo en orden'); process.exit(mal ? 1 : 0);

@@ -18,11 +18,11 @@ jobs:
       matrix:
         include:
           - parte: misiones y mundo
-            pruebas: prueba:fases prueba:mundo prueba:manos prueba:calidad-auto prueba:frentes prueba:moradas prueba:montura prueba:escolta prueba:choques prueba:inicio
+            pruebas: prueba:fases prueba:mundo prueba:manos prueba:calidad-auto prueba:frentes prueba:refriega prueba:moradas prueba:montura prueba:escolta prueba:choques prueba:inicio
           - parte: vuelo y batallas
             pruebas: prueba:vuelo prueba:mundo-vivo prueba:guaridas prueba:gestos prueba:batallas prueba:peleas prueba:persigue prueba:sonido prueba:musica prueba:efectos prueba:jornada prueba:pistas
           - parte: lugares y humo
-            pruebas: prueba prueba:zonas prueba:puertas prueba:gente prueba:mando prueba:arranque prueba:ingles
+            pruebas: prueba prueba:zonas prueba:puertas prueba:gente prueba:sitio prueba:parones prueba:mando prueba:arranque prueba:ingles
           - parte: mandos y paredes
             pruebas: prueba:botones prueba:pilotaje prueba:paredes prueba:trazador prueba:descarga prueba:caballos prueba:postura prueba:barcos prueba:peso prueba:presenta prueba:deudas
           - parte: guerra

@@ -21,7 +21,7 @@ const PASO = { hueste: [1.4, 75], flota: [4.2, 120], dragon: [34, 260] }, CERCA 
 /** Un dragón no pregunta por los caminos. */
 const recta = (a, b) => { const A = nodo(a), B = nodo(b); if (!A || !B || a === b) return null; const p = mapToWorld(A.x, A.y), q = mapToWorld(B.x, B.y), L = Math.hypot(q.x - p.x, q.z - p.z); return { p: [[p.x, p.z], [q.x, q.z]], d: [0, L], L }; };
 export class Frentes {
-  constructor(estado) { this.e = estado; const m = estado.mundo ??= {}; for (const [k, v] of Object.entries({ sem: 1 + Math.floor(Math.random() * 2e9), n: 0, t: 0, prox: 25, unidades: [], duenos: {} })) m[k] ??= v; /* un pasajero o un arcón pueden haberlo estrenado antes */ this.m = m; for (const u of m.unidades) delete u.aqui; this.oyentes = new Set(); this.paso = 0; if (!m.unidades.length) for (const tipo of ['hueste', 'flota']) for (const casa of SALE[tipo]) this.sale(tipo, casa, true); }
+  constructor(estado) { this.e = estado; const m = estado.mundo ??= {}; for (const [k, v] of Object.entries({ sem: 1 + Math.floor(Math.random() * 2e9), n: 0, t: 0, prox: 25, unidades: [], duenos: {} })) m[k] ??= v; /* un pasajero o un arcón pueden haberlo estrenado antes */ this.m = m; m.unidades = m.unidades.filter(u => !u.ref); /* una batalla a medias no se reanuda sin su dueño */ for (const u of m.unidades) delete u.aqui; this.oyentes = new Set(); this.paso = 0; if (!m.unidades.length) for (const tipo of ['hueste', 'flota']) for (const casa of SALE[tipo]) this.sale(tipo, casa, true); }
   azar() { return (this.m.sem = this.m.sem * 48271 % 2147483647) / 2147483647; }
   de(l) { return l[Math.floor(this.azar() * l.length)]; }
   ruta(u) { return u.tipo === 'dragon' ? recta(u.de, u.a) : ruta(u.de, u.a, u.tipo === 'flota'); }
@@ -46,6 +46,7 @@ export class Frentes {
   tic(dt, ojo) {
     this.paso += dt; if (this.paso < .2 && !ojo) return; const d = ojo ? dt : this.paso; this.paso = 0; const m = this.m; m.t += d; const U = m.unidades;
     for (const u of U) {
+      if (u.ref) { /* la batalla de quien juega la lleva refriega.js: aquí solo pasa el tiempo */ u.t += d; u.lejos = ojo ? Math.hypot(u.x - ojo.x, u.z - ojo.z) : 1e9; if (u.fin != null) { u.fin -= d; if (u.est === 'retirada') { const a = u.r + (u.lado ? 0 : Math.PI) + Math.PI / 2; u.x += Math.sin(a) * u.vel * d; u.z += Math.cos(a) * u.vel * d; } if (u.fin <= 0) u.fuera = true; } continue; }
       const r = this.ruta(u); if (!r) { u.fuera = true; continue; } const p = this.pos(u); u.x = p.x + (u.dx ?? 0); u.z = p.z + (u.dz ?? 0); u.r = p.r; u.lejos = ojo ? Math.hypot(u.x - ojo.x, u.z - ojo.z) : 1e9; const [cerca, lejos] = PASO[u.tipo], v = (u.lejos < CERCA ? cerca : lejos) * (u.mando && !(u.lejos < CERCA) ? 2.5 : 1); u.t += d;
       if (u.est === 'marcha') { u.vel = v; u.u += v * d; if (u.u >= r.L - (u.ata ? 260 : 30)) this.llega(u); }
       else if (u.est === 'carga') { u.vel = u.tipo === 'hueste' ? 4.2 : 5.5; const o = U.find(x => x.id === u.con); if (!o || o.fuera) this.sigue(u); else { const k = Math.hypot(o.x - u.x, o.z - u.z); if (k > (u.tipo === 'hueste' ? 9 : 60)) { u.dx = (u.dx ?? 0) + (o.x - u.x) / k * u.vel * d; u.dz = (u.dz ?? 0) + (o.z - u.z) / k * u.vel * d; u.r = Math.atan2(o.x - u.x, o.z - u.z); } else this.choca(u, o); } }
@@ -55,7 +56,7 @@ export class Frentes {
       if (u.est === 'marcha' && u.dx) { const q = Math.exp(-.05 * d); u.dx *= q; u.dz *= q; }
     }
     // encuentros
-    for (let i = 0; i < U.length; i++) { const a = U[i]; if (a.est !== 'marcha' || a.fuera || a.tipo === 'dragon' || a.cerca) continue; for (let j = i + 1; j < U.length; j++) { const b = U[j]; if (b.est !== 'marcha' || b.tipo !== a.tipo || b.fuera || b.cerca || !enemigos(this.e, a.casa, b.casa)) continue; const k = Math.hypot(a.x - b.x, a.z - b.z); if (k < (Math.min(a.lejos, b.lejos) < CERCA ? 540 : 3200)) { a.est = b.est = 'carga'; a.con = b.id; b.con = a.id; a.t = b.t = 0; this.cuenta('carga', { a, b }); break; } } }
+    for (let i = 0; i < U.length; i++) { const a = U[i]; if (a.ref || a.est !== 'marcha' || a.fuera || a.tipo === 'dragon' || a.cerca) continue; for (let j = i + 1; j < U.length; j++) { const b = U[j]; if (b.est !== 'marcha' || b.tipo !== a.tipo || b.fuera || b.cerca || !enemigos(this.e, a.casa, b.casa)) continue; const k = Math.hypot(a.x - b.x, a.z - b.z); if (k < (Math.min(a.lejos, b.lejos) < CERCA ? 540 : 3200)) { a.est = b.est = 'carga'; a.con = b.id; b.con = a.id; a.t = b.t = 0; this.cuenta('carga', { a, b }); break; } } }
     if (U.some(u => u.fuera)) m.unidades = U.filter(u => !u.fuera); if ((m.prox -= d) <= 0) { m.prox = 25 + this.azar() * 30; for (const tipo of ['hueste', 'flota']) if (m.unidades.filter(u => u.tipo === tipo).length < SALE[tipo].length) { const l = SALE[tipo].filter(c => this.viva(c)); if (l.length) this.sale(tipo, this.de(l)); } }
   }
   choca(a, b) { const T = Math.min(a.lejos, b.lejos) < CERCA ? 75 + this.azar() * 45 : 40; const r = Math.atan2(b.x - a.x, b.z - a.z), x = (a.x + b.x) / 2, z = (a.z + b.z) / 2; for (const [u, o, k] of [[a, b, 0], [b, a, 1]]) { u.est = 'batalla'; u.con = o.id; u.t = 0; u.T = T; u.lado = k; u.frente = { x, z, r }; } this.cuenta('batalla', { a, b, x, z }); }

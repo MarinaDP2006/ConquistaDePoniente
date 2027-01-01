@@ -2,6 +2,7 @@
 // Si hay acero o un dragón encima corren a la puerta más próxima y no vuelven hasta que pasa.
 import { hornea, Multitud } from '../personajes/multitud.js';
 import { refugio } from './rutina.js';
+import { despejados, escondite } from './sitio.js';
 import { TIERRA, ANIMO } from '../cliente/datos/pueblo.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
 const { sin, cos, max, min, abs, hypot: H, atan2 } = Math, dif = a => atan2(sin(a), cos(a)), azar = (a, b) => a + Math.random() * (b - a), CLIPS = ['anda', 'espera', 'habla1', 'escucha', 'acarrea', 'porta', 'barre', 'corre', 'refugia'], CUANTOS = { baja: 10, media: 20, alta: 32, ultra: 46 };
@@ -9,7 +10,7 @@ export class Paseantes {
   constructor(campo) { this.c = campo; this.g = []; this.cola = []; this.vivo = true; this.calma = 0; }
   async monta() {
     const c = this.c, G = c.gente, n0 = CUANTOS[ajustes.calidad === 'auto' ? ajustes.perfilAuto ?? 'media' : ajustes.calidad] ?? 20, n = G.rel === 'ruina' ? 4 : n0, R = c.rejilla; if (!R) return this;
-    const P = this.P = R.puntos(Math.ceil(n * .8), 'gentio' + c.e.zona, { min: 5, max: 66, sep: 4.5 }); if (P.length < 4) return this;
+    const P = this.P = despejados(c.z, R.puntos(Math.ceil(n * .8), 'gentio' + c.e.zona, { min: 5, max: 66, sep: 4.5 })); if (P.length < 4) return this;
     for (const [s, de] of [['m', 'vecino-'], ['f', 'vecina-']]) {
       const h = await hornea(de + G.casa, CLIPS, .028).catch(() => null); if (!this.vivo) return this; if (!h) continue; const m = new Multitud(h, n >> 1); m.sexo = s; m.l.forEach((f, i) => { // de cada cinco: dos en corro, dos de paseo y uno a lo suyo
         const p = P[(i * 3 + (i % 5 < 2 ? 0 : s === 'f' ? 1 : 2)) % P.length], corro = i % 5 < 2, a = s === 'm' ? 0 : Math.PI; f.of = corro ? 0 : i % 5 < 4 ? 1 : 2; f.sexo = s; f.i = i; f.casa = p.clone(); if (corro) { f.casa.x += sin(a) * .62; f.casa.z += cos(a) * .62; f.mira = a + Math.PI; } f.p.copy(f.casa); f.r = f.mira ?? azar(-3, 3); f.brio = azar(1, 1.35); f.esp = azar(0, 8); f.clip = 'espera'; f.t0 = i * 3.7; f.obra = i % 2 ? 'barre' : 'acarrea'; }); c.escena.add(m.m); this.g.push(m); }
@@ -23,7 +24,7 @@ export class Paseantes {
     const f0 = this.cola.shift(); if (f0) { f0.cam = c.rejilla.camino(f0.p.x, f0.p.z, f0.pide.x, f0.pide.z); f0.k = 0; if (!f0.cam.length) f0.cam = null; f0.pide = null; }
     for (const m of this.g) { for (const f of m.l) {
       f.t0 += dt; const dj = H(f.p.x - j.x, f.p.z - j.z), susto = peligro && H(f.p.x - peligro.x, f.p.z - peligro.z) < 70 ? peligro : drag && H(f.p.x - drag.p.x, f.p.z - drag.p.z) < 32 ? drag.p : null; let clip = 'espera';
-      if (susto && !f.huye) { f.huye = true; f.cam = null; const q = refugio(c.gente, { raiz: { position: f.p } }, susto); f.meta = q?.p ?? null; if (q) this.pide(f, q.p); }
+      if (susto && !f.huye) { f.huye = true; f.cam = null; const q = refugio(c.gente, { raiz: { position: f.p } }, susto); f.meta = q?.p ?? null; const r = q?.p ?? (c.gente.P && escondite(c.gente, f.p, susto)); if (r) this.pide(f, r); }
       if (f.huye) {
         if (!f.dentro) { if (f.cam || f.pide) { if (f.cam) { this.anda(f, 3.9, dt); clip = 'corre'; } else clip = 'refugia'; if (f.meta && H(f.meta.x - f.p.x, f.meta.z - f.p.z) < 1.8) f.dentro = true; } else clip = 'refugia'; }
         if (!susto && !this.calma) { f.huye = f.dentro = false; f.cam = null; f.esp = azar(1, 6); this.pide(f, f.casa); }
