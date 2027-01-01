@@ -27,7 +27,7 @@ export class Dibujante {
   async alista(esc, cam, cede = () => pausa(0), prisa = () => false, tope = 6000) {
     const P = this.P, c = P.casa(esc), l = []; esc.updateMatrixWorld(); esc.traverse(o => { if (o.isLight) { if (o.color && !o.isLightProbe) P.luz(c, o); } else if ((o.isMesh || o.isPoints || o.isLine) && o.geometry?.attributes.position) l.push(o); }); P.bruma(c.s, esc); c.amb.sigue(esc); c.s.activeCamera = c.cam; for (let i = 0; i < 120 && !c.amb.t?.isReady(); i++) await pausa(12); /* sin la luz del cielo saldrían otros programas, y habría que hacerlos dos veces */ let t = performance.now(); const listas = [];
     for (const o of l) { if (c.muerta) return; const r = P.pareja(c, o); r.vez ??= P.vez; listas.push(r); this.encarga(c, r); if (!prisa() && performance.now() - t > 6) { await cede(); t = performance.now(); } }
-    const fin = performance.now() + tope; let q = listas; while (!c.muerta && (q = q.filter(r => !r.m.isDisposed() && !this.encarga(c, r))).length && performance.now() < fin) await pausa(16); await cede();
+    const fin = performance.now() + tope; let q = listas; while (!c.muerta && (q = q.filter(r => !r.m.isDisposed() && !this.encarga(c, r))).length && performance.now() < fin) await pausa(16); P.aligera(); await cede();
   }
   /** Pide el programa de un objeto y el de su sombra. ¿Están ya? */
   encarga(c, r) { const k = r.m.thinInstanceCount, vacia = r.o.isInstancedMesh && !k; if (vacia) r.m.thinInstanceCount = 1; /* que se compile como lo que será */ try { const a = r.m.isReady(true), g = r.cs && c.sombra; let b = true; if (g) for (const sm of r.m.subMeshes) b = g.isReady(sm, r.m.hasThinInstances, false) && b; return a && b; } catch { return true; } finally { if (vacia) r.m.thinInstanceCount = 0; } }

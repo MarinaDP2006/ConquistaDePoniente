@@ -11,6 +11,8 @@ import { ShadowDepthWrapper } from '@babylonjs/core/Materials/shadowDepthWrapper
 import { Retoque } from './traductor.js';
 import { sombreador } from './sombreador.js';
 const FOR = { [THREE.RGBAFormat]: Constants.TEXTUREFORMAT_RGBA, [THREE.RedFormat]: Constants.TEXTUREFORMAT_R, [THREE.RGFormat]: Constants.TEXTUREFORMAT_RG }, VUE = { [THREE.RepeatWrapping]: 1, [THREE.ClampToEdgeWrapping]: 0, [THREE.MirroredRepeatWrapping]: 2 };
+/** Aparte, para que no sujete lo mismo que espera ver morir. */
+const suelto = (T, id, b) => () => { if (T.get(id) === b) { T.delete(id); b.dispose(); } };
 const SOBRAN = new FinalizationRegistry(f => f());
 export class Materias {
   constructor(s, esc, P) { this.s = s; this.esc = esc; this.P = P; this.a = P.almacen; this.m = new Map(); this.t = P.texturas; this.falta = new Map(); this.blanca = P.blanca ??= RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, P.almacen); }
@@ -28,7 +30,7 @@ export class Materias {
   /** Al irse de un lugar: nada compartido puede seguir sujetándolo. */
   suelta() { for (const r of [...this.m.values()]) r.f(); }
   /** Una textura vive lo que viva la del juego: si se tira, o si ya nadie la tiene, se borra de la tarjeta. */
-  guarda(t, b) { const T = this.t, id = t.uuid; T.set(id, b); SOBRAN.register(t, () => { if (T.get(id) === b) { T.delete(id); b.dispose(); } }); const f = () => { t.removeEventListener('dispose', f); if (T.get(id) === b) { T.delete(id); b.dispose(); } }; t.addEventListener('dispose', f); return b; }
+  guarda(t, b) { const T = this.t, id = t.uuid; T.set(id, b); SOBRAN.register(t, suelto(T, id, b)); const f = () => { t.removeEventListener('dispose', f); if (T.get(id) === b) { T.delete(id); b.dispose(); } }; t.addEventListener('dispose', f); return b; }
   crea(m, o) {
     if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); b.brdf.baseDiffuseModel = 2 /* Lambert, como estaba pintado el juego, y el más barato */; const q = new Retoque(b, m, this); if (q.mueve) b.shadowDepthWrapper = new ShadowDepthWrapper(b, this.s); /* lo que se mueve en la tarjeta (copas al viento, la multitud) hace sombra donde está, no donde se modeló */ if (o.isLine) b.fillMode = o.isLineSegments ? 4 : 6;
     b.sideOrientation = Material.CounterClockWiseSideOrientation; this.ajusta(b, m); return b;
