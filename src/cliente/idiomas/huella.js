@@ -1,7 +1,7 @@
-// La huella de una frase: seis letras en vez de la frase entera. El diccionario de inglés viaja con huellas y pesa la mitad; quien escribe `en.json` sigue viendo el español.
+// La huella de una frase: cinco letras en vez de la frase entera. El diccionario de inglés viaja con huellas y pesa la mitad; quien escribe `en.json` sigue viendo el español.
 /** Lo que ocupa cada una. */
-export const LARGO = 6;
-/** Seis cifras en base 36 (31 bits). Con pocos miles de frases no chocan; al compilar se comprueba. */
+export const LARGO = 5;
+/** Cinco cifras en base 36 (26 bits). Con pocos miles de frases no chocan; al compilar se comprueba. */
 export function huella(s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
