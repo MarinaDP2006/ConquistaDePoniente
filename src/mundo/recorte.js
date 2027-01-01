@@ -1,12 +1,9 @@
 // Recorte: que la tarjeta no dibuje lo que nadie ve. Da volumen a lo que se deforma y parte en parcelas lo que ocupa media comarca.
 import * as THREE from 'three';
-// En gafas pesa más cada orden de dibujo que los triángulos que se dibujan de sobra: menos trozos y más grandes.
-// Se sabe por el navegador: el de unas gafas autónomas lo dice. Unas gafas enchufadas a un PC usan la tarjeta del PC, y no hay que aligerar nada.
-export const GAFAS = import.meta.env?.MODE === 'vr' || /OculusBrowser|PicoBrowser|Wolvic|\bQuest\b/i.test(globalThis.navigator?.userAgent ?? '');
 /** Teléfono o tableta: se apunta con el dedo. Un Android con lápiz o un iPad con teclado también dicen tener puntero fino, y siguen siendo lo que son. */
-export const MOVIL = !GAFAS && (globalThis.navigator?.maxTouchPoints ?? 0) > 0 && !!globalThis.matchMedia?.('(pointer: coarse)').matches && (!globalThis.matchMedia('(any-pointer: fine)').matches || /Android|iPhone|iPad|Macintosh/.test(globalThis.navigator.userAgent));
-/** Lo que comparten unas gafas autónomas y un teléfono: poca memoria y una tarjeta que se calienta. */
-export const LIGERO = GAFAS || MOVIL;
+export const MOVIL = (globalThis.navigator?.maxTouchPoints ?? 0) > 0 && !!globalThis.matchMedia?.('(pointer: coarse)').matches && (!globalThis.matchMedia('(any-pointer: fine)').matches || /Android|iPhone|iPad|Macintosh/.test(globalThis.navigator.userAgent));
+/** Un teléfono tiene poca memoria y una tarjeta que se calienta: pesa más cada orden de dibujo que los triángulos de sobra. */
+export const LIGERO = MOVIL;
 
 /** Volumen de quien tiene huesos: su malla se mueve en la tarjeta y three no puede medirla. `y` y `r` en metros del propio cuerpo. */
 export function volumen(raiz, y = 1, r = 2.6) { raiz.traverse(o => { if (o.isSkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, y, 0), r); o.frustumCulled = true; } }); return raiz; }

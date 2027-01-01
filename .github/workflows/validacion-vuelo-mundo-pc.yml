@@ -24,19 +24,11 @@ jobs:
           - parte: lugares y humo
             pruebas: prueba prueba:zonas prueba:puertas prueba:gente prueba:mando prueba:arranque prueba:ingles
           - parte: mandos y paredes
-            pruebas: prueba:botones prueba:pilotaje prueba:visor prueba:paredes prueba:trazador prueba:descarga prueba:caballos prueba:postura prueba:barcos prueba:peso prueba:presenta prueba:deudas
+            pruebas: prueba:botones prueba:pilotaje prueba:paredes prueba:trazador prueba:descarga prueba:caballos prueba:postura prueba:barcos prueba:peso prueba:presenta prueba:deudas
           - parte: guerra
             pruebas: prueba:asedios prueba:caricia prueba:fuego prueba:asombro prueba:tiro prueba:canibal prueba:relevo prueba:agil prueba:trapo prueba:sueltos
           - parte: teléfono
             pruebas: prueba:movil prueba:personaje prueba:aliado
-          - parte: gafas, mandos pieza a pieza
-            pruebas: prueba:vr-touch
-          - parte: gafas, botones y arco
-            pruebas: prueba:vr-mandos
-          - parte: gafas, a pie
-            pruebas: prueba:vr-pie prueba:gafas-sin-red prueba:gafas-habitacion
-          - parte: gafas, montando
-            pruebas: prueba:vr-monta
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
@@ -49,7 +41,7 @@ jobs:
         run: npm ci
       - name: Instalar Playwright y Chromium
         run: |
-          npm install --no-save --package-lock=false playwright@1.66.1 iwer@2.10.0
+          npm install --no-save --package-lock=false playwright@1.66.1
           npx playwright install --with-deps chromium
       - name: Compilar
         run: npm run build

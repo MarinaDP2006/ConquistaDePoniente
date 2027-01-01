@@ -2,8 +2,7 @@
 // Cada dedo es suyo: el puntero se captura al tocar y se suelta al levantar, si el sistema lo cancela o si se gira el teléfono.
 import { activa, ejecutaVirtual, pulsaVirtual, raton, setTouchAxes } from './entrada.js';
 import { ajustes, alCambiar } from './ajustes.js';
-import { GAFAS, MOVIL } from '../../mundo/recorte.js';
-import { visor } from '../vr/visor.js';
+import { MOVIL } from '../../mundo/recorte.js';
 import '../estilos/dedos.css';
 
 const T = {
@@ -42,8 +41,8 @@ const pon = si => { if (activa.dedos === si) return; activa.dedos = si; document
 let pedida = false; function agranda() { const d = document.documentElement; if (pedida || !activa.dedos || document.fullscreenElement || !d.requestFullscreen || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) return; pedida = true; d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* no quiere: se juega igual */ }); }
 /** `contexto()` dice qué se tiene entre manos: { modo, usa, jinete, tropa, cerca, dentro }. */
 export function instalaDedos(raiz, contexto) {
-  if (GAFAS || !(navigator.maxTouchPoints > 0)) return; pon(MOVIL);
-  oye(window, 'pointerdown', e => { if (visor.dentro || !e.isTrusted) return; if (e.pointerType === 'touch') { activa.mando = false; pon(true); } else if (e.pointerType === 'mouse') pon(false); }, true);
+  if (!(navigator.maxTouchPoints > 0)) return; pon(MOVIL);
+  oye(window, 'pointerdown', e => { if (!e.isTrusted) return; if (e.pointerType === 'touch') { activa.mando = false; pon(true); } else if (e.pointerType === 'mouse') pon(false); }, true);
   if (!new URLSearchParams(location.search).has('prueba')) oye(window, 'click', agranda, true);
   const root = crea('div', 'dedos-mandos oculto'), zona = crea('div', 'palanca-zona'), stick = crea('div', 'palanca'), pomo = crea('i', 'pomo'), arco = crea('div', 'arco'), lado = crea('div', 'dedos-lado'), usa = crea('button', 'dedos-usa'), menu = crea('button', 'dedos-pausa'), usaT = crea('span', 'dedos-usa-texto');
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Controles táctiles'); zona.setAttribute('aria-label', 'Moverse'); menu.type = usa.type = 'button'; menu.setAttribute('aria-label', 'Pausa'); menu.append(dibujo('pausa')); usa.append(dibujo('mano'), usaT); usa.dataset.accion = 'interactuar'; usa.hidden = true; stick.append(pomo); zona.append(stick); root.append(zona, arco, lado, usa, menu); raiz.append(root);
@@ -71,7 +70,7 @@ export function instalaDedos(raiz, contexto) {
   const todo = () => { for (const f of sueltan) f(); }; let visto = '', dicho = null;
   /** El momento cambia pocas veces por minuto: se mira ocho veces por segundo y solo se redibuja si es otro. */
   const mira = () => {
-    const ve = activa.juego && activa.dedos && !activa.mando && !visor.dentro; if (ve === root.classList.contains('oculto')) { root.classList.toggle('oculto', !ve); todo(); } if (!ve) return;
+    const ve = activa.juego && activa.dedos && !activa.mando; if (ve === root.classList.contains('oculto')) { root.classList.toggle('oculto', !ve); todo(); } if (!ve) return;
     const x = contexto(), m = A[x.modo] ? x.modo : 'pie', l = LADO[m].filter(q => !q[3] || q[3](x)), k = m + l.map(q => q[1]); if (k !== visto) { visto = k; for (const b of root.querySelectorAll('.arco button,.dedos-lado button')) b.olvida(); root.dataset.modo = m; arco.replaceChildren(...A[m].map(([s, ...q]) => boton('sitio' + s, ...q))); lado.replaceChildren(...l.map(([t, a, d]) => boton('', t, a, d))); }
     if (dicho !== x.usa) { dicho = x.usa; usa.hidden = !x.usa; usaT.textContent = x.usa ?? ''; }
   }; setInterval(mira, 125);

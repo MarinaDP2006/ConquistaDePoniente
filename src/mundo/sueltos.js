@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { materia } from '../cliente/nucleo/texturas.js';
 import { son } from '../cliente/nucleo/audio.js';
 import { llamas } from '../cliente/escenas/encargo.js';
-import { MOVIL, GAFAS } from './recorte.js';
+import { MOVIL } from './recorte.js';
 import { Solido, asienta, avanza, vacia, mundo } from './jolt.js';
 const { sin, cos, PI, hypot: H, max, min, abs, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), azar = (a, b) => a + Math.random() * (b - a);
 const caja = (w, h, d, x = 0, y = 0, z = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z).toNonIndexed(), torno = (l, n = 18) => new THREE.LatheGeometry(l.map(a => new THREE.Vector2(...a)), n).toNonIndexed();
@@ -41,7 +41,7 @@ class Cuerpo {
 }
 export class Sueltos {
   constructor(campo) {
-    this.c = campo; this.l = []; this.tablas = []; this.mallas = {}; vacia(); const z = campo.z, poco = MOVIL || GAFAS, n = campo.pesa ? poco ? 3 : 6 : 0;
+    this.c = campo; this.l = []; this.tablas = []; this.mallas = {}; vacia(); const z = campo.z, poco = MOVIL, n = campo.pesa ? poco ? 3 : 6 : 0;
     for (const [k, c] of Object.entries(CLASE)) for (const [mat, l] of Object.entries(c.hecho())) { const g = l.length > 1 ? mergeGeometries(l.map(q => { const o = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) o.setAttribute(a, q.attributes[a]); return o; })) : l[0], m = new THREE.InstancedMesh(g, telas()[mat], k === 'tabla' ? 28 : n * 2 + 2); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.name = 'suelto:' + k; z.escena.add(m); (this.mallas[k] ??= []).push(m); }
     for (const p of this.sitios(n)) for (const [i, k] of (p.i % 2 ? ['barril', 'barril', 'cesto'] : ['caja', 'barril', 'caja']).entries()) { const a = p.a + i * 2.1, x = p.x + sin(a) * (i ? .72 : 0), w = p.z + cos(a) * (i ? .72 : 0), y = z.suelo(x, w, p.y, .2), q = V(x, y, w); z.empuja(q, .4); if (H(q.x - x, q.z - w) > .3 || abs(y - p.y) > .25 || [0, 1, 2, 3, 4, 5].some(i => abs(z.suelo(q.x + sin(i * 1.047) * .42, q.z + cos(i * 1.047) * .42, y, .5) - z.suelo(q.x, q.z, y, .2)) > .07) || this.l.some(o => H(o.p.x - q.x, o.p.z - q.z) < .66)) continue; const s = this.pon(k, q.x, z.suelo(q.x, q.z, y, .2), q.z, a); if (!i && k === 'caja') this.pon(k, q.x + .03, s.p.y + .305, q.z, a + .25); }
     this.pinta();

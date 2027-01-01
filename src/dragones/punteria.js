@@ -1,4 +1,4 @@
-// A dónde va el fuego: a donde señalas. En PC y en el móvil manda el centro de la vista; con gafas, la mano que apunta.
+// A dónde va el fuego: a donde señalas. En PC y en el móvil manda el centro de la vista.
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), O = V(), D = V(), Q = V();
 /** La línea de puntería de quien juega: de dónde sale, hacia dónde va y a partir de cuántos metros cuenta (lo que hay entre la cámara y el dragón no se apunta). */
@@ -12,7 +12,7 @@ export function punteria(jug, blancos, nivel, alcance) {
   const { o, d, l0 } = linea(jug); let b = null, k = .985; for (const x of blancos) { Q.copy(x).sub(o); const l = Q.length(), a = Q.dot(d) / (l || 1); if (l > l0 * .5 && l < l0 + alcance + 20 && a > k) { k = a; b = x; } }
   if (b) return { p: b.clone(), b }; let L = l0 + alcance; for (let l = l0; l < l0 + alcance; l += 2.5) if (o.y + d.y * l < nivel(o.x + d.x * l, o.z + d.z * l) + .4) { L = l; break; } return { p: o.clone().addScaledVector(d, L), b: null };
 }
-/** El punto donde va a caer la llama. Con gafas flota en el sitio; en pantalla lo pinta la interfaz. */
+/** El punto donde va a caer la llama. Lo pinta la interfaz. */
 export class Punta {
   constructor(escena) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 4; g.shadowColor = '#000'; g.shadowBlur = 6; g.beginPath(); g.arc(32, 32, 20, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 4, 0, 7); g.fill(); this.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false, toneMapped: false, fog: false })); this.s.scale.setScalar(.045); this.s.renderOrder = 50; this.s.visible = false; escena.add(this.s); }
   pon(q) { this.s.visible = !!q; if (!q) return; this.s.position.copy(q.p); this.s.material.color.set(q.b ? '#ff5a3a' : '#f3ead6'); }
