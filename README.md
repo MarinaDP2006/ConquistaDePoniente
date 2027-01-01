@@ -6,17 +6,25 @@ Juego 3D para **PC (Windows, macOS y Linux)**, de conquista, dragones y casas no
 
 ## ⚔️ Qué es
 
-- Campaña de un jugador y multijugador.
+- Campaña de un jugador, en tu ordenador y sin internet.
 - Poniente explorable, mapa 2D y mundo 3D.
 - Casas nobles, personajes, vestimenta y símbolos propios.
 - Dragones, conquista por alianzas o combate, NPC, guardias, pueblos y enemigos.
-- Ajustes, guardado local y sincronización remota cuando está configurada.
+- Ajustes y partidas guardadas en tu ordenador.
 
 ## 🎮 Jugar
-- **Web:** https://conquista-de-poniente.onrender.com/
+- [Windows](https://github.com/MarinaDP2006/ConquistaDePoniente/releases/download/instaladores/Conquista-de-Poniente-Windows.exe) · [Mac](https://github.com/MarinaDP2006/ConquistaDePoniente/releases/download/instaladores/Conquista-de-Poniente-Mac.dmg) · [Linux](https://github.com/MarinaDP2006/ConquistaDePoniente/releases/download/instaladores/Conquista-de-Poniente-Linux.AppImage)
+
+Hacerlo tú, con Node 22:
+
+```bash
+npm install
+npm run escritorio   # lo abre en su ventana
+npm run dist         # hace el instalador de tu sistema en escritorio/salida
+```
 
 ## 🛠️ Tecnología
-Vite · Three.js · Node.js · WebSocket · Render · Supabase
+Electron · electron-builder · Vite · Three.js
 
 ## 🧪 Pruebas
 
@@ -27,9 +35,7 @@ npm run prueba:fases
 npm run prueba:zonas
 npm run prueba:mundo
 npm run prueba:vuelo
-npm run prueba:multijugador
-npm run prueba:guardado-remoto
-npm run prueba:supabase
+npm run prueba:partidas
 ```
 
 Las pruebas de navegador pueden requerir Playwright y Chromium. El rendimiento debe medirse en equipos reales; una compilación correcta no demuestra por sí sola una tasa estable de 60 FPS.
