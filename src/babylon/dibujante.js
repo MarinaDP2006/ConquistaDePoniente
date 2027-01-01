@@ -30,7 +30,7 @@ export class Dibujante {
     const fin = performance.now() + tope; let q = listas; while ((q = q.filter(r => !r.m.isDisposed() && !this.encarga(c, r))).length && performance.now() < fin) await pausa(16); await cede();
   }
   /** Pide el programa de un objeto y el de su sombra. ¿Están ya? */
-  encarga(c, r) { try { const a = r.m.isReady(true), g = r.cs && c.sombra; let b = true; if (g) for (const sm of r.m.subMeshes) b = g.isReady(sm, r.m.hasThinInstances, false) && b; return a && b; } catch { return true; } }
+  encarga(c, r) { const k = r.m.thinInstanceCount, vacia = r.o.isInstancedMesh && !k; if (vacia) r.m.thinInstanceCount = 1; /* que se compile como lo que será */ try { const a = r.m.isReady(true), g = r.cs && c.sombra; let b = true; if (g) for (const sm of r.m.subMeshes) b = g.isReady(sm, r.m.hasThinInstances, false) && b; return a && b; } catch { return true; } finally { if (vacia) r.m.thinInstanceCount = 0; } }
   dispose() { this.P.motor.dispose(); }
 }
 /** El lienzo de Babylon que hace las veces de uno del juego. */
