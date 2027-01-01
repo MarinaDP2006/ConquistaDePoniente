@@ -103,7 +103,7 @@ export function parte(t, d, e) {
   if (t === 'sale') return { txt: d.u.tipo === 'dragon' ? `Alas en el cielo: la casa ${N(d.u.casa)} vuela hacia ${nodo(d.id).nombre}.` : d.u.tipo === 'flota' ? `La flota de la casa ${N(d.u.casa)} zarpa hacia ${nodo(d.id).nombre}.` : `El ejército de la casa ${N(d.u.casa)} marcha hacia ${nodo(d.id).nombre}.`, mio: yo(d.u.casa) || yo(dueno(e, d.id)) };
   if (t === 'saqueo') return { txt: `${N(d.u.casa)} golpea ${nodo(d.id).nombre} y se lleva lo que puede.`, mio: yo(d.u.casa) || yo(d.d) };
   if (t === 'rechazo') return { txt: `${nodo(d.id).nombre} aguanta. ${N(d.u.casa)} se retira.`, mio: yo(d.u.casa) || yo(d.d) };
-  if (t === 'asedio') return { txt: `${N(d.u.casa)} pone sitio a ${nodo(d.id).nombre}.${!yo(d.d) && mia(d.d) ? ' Son de los tuyos: piden ayuda.' : ''}`, mio: yo(d.u.casa) || mia(d.d) };
+  if (t === 'asedio') return { txt: !yo(d.d) && mia(d.d) ? `${N(d.u.casa)} pone sitio a ${nodo(d.id).nombre}. Son de los tuyos: piden ayuda.` : `${N(d.u.casa)} pone sitio a ${nodo(d.id).nombre}.`, mio: yo(d.u.casa) || mia(d.d) };
   if (t === 'toma') return { txt: `${nodo(d.id).nombre} cae en manos de ${N(d.u.casa)}.`, mio: yo(d.u.casa) || yo(d.d) };
   if (t === 'levanta') return { txt: `${N(d.u.casa)} levanta el sitio de ${nodo(d.id).nombre}.`, mio: yo(d.u.casa) || yo(d.d) }; return null;
 }
