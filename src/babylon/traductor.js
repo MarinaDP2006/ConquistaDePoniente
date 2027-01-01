@@ -35,6 +35,8 @@ export function lee(m) {
 export class Retoque extends MaterialPluginBase {
   constructor(b, m, mat) { const d = lee(m); super(b, 'Retoque' + d.n, 150, { ['RETOQUE' + d.n]: false, RET_UV: false }, false, false); this.d = d; this.mat = mat; this.m3 = m; this.doNotSerialize = true; this.registerForExtraEvents = true; /* sin esto no recibe sus valores */ this._pluginManager._addPlugin(this); this._enable(true); }
   getClassName() { return 'Retoque' + this.d?.n; }
+  /** ¿Cambia la forma, o solo la pinta? */
+  get mueve() { return /\btransformed(\.\w+)?\s*[-+*\/]?=(?!=)/.test(this.d.v[1] + this.d.v[2] + this.d.v[3]) || /\bmvPosition(\.\w+)?\s*[-+*\/]?=(?!=)/.test(this.d.v[3]); }
   isCompatible() { return true; }
   prepareDefinesBeforeAttributes(def, s, malla) { def['RETOQUE' + this.d.n] = true; const uv = malla.isVerticesDataPresent('uv'); def.RET_UV = uv; if (uv) { def._needUVs = true; def.MAINUV1 = true; } }
   prepareDefines(def, s, malla) { if (malla.isVerticesDataPresent('uv')) def.UV1 = true; }

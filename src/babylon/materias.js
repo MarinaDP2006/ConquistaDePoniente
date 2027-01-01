@@ -3,18 +3,20 @@ import * as THREE from 'three';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { Material } from '@babylonjs/core/Materials/material.js';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';
+import { RawTexture3D } from '@babylonjs/core/Materials/Textures/rawTexture3D.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import { Constants } from '@babylonjs/core/Engines/constants.js';
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { ShadowDepthWrapper } from '@babylonjs/core/Materials/shadowDepthWrapper.js';
 import { Retoque } from './traductor.js';
 import { sombreador } from './sombreador.js';
 const FOR = { [THREE.RGBAFormat]: Constants.TEXTUREFORMAT_RGBA, [THREE.RedFormat]: Constants.TEXTUREFORMAT_R, [THREE.RGFormat]: Constants.TEXTUREFORMAT_RG }, VUE = { [THREE.RepeatWrapping]: 1, [THREE.ClampToEdgeWrapping]: 0, [THREE.MirroredRepeatWrapping]: 2 };
 export class Materias {
-  constructor(s, esc) { this.s = s; this.esc = esc; this.m = new Map(); this.t = new Map(); this.falta = new Map(); this.blanca = RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, s); }
+  constructor(s, esc, P) { this.s = s; this.esc = esc; this.P = P; this.a = P.almacen; this.m = new Map(); this.t = P.texturas; this.falta = new Map(); this.blanca = P.blanca ??= RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, P.almacen); }
   textura(t) {
-    if (!t) return null; let b = this.t.get(t.uuid); if (b) { if (b.ver !== t.version && t.image) { b.ver = t.version; this.sube(b, t); } return b; } const I = t.image; if (!I || t.isRenderTargetTexture) { this.apunta(t.isRenderTargetTexture ? 'textura pintada por el motor viejo' : 'textura sin imagen'); return null; }
-    const w = I.width ?? I.videoWidth, h = I.height ?? I.videoHeight; if (I.data) b = new RawTexture(t.type === THREE.HalfFloatType || t.type === THREE.FloatType || I.data instanceof Uint8Array ? I.data : new Uint8Array(I.data.buffer), w, h, FOR[t.format] ?? Constants.TEXTUREFORMAT_RGBA, this.s, t.generateMipmaps, t.flipY, t.magFilter === THREE.NearestFilter ? 1 : 3, t.type === THREE.HalfFloatType ? 2 : t.type === THREE.FloatType ? 1 : 0, 0, t.colorSpace === THREE.SRGBColorSpace); else { b = new DynamicTexture('t' + t.id, { width: w, height: h }, this.s, t.generateMipmaps, 3); this.sube(b, t); }
+    if (!t) return null; if (t.isRenderTargetTexture) return t.renderTarget ? this.P.lienzo(t.renderTarget) : null; let b = this.t.get(t.uuid); if (b) { if (b.ver !== t.version && t.image) { b.ver = t.version; this.sube(b, t); } return b; } const I = t.image; if (!I) { this.apunta('textura sin imagen'); return null; } if (t.isData3DTexture) { const e = THREE; b = new RawTexture3D(I.data, I.width, I.height, I.depth, FOR[t.format] ?? 5, this.a, false, false, t.magFilter === e.NearestFilter ? 1 : 2, t.type === e.HalfFloatType ? 2 : 0); b.ver = t.version; b.wrapU = VUE[t.wrapS]; b.wrapV = VUE[t.wrapT]; b.wrapR = VUE[t.wrapR]; b.gammaSpace = false; this.t.set(t.uuid, b); t.addEventListener('dispose', () => { this.t.delete(t.uuid); b.dispose(); }); return b; }
+    const w = I.width ?? I.videoWidth, h = I.height ?? I.videoHeight; if (I.data) b = new RawTexture(t.type === THREE.HalfFloatType || t.type === THREE.FloatType || I.data instanceof Uint8Array ? I.data : new Uint8Array(I.data.buffer), w, h, FOR[t.format] ?? Constants.TEXTUREFORMAT_RGBA, this.a, t.generateMipmaps, t.flipY, t.magFilter === THREE.NearestFilter ? 1 : 3, t.type === THREE.HalfFloatType ? 2 : t.type === THREE.FloatType ? 1 : 0, 0, t.colorSpace === THREE.SRGBColorSpace); else { b = new DynamicTexture('t' + t.id, { width: w, height: h }, this.a, t.generateMipmaps, 3); this.sube(b, t); }
     b.ver = t.version; b.gammaSpace = t.colorSpace === THREE.SRGBColorSpace; b.wrapU = VUE[t.wrapS]; b.wrapV = VUE[t.wrapT]; b.anisotropicFilteringLevel = Math.min(8, t.anisotropy); b.coordinatesIndex = t.channel ? 1 : 0; const M = b.M = new Matrix(); b.getTextureMatrix = () => { if (t.matrixAutoUpdate) t.updateMatrix(); const e = t.matrix.elements; return Matrix.FromValuesToRef(e[0], e[1], 0, 0, e[3], e[4], 0, 0, e[6], e[7], 1, 0, 0, 0, 0, 1, M) ?? M; }; b.checkTransformsAreIdentical = () => false; this.t.set(t.uuid, b); t.addEventListener('dispose', () => { this.t.delete(t.uuid); b.dispose(); }); return b;
   }
   sube(b, t) {
@@ -23,13 +25,13 @@ export class Materias {
   apunta(k) { this.falta.set(k, (this.falta.get(k) ?? 0) + 1); }
   de(m, o) { let r = this.m.get(m.uuid); if (r) return r.b; const b = this.crea(m, o); this.m.set(m.uuid, { b, m, ver: m.version }); m.addEventListener('dispose', () => { this.m.delete(m.uuid); b.dispose(true, false); }); return b; }
   crea(m, o) {
-    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); b.brdf.baseDiffuseModel = 2 /* Lambert, como estaba pintado el juego, y el más barato */; new Retoque(b, m, this);
+    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); b.brdf.baseDiffuseModel = 2 /* Lambert, como estaba pintado el juego, y el más barato */; const q = new Retoque(b, m, this); if (q.mueve) b.shadowDepthWrapper = new ShadowDepthWrapper(b, this.s); /* lo que se mueve en la tarjeta (copas al viento, la multitud) hace sombra donde está, no donde se modeló */ if (o.isLine) b.fillMode = o.isLineSegments ? 4 : 6;
     b.sideOrientation = Material.CounterClockWiseSideOrientation; this.ajusta(b, m); return b;
   }
   ajusta(b, m) {
     b.unlit = !!m.isMeshBasicMaterial; b.albedoColor = new Color3(m.color?.r ?? 1, m.color?.g ?? 1, m.color?.b ?? 1); b.albedoTexture = this.textura(m.map); b.bumpTexture = this.textura(m.normalMap); if (b.bumpTexture) b.bumpTexture.level = m.normalScale?.x ?? 1; b.roughness = m.roughness ?? 1; b.metallic = m.metalness ?? 0; b.invertNormalMapX = false; b.invertNormalMapY = false;
     const r = m.roughnessMap ?? m.metalnessMap ?? m.aoMap; b.metallicTexture = this.textura(r); b.useRoughnessFromMetallicTextureGreen = !!m.roughnessMap; b.useRoughnessFromMetallicTextureAlpha = false; b.useMetallnessFromMetallicTextureBlue = !!m.metalnessMap; if (m.aoMap) { b.ambientTexture = this.textura(m.aoMap); b.ambientTextureStrength = m.aoMapIntensity; }
-    b.emissiveColor = m.emissive ? new Color3(m.emissive.r, m.emissive.g, m.emissive.b).scale(m.emissiveIntensity) : Color3.Black(); b.emissiveTexture = this.textura(m.emissiveMap); b.backFaceCulling = m.side !== THREE.DoubleSide; b.cullBackFaces = m.side !== THREE.BackSide; b.twoSidedLighting = m.side === THREE.DoubleSide; b.alpha = m.transparent ? m.opacity : 1; b.disableDepthWrite = !m.depthWrite; b.fogEnabled = false; /* el aire lo pone el retoque */
+    b.emissiveColor = m.emissive ? new Color3(m.emissive.r, m.emissive.g, m.emissive.b).scale(m.emissiveIntensity) : Color3.Black(); b.emissiveTexture = this.textura(m.emissiveMap); b.backFaceCulling = m.side !== THREE.DoubleSide; b.cullBackFaces = m.side !== THREE.BackSide; b.twoSidedLighting = m.side === THREE.DoubleSide; b.alpha = m.transparent ? m.opacity : 1; b.disableDepthWrite = !m.depthWrite; if (m.depthTest === false) b.depthFunction = Constants.ALWAYS; b.fogEnabled = false; /* el aire lo pone el retoque */
     b.transparencyMode = m.transparent ? 2 : m.alphaTest > 0 ? 1 : 0; b.alphaCutOff = m.alphaTest || .4; b.useAlphaFromAlbedoTexture = !!m.map && (m.transparent || m.alphaTest > 0); if (m.blending === THREE.AdditiveBlending) b.alphaMode = Constants.ALPHA_ADD;
     b.environmentIntensity = 1; b.maxSimultaneousLights = 10;
   }
