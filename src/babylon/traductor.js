@@ -28,7 +28,7 @@ export function pone(e, n, tipo, v, mat) {
 }
 /** Lo que un material pide de más, ya repartido. Los iguales comparten programa. */
 export function lee(m) {
-  const s = { uniforms: {}, vertexShader: PV, fragmentShader: PF, defines: {} }; if (Object.hasOwn(m, 'onBeforeCompile')) m.onBeforeCompile(s, null);
+  const s = { uniforms: {}, vertexShader: PV, fragmentShader: PF, defines: {} }; if (Object.hasOwn(m, 'onBeforeCompile')) m.onBeforeCompile(s, null); s.vertexShader = s.vertexShader.replace(/vec4 mvPosition\s*=\s*modelViewMatrix\*vec4\(transformed,1\.\);/, A('project_vertex')).replace(/gl_Position\s*=\s*projectionMatrix\*mvPosition;/, ''); /* quien proyecta por su cuenta (bruma de las cascadas) */
   const [vc, vn, vp, vw] = parte(s.vertexShader, [A('begin_vertex'), A('project_vertex')]), pinta = '\n#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)\ndiffuseColor.rgb*=vColor.rgb;\n#endif\n', sin = !s.fragmentShader.includes(A('map_fragment')), [fc, fa, fl, fo] = parte(sin ? s.fragmentShader.replace(A('color_fragment'), pinta) : s.fragmentShader, [A('lights_fragment_begin'), A('aomap_fragment')]), d = declara(vc + fc); d.sinMapa = sin; d.valor = s.uniforms; d.v = [limpia(vc), limpia(vn), limpia(vp), limpia(vw)].map(t => t.replace(/\bvec3 (transformed|objectNormal)\s*=/g, '$1=')); d.f = [limpia(fc), limpia(fa), limpia(fl), limpia(fo)].map(llama); d.def = Object.entries(m.defines ?? {}).filter(([k]) => !['STANDARD', 'PHYSICAL'].includes(k)).concat(Object.entries(s.defines));
   const k = JSON.stringify([d.v, d.f, d.def, d.sinMapa]); if (!mezcla.has(k)) mezcla.set(k, ++cuenta); d.n = mezcla.get(k); return d;
 }
