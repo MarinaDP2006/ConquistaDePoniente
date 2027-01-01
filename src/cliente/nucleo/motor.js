@@ -54,6 +54,12 @@ export class Motor {
   pon(v) { this.vista = v; this.sombras(); }
   /** Encarga los programas de lo que ya está puesto y no espera: la tarjeta los compila mientras la página sigue con otra cosa. */
   adelanta(v) { if (this.r.xr.isPresenting) return; /* dentro de las gafas los programas son otros */ try { this.sombras(v); respira(v.escena); this.r.setRenderTarget(this.comp.renderTarget1); this.r.compile(v.escena, this.cam); } catch { /* ya se hará en `prepara` */ } finally { this.r.setRenderTarget(null); } }
+  /** Lo mismo a sorbos, y sin volver hasta que la tarjeta ha digerido lo que tenía en cola: si no, el atasco lo paga el primer rato de vuelo. */
+  async adelantaPoco(v, cede) {
+    if (this.r.xr.isPresenting) return; const r = this.r, l = []; this.sombras(v); respira(v.escena); v.escena.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) l.push(o); });
+    for (const o of l) { r.setRenderTarget(this.comp.renderTarget1); try { r.compile(o, this.cam, v.escena); } catch { /* ya se hará al dibujar */ } finally { r.setRenderTarget(null); } await cede(); }
+    const g = r.getContext(), f = g.fenceSync?.(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; g.flush(); for (let i = 0; i < 200 && g.getSyncParameter(f, g.SYNC_STATUS) !== g.SIGNALED; i++) await new Promise(q => setTimeout(q, 15)); g.deleteSync(f);
+  }
   /** Compila sin tirones antes de enseñar la escena: con el lienzo del compositor puesto, que es donde se dibuja. Para la pantalla, o con otras sombras, saldrían otros programas y habría que compilar todo otra vez. El primer dibujo, el que sube las texturas, también se hace aquí, sin enseñarlo. */
   async prepara(v, poco) { try { if (poco) return await this.preparaPoco(v, poco.cede, poco.prisa); this.sombras(v); respira(v.escena); v.escena.userData.cielo?.nubla(this.r, this.cam.position, true); this.r.setRenderTarget(this.comp.renderTarget1); const lista = this.r.compileAsync(v.escena, this.cam); this.r.setRenderTarget(null); await Promise.race([lista, new Promise(r => setTimeout(r, 6000))]); this.r.setRenderTarget(this.comp.renderTarget1); this.r.render(v.escena, this.cam); }  catch (e) { if (e?.sobra) throw e; /* se compilará al dibujar */ } finally { this.r.setRenderTarget(null); } }
   /** Lo mismo, pero a sorbos: se hace mientras se juega, y una escena entera de golpe deja la imagen quieta un par de segundos. `cede` devuelve el turno al juego; con `prisa()` se termina de una vez. */
