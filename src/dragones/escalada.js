@@ -37,7 +37,7 @@ function cuerpo(q, en, k) {
   cad.divideScalar(P.length); return { cad, av, cuesta: cuesta / P.length, esc: esc / P.length };
 }
 /** Lo que avanza por el camino en este cuadro. Manda lo que se mueve el cuerpo, no los pies: al pasar de trepar a andar no pega tirones. */
-function zancada(q, k, dt) { const h = .1, a = Math.max(0, q.s - h), b = Math.min(q.L1, q.s + h), g = Math.max(.7, cuerpo(q, b, k).cad.distanceTo(cuerpo(q, a, k).cad) / (b - a)), v = 4 * L(.34, 1, s(Math.min(q.s, q.L1 - q.s), -.1, 1.1)); return v / g * dt; }
+function zancada(q, k, dt) { const h = .1, a = Math.max(0, q.s - h), b = Math.min(q.L1, q.s + h), g = Math.max(.7, cuerpo(q, b, k).cad.distanceTo(cuerpo(q, a, k).cad) / (b - a)), v = 3.75 * L(.34, 1, s(Math.min(q.s, q.L1 - q.s), -.1, 1.1)); return v / g * dt; }
 /** Coloca a `y` entre el suelo (`q.de`) y la silla donde ya está puesto. `q`: { t, T, de, sube, D, lado }. Devuelve cierto mientras dura. Después de animarlo hay que llamar a `aferra`. */
 export function trepa(q, y, dt) {
   if (q.anda) { /* primero se camina hasta el costado; nadie se desliza por debajo del cuello */ const a = q.anda; a.t += dt; const v = Math.min(1, a.t / a.T), r = Math.atan2(q.de.x - a.de.x, q.de.z - a.de.z); y.raiz.position.lerpVectors(a.de, q.de, v); if (a.suelo) y.raiz.position.y = a.suelo(y.raiz.position.x, y.raiz.position.z, y.raiz.position.y + .4); y.raiz.quaternion.setFromAxisAngle(UP, r); y.monta = false; y.vel = a.v; if (v >= 1) { y.vel = 0; q.anda = null; q.llega?.(); } return true; }
