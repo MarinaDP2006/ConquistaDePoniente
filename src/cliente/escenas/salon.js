@@ -45,5 +45,5 @@ export class Salon {
   }
   /** Se van al mundo los de la casa: ya no hay que volver a vestirlos. */
   cede() { for (const p of this.personas) cede(p); this.personas = []; this.foco = null; }
-  suelta() { this.turno++; for (const p of this.personas) p.quita(); this.sala?.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); this.sol.shadow.map?.dispose(); }
+  suelta() { this.turno++; for (const p of this.personas) p.quita(); this.sala?.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); this.sol.shadow.map?.dispose(); this.escena.dispatchEvent({ type: 'dispose' }); }
 }

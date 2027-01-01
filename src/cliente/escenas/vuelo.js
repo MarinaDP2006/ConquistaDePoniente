@@ -310,6 +310,6 @@ export class VistaVuelo {
     this.punta?.quita(); this.punta = null;
     this.escolta?.quita(); this.corcel?.quita();
     this.paso.quita(); this.canibal.quita(); this.sobra?.raiz.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.sobra?.raiz.removeFromParent(); this.refriega.quita(); this.vida.quita(); this.trajin.quita(); this.suelo.quita(); this.arbolado.quita(); this.rocas.quita(); this.pradera?.quita(); this.cascadas.quita(); this.marNubes.quita(); this.hojas?.geometry.dispose(); this.hojas?.material.dispose(); this.campina.quita(); for (const y of [this.jinete, this.viajero]) y?.quita(); this.polvo.quita(); this.fuego.quita(); this.mundo.dispose(); this.olas.dispose(); this.cielo.quita(); this.sol.shadow.map?.dispose();
-    this.escena.clear();
+    this.escena.clear(); this.escena.dispatchEvent({ type: 'dispose' });
   }
 }
