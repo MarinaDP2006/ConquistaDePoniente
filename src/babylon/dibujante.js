@@ -6,7 +6,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
 export class Dibujante {
   constructor({ canvas }) {
     const P = this.P = new Pintor(canvas), m = P.motor; P.dib = this; this.domElement = canvas; this.autoClear = true; this.toneMapping = 0; this.toneMappingExposure = 1; this.shadowMap = { enabled: true, type: 0, autoUpdate: true, needsUpdate: false }; this.debug = {}; this.rt = null; this.pr = 1; this.w = canvas.width; this.h = canvas.height;
-    this.capabilities = { getMaxAnisotropy: () => m.getCaps().maxAnisotropy, maxSamples: m.getCaps().maxMSAASamples, isWebGL2: true, maxTextureSize: m.getCaps().maxTextureSize }; this.info = { autoReset: true, render: { calls: 0, triangles: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], reset: () => { this.info.render.calls = 0; } };
+    this.capabilities = { getMaxAnisotropy: () => m.getCaps().maxAnisotropy, maxSamples: m.getCaps().maxMSAASamples, isWebGL2: true, maxTextureSize: m.getCaps().maxTextureSize }; this.info = { autoReset: true, render: { calls: 0, triangles: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, get programs() { return Object.keys(m._compiledEffects); }, reset: () => { this.info.render.calls = 0; } };
   }
   getContext() { return this.P.motor._gl; }
   setPixelRatio(p) { this.pr = p; }
