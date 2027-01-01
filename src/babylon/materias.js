@@ -1,0 +1,37 @@
+// Las materias del juego (piedra, tela, piel, hierro) dichas en materiales físicos de Babylon.
+import * as THREE from 'three';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+import { Material } from '@babylonjs/core/Materials/material.js';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+import { Constants } from '@babylonjs/core/Engines/constants.js';
+import { Matrix } from '@babylonjs/core/Maths/math.vector.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Retoque } from './traductor.js';
+import { sombreador } from './sombreador.js';
+const FOR = { [THREE.RGBAFormat]: Constants.TEXTUREFORMAT_RGBA, [THREE.RedFormat]: Constants.TEXTUREFORMAT_R, [THREE.RGFormat]: Constants.TEXTUREFORMAT_RG }, VUE = { [THREE.RepeatWrapping]: 1, [THREE.ClampToEdgeWrapping]: 0, [THREE.MirroredRepeatWrapping]: 2 };
+export class Materias {
+  constructor(s, esc) { this.s = s; this.esc = esc; this.m = new Map(); this.t = new Map(); this.falta = new Map(); this.blanca = RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, s); }
+  textura(t) {
+    if (!t) return null; let b = this.t.get(t.uuid); if (b) { if (b.ver !== t.version && t.image) { b.ver = t.version; this.sube(b, t); } return b; } const I = t.image; if (!I || t.isRenderTargetTexture) { this.apunta(t.isRenderTargetTexture ? 'textura pintada por el motor viejo' : 'textura sin imagen'); return null; }
+    const w = I.width ?? I.videoWidth, h = I.height ?? I.videoHeight; if (I.data) b = new RawTexture(t.type === THREE.HalfFloatType || t.type === THREE.FloatType || I.data instanceof Uint8Array ? I.data : new Uint8Array(I.data.buffer), w, h, FOR[t.format] ?? Constants.TEXTUREFORMAT_RGBA, this.s, t.generateMipmaps, t.flipY, t.magFilter === THREE.NearestFilter ? 1 : 3, t.type === THREE.HalfFloatType ? 2 : t.type === THREE.FloatType ? 1 : 0); else { b = new DynamicTexture('t' + t.id, { width: w, height: h }, this.s, t.generateMipmaps, 3); this.sube(b, t); }
+    b.ver = t.version; b.gammaSpace = t.colorSpace === THREE.SRGBColorSpace; b.wrapU = VUE[t.wrapS]; b.wrapV = VUE[t.wrapT]; b.anisotropicFilteringLevel = Math.min(8, t.anisotropy); b.coordinatesIndex = t.channel ? 1 : 0; const M = b.M = new Matrix(); b.getTextureMatrix = () => { if (t.matrixAutoUpdate) t.updateMatrix(); const e = t.matrix.elements; return Matrix.FromValuesToRef(e[0], e[1], 0, 0, e[3], e[4], 0, 0, e[6], e[7], 1, 0, 0, 0, 0, 1, M) ?? M; }; b.checkTransformsAreIdentical = () => false; this.t.set(t.uuid, b); t.addEventListener('dispose', () => { this.t.delete(t.uuid); b.dispose(); }); return b;
+  }
+  sube(b, t) {
+    if (t.image.data) return b.update(t.image.data); /* en sRGB de verdad: la tarjeta la pasa a lineal al leerla, también en los retoques */ const e = this.s.getEngine(), gl = e._gl, q = b.getInternalTexture(), I = t.image, antes = e._bindTextureDirectly(gl.TEXTURE_2D, q, true, true), lin = t.colorSpace !== THREE.SRGBColorSpace; e._unpackFlipY(t.flipY); gl.texImage2D(gl.TEXTURE_2D, 0, lin ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, I); if (t.generateMipmaps) gl.generateMipmap(gl.TEXTURE_2D); if (!antes) e._bindTextureDirectly(gl.TEXTURE_2D, null); q.width = q.baseWidth = I.width; q.height = q.baseHeight = I.height; q._useSRGBBuffer = !lin; q.isReady = true;
+  }
+  apunta(k) { this.falta.set(k, (this.falta.get(k) ?? 0) + 1); }
+  de(m, o) { let r = this.m.get(m.uuid); if (r) return r.b; const b = this.crea(m, o); this.m.set(m.uuid, { b, m, ver: m.version }); m.addEventListener('dispose', () => { this.m.delete(m.uuid); b.dispose(true, false); }); return b; }
+  crea(m, o) {
+    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = new PBRMaterial(m.name || m.type + m.id, this.s); new Retoque(b, m, this);
+    b.sideOrientation = Material.CounterClockWiseSideOrientation; this.ajusta(b, m); return b;
+  }
+  ajusta(b, m) {
+    b.unlit = !!m.isMeshBasicMaterial; b.albedoColor = new Color3(m.color?.r ?? 1, m.color?.g ?? 1, m.color?.b ?? 1); b.albedoTexture = this.textura(m.map); b.bumpTexture = this.textura(m.normalMap); if (b.bumpTexture) b.bumpTexture.level = m.normalScale?.x ?? 1; b.roughness = m.roughness ?? 1; b.metallic = m.metalness ?? 0; b.invertNormalMapX = false; b.invertNormalMapY = false;
+    const r = m.roughnessMap ?? m.metalnessMap ?? m.aoMap; b.metallicTexture = this.textura(r); b.useRoughnessFromMetallicTextureGreen = !!m.roughnessMap; b.useRoughnessFromMetallicTextureAlpha = false; b.useMetallnessFromMetallicTextureBlue = !!m.metalnessMap; if (m.aoMap) { b.ambientTexture = this.textura(m.aoMap); b.ambientTextureStrength = m.aoMapIntensity; }
+    b.emissiveColor = m.emissive ? new Color3(m.emissive.r, m.emissive.g, m.emissive.b).scale(m.emissiveIntensity) : Color3.Black(); b.emissiveTexture = this.textura(m.emissiveMap); b.backFaceCulling = m.side !== THREE.DoubleSide; b.cullBackFaces = m.side !== THREE.BackSide; b.twoSidedLighting = m.side === THREE.DoubleSide; b.alpha = m.transparent ? m.opacity : 1; b.disableDepthWrite = !m.depthWrite; b.fogEnabled = false; /* el aire lo pone el retoque */
+    b.transparencyMode = m.transparent ? 2 : m.alphaTest > 0 ? 1 : 0; b.alphaCutOff = m.alphaTest || .4; b.useAlphaFromAlbedoTexture = !!m.map && (m.transparent || m.alphaTest > 0); if (m.blending === THREE.AdditiveBlending) b.alphaMode = Constants.ALPHA_ADD;
+    b.environmentIntensity = 1; b.maxSimultaneousLights = 6;
+  }
+  sigue(cam) { this.cam = cam; for (const r of this.m.values()) { if (r.b.nada) continue; const m = r.m, b = r.b; if (r.ver !== m.version) { r.ver = m.version; this.ajusta(b, m); continue; } if (m.color) b.albedoColor.set(m.color.r, m.color.g, m.color.b); if (m.emissive) { const k = m.emissiveIntensity; b.emissiveColor.set(m.emissive.r * k, m.emissive.g * k, m.emissive.b * k); } if (m.transparent) b.alpha = m.opacity; for (const t of [m.map, m.normalMap]) if (t) { const q = this.t.get(t.uuid); if (q && q.ver !== t.version) this.textura(t); } } }
+}

@@ -1,0 +1,78 @@
+// Los retoques de los materiales del juego (viento en la copa, nieve en la piedra, mirada, calado del pelo) están escritos sobre los anclajes del motor anterior.
+// Aquí se ejecutan sobre una plantilla de esos mismos anclajes y lo que escriben se coloca en los de Babylon. Un retoque nuevo puede escribirse igual.
+import * as THREE from 'three';
+import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase.js';
+import { MaterialDefines } from '@babylonjs/core/Materials/materialDefines.js';
+import { Matrix } from '@babylonjs/core/Maths/math.vector.js';
+import { aire, MIE } from '../efectos/aire.js';
+const A = n => `#include <${n}>`, AV = ['uv_vertex', 'color_vertex', 'beginnormal_vertex', 'morphnormal_vertex', 'skinbase_vertex', 'skinnormal_vertex', 'defaultnormal_vertex', 'begin_vertex', 'morphtarget_vertex', 'skinning_vertex', 'displacementmap_vertex', 'project_vertex', 'worldpos_vertex', 'shadowmap_vertex', 'fog_vertex'], AF = ['clipping_planes_fragment', 'map_fragment', 'color_fragment', 'alphamap_fragment', 'alphatest_fragment', 'alphahash_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'normal_fragment_begin', 'normal_fragment_maps', 'clearcoat_normal_fragment_begin', 'clearcoat_normal_fragment_maps', 'emissivemap_fragment', 'lights_physical_fragment', 'lights_fragment_begin', 'lights_fragment_maps', 'lights_fragment_end', 'aomap_fragment', 'opaque_fragment', 'fog_fragment', 'dithering_fragment'];
+const PV = A('common') + '\nvoid main() {\n' + AV.map(A).join('\n') + '\n}', PF = A('common') + '\nvoid main() {\n' + AF.map(A).join('\n') + '\n}';
+/** Parte lo escrito en declaraciones y cuerpo, y el cuerpo por donde se pida. */
+const parte = (t, cortes) => { const i = t.indexOf('void main() {'), cab = t.slice(0, i), j = t.lastIndexOf('}'), c = t.slice(i + 13, j); let r = [c]; for (const k of cortes) { const u = r.pop(), q = u.indexOf(k); if (q < 0) r.push(u, ''); else r.push(u.slice(0, q), u.slice(q)); } return [cab, ...r]; }, limpia = t => t.replace(/#include <\w+>/g, '').trim();
+/** Los nombres que los retoques esperan, con los que les da Babylon. */
+const NOMBRES = [[/\bvMapUv\b/g, 'vMainUV1'], [/\bv(Normal|Roughness|Emissive)MapUv\b/g, 'vMainUV1'], [/\bmap(?=\s*,)/g, 'albedoSampler'], [/\bnormalMap(?=\s*,)/g, 'bumpSampler'], [/\broughnessMap(?=\s*,)/g, 'reflectivitySampler'], [/\bvNormal\b/g, 'nonPerturbedNormal'], [/\bdiffuse\b/g, 'vAlbedoColor.rgb'], [/\bvec4 sampledDiffuseColor\s*=/g, 'sampledDiffuseColor=']], llama = t => NOMBRES.reduce((a, [x, y]) => a.replace(x, y), t);
+const DECL = /\b(uniform|attribute)\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+([^;]+);/g;
+const declara = t => { const u = {}, a = {}; for (const [, c, tipo, l] of t.matchAll(DECL)) for (const n of l.split(',')) (c === 'uniform' ? u : a)[n.replace(/\[.*/, '').trim()] = tipo; return { u, a }; };
+const mezcla = new Map(); let cuenta = 0;
+const AIRE = `float vL=length(vPositionW-vEyePosition.xyz);vec3 vAire=vPositionW-vEyePosition.xyz;vec3 cameraPosition_=vEyePosition.xyz;`;
+/** Pone un valor en el sombreador según su clase. */
+export function pone(e, n, tipo, v, mat) {
+  if (v == null) return; switch (tipo) {
+    case 'float': return e.setFloat(n, +v); case 'int': case 'bool': return e.setInt(n, +v);
+    case 'vec2': return Array.isArray(v) || ArrayBuffer.isView(v) ? e.setArray2(n, v) : e.setFloat2(n, v.x, v.y); case 'vec3': return Array.isArray(v) ? e.setArray3(n, v[0]?.toArray ? v.flatMap(q => q.toArray()) : v) : ArrayBuffer.isView(v) ? e.setArray3(n, v) : e.setFloat3(n, v.x ?? v.r, v.y ?? v.g, v.z ?? v.b); case 'vec4': return Array.isArray(v) ? e.setArray4(n, v[0]?.toArray ? v.flatMap(q => q.toArray()) : v) : ArrayBuffer.isView(v) ? e.setArray4(n, v) : e.setFloat4(n, v.x, v.y, v.z, v.w);
+    case 'mat3': return e.setMatrix3x3(n, Float32Array.from(v.elements)); case 'mat4': return Array.isArray(v) ? e.setMatrices(n, Float32Array.from(v.flatMap(q => [...q.elements]))) : e.setMatrix(n, Matrix.FromArray(v.elements)); default: if (/sampler/.test(tipo)) { const t = mat.textura(v) ?? mat.blanca; if (t) e.setTexture(n, t); }
+  }
+}
+/** Lo que un material pide de más, ya repartido. Los iguales comparten programa. */
+export function lee(m) {
+  const s = { uniforms: {}, vertexShader: PV, fragmentShader: PF, defines: {} }; if (Object.hasOwn(m, 'onBeforeCompile')) m.onBeforeCompile(s, null);
+  const [vc, vn, vp, vw] = parte(s.vertexShader, [A('begin_vertex'), A('project_vertex')]), [fc, fa, fl] = parte(s.fragmentShader, [A('lights_fragment_begin')]), d = declara(vc + fc); d.sinMapa = !s.fragmentShader.includes(A('map_fragment')); d.valor = s.uniforms; d.v = [limpia(vc), limpia(vn), limpia(vp), limpia(vw)].map(t => t.replace(/\bvec3 (transformed|objectNormal)\s*=/g, '$1=')); d.f = [limpia(fc), limpia(fa), limpia(fl)].map(llama); d.def = Object.entries(m.defines ?? {}).filter(([k]) => !['STANDARD', 'PHYSICAL'].includes(k)).concat(Object.entries(s.defines));
+  const k = JSON.stringify([d.v, d.f, d.def, d.sinMapa]); if (!mezcla.has(k)) mezcla.set(k, ++cuenta); d.n = mezcla.get(k); return d;
+}
+export class Retoque extends MaterialPluginBase {
+  constructor(b, m, mat) { const d = lee(m); super(b, 'Retoque' + d.n, 150, { ['RETOQUE' + d.n]: false, RET_UV: false }, false, false); this.d = d; this.mat = mat; this.m3 = m; this.doNotSerialize = true; this._pluginManager._addPlugin(this); this._enable(true); }
+  getClassName() { return 'Retoque' + this.d?.n; }
+  isCompatible() { return true; }
+  prepareDefinesBeforeAttributes(def, s, malla) { def['RETOQUE' + this.d.n] = true; const uv = malla.isVerticesDataPresent('uv'); def.RET_UV = uv; if (uv) { def._needUVs = true; def.MAINUV1 = true; } }
+  prepareDefines(def, s, malla) { if (malla.isVerticesDataPresent('uv')) def.UV1 = true; }
+  getAttributes(l, s, malla) { for (const a of Object.keys(this.d.a)) if (!l.includes(a)) l.push(a); if (malla.isVerticesDataPresent('uv') && !l.includes('uv')) l.push('uv'); }
+  getSamplers(l) { for (const [n, t] of Object.entries(this.d.u)) if (/sampler/.test(t)) l.push(n); }
+  getUniforms() { return { externalUniforms: ['uSolD', 'uSolL', 'uAire', 'uMoja', 'rNiebla', 'rDen', 'rRu', ...Object.entries(this.d.u).filter(([, t]) => !/sampler/.test(t)).map(([n]) => n)] }; }
+  hardBindForSubMesh(ubo, s, mo, sub) {
+    const e = sub.effect; if (!e) return; const a = aire, f = this.mat.esc.fog, m = this.m3; e.setFloat3('uSolD', a.sol.x, a.sol.y, a.sol.z); e.setFloat3('uSolL', a.luz.r, a.luz.g, a.luz.b); e.setFloat4('uAire', a.k.x, a.k.y, a.k.z, a.k.w); e.setFloat2('uMoja', a.moja.x, a.moja.y); e.setFloat4('rNiebla', f?.color.r ?? 0, f?.color.g ?? 0, f?.color.b ?? 0, f && m.fog !== false ? f.isFogExp2 ? 2 : 1 : 0); e.setFloat3('rDen', f?.density ?? 0, f?.near ?? 0, f?.far ?? 1); e.setFloat2('rRu', m.roughness ?? 1, m.metalness ?? 0);
+    for (const [n, t] of Object.entries(this.d.u)) { const u = this.d.valor[n]; if (u) pone(e, n, t, u.value, this.mat); else if (/sampler/.test(t) && m[n]) pone(e, n, t, m[n], this.mat); }
+  }
+  getCustomCode(tipo) {
+    const d = this.d, def = d.def.map(([k, v]) => `#ifndef ${k}\n#define ${k} ${v}\n#endif`).join('\n');
+    if (tipo === 'vertex') { const hay = d.v[1] || d.v[2] || d.v[3]; return { CUSTOM_VERTEX_DEFINITIONS: `${def}\n#define modelMatrix world\n#define viewMatrix view\n#define modelViewMatrix (view*world)\n#if defined(INSTANCES) && defined(THIN_INSTANCES)\n#define USE_INSTANCING\n#define instanceMatrix mat4(world0,world1,world2,world3)\n#endif\n${d.v[0]}`, ...(hay ? { CUSTOM_VERTEX_UPDATE_POSITION: `vec3 transformed=positionUpdated;\n#ifdef NORMAL\nvec3 objectNormal=normalUpdated;\n#else\nvec3 objectNormal=vec3(0.,1.,0.);\n#endif\n${d.v[1]}\n${d.v[2]}\npositionUpdated=transformed;`, CUSTOM_VERTEX_UPDATE_NORMAL: '#ifdef NORMAL\nnormalUpdated=objectNormal;\n#endif', CUSTOM_VERTEX_UPDATE_WORLDPOS: d.v[3] && `{vec4 mvPosition=view*worldPos;${d.v[3]}\nworldPos=vec4((vec4(mvPosition.xyz-view[3].xyz,0.)*view).xyz,1.);vPositionW=worldPos.xyz;}` } : {}) }; }
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: `${def}\nuniform vec3 uSolD,uSolL,rDen;uniform vec4 uAire,rNiebla;uniform vec2 uMoja,rRu;float gR,gM;vec3 gE;vec3 inverseTransformDirection(vec3 d,mat4 m){return normalize((vec4(d,0.)*m).xyz);}struct Luces{vec3 directDiffuse,directSpecular,indirectDiffuse,indirectSpecular;};${MIE}\n#define viewMatrix view\n#define cameraPosition vEyePosition.xyz\n#define vViewPosition (-(view*vec4(vPositionW,1.)).xyz)\n${d.f[0].replace(/uniform sampler2D (map|normalMap|roughnessMap);/g, '')}`,
+      CUSTOM_FRAGMENT_BEFORE_LIGHTS: `vec4 diffuseColor=vec4(${d.sinMapa ? 'vAlbedoColor.rgb' : 'surfaceAlbedo'},alpha);float roughnessFactor=rRu.x,metalnessFactor=rRu.y;
+#ifdef REFLECTIVITY
+{vec4 rt=texture2D(reflectivitySampler,vReflectivityUV+uvOffset);
+#ifdef ROUGHNESSSTOREINMETALMAPGREEN
+roughnessFactor*=rt.g;
+#endif
+#ifdef METALLNESSSTOREINMETALMAPBLUE
+metalnessFactor*=rt.b;
+#endif
+}
+#endif
+vec3 normal=normalize((view*vec4(normalW,0.)).xyz),nonPerturbedNormal=normalize((view*vec4(vNormalW,0.)).xyz);vec3 totalEmissiveRadiance=vEmissiveColor;
+#ifdef EMISSIVE
+totalEmissiveRadiance*=toLinearSpace(texture2D(emissiveSampler,vEmissiveUV+uvOffset).rgb);
+#endif
+vec3 clearcoatNormal=nonPerturbedNormal;vec4 sampledDiffuseColor=vec4(1.);
+#ifdef ALBEDO
+sampledDiffuseColor=texture2D(albedoSampler,vAlbedoUV+uvOffset);
+#endif
+${d.f[1]}
+if(uMoja.x>.01&&uAire.z>0.){vec2 q=vPositionW.xz;float ar=smoothstep(.35,.9,(vec4(normal,0.)*view).y)*uMoja.x,ch=sin(q.x*.83+1.7*sin(q.y*.41))*sin(q.y*.71+1.3*sin(q.x*.53))+.35*sin(q.x*2.9+q.y*1.7)*sin(q.y*3.3-q.x),po=smoothstep(.38,.62,ch)*smoothstep(.982,.996,(vec4(nonPerturbedNormal,0.)*view).y)*smoothstep(.45,1.,uMoja.x);diffuseColor.rgb*=1.-(.38+.2*po)*ar;roughnessFactor=mix(roughnessFactor,mix(max(.3,roughnessFactor*.55),.05,po),ar);normal=normalize(mix(normal,nonPerturbedNormal,po*.93));}
+surfaceAlbedo=diffuseColor.rgb;alpha=diffuseColor.a;normalW=normalize((vec4(normal,0.)*view).xyz);gR=clamp(roughnessFactor,.045,1.);gM=clamp(metalnessFactor,0.,1.);gE=totalEmissiveRadiance;`,
+      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: 'metallicRoughness=vec2(gM,gR);',
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `#ifndef UNLIT\nfinalEmissive=gE*vLightingIntensity.y;\n#endif`,
+      CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `if(rNiebla.a>.5){vec3 vA=vPositionW-vEyePosition.xyz;float L=length(vA);vec3 r=vA/max(L,.001);if(uAire.z>0.){float tau;if(rNiebla.a>1.5){tau=rDen.x*L;tau*=tau;}else{float hb=uAire.x*.07,db=clamp(vA.y/hb,-12.,12.);tau=pow(L/uAire.w,1.35)+min(L/uAire.w,1.)*1.5*clamp(exp(-max(vEyePosition.y-uAire.y,0.)/hb)*(abs(db)>.001?(1.-exp(-db))/db:1.),0.,1.);}
+float dy=clamp(vA.y/uAire.x,-12.,12.);tau*=clamp(exp(-max(vEyePosition.y-uAire.y,0.)/uAire.x)*(abs(dy)>.001?(1.-exp(-dy))/dy:1.),0.,1.5);vec3 T=exp(-tau*vec3(.74,1.,1.38));float mu=dot(r,uSolD);finalColor.rgb=finalColor.rgb*T+(rNiebla.rgb*tono(mu)+uSolL*mie(mu)*uAire.z)*(1.-T);}else{float f=rNiebla.a>1.5?1.-exp(-rDen.x*rDen.x*L*L):smoothstep(rDen.y,rDen.z,L);finalColor.rgb=mix(finalColor.rgb,rNiebla.rgb,f);}}`
+    };
+  }
+}
