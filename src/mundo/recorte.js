@@ -8,6 +8,9 @@ export const LIGERO = MOVIL;
 /** Volumen de quien tiene huesos: su malla se mueve en la tarjeta y three no puede medirla. `y` y `r` en metros del propio cuerpo. */
 export function volumen(raiz, y = 1, r = 2.6) { raiz.traverse(o => { if (o.isSkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, y, 0), r); o.frustumCulled = true; } }); return raiz; }
 
+/** Dientes, hebillas, joyas y correas no dibujan silueta ninguna en el suelo, y eran cuatro de cada cinco piezas de la sombra. */
+export function sombraJusta(raiz, r = .22) { raiz.traverse(o => { if (!o.isMesh || !o.castShadow) return; const g = o.geometry; g.boundingSphere ?? g.computeBoundingSphere(); if (g.boundingSphere.radius < r) o.castShadow = false; }); return raiz; }
+
 /** Lo mismo para un dragón: una esfera que cabe con las alas abiertas en cualquier postura. */
 export function volumenAlas(o) { o.geometry.computeBoundingSphere(); const b = o.geometry.boundingSphere; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), (b.radius + b.center.length()) * 1.15); o.frustumCulled = true; return o; }
 

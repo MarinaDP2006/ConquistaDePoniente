@@ -6,7 +6,7 @@ import { Taller, viento } from './taller.js';
 import { FICHAS } from './fichas.js';
 import { CLIPS, util, coloca, A_DOS } from './clips.js';
 import { mechones } from './piezas.js';
-import { volumen } from '../mundo/recorte.js';
+import { sombraJusta, volumen } from '../mundo/recorte.js';
 import { Trapo } from './trapo.js'; import { mundo } from '../mundo/jolt.js';
 
 const BASE = import.meta.env.BASE_URL + 'humanos';
@@ -103,11 +103,12 @@ export class Persona {
     this.lleva = (this.taller.manos ?? []).map(m => m.L[0]).join(''); for (const { obj, L, rot } of this.taller.manos ?? []) this.enMano(obj, L, rot);
     if (f.brilla) for (const l of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.0075, 10, 8), new THREE.MeshBasicMaterial({ color: f.brilla })), e = this.av.proxies.get('eyes').mesh.geometry.attributes.position, c = new THREE.Vector3(); let n = 0, z = -9; for (let i = 0; i < e.count; i++) if (Math.sign(e.getX(i)) === l) { c.x += e.getX(i); c.y += e.getY(i); z = Math.max(z, e.getZ(i)); n++; } this.taller.cuelga(o, 'Head', new THREE.Vector3(c.x / n, c.y / n, z - .003)); }
     volumen(this.raiz);
+    sombraJusta(this.raiz);
     this.calidad = calidad; this.nace = { ...this };
     return this;
   }
   /** Coloca un objeto en la mano: +Y del objeto, hacia arriba con el brazo colgando. */
-  enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.userData.mano = L; obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy((obj.name === 'escudo' ? this.agarreEsc : this.agarre)[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return obj; }
+  enMano(obj, L = 'Right', rot = new THREE.Euler()) { obj.userData.mano = L; obj.applyMatrix4?.(new THREE.Matrix4()); obj.matrix.copy((obj.name === 'escudo' ? this.agarreEsc : this.agarre)[L]).multiply(new THREE.Matrix4().makeRotationFromEuler(rot)).decompose(obj.position, obj.quaternion, obj.scale); this.h[L + 'Hand'].add(obj); obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); return sombraJusta(obj); }
   /** El escudo va siempre derecho: con el brazo caído mira hacia fuera, pegado al muslo; en guardia, al frente. Nunca plano como una bandeja. */
   embraza(w, suelo) {
     if (this.esc === undefined) { this.esc = this.h.LeftHand.children.find(o => o.name === 'escudo') ?? null; if (this.esc) this.escQ = this.esc.quaternion.clone(); } if (!this.esc) return;

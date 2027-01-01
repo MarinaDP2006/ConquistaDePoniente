@@ -94,7 +94,8 @@ float hue=mix(t1*1.25,t2,pl);hue=mix(hue,jv*(.62+.22*rz(vec3(floor(zv)))+.34*t1)
 vec3 viva=diffuseColor.rgb;viva=mix(viva*(.62+.62*to),mix(cS,viva*(.82+.42*to),smoothstep(.12,.62,to)),kP.x*se*max(max(pl,pz),.35));diffuseColor.rgb=mix(diffuseColor.rgb,viva,pie)*mix(1.,.62+.7*ma,pie*(1.-hu*.6))*mix(1.,.88+.24*t3,pie);
 float ve=rd(vec3(vB.xy*26.,vB.z*2.2))*.6+rd(vB*vec3(60.,60.,5.))*.4;diffuseColor.rgb*=mix(1.,.28+.8*ve,cu);dn+=cu*.35*(vec3(rd(vB*40.),rd(vB*40.+5.),0.)-.5);gN=normalize(nb+dn);gR=mix(mix(.95-(.3+kP.w*max(pl,pz))*to,.5+.3*ve,cu),.22,hu);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR*roughness,.12,1.);').replace('#include <normal_fragment_maps>', 'normal=normalize(vM*gN)*(gl_FrontFacing?1.:-1.);');
-  }; mat.customProgramCacheKey = () => 'piel-dragon'; return mat;
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ /* panza, axilas y bajo la quijada: lo que mira al suelo apenas ve cielo */ float ab=inverseTransformDirection(normal,viewMatrix).y; reflectedLight.indirectDiffuse*=mix(.34,1.,smoothstep(-.8,.5,ab)); }');
+  }; mat.customProgramCacheKey = () => 'piel-dragon2'; return mat;
 }
 /** Membrana: piel fina que deja pasar el sol por detrás. */
 export function traslucida(mat, k = .5) {

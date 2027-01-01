@@ -1,5 +1,6 @@
 // Caballos de verdad: una sola piel sobre un esqueleto de veintitrés huesos. Los cascos se apoyan donde toca y las patas se doblan para llegar,
 // así que el paso, el trote y el galope no patinan. Sin modelos ajenos: anillos medidos sobre un caballo de guerra de metro sesenta a la cruz.
+import { sombraJusta } from './recorte.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const { sin, cos, max, min, abs, hypot: H, atan2, sqrt, PI } = Math, SS = THREE.MathUtils.smoothstep, L1 = THREE.MathUtils.lerp, am = THREE.MathUtils.damp, C = new THREE.Color(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -109,7 +110,7 @@ export class Caballo {
     this.raiz.updateMatrixWorld(true); const m = this.piel = new THREE.SkinnedMesh(talla(pelaje), materialPelo()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.raiz.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(ORDEN.map(k => b[k]))); m.frustumCulled = true;
     if (arreos) { const s = this.silla = silla(arreos.color, arreos.borde); s.position.set(...R.cuerpo.map(v => -v)); b.cuerpo.add(s); b.cabeza.add(cabezada(arreos.borde));
       const Y1 = lomoEn(0, .02).y + .062, a = this.asiento = new THREE.Group(); a.position.set(0, lomoEn(0, .02).y + .062 - R.cuerpo[1], .02); b.cuerpo.add(a); a.piel = (x, z, al = 0) => { const p = lomoEn(x, z + .02, .045 + al); p.y -= lomoEn(0, .02).y + .062; p.z = z; return p; }; a.flanco = .335; a.lejos = (x, y, z) => { let i = 1; z += .02; while (i < LISO.length - 1 && LISO[i][2] < z) i++; const p = LISO[i - 1], q = LISO[i], t = min(1, max(0, (z - p[2]) / (q[2] - p[2] || 1))), w = L1(p[3], q[3], t), h = L1(p[4], q[4], t), X = x / w, Y = (y + Y1 - L1(p[1], q[1], t)) / h, r = H(X, Y) || 1e-3; return (r - 1) * H(x, Y * h) / r - .022; };
-      this.est = [1, -1].map(l => { const e = estribo(); a.add(e.g, e.a); e.l = l; return e; }); a.riendas = this.riendas(); }
+      this.est = [1, -1].map(l => { const e = estribo(); a.add(e.g, e.a); e.l = l; return e; }); a.riendas = this.riendas(); sombraJusta(s, .34); sombraJusta(b.cabeza, .34); sombraJusta(a, .34); }
   }
   /** Dos tiras del bocado a los puños (o al arzón, si no las lleva nadie), con su comba. */
   riendas() { const N = 14, ms = [1, -1].map(s => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((N + 1) * 4 * 3), 3)); const I = []; for (let i = 0; i < N; i++) for (let j = 0; j < 4; j++) { const a = i * 4 + j, b = i * 4 + (j + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); } g.setIndex(I); const m = new THREE.Mesh(g, cueroO); m.frustumCulled = false; m.castShadow = true; this.raiz.add(m); return { m, s }; }), A = V(), B = V(), P = V();
