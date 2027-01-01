@@ -70,6 +70,7 @@
     "prueba:caricia": "node pruebas/caricia.mjs",
     "prueba:movil": "node pruebas/movil.mjs",
     "prueba:vr": "npm run build:vr && node pruebas/vr.mjs",
+    "prueba:vr-touch": "npm run build:vr && node pruebas/vr.mjs mandos",
     "prueba:vr-mandos": "npm run build:vr && node pruebas/vr.mjs botones arquero",
     "prueba:gafas-sin-red": "npm run build:vr && node pruebas/gafas-sin-red.mjs",
     "prueba:gafas-habitacion": "npm run build:vr && node pruebas/gafas-habitacion.mjs",
