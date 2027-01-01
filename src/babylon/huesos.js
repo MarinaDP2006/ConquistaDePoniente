@@ -9,6 +9,6 @@ export class Hueso extends Skeleton {
   prepare() {}
   getTransformMatrices() { return this.m; }
   getTransformMatrixTexture() { return this.tex; }
-  sigue() { const o = this.o, k = o.skeleton, n = k.bones.length; k.update(); for (let i = 0; i < n; i++) { M.fromArray(k.boneMatrices, i * 16).multiply(o.bindMatrix).premultiply(o.bindMatrixInverse); M.toArray(this.m, i * 16); } this.tex.update(this.m); }
+  sigue(v) { const o = this.o, k = o.skeleton, n = k.bones.length; if (k.vez !== v) { k.vez = v; k.update(); } for (let i = 0; i < n; i++) { M.fromArray(k.boneMatrices, i * 16).multiply(o.bindMatrix).premultiply(o.bindMatrixInverse); M.toArray(this.m, i * 16); } this.tex.update(this.m); }
   dispose() { this.tex.dispose(); const s = this.getScene(); s.removeSkeleton(this); }
 }

@@ -25,7 +25,7 @@ import { Materias } from './materias.js';
 import { Ambiente } from './cielos.js';
 import { Acabado } from './acabado.js';
 const PI = Math.PI, ATR = { position: VertexBuffer.PositionKind, normal: VertexBuffer.NormalKind, tangent: VertexBuffer.TangentKind, uv: VertexBuffer.UVKind, uv1: VertexBuffer.UV2Kind, uv2: VertexBuffer.UV2Kind, color: VertexBuffer.ColorKind, skinIndex: VertexBuffer.MatricesIndicesKind, skinWeight: VertexBuffer.MatricesWeightsKind };
-const PLANO = new THREE.PlaneGeometry(1, 1), V3 = new THREE.Vector3(), QT = new THREE.Quaternion(), MT = new THREE.Matrix4();
+const PLANO = new THREE.PlaneGeometry(1, 1), V3 = new THREE.Vector3(), F = new THREE.Frustum(), QT = new THREE.Quaternion(), MT = new THREE.Matrix4();
 /** Los números de un atributo, tal como los lee el sombreador. */
 const llano = a => a.isInterleavedBufferAttribute ? Float32Array.from({ length: a.count * a.itemSize }, (_, i) => a.getComponent(i / a.itemSize | 0, i % a.itemSize)) : a.array;
 export class Pintor {
@@ -35,7 +35,7 @@ export class Pintor {
   /** Una escena de Babylon por cada escena del juego: pasar de la calle a una casa no rehace nada. */
   casa(esc) {
     let c = this.casas.get(esc); if (c) return c; const s = new Scene(this.motor, { useGeometryUniqueIdsMap: true, useMaterialMeshMap: true, useClonedMeshMap: true }); s.useRightHandedSystem = true; s.autoClear = true; s.skipPointerMovePicking = true; s.detachControl?.(); s.skipFrustumClipping = false; s.clearColor = new Color4(0, 0, 0, 1);
-    const cam = new FreeCamera('ojo', Vector3.Zero(), s); cam.inputs.clear(); cam.minZ = .1; s.activeCamera = cam; c = { s, cam, l: new Map(), luces: new Map(), mat: new Materias(s, esc, this), amb: new Ambiente(s) };
+    const cam = new FreeCamera('ojo', Vector3.Zero(), s); cam.inputs.clear(); cam.minZ = .1; s.activeCamera = cam; c = { s, cam, l: new Map(), luces: new Map(), mat: new Materias(s, esc, this), amb: new Ambiente(s), activas: { data: [], length: 0 }, cast: [], tramos: [] }; s.getActiveMeshCandidates = () => c.activas; s.getActiveSubMeshCandidates = m => ({ data: m.subMeshes, length: m.subMeshes.length }); s.getIntersectingSubMeshCandidates = s.getCollidingSubMeshCandidates = s.getActiveSubMeshCandidates;
     const im = s.imageProcessingConfiguration; im.toneMappingEnabled = true; im.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES; im.applyByPostProcess = true; /* los materiales dejan la luz entera; el tono se da al final, y solo en la pantalla */
     this.casas.set(esc, c); return c;
   }
@@ -64,30 +64,41 @@ export class Pintor {
     for (const [n, a] of Object.entries(o.geometry.attributes)) if (a.isInstancedBufferAttribute) { const q = (r.iv ??= {})[n]; if (q?.v !== a.version || q.a !== a.array) { q?.a === a.array ? m.thinInstanceBufferUpdated(n) : m.thinInstanceSetBuffer(n, a.array, a.itemSize, false); r.iv[n] = { v: a.version, a: a.array }; } } m.thinInstanceCount = k;
   }
   luz(c, o) {
-    let L = c.luces.get(o); if (!L) { L = o.isDirectionalLight ? new DirectionalLight('sol', new Vector3(0, -1, 0), c.s) : o.isHemisphereLight ? new HemisphericLight('cielo', new Vector3(0, 1, 0), c.s) : o.isAmbientLight ? new HemisphericLight('aire', new Vector3(0, 1, 0), c.s) : o.isSpotLight ? new SpotLight('foco', Vector3.Zero(), new Vector3(0, -1, 0), 1, 1, c.s) : new PointLight('p', Vector3.Zero(), c.s); L.renderPriority = o.isPointLight || o.isSpotLight ? 0 : 10; c.luces.set(o, L); L.vez = 0; } L.vez = this.vez; const e = o.matrixWorld.elements; L.setEnabled(true); L.intensity = o.isHemisphereLight || o.isAmbientLight ? o.intensity / PI : o.intensity; L.diffuse.set(o.color.r, o.color.g, o.color.b); L.specular.copyFrom(L.diffuse);
-    if (o.isDirectionalLight) { const t = o.target.matrixWorld.elements; L.direction.set(t[12] - e[12], t[13] - e[13], t[14] - e[14]).normalize(); { const i = o.intensity, D = L.direction; c.mat.sol = [o.color.r * i, o.color.g * i, o.color.b * i, -D.x, -D.y, -D.z]; } if (o.castShadow && !L.sombra) { const k = L.sombra = new CascadedShadowGenerator(c.fino = this.gusto.sombra || 1024, L, true); k.numCascades = 3; k.lambda = .8; k.shadowMaxZ = 160; k.stabilizeCascades = true; k.cascadeBlendPercentage = .08; k.filteringQuality = CascadedShadowGenerator.QUALITY_MEDIUM; k.usePercentageCloserFiltering = true; k.bias = .004; k.normalBias = .02; k.autoCalcDepthBounds = false; k.transparencyShadow = false; c.sombra = k; } }
+    let L = c.luces.get(o); if (!L) { L = o.isDirectionalLight ? new DirectionalLight('sol', new Vector3(0, -1, 0), c.s) : o.isHemisphereLight ? new HemisphericLight('cielo', new Vector3(0, 1, 0), c.s) : o.isAmbientLight ? new HemisphericLight('aire', new Vector3(0, 1, 0), c.s) : o.isSpotLight ? new SpotLight('foco', Vector3.Zero(), new Vector3(0, -1, 0), 1, 1, c.s) : new PointLight('p', Vector3.Zero(), c.s); L.renderPriority = o.isPointLight || o.isSpotLight ? 0 : 10; c.luces.set(o, L); L.vez = 0; } L.vez = this.vez; const e = o.matrixWorld.elements; if (!L.isEnabled()) L.setEnabled(true); L.intensity = o.isHemisphereLight || o.isAmbientLight ? o.intensity / PI : o.intensity; L.diffuse.set(o.color.r, o.color.g, o.color.b); L.specular.copyFrom(L.diffuse);
+    if (o.isDirectionalLight) { const t = o.target.matrixWorld.elements; L.direction.set(t[12] - e[12], t[13] - e[13], t[14] - e[14]).normalize(); { const i = o.intensity, D = L.direction; c.mat.sol = [o.color.r * i, o.color.g * i, o.color.b * i, -D.x, -D.y, -D.z]; } if (o.castShadow && !L.sombra) { const k = L.sombra = new CascadedShadowGenerator(c.fino = this.gusto.sombra || 1024, L, true); const n = this.gusto.cascadas ?? 2; k.numCascades = n; k.lambda = .8; k.shadowMaxZ = [0, 0, 90, 150, 220][n]; const mapa = k.getShadowMap(); mapa.refreshRate = 0; /* cuándo se repinta lo dice el juego */ mapa.renderList = []; mapa.getCustomRenderList = i => this.proyectan(c, k, i); k.stabilizeCascades = true; k.cascadeBlendPercentage = .08; k.filteringQuality = CascadedShadowGenerator.QUALITY_MEDIUM; k.usePercentageCloserFiltering = true; k.bias = .004; k.normalBias = .02; k.autoCalcDepthBounds = false; k.transparencyShadow = false; c.sombra = k; } }
     else if (o.isHemisphereLight) { L.groundColor.set(o.groundColor.r, o.groundColor.g, o.groundColor.b); L.specular.set(0, 0, 0); } else if (o.isAmbientLight) { L.groundColor.copyFrom(L.diffuse); L.specular.set(0, 0, 0); } else { L.position.set(e[12], e[13], e[14]); if (o.isSpotLight) { const t = o.target.matrixWorld.elements; L.direction.set(t[12] - e[12], t[13] - e[13], t[14] - e[14]).normalize(); L.angle = o.angle * 2; L.innerAngle = o.angle * 2 * (1 - o.penumbra); } L.range = o.distance || 1e4; }
   }
   /** La pareja de Babylon de un objeto, con su forma y su materia al día. */
   pareja(c, o) {
-    const r = c.l.get(o) ?? this.alta(c, o); if (r.g !== o.geometry) { r.g = o.geometry; r.f = this.forma(o.geometry, c.s); r.f.applyToMesh(r.m); r.dr = ''; } else this.forma(o.geometry, c.s); this.viste(c, r); if (o.isInstancedMesh) this.instancias(r); r.m.receiveShadows = o.receiveShadow; if (o.castShadow !== r.cs) { r.cs = o.castShadow; c.pendiente = true; } return r;
+    const r = c.l.get(o) ?? this.alta(c, o); if (r.g !== o.geometry) { r.g = o.geometry; r.f = this.forma(o.geometry, c.s); r.f.applyToMesh(r.m); r.dr = ''; } else this.forma(o.geometry, c.s); this.viste(c, r); if (o.isInstancedMesh) this.instancias(r); r.m.receiveShadows = o.receiveShadow; r.cs = o.castShadow; return r;
   }
   /** Pone la escena de Babylon como está ahora la del juego. */
-  copia(c, esc, cam) {
-    const s = c.s, v = ++this.vez; if (esc.matrixWorldAutoUpdate) esc.updateMatrixWorld(); c.ult = { n: 0 };
+  copia(c, esc, cam, sombra = true) {
+    const s = c.s, v = ++this.vez; if (esc.matrixWorldAutoUpdate) esc.updateMatrixWorld(); const l = c.activas; l.length = 0; c.cast.length = 0; c.ult = { n: 0 }; F.setFromProjectionMatrix(MT.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const baja = o => {
       if (!o.visible) return; if (o.isLOD && o.autoUpdate) o.update(cam);
       if (o.isLight) { if (o.color && !o.isLightProbe) this.luz(c, o); else c.mat.apunta('luz ' + o.type); }
       else if ((o.isMesh || o.isPoints || o.isLine) && o.layers.test(cam.layers) && o.geometry?.attributes.position) {
-        o.onBeforeRender?.(this.dib, esc, cam, o.geometry, o.material, null); const r = this.pareja(c, o); r.vez = v;
-        r.m.freezeWorldMatrix(Matrix.FromArrayToRef(o.matrixWorld.elements, 0, r.w ??= new Matrix()) ?? r.w); r.m.setEnabled(!o.isInstancedMesh || o.count > 0); r.m.skeleton?.sigue(v); r.m.alphaIndex = o.renderOrder * 1000; c.ult.n++;
+        const cuadro = !o.frustumCulled || F.intersectsObject(o), cae = o.castShadow && c.sombra && sombra; let r = c.l.get(o); if (!cuadro && !cae) { if (r) r.vez = v; } else { o.onBeforeRender?.(this.dib, esc, cam, o.geometry, o.material, null); r = this.pareja(c, o); r.vez = v;
+        if (!o.isInstancedMesh || o.count > 0) { if (cuadro) { l.data[l.length++] = r.m; c.ult.n++; } if (cae) { this.bola(o, r); c.cast.push(r); } } this.sitio(r, o.matrixWorld.elements); r.m.skeleton?.sigue(v); r.m.alphaIndex = o.renderOrder * 1000; }
       }
       else if (o.isSprite) { const p = o.userData.plano ??= Object.assign(new THREE.Mesh(PLANO, new THREE.MeshBasicMaterial({ transparent: true, fog: false })), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false }), m = o.material, k = p.material, e = o.matrixWorld.elements; k.map = m.map; k.color = m.color; k.opacity = m.opacity; k.depthTest = m.depthTest; k.depthWrite = m.depthWrite; const d = m.sizeAttenuation ? 1 : V3.set(e[12], e[13], e[14]).applyMatrix4(cam.matrixWorldInverse).z * -1; p.renderOrder = o.renderOrder; p.layers.mask = o.layers.mask; p.matrixWorld.copy(cam.matrixWorld).scale(V3.set(o.scale.x * d, o.scale.y * d, 1)).setPosition(e[12], e[13], e[14]); baja(p); }
       for (const h of o.children) baja(h);
     };
-    baja(esc); for (const [o, r] of c.l) if (r.vez !== v) { if (r.m.isEnabled(false)) r.m.setEnabled(false); if (v - r.vez > 900 && !this.cuelga(o, esc)) { r.m.skeleton?.dispose(); r.m.geometry?.releaseForMesh(r.m, false); r.m.dispose(true, false); c.l.delete(o); c.pendiente = true; } }
+    baja(esc); for (const [o, r] of c.l) if (r.vez !== v) { if (v - r.vez > 900 && !this.cuelga(o, esc)) { r.m.skeleton?.dispose(); r.m.geometry?.releaseForMesh(r.m, false); r.m.dispose(true, false); c.l.delete(o); } }
     for (const [o, L] of c.luces) if (L.vez !== v) { if (this.cuelga(o, esc)) L.setEnabled(false); else { L.dispose(); c.luces.delete(o); if (L.sombra === c.sombra) c.sombra = null; } }
-    if (c.sombra && c.pendiente) { c.pendiente = false; c.sombra.getShadowMap().renderList = [...c.l.values()].filter(r => r.cs).map(r => r.m); } c.mat.sigue(cam); if (v % 60 === 1 || !c.amb.q) c.amb.sigue(esc); return c;
+    c.mat.sigue(cam); if (v % 60 === 1 || !c.amb.q) c.amb.sigue(esc); return c;
+  }
+  /** La matriz del juego, tal cual; si no se ha movido, no se toca nada. */
+  sitio(r, e) {
+    const w = r.w ??= new Matrix(), m = w.m; let i = 0; if (r.pu) while (i < 16 && m[i] === Math.fround(e[i])) i++; if (i === 16) return; r.pu = true; Matrix.FromArrayToRef(e, 0, w); r.m.freezeWorldMatrix(w); const d = w.determinant(); r.m._worldMatrixDeterminant = d; r.m._worldMatrixDeterminantIsDirty = false;
+  }
+  /** Lo que ocupa en el mundo, para saber en qué tramo de sombra entra. */
+  bola(o, r) { const b = r.b ??= new THREE.Sphere(); if (!o.frustumCulled) { b.radius = 1e6; return; } if (o.boundingSphere !== undefined) { if (!o.boundingSphere) o.computeBoundingSphere(); b.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); b.copy(o.geometry.boundingSphere); } b.applyMatrix4(o.matrixWorld); }
+  /** Las mallas que hacen sombra en un tramo. Lo que en él no llegaría a dos puntos del mapa, se deja. */
+  proyectan(c, k, i) {
+    const t = k.getCascadeTransformMatrix(i).m, sx = Math.hypot(t[0], t[4], t[8]), sy = Math.hypot(t[1], t[5], t[9]), l = c.tramos[i] ??= [], pelo = 2 / c.fino; let n = 0;
+    for (const r of c.cast) { const b = r.b, p = b.center, q = b.radius; if (q * sx < pelo || Math.abs(p.x * t[0] + p.y * t[4] + p.z * t[8] + t[12]) > 1 + q * sx || Math.abs(p.x * t[1] + p.y * t[5] + p.z * t[9] + t[13]) > 1 + q * sy) continue; l[n++] = r.m; } l.length = n; return l;
   }
   /** Lo escondido vuelve; lo que ya no cuelga de la escena se suelta. */
   cuelga(o, esc) { for (let p = o; p; p = p.parent) if (p === esc) return true; return false; }
@@ -96,9 +107,9 @@ export class Pintor {
   }
   /** Un fotograma. Sin `lienzo` va a la pantalla, con su acabado; con él, a ese lienzo y con la luz tal cual. */
   pinta(esc, cam, exposicion, lienzo = null, { limpia = true, sombra = true } = {}) {
-    if (cam.matrixWorldAutoUpdate) cam.updateMatrixWorld(); const c = this.casa(esc), s = c.s; this.copia(c, esc, cam); const k = lienzo ? c.otro ??= Object.assign(new FreeCamera('otro', Vector3.Zero(), s), { minZ: .1 }) : c.cam; if (lienzo) { c.cam.onDisposeObservable; k.outputRenderTarget = lienzo; lienzo.skipInitialClear = !limpia; } else this.tubo(c); this.ojo(k, cam); s.activeCamera = k; s.cameraToUseForPointers = null;
+    if (cam.matrixWorldAutoUpdate) cam.updateMatrixWorld(); const c = this.casa(esc), s = c.s; this.copia(c, esc, cam, sombra); const k = lienzo ? c.otro ??= Object.assign(new FreeCamera('otro', Vector3.Zero(), s), { minZ: .1 }) : c.cam; if (lienzo) { c.cam.onDisposeObservable; k.outputRenderTarget = lienzo; lienzo.skipInitialClear = !limpia; } else this.tubo(c); this.ojo(k, cam); s.activeCamera = k; s.cameraToUseForPointers = null;
     const f = esc.fog; if (f) { s.fogMode = f.isFogExp2 ? Scene.FOGMODE_EXP2 : Scene.FOGMODE_LINEAR; s.fogDensity = f.density ?? 0; s.fogStart = f.near ?? 0; s.fogEnd = f.far ?? 1e4; s.fogColor.set(f.color.r, f.color.g, f.color.b); } else s.fogMode = Scene.FOGMODE_NONE; if (esc.background?.isColor) s.clearColor.set(esc.background.r, esc.background.g, esc.background.b, 1);
-    s.autoClear = !lienzo || limpia; if (c.sombra) { const m = c.sombra.getShadowMap(); m.refreshRate = sombra ? 1 : 0; if (m.renderTargetOptions && c.fino !== this.gusto.sombra) { c.fino = this.gusto.sombra; c.sombra.mapSize = c.fino; } } s.shadowsEnabled = this.gusto.sombra > 0;
+    s.autoClear = !lienzo || limpia; if (c.sombra) { if (sombra) c.sombra.getShadowMap().resetRefreshCounter(); if (c.fino !== this.gusto.sombra) { c.fino = this.gusto.sombra; c.sombra.mapSize = c.fino; } } s.shadowsEnabled = this.gusto.sombra > 0;
     s.imageProcessingConfiguration.exposure = exposicion / .6; s.environmentIntensity = esc.environmentIntensity ?? 1; s.render(false); return c;
   }
   mide(w, h) { this.motor.setSize(w, h); }

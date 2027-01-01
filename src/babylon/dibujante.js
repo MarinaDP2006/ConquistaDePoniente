@@ -26,7 +26,7 @@ export class Dibujante {
   /** Deja lista una escena antes de enseñarla: formas, texturas y programas, también de lo que aún no se ve. Va a sorbos y devuelve el turno con `cede`; `prisa()` dice si hay que acabar de una vez. */
   async alista(esc, cam, cede = () => pausa(0), prisa = () => false, tope = 6000) {
     const P = this.P, c = P.casa(esc), l = []; esc.updateMatrixWorld(); esc.traverse(o => { if (o.isLight) { if (o.color && !o.isLightProbe) P.luz(c, o); } else if ((o.isMesh || o.isPoints || o.isLine) && o.geometry?.attributes.position) l.push(o); }); let t = performance.now(); const listas = [];
-    for (const o of l) { const r = P.pareja(c, o); r.vez ??= P.vez; r.m.setEnabled(false); listas.push(r); this.encarga(c, r); if (!prisa() && performance.now() - t > 6) { await cede(); t = performance.now(); } }
+    for (const o of l) { const r = P.pareja(c, o); r.vez ??= P.vez; listas.push(r); this.encarga(c, r); if (!prisa() && performance.now() - t > 6) { await cede(); t = performance.now(); } }
     const fin = performance.now() + tope; let q = listas; while ((q = q.filter(r => !r.m.isDisposed() && !this.encarga(c, r))).length && performance.now() < fin) await pausa(16); await cede();
   }
   /** Pide el programa de un objeto y el de su sombra. ¿Están ya? */
