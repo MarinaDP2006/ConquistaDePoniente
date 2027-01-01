@@ -5,6 +5,7 @@ import { banda, OFICIOS, TIERRA, ANIMO, GUARDIA, DICE } from '../cliente/datos/p
 import { reparte, tic, andando, refugio } from './rutina.js';
 import { Asombro } from './asombro.js';
 import { Peso } from './peso.js';
+import { angosto, despejados, escondite } from './sitio.js';
 import * as K from '../cliente/nucleo/campana.js';
 import { son } from '../cliente/nucleo/audio.js';
 import { ajustes } from '../cliente/nucleo/ajustes.js';
@@ -17,7 +18,7 @@ export class Gente {
   constructor(campo) { this.c = campo; this.e = campo.e; this.l = campo.vecinos; this.banda = []; this.t = 0; this.paz = 0; this.aviso = 0; this.pan = new Set(); this.asombro = new Asombro(this); this.peso = new Peso(campo); const c = campo.z.d.casa, r = this.e.reino[c]; this.casa = c; this.rel = c === this.e.casa ? 'propia' : r?.est ?? 'neutral'; this.mandas = this.rel === 'propia' || this.rel === 'conquistada' || this.rel === 'ruina'; this.idG = c === 'trono' ? 'capadorada' : 'guardia-' + (this.mandas ? this.e.casa : c); }
   get ui() { return this.c.encargo.ui; }
   async carga() {
-    const c = this.c, perfil = ajustes.calidad === 'auto' ? (ajustes.perfilAuto ?? 'media') : ajustes.calidad, n = { baja: [3, 4], media: [4, 7], alta: [6, 9], ultra: [8, 12] }[perfil] ?? [4, 7], R = c.rejilla, z = 'pueblo' + this.e.zona, P = this.P = R.puntos(30, z, { min: 6, max: 58, sep: 7 }); if (P.length < 4) return; const cerca = [...P].sort((a, b) => plano(a, c.j.p) - plano(b, c.j.p));
+    const c = this.c, perfil = ajustes.calidad === 'auto' ? (ajustes.perfilAuto ?? 'media') : ajustes.calidad, n = { baja: [3, 4], media: [4, 7], alta: [6, 9], ultra: [8, 12] }[perfil] ?? [4, 7], R = c.rejilla, z = 'pueblo' + this.e.zona, P = this.P = despejados(c.z, R.puntos(30, z, { min: 6, max: 58, sep: 7 })); if (P.length < 4) return; const cerca = [...P].sort((a, b) => plano(a, c.j.p) - plano(b, c.j.p));
     const cogidos = new Set(), libre = (l, i) => { for (let k = 0; k < l.length; k++) { const p = l[(i + k) % l.length]; if (!cogidos.has(p)) { cogidos.add(p); return p; } } return l[i % l.length]; }; /* cada cual en su sitio: en un lugar estrecho hay pocos y se repetían */
     const pon = async (id, p, o) => { const k = await recluta(id); if (!c.escena) { k.quita(); return null; } k.raiz.position.copy(p); k.ry = k.raiz.rotation.y = azar(-3, 3); Object.assign(k, { local: true, casa_: p.clone(), esp: azar(0, 9), cam: null, i: 0, act: 0, t: Math.random() * 20, nivel: 0 }, o); c.escena.add(k.raiz); this.l.push(k); return k; };
     if (this.rel !== 'ruina' || this.mandas) for (let i = 0; i < n[0]; i++) await pon(this.idG, i < 2 ? libre(cerca, i) : libre(P, i * 3), { guardia: true, armada: true, puesto: i < 2, nombre: this.casa === 'trono' ? 'Capa dorada' : 'Guardia', nivel: i });
@@ -50,12 +51,14 @@ export class Gente {
   }
   quema(b, dir) { for (const k of this.l) { if (k.sol || this.oculto(k)) continue; V.copy(k.raiz.position).setY(k.raiz.position.y + 1).sub(b); const L = V.length(); if (L > 50 || V.divideScalar(L).dot(dir) < .9) continue; if (k.malo) { this.ataca(); return; } if (this.c.combate.activo && k.guardia) continue; if (k.pueblo) { if (!k.huye) { this.huye(k, b); if (!this.queja) { this.queja = 30; for (const t of K.aplica(this.e, { confianza: -2, miedo: 2 })) this.ui.avisa(t + '.'); } } } else if (!this.mandas) this.alarma(); } }
   // ---------- moverse
-  ruta(k, p) { const q = k.raiz.position; k.cam = this.c.rejilla.camino(q.x, q.z, p.x, p.z); k.i = 0; if (!k.cam.length) k.cam = null; }
-  huye(k, de_) { k.haz('susto'); k.susto = .55; const pt = refugio(this, k, de_); if (pt) { this.ruta(k, pt.p); if (k.cam) k.puerta = pt; } let m = null, d = -1e9; for (const p of this.P) { const x = plano(p, de_) - plano(p, k.raiz.position) * .45; if (x > d) { d = x; m = p; } } if (!k.puerta) this.ruta(k, m ?? k.casa_); k.huye = true; k.agacha = 0; k.ponHumor('miedo', 1); }
-  anda(k, dt, v) { const q = k.raiz.position, z = this.c.z; let t = k.cam?.[k.i]; while (t && plano(t, q) < .55) t = k.cam[++k.i]; if (!t) { k.cam = null; k.vel = 0; return false; } const dx = t.x - q.x, dz = t.z - q.z, d = Math.hypot(dx, dz) || 1, j = this.c.j.p; if (!k.huye && plano(q, j) < 1.1 && (j.x - q.x) * dx + (j.z - q.z) * dz > 0) { k.vel = 0; return true; } const ox = q.x, oz = q.z; q.x += dx / d * v * dt; q.z += dz / d * v * dt;
+  ruta(k, p) { const q = k.raiz.position; k.cam = this.c.rejilla.camino(q.x, q.z, p.x, p.z); k.i = 0; k.quieto_ = 0; if (!k.cam.length) k.cam = null; }
+  huye(k, de_) { k.haz('susto'); k.peligro = de_; k.susto = .55; const pt = refugio(this, k, de_); if (pt) { this.ruta(k, pt.p); if (k.cam) k.puerta = pt; } if (!k.puerta) this.seEsconde(k, de_); k.huye = true; k.vueltas = 0; k.agacha = 0; k.ponHumor('miedo', 1); }
+  /** Sin puerta a mano: un rincón abierto que no haya cogido otro. */
+  seEsconde(k, de_) { k.rincon = escondite(this, k.raiz.position, de_, k) ?? k.casa_; this.ruta(k, k.rincon); }
+  anda(k, dt, v) { const q = k.raiz.position, z = this.c.z; let t = k.cam?.[k.i]; while (t && plano(t, q) < .55) t = k.cam[++k.i]; if (!t) { k.cam = null; k.vel = 0; return false; } const dx = t.x - q.x, dz = t.z - q.z, d = Math.hypot(dx, dz) || 1, j = this.c.j.p; if (!k.huye && plano(q, j) < 1.1 && (j.x - q.x) * dx + (j.z - q.z) * dz > 0) { k.vel = 0; return true; } q.x += dx / d * v * dt; q.z += dz / d * v * dt;
     // se rodean unos a otros por la derecha y no rozan pared ni enseres; si algo los tiene parados un rato, desisten
     for (const o of this.l) { const p = o.raiz?.position; if (o === k || !p || o.tendido || Math.abs(p.y - q.y) > 1.2) continue; const ex = q.x - p.x, ez = q.z - p.z, e = Math.hypot(ex, ez); if (e < .62) { const f = (.62 - e) * Math.min(1, 9 * dt), m = e || 1; q.x += ex / m * f + dz / d * f * .7; q.z += ez / m * f - dx / d * f * .7; if (e < .02) q.x += .05; } }
-    z.empuja(q, .28); k.quieto_ = Math.hypot(q.x - ox, q.z - oz) < v * dt * .15 ? (k.quieto_ ?? 0) + dt : 0; if (k.quieto_ > 2.5) { k.quieto_ = 0; k.cam = null; k.vel = 0; return false; } q.y += (z.suelo(q.x, q.z, q.y) - q.y) * Math.min(1, 12 * dt); k.vel = v; k.raiz.rotation.y += dif(Math.atan2(dx, dz) - k.raiz.rotation.y) * Math.min(1, 7 * dt); k.ry = k.raiz.rotation.y; return true; }
+    z.empuja(q, .28); /* cuenta lo avanzado de verdad: quien empuja una pared tiembla, pero no llega */ if (!k.ancla || plano(k.ancla, q) > .35) { k.ancla = { x: q.x, z: q.z }; k.quieto_ = 0; } else k.quieto_ = (k.quieto_ ?? 0) + dt; if (k.quieto_ > 1.8) { k.quieto_ = 0; k.cam = null; k.vel = 0; return false; } q.y += (z.suelo(q.x, q.z, q.y) - q.y) * Math.min(1, 12 * dt); k.vel = v; k.raiz.rotation.y += dif(Math.atan2(dx, dz) - k.raiz.rotation.y) * Math.min(1, 7 * dt); k.ry = k.raiz.rotation.y; return true; }
   avanza(dt, cam) {
     if (!this.P) return; const c = this.c, j = c.j, m = c.combate, act = m.activo; this.t += dt; this.queja = Math.max(0, (this.queja ?? 0) - dt); this.cuadro = (this.cuadro ?? 0) + 1; this.asombro.mira(dt); this.peso.avanza(dt);
     // empieza o acaba una pelea
@@ -72,7 +75,7 @@ export class Gente {
       const hablo = c.habla === k; k.mira = null;
       if (hablo) { k.vel = 0; k.haz(null); k.mira = cam.position.clone(); k.raiz.rotation.y += dif(Math.atan2(j.p.x - q.x, j.p.z - q.z) - k.raiz.rotation.y) * Math.min(1, 6 * dt); }
       else if (k.alArma) c.guerra.corre(k, dt);
-      else if (k.huye) { if (k.susto > 0) { k.susto -= dt; k.vel = 0; if (k.susto <= 0) k.haz(null); } else if (!this.anda(k, dt, 3.9)) { k.vel = 0; if (k.puerta && plano(q, k.puerta.p) < 2.6) { k.adentro = true; this.c.hojas?.cruza(k.puerta); } /* llegó a la puerta y cierra por dentro */ else k.haz('refugia'); } }
+      else if (k.huye) { if (k.susto > 0) { k.susto -= dt; k.vel = 0; if (k.susto <= 0) k.haz(null); } else if (!this.anda(k, dt, 3.9)) { k.vel = 0; if (k.puerta && plano(q, k.puerta.p) < 2.6) { k.adentro = true; this.c.hojas?.cruza(k.puerta); } /* llegó a la puerta y cierra por dentro */ else if (k.peligro && k.vueltas < 3 && (k.puerta || angosto(c.z, q.x, q.y, q.z))) { k.vueltas++; k.puerta = null; k.haz(null); this.seEsconde(k, k.peligro); } else k.haz('refugia'); } }
       else if (k.malo) k.vel = 0;
       else if (!act && this.asombro.manda(k, dt)) { /* hay un dragón a la vista */ }
       else if (d < 3 && !c.pausado && !k.cam) { k.vel = 0; k.haz(null); k.raiz.rotation.y += dif(Math.atan2(j.p.x - q.x, j.p.z - q.z) - k.raiz.rotation.y) * Math.min(1, 4 * dt); }
@@ -90,7 +93,7 @@ export class Gente {
   calma() {
     this.lio = false; this.suelta(true); if (this.batalla) { this.batalla = false; for (const k of this.banda) if (k.sol) { const v = k.sol.pie; this.licencia(k); if (!v) k.tendido = true; } this.banda = this.banda.filter(k => !k.tendido); if (!this.banda.length) { (this.e.limpias ??= {})[this.e.zona] = this.e.tiempo; this.e.exp += 12; son.logro(); const t = K.aplica(this.e, { oro: 25, influencia: 8, confianza: this.casa === 'trono' ? 1 : 2 }); this.ui.avisa(`${DICE.limpio(this.nombreB)} ${t.join(', ')}.`); this.gracias = true; } for (const k of this.l) if (k.guardia && !k.sol && !k.tendido && plano(k.raiz.position, this.c.j.p) < 45) { k.cam = null; k.haz('celebra'); k.fiesta = 5; k.esp = 6; } }
     if (this.alzados) { this.alzados = false; this.dado = 0; for (const k of this.l) if (k.guardia && k.sol) { const v = k.sol.pie; this.licencia(k); if (!v) { k.rinde = true; k.sinPelea = true; k.puesto = true; } } }
-    for (const k of this.l) if (k.pueblo) { k.huye = false; k.agacha = 0; k.susto = 0; k.haz(null); k.adentro = false; k.puerta = null; if (k.tendido) k.tendido = false; k.ponHumor(k.f.humor, .7); k.esp = azar(1, 6); if (k.h && plano(k.raiz.position, k.casa_) > 6) this.ruta(k, k.casa_); }
+    for (const k of this.l) if (k.pueblo) { k.huye = false; k.agacha = 0; k.susto = 0; k.haz(null); k.adentro = false; k.puerta = k.rincon = k.peligro = null; if (k.tendido) k.tendido = false; k.ponHumor(k.f.humor, .7); k.esp = azar(1, 6); if (k.h && plano(k.raiz.position, k.casa_) > 6) this.ruta(k, k.casa_); }
   }
   // ---------- hablar
   cerca(p) { let m = null, d = 2.6; for (const k of this.l) { if (!k.h || k.malo || k.tendido || k.huye || this.oculto(k) || k.sol && !k.sol.sigue) continue; const q = k.raiz.position.distanceTo(p); if (q < d) { d = q; m = k; } } return m && { p: m.raiz.position, txt: `Hablar con ${m.pueblo ? (m.f.sexo === 'f' ? 'la ' : 'el ') + m.nombre.toLowerCase() : 'el guardia'}`, usa: () => this.habla(m), persona: m }; }

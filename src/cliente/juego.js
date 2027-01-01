@@ -5,6 +5,7 @@ export { RIVALES } from './datos/rivales.js';
 export { VOCES } from './datos/voces.js';
 export { FICHAS } from '../personajes/fichas.js';
 export { precalienta, previene } from '../personajes/precarga.js';
+export { recluta, TROPAS } from '../personajes/tropas.js';
 export { despide } from '../personajes/persona.js';
 export { DRAGONES } from '../dragones/dragon.js';
 export { monturas } from '../mapa/nido.js';

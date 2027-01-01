@@ -15,7 +15,8 @@ const celda = (x, y) => Math.max(0, Math.min(W - 1, x / K | 0)) + Math.max(0, Ma
 const cerca = (x, y, vale, tope = 14) => { const i = x / K | 0, j = y / K | 0; let m = -1, d = 1e9; for (let b = -tope; b <= tope; b++) for (let a = -tope; a <= tope; a++) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= W || v >= H || !vale(u + v * W)) continue; const q = Math.hypot((u + .5) * K - x, (v + .5) * K - y); if (q < d) { d = q; m = u + v * W; } } return m; };
 /** Mar o tierra de verdad en ese punto del mapa, contando el terreno propio de cada lugar. */
 export const esMar = (x, y) => { const p = mapToWorld(x, y), h = terrainHeightAtWorld(p.x, p.z); return h == null || h < -5; };
-const vale = (p, naval) => esMar(p[0], p[1]) === naval;
+/* lejos de la costa manda la cuadrícula; solo en la orilla se pregunta al terreno, que es lo caro */
+const vale = (p, naval) => { const g = R?.mar, i = p[0] / K | 0, j = p[1] / K | 0; if (g && i > 0 && j > 0 && i < W - 1 && j < H - 1) { const c = i + j * W; let s = 0; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) s += g[c + x + y * W]; if (!s || s === 9) return !!s === naval; } return esMar(p[0], p[1]) === naval; };
 /** Puntos del mundo, en metros, de `a` a `b` (ids de lugar). `null` si no se puede llegar así. */
 export function ruta(a, b, naval = false) {
   const k = a + '>' + b + (naval ? '~' : ''); if (hechas.has(k)) return hechas.get(k); const A = NODOS.find(n => n.id === a), B = NODOS.find(n => n.id === b), r = A && B ? busca(A, B, naval) : null; hechas.set(k, r); return r;

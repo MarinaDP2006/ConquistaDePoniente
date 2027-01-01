@@ -37,7 +37,7 @@ function destapa(piel, ropa) {
 const colgado = (o, raiz, l) => { for (; o && o !== raiz; o = o.parent) if (l.has(o)) return true; return false; }, seVe = (o, raiz) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === raiz) return true; } return false; };
 /** Los vecinos que salen de un mismo molde comparten también la versión de lejos: amasarla una vez por barba daba un tirón por vecino. */
 const hechas = new Map();
-function deja(f) { f.m.removeFromParent(); const x = hechas.get(f.clave); if (x) x.n--; if (hechas.size > 14) for (const [k, y] of hechas) if (!y.n) { y.g.dispose(); hechas.delete(k); if (hechas.size <= 14) break; } }
+function deja(f) { f.m.removeFromParent(); const x = hechas.get(f.clave); if (x) x.n--; if (hechas.size > 24) for (const [k, y] of hechas) if (!y.n) { y.g.dispose(); hechas.delete(k); if (hechas.size <= 24) break; } }
 function hornea(raiz, armas) {
   raiz.updateWorldMatrix(true, true); const todas = []; raiz.traverse(o => { if (o.isMesh && !o.isInstancedMesh) todas.push(o); }); const E = todas.find(o => o.isSkinnedMesh)?.skeleton; if (!E) return null; const l = [], cara = [], suyas = [], ropa = [], usa = []; let piel = null;
   raiz.traverse(o => { if (!o.isMesh || colgado(o, raiz, armas) || !seVe(o, raiz)) return; if (o.isInstancedMesh) { suyas.push(o); return; } if (o.isSkinnedMesh && o.skeleton !== E && o.skeleton.bones[0] !== E.bones[0]) return; const mat = [].concat(o.material)[0]; if (mat.transparent && mat.opacity < .3) { suyas.push(o); return; } if (/^(teeth|tongue)/.test(o.name)) { suyas.push(o); return; } /* de lejos no se le ven los dientes */ usa.push(o); });
@@ -61,7 +61,7 @@ export class Dieta {
   aligera(esc) { if (!this.brillos) aligera(esc); }
   falta(k) { return k?.raiz?.parent && k.h && !this.l.has(k); }
   pon(k) { const t0 = performance.now(); this.aligera(k.raiz); let f = null; try { f = hornea(k.raiz, new Set((k.taller?.manos ?? []).map(q => q.obj).filter(Boolean))); } catch (e) { console.warn('dieta', e); } if (f) f.m.castShadow = this.sombra; this.l.set(k, f); this.ms = performance.now() - t0; }
-  /** Antes de abrir el telón: materiales ligeros para que se compilen ya así, y amasado quien vaya a verse de lejos. */
-  dispon(esc, gente, ojo) { this.aligera(esc); if (esc !== this.esc) this.avanza(-1, esc, [], ojo); for (const k of gente) if (this.falta(k) && k.raiz.getWorldPosition(V).distanceTo(ojo) > this.corte - 2) this.pon(k); this.avanza(0, esc, [], ojo); }
+  /** Antes de abrir el telón: materiales ligeros para que se compilen ya así, y amasado todo el mundo, también quien ahora está al lado: hacerlo al alejarse era un parón por persona. */
+  dispon(esc, gente, ojo) { this.aligera(esc); if (esc !== this.esc) this.avanza(-1, esc, [], ojo); for (const k of gente) if (this.falta(k)) this.pon(k); this.avanza(0, esc, [], ojo); }
   suelta() { for (const f of this.l.values()) if (f) { f.m.layers.mask = 0; f.suyas.forEach((o, i) => { o.layers.mask = f.masc[i]; }); f.lejos = false; } }
 }

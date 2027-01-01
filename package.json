@@ -19,6 +19,8 @@
     "start": "node servidor/index.mjs",
     "prueba:guaridas": "node pruebas/guaridas.mjs",
     "prueba:gente": "node pruebas/gente.mjs",
+    "prueba:sitio": "node pruebas/sitio.mjs",
+    "prueba:parones": "node pruebas/parones.mjs",
     "prueba:relevo": "node pruebas/relevo.mjs",
     "prueba:personaje": "node pruebas/personaje.mjs",
     "prueba:navegadores": "node pruebas/navegadores.mjs",

@@ -24,8 +24,10 @@ export function tic(g, k, dt) {
 }
 /** De camino: hay oficios que se hacen andando. */
 export const andando = k => k.guardia ? 'marcha' : CLIPS[k.faena]?.anda ? k.faena : null;
+/** ¿Se llega andando hasta esa puerta? Las hay que dan al otro lado de la muralla. */
+const llega = (g, p) => p.llega ??= (() => { const R = g.c.rejilla, c = R?.celda(p.p.x, p.p.z) ?? -1; if (c < 0) return !R; const q = R.pos(c); return plano(q, p.p) < 2.4 && Math.abs(q.y - p.p.y) < 1.5; })();
 /** La puerta más a mano que no obligue a pasar junto al peligro. */
-export function refugio(g, k, de_) { let m = null, d = 1e9; for (const p of g.c.z.puertas ?? []) { if (!['casa', 'sala', 'salon', 'torre'].includes(p.tipo)) continue; const a = plano(p.p, k.raiz.position); if (plano(p.p, de_) < a * .7 || a > 55) continue; if (a < d) { d = a; m = p; } } return m; }
+export function refugio(g, k, de_) { let m = null, d = 1e9; for (const p of g.c.z.puertas ?? []) { if (!['casa', 'sala', 'salon', 'torre'].includes(p.tipo)) continue; const a = plano(p.p, k.raiz.position); if (plano(p.p, de_) < a * .7 || a > 55 || a >= d || !llega(g, p)) continue; if (a < d) { d = a; m = p; } } return m; }
 /** Qué hace cada familiar mientras espera: su carácter, no un surtido al azar. Robin es un crío: mira, escucha y se sienta en el suelo. */
 export const OCIO = {
   daenerys: ['espera', 'otea', 'habla1'], rhaenyra: ['cruzado', 'habla1', 'espera'], daemon: ['cruzado', 'otea', 'rie'], ned: ['espera', 'escucha', 'cruzado'], jon: ['otea', 'espera', 'cruzado'], arya: ['espera', 'suelo', 'otea'],

@@ -104,6 +104,8 @@ export class VistaVuelo {
   }
   /** Mientras se prepara a escondidas: el suelo, el bosque y las rocas de alrededor, un poco cada vez. */
   calienta() { const p = this.mundo.state.position; this.mundo.streamer.update(p, { budget: 1 }); this.suelo.avanza(p, 5); this.arbolado.avanza(p, 4); this.rocas.avanza(p, 4); this.campina.avanza(p, 4, this.arbolado.borde ?? 300); }
+  /** La vista se preparó con el dragón y al final se sale a caballo o en barco: el dragón se queda en casa. */
+  async cambia(tipo) { this.corcel?.quita(); this.corcel = this.barco = null; this.jinetea = { i: 0, tipo }; this.mundo.dragon.raiz.visible = false; if (tipo === 'barco') await this.empiezaEnBarco(); else this.empiezaACaballo(); }
   // ---------- a caballo por el reino
   get aCaballo() { return this.corcel?.modo === 'montado'; }
   /** El campo abierto, como lo pide un caballo: ni mar, ni barranco, ni tronco, ni muro. */

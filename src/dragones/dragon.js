@@ -1,7 +1,8 @@
 // Dragones vivos: cuerpo de una pieza con esqueleto (cola, cuello, alas y patas) generado a medida de cada uno.
+import { lumbre } from '../efectos/lumbre.js';
 import * as THREE from 'three';
 import { Particulas, LLAMA, HUMO, ASCUA } from '../efectos/particulas.js';
-import { segun } from '../efectos/nivel.js';
+import { fx, segun } from '../efectos/nivel.js';
 import { materia, ruidoPeriodico } from '../cliente/nucleo/texturas.js';
 import { aRatos, deCache, visteMaterial, traslucida } from './escultura.js';
 import { volumenAlas, LIGERO } from '../mundo/recorte.js';
@@ -80,7 +81,7 @@ function forma(d, detalle) {
 /** Esculpe de antemano, a ratos, un dragón que va a hacer falta: de golpe eran tres décimas de segundo con el juego parado. */
 export const talla = (id, detalle, cede) => aRatos(id + detalle, forma(DRAGONES[id], detalle), cede);
 export class Dragon {
-  constructor(id, { piedra = null, detalle = LIGERO ? .62 : 1 } = {}) {
+  constructor(id, { piedra = null, detalle = LIGERO ? .62 : fx.fino } = {}) {
     const d = this.d = DRAGONES[id]; this.id = id; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); this.raiz.scale.setScalar(d.tam); this.t = Math.random() * 9; this.pose = 0; this.fase = 0; this.batir = 1; this.fauces = 0;
     const g = d.grosor, [NC, NT] = d.vertebras, to = d.torso, zc = -2.4 * to, cu = 5.2 * d.cuello, co = 9.5 * d.largo, bones = [], nodo = (n, p, padre) => { const b = new THREE.Bone(); b.name = n; b.userData.abs = p.clone(); if (padre) { b.position.copy(p).sub(padre.userData.abs); padre.add(b); } else b.position.copy(p); bones.push(b); b.userData.i = bones.length - 1; return b; };
     const pecho = this.pecho = nodo('pecho', V(0, 0, 1.2)), cadera = this.cadera = nodo('cadera', V(0, -.05, -1.6 * to), pecho); this.cola = []; this.cuello = [];
@@ -299,9 +300,9 @@ export class Dragon {
 }
 /** Lengua de fuego (Dracarys). La de Drogon es negra de verdad: tapa la luz en vez de sumarla. */
 export class Fuego {
-  constructor(escena, f) { this.f = f; this.on = false; this.fuerza = 1; this.debe = 0; this.q = new Particulas(escena, segun({ baja: 420, media: 900, alta: 1500 }), f); this.m = this.q.m; this.luz = { color: new THREE.Color(f.medio), intensity: 0, position: new THREE.Vector3() }; this.L = escena.userData.lumbre ??= Array.from({ length: segun({ baja: 1, media: 2 }) }, () => { const l = new THREE.PointLight(f.medio, 0, 60, 1.5); escena.add(l); return l; }); }
+  constructor(escena, f) { this.f = f; this.on = false; this.fuerza = 1; this.debe = 0; this.q = new Particulas(escena, segun({ baja: 420, media: 900, alta: 1500 }), f); this.m = this.q.m; this.luz = { color: new THREE.Color(f.medio), intensity: 0, position: new THREE.Vector3() }; this.L = lumbre(escena, f.medio); }
   /** Las luces del fuego son de la escena, siempre las mismas: las usa quien más arde. Una por dragón obligaba a rehacer todos los materiales cada vez que llegaba o se iba alguno, y a calcularlas aunque estuvieran apagadas. */
-  alumbra() { const q = this.luz, L = this.L, l = L.find(l => l.de === this) ?? L.reduce((a, b) => b.intensity < a.intensity ? b : a); if (l.de !== this && q.intensity <= l.intensity + 1) return; l.de = this; l.color.copy(q.color); l.intensity = q.intensity; l.position.copy(q.position); if (q.intensity < .5) l.de = l.intensity = 0; }
+  alumbra() { const q = this.luz, L = this.L, l = L.find(l => l.de === this) ?? L.reduce((a, b) => b.intensity < a.intensity ? b : a); if (l.de !== this && (q.intensity < 1 || !l.de?.esAscua && q.intensity <= l.intensity + 1)) return; l.de = this; l.distance = 60; l.decay = 1.5; l.color.copy(q.color); l.intensity = q.intensity; l.position.copy(q.position); if (q.intensity < .5) l.de = l.intensity = 0; }
   /** Drogon guarda dos llamas: la de la serie y la negra de los libros. */
   tinte(f) { if (this.t_ === f) return; this.t_ = f; const u = this.m.material.uniforms; u.a.value.set(f.claro); u.b.value.set(f.medio); u.co.value.set(f.borde); u.negro.value = f.negro; this.luz.color.set(f.medio); }
   /** La boca solo suelta llama, humo y ascuas; el recorrido lo hace la gráfica. `suelo`: cota donde la llama se aplasta y se abre. */
