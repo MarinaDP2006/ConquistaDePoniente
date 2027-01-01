@@ -88,9 +88,6 @@ export class Canibal {
     const v = this.v, y = v.yo, D = this.d; if (this.quiere > 0 && !this.caricia) { this.quiere -= dt; if (v.fase !== 'pie' || v.esc) this.quiere = 0; else if (ofrece(D, y.raiz.position, true)) { this.quiere = 0; v.caricia?.quita(); this.caricia = v.caricia = new Caricia(D, y, y.raiz.position, { gira: r => { v.pie.r = r; y.raiz.rotation.set(0, r, 0); }, cabe: (a, b) => !v.tropieza(a, v.cota(a, b) + 1, b, .45, .7), son }); } }
     const c = this.caricia; if (c && c.t > 3.6) this.gana(); else if (c && v.caricia !== c) this.caricia = null; // la ha dejado a medias
   }
-  /** En VR la mano es la tuya: con la palma en su hocico un momento, basta. */
-  get manso() { return !this.off && this.modo === 'rendido' && this.v.fase === 'pie' && this.baja && !this.caricia ? this.d : null; }
-  palma(toca, dt) { this.tacto = toca ? (this.tacto ?? 0) + dt : 0; if (this.tacto > 1.4) this.gana(); }
   gana() {
     const e = this.v.estado; this.off = true; this.m.est = 'mio'; if (e.casa === 'targaryen') { /* la mano la acepta; la silla ya tenía dueño */ this.m.de = 'aliado'; e.mundo.aliado = 'dragon'; this.d.saluda = null; this.caricia = null; this.baja = false; if (this.v.destino?.canibal) this.v.destino = null; son.voz('grave', .9); this.p.y += this.ap; this.modo = 'ala'; this.va_ = 0; this.cd = 15; this.vel = 6; this.monta(); return this.v.alReclamar?.(); }
     this.d.saluda = this.v.yo.raiz.position.y + 1.5; if (this.v.destino?.canibal) this.v.destino = null; son.voz('grave', .9); this.v.hereda(this); this.v.alReclamar?.(); }

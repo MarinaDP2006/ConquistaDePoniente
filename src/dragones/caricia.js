@@ -1,5 +1,5 @@
 // Acariciar al dragón. Se camina hasta el costado del hocico que ofrece, la palma recorre la piel de verdad y él entorna los ojos y ronronea bajo.
-// Vale en las bases y en mundo abierto; en VR no hace falta: allí la mano es la tuya (cliente/vr/agarre.js).
+// Vale en las bases y en mundo abierto.
 import * as THREE from 'three';
 import { estira, girar as gira, puno } from '../personajes/clips.js';
 import { pulsada, touchAxes } from '../cliente/nucleo/entrada.js';

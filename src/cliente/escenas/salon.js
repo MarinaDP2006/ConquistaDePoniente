@@ -28,7 +28,7 @@ export class Salon {
   }
   /** La casa se presenta: penumbra, lo suyo en primer plano, y los tres que se acercan andando. La segunda vez que se mira, más breve. */
   presenta(id) {
-    const e = ENTRADA[id], T = vistas.has(id) ? 1.7 : DURA; vistas.add(id); this.pres = { t: 0, T, e, sol: this.sol.intensity, contra: this.contra.intensity, amb: this.amb.intensity, ent: this.escena.environmentIntensity, camara: !ajustes.reducir && !this.r.xr.isPresenting }; if (this.pres.camara) { this.pos.set(...e.de); this.ve.set(...e.a); }
+    const e = ENTRADA[id], T = vistas.has(id) ? 1.7 : DURA; vistas.add(id); this.pres = { t: 0, T, e, sol: this.sol.intensity, contra: this.contra.intensity, amb: this.amb.intensity, ent: this.escena.environmentIntensity, camara: !ajustes.reducir }; if (this.pres.camara) { this.pos.set(...e.de); this.ve.set(...e.a); }
     if (!ajustes.reducir) for (const p of this.personas) p.raiz.position.z = p.sitio.z - ATRAS; this.luz(0); e.s();
   }
   luz(k) { const e = this.pres; this.sol.intensity = e.sol * (.1 + .9 * k); this.amb.intensity = e.amb * (.28 + .72 * k); this.contra.intensity = e.contra * (1.5 - .5 * k); this.escena.environmentIntensity = e.ent * (.25 + .75 * k); }

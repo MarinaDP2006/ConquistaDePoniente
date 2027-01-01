@@ -53,10 +53,10 @@ export class Motor {
   mide() { const w = innerWidth, h = innerHeight, limite = ajustes.calidad === 'auto' ? ({ baja: MOVIL ? 1.25 : 1, media: MOVIL ? 1.5 : 1.35, alta: 1.75 }[this.perfilAuto] ?? 1.2) : 1.5, p = Math.min(devicePixelRatio, limite) * ajustes.escala / 100 * (this.frena ? this.ritmo.a : 1); this.r.setPixelRatio(p); this.r.setSize(w, h, false); this.comp?.setPixelRatio(p); this.comp?.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   pon(v) { this.vista = v; this.sombras(); }
   /** Encarga los programas de lo que ya está puesto y no espera: la tarjeta los compila mientras la página sigue con otra cosa. */
-  adelanta(v) { if (this.r.xr.isPresenting) return; /* dentro de las gafas los programas son otros */ try { this.sombras(v); respira(v.escena); this.r.setRenderTarget(this.comp.renderTarget1); this.r.compile(v.escena, this.cam); } catch { /* ya se hará en `prepara` */ } finally { this.r.setRenderTarget(null); } }
+  adelanta(v) { try { this.sombras(v); respira(v.escena); this.r.setRenderTarget(this.comp.renderTarget1); this.r.compile(v.escena, this.cam); } catch { /* ya se hará en `prepara` */ } finally { this.r.setRenderTarget(null); } }
   /** Lo mismo a sorbos, y sin volver hasta que la tarjeta ha digerido lo que tenía en cola: si no, el atasco lo paga el primer rato de vuelo. */
   async adelantaPoco(v, cede) {
-    if (this.r.xr.isPresenting) return; const r = this.r, l = []; this.sombras(v); respira(v.escena); v.escena.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) l.push(o); });
+    const r = this.r, l = []; this.sombras(v); respira(v.escena); v.escena.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) l.push(o); });
     for (const o of l) { r.setRenderTarget(this.comp.renderTarget1); try { r.compile(o, this.cam, v.escena); } catch { /* ya se hará al dibujar */ } finally { r.setRenderTarget(null); } await cede(); }
     const g = r.getContext(), f = g.fenceSync?.(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; g.flush(); for (let i = 0; i < 200 && g.getSyncParameter(f, g.SYNC_STATUS) !== g.SIGNALED; i++) await new Promise(q => setTimeout(q, 15)); g.deleteSync(f);
   }

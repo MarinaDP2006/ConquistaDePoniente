@@ -1,4 +1,4 @@
-// Dieta para gafas y teléfonos: dos ojos y un procesador de móvil no pueden pedir quince dibujos por vecino. De cerca, cada cual lleva su ropa entera; de lejos, la misma persona en una sola malla con los colores horneados.
+// Dieta para equipos justos y teléfonos: no pueden pedir quince dibujos por vecino. De cerca, cada cual lleva su ropa entera; de lejos, la misma persona en una sola malla con los colores horneados.
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const LEJOS = 6.5, V = new THREE.Vector3(), C = new THREE.Color(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), fotos = new WeakMap();
 /** Copia pequeña y legible de una textura; los colores salen en lineal. */

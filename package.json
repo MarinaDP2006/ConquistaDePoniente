@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:vr": "vite build --mode vr --outDir ../../dist-vr",
     "preview": "vite preview --host 0.0.0.0",
     "prueba": "node pruebas/campana.mjs && node pruebas/humo.mjs",
     "prueba:fases": "node pruebas/fases.mjs",
@@ -60,7 +59,6 @@
     "prueba:montura": "node pruebas/montura.mjs",
     "prueba:pilotaje": "node pruebas/pilotaje.mjs",
     "prueba:botones": "node pruebas/botones.mjs",
-    "prueba:visor": "node pruebas/visor.mjs",
     "prueba:paredes": "node pruebas/paredes.mjs",
     "prueba:trazador": "node pruebas/trazador.mjs",
     "prueba:tiro": "node pruebas/tiro.mjs",
@@ -69,14 +67,7 @@
     "prueba:fuego": "node pruebas/fuego.mjs",
     "prueba:asombro": "node pruebas/asombro.mjs",
     "prueba:caricia": "node pruebas/caricia.mjs",
-    "prueba:movil": "node pruebas/movil.mjs",
-    "prueba:vr": "npm run build:vr && node pruebas/vr.mjs",
-    "prueba:vr-touch": "npm run build:vr && node pruebas/vr.mjs mandos",
-    "prueba:vr-mandos": "npm run build:vr && node pruebas/vr.mjs botones arquero",
-    "prueba:gafas-sin-red": "npm run build:vr && node pruebas/gafas-sin-red.mjs",
-    "prueba:gafas-habitacion": "npm run build:vr && node pruebas/gafas-habitacion.mjs",
-    "prueba:vr-pie": "npm run build:vr && node pruebas/vr.mjs cuarto pie",
-    "prueba:vr-monta": "npm run build:vr && node pruebas/vr.mjs volando jinete timonel jefe"
+    "prueba:movil": "node pruebas/movil.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",

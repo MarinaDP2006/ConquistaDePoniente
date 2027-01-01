@@ -1,4 +1,4 @@
-// Acciones: el puesto de mando. Aliados, dragones, guerra y consejo en un solo sitio, igual con teclado, con el dedo o con la mano en VR.
+// Acciones: el puesto de mando. Aliados, dragones, guerra y consejo en un solo sitio, igual con teclado o con el dedo.
 import { h, boton, abre, cierra, blason, formato } from './ui.js';
 import { CASAS, ORDEN, RECURSOS } from '../datos/casas.js';
 import { DRAGONES, CANIBAL } from '../../dragones/dragon.js';
