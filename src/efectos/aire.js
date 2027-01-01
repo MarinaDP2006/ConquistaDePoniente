@@ -7,7 +7,8 @@ export const aire = { sol: { x: 0, y: 1, z: 0 }, luz: { r: 0, g: 0, b: 0 }, k: {
 export const luzDia = (x, y, z) => ({ x, y, z });
 for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms.fogColor) Object.assign(s.uniforms, { uSolD: { value: aire.sol }, uSolL: { value: aire.luz }, uAire: { value: aire.k }, uDia: { value: aire.dia }, uMoja: { value: aire.moja } });
 /** Fase de Henyey-Greenstein con el sol en `mu`: el halo de la calima. */
-export const MIE = 'float mie(float mu){return min(.0398*(1.-.5184)/pow(max(1.5184-1.44*mu,.02),1.5),.9);}';
+/** `tono`: el aire es cálido hacia el sol y azulado a la espalda. */
+export const MIE = 'vec3 tono(float mu){return mix(vec3(.7,.85,1.1),vec3(1.14,1.02,.86),smoothstep(-.7,1.,mu));}float mie(float mu){return min(.0398*(1.-.5184)/pow(max(1.5184-1.44*mu,.02),1.5),.9);}';
 const C = THREE.ShaderChunk;
 C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;varying vec3 vAire;');
 C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;vAire=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;');
@@ -17,11 +18,11 @@ if(uAire.z>0.){float L=length(vAire);vec3 r=vAire/max(L,.001);
   #ifdef FOG_EXP2
   float tau=fogDensity*L;tau*=tau;
   #else
-  float tau=pow(L/uAire.w,1.35);
+  float hb=uAire.x*.07,db=clamp(vAire.y/hb,-12.,12.),tau=pow(L/uAire.w,1.35)+min(L/uAire.w,1.)*1.5*clamp(exp(-max(cameraPosition.y-uAire.y,0.)/hb)*(abs(db)>.001?(1.-exp(-db))/db:1.),0.,1.);/* y la neblina que duerme en los valles */
   #endif
   float dy=clamp(vAire.y/uAire.x,-12.,12.);tau*=clamp(exp(-max(cameraPosition.y-uAire.y,0.)/uAire.x)*(abs(dy)>.001?(1.-exp(-dy))/dy:1.),0.,1.5);
   vec3 T=exp(-tau*vec3(.74,1.,1.38));float mu=dot(r,uSolD);
-  gl_FragColor.rgb=gl_FragColor.rgb*T+(fogColor*(.96+.1*mu*mu)+uSolL*mie(mu)*uAire.z)*(1.-T);
+  gl_FragColor.rgb=gl_FragColor.rgb*T+(fogColor*tono(mu)+uSolL*mie(mu)*uAire.z)*(1.-T);
 }else{
   #ifdef FOG_EXP2
   float fogFactor=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);

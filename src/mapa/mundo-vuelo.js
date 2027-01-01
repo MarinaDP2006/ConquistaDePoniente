@@ -121,9 +121,11 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
     side = grip;
     const response = 1 - Math.exp(-profile.acceleration / Math.max(1, profile.maxSpeed) * 5 * h);
     along += (targetSpeed - along) * response;
+    // cambia altura por velocidad: en picado gana, y al remontar la gasta
+    along += (state.velocity.y < 0 ? -.95 : -.4) * state.velocity.y * h * clamp(along / 40, 0, 1);
     state.velocity.x = sin * along + cos * side;
     state.velocity.z = cos * along - sin * side;
-    state.velocity.y += (controls.climb * profile.climbRate - state.velocity.y) * (1 - Math.exp(-2.2 * h));
+    state.velocity.y += (controls.climb * profile.climbRate * (controls.climb > 0 ? clamp(.8 + Math.abs(along) / profile.maxSpeed * .45, .85, 1.25) : 1.15) - state.velocity.y) * (1 - Math.exp(-2.2 * h));
     const damping = Math.exp(-profile.drag * h);
     // La resistencia actúa al soltar el avance o frenar; con impulso sostenido
     // el dragón puede alcanzar su velocidad de crucero configurada.

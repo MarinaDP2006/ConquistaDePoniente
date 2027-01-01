@@ -4,6 +4,8 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
+import { tramos } from './suelo-cercano.js';
+import { encajona } from './canon.js';
 import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS, NODOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
@@ -129,24 +131,24 @@ const enBahia = (b, x, z) => {
   return smooth((w - v) / 120) * smooth((u + 260) / 200);
 };
 
+const baseEn = (mx, my) => Math.max(2, 8 + noise(mx, my, 110) * 22 + noise(mx, my, 34) * 7 + noise(mx, my, 9) * 1.6 + mountainInfluence(mx, my) + (my < 650 ? 12 : 0) + (my > 1580 ? 2 : 0));
+/** Lugares que el mapa pone en plena sierra y cuyo recinto es más bajo que ella: sin esto quedan en el fondo de un pozo. Se les abre un valle ancho, y el peñasco del Nido asoma sobre el suyo. */
+const HONDOS = LANDMARK_SITES.map(s => { let n = 0; for (let i = 0; i < 24; i++) n += Math.max(6, s.altura(Math.cos(i * .262) * 200, Math.sin(i * .262) * 200)) / 24; return { x: s.x, z: s.z, n: Math.min(n, s.altura(0, 0) + 15) }; }).filter(s => { const m = worldToMap(s); return s.n < 1e4 && baseEn(m.x, m.y) - s.n > 25; });
+
 export function terrainHeightAtWorld(x, z) {
   const { x: mx, y: my } = worldToMap({ x, z });
   const region = landRegionAtMapPoint(mx, my);
   if (!region) return null;
-  const broad = noise(mx, my, 110) * 22;
-  const medium = noise(mx, my, 34) * 7;
-  const fine = noise(mx, my, 9) * 1.6;
-  const mountains = mountainInfluence(mx, my);
-  const northernSnow = my < 650 ? 12 : 0;
-  const dorneDry = my > 1580 ? 2 : 0;
-  const base = Math.max(2, 8 + broad + medium + fine + mountains + northernSnow + dorneDry);
+  const mountains = mountainInfluence(mx, my), base = baseEn(mx, my);
   let height = base, sierra = ridges(mx, my, mountains) + lomas(mx, my, region);
   if (sierra) { for (const site of LANDMARK_SITES) sierra *= smooth((Math.hypot(x - site.x, z - site.z) - 300) / 900); height = Math.max(2, base + sierra); }
+  height = encajona(x, z, height);
+  let hondo = 0; for (const s of HONDOS) { const d = Math.hypot(x - s.x, z - s.z), k = 1 - smooth((d - 220) / 2300); if (k > 0) { height += (s.n + noise(mx, my, 2.3) * 5 * (1 - k) - height) * k; if (k > hondo) hondo = k; } }
   for (const b of BAHIAS) { const k = enBahia(b, x, z); if (k) height += (-15 - height) * k; }
   for (let i = 0; i < LANDMARK_SITES.length; i++) {
     const site = LANDMARK_SITES[i], dx = x - site.x, dz = z - site.z, distance = Math.hypot(dx, dz);
     if (distance >= site.radio + site.borde) continue;
-    let local = site.altura(dx, dz); if (!Number.isFinite(local)) continue;
+    let local = site.altura(dx, dz); if (!Number.isFinite(local)) continue; if (hondo > .5 && local < 0) local = Math.max(-1.5, local * .05); /* el abismo se queda en vaguada; el patio, a su cota */
     if (BAHIAS[i] && local < 4) { const seco = (1 - enBahia(BAHIAS[i], x, z)) * smooth((distance - 105) / 70) * smooth((4 - local) / 5); local += (Math.max(4, Math.min(base, 14)) - local) * seco; }
     const blend = smooth((distance - site.radio) / site.borde); height = local * (1 - blend) + height * blend;
   }
@@ -154,10 +156,10 @@ export function terrainHeightAtWorld(x, z) {
 }
 
 const REGION_COLORS = Object.freeze({
-  norte: new THREE.Color('#697b75'), hierro: new THREE.Color('#65736e'),
-  rios: new THREE.Color('#657b52'), valle: new THREE.Color('#71815b'),
-  occidente: new THREE.Color('#82724f'), corona: new THREE.Color('#82734e'),
-  tormentas: new THREE.Color('#58745a'), dominio: new THREE.Color('#78904e'),
+  norte: new THREE.Color('#7f7b5c'), hierro: new THREE.Color('#65736e'),
+  rios: new THREE.Color('#978743'), valle: new THREE.Color('#958a4a'),
+  occidente: new THREE.Color('#9c8946'), corona: new THREE.Color('#9c8a45'),
+  tormentas: new THREE.Color('#7f7d45'), dominio: new THREE.Color('#a08f45'),
   dorne: new THREE.Color('#a58a58'), rocadragon: new THREE.Color('#4b4949'),
   'tierras-sin-region': new THREE.Color('#66766b'),
 });
@@ -177,7 +179,7 @@ export function terrainColor(region, height, mapY, out) {
 let FOREST_BUCKETS;
 function buildForestBuckets() {
   if (FOREST_BUCKETS) return FOREST_BUCKETS;
-  const buckets = new Map();
+  const buckets = new Map(), rios = tramos().filter(t => t.rio);
   BOSQUES.forEach(([cx, cy, rx, ry, count], cluster) => {
     for (let i = 0; i < count * 5; i++) {
       const a = hash(cluster * 101 + i * 17, cluster * 13 + i * 29);
@@ -186,7 +188,7 @@ function buildForestBuckets() {
       const mx = cx + Math.cos(angle) * rx * radius;
       const my = cy + Math.sin(angle) * ry * radius;
       const p = mapToWorld(mx, my), height = terrainHeightAtWorld(p.x, p.z);
-      if (height == null) continue;
+      if (height == null || rios.some(t => { const dx = t.bx - t.ax, dz = t.bz - t.az, u = clamp(((p.x - t.ax) * dx + (p.z - t.az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x - t.ax - dx * u, p.z - t.az - dz * u) < t.r * 1.3; })) continue; // nadie echa raíces en mitad del río
       const type = my < 650 ? 'pino' : my > 1580 ? 'palmera' : 'roble';
       const cell = chunkAtWorld(p.x, p.z), id = chunkId(cell.x, cell.z);
       let byType = buckets.get(id);

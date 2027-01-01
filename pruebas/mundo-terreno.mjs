@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {
   WORLD, mapToWorld, worldToMap, chunkAtWorld, chunkId,
 } from '../src/mapa/mundo-vuelo.js';
+import { torrente } from '../src/mapa/cascadas.js';
+import { eje, encajona, fondo, PASO } from '../src/mapa/canon.js';
 import { ISLAS, NODOS } from '../src/mapa/geografia.js';
 import { LUGARES } from '../src/mundo/lugares.js';
 import {
@@ -61,5 +63,13 @@ for (let i = 0; i < 3; i++) next = streamer.update({ x: invernalia.x + WORLD.chu
 assert.equal(next.length, 9, 'mantiene una ventana 3x3 tras desplazarse');
 assert.ok(streamer.loaded.size === 9, 'descarga chunks fuera de la ventana');
 streamer.dispose();
+
+// ningún castillo en el fondo de un pozo: alrededor del recinto, el terreno no lo encierra
+for (const n of NODOS.filter(n => n.zona)) { const p = mapToWorld(n.x, n.y); let m = 0; for (let i = 0; i < 24; i++) m += (terrainHeightAtWorld(p.x + Math.cos(i * .262) * 420, p.z + Math.sin(i * .262) * 420) ?? -5) / 24; assert.ok(m - (terrainHeightAtWorld(p.x, p.z) ?? 0) < 40, n.nombre + ' no queda hundido entre paredes: ' + Math.round(m)); }
+{ const n = NODOS.find(n => n.id === 'nido'), p = mapToWorld(n.x, n.y), l = torrente(p.x + 95, p.z - 150); assert.ok(l && l[0][1] - l.at(-1)[1] > 100, 'las Lágrimas de Alyssa caen junto al Nido'); for (let i = 1; i < l.length; i++) assert.ok(l[i][1] < l[i - 1][1] + 3, 'el agua no sube cuestas'); }
+
+// el paso de la Puerta de la Sangre: encajonado, con sitio para las alas del mayor (56 m) y sin tocar el castillo
+for (let v = 480; v <= 1700; v += 20) { const z = PASO.z - v, c = eje(v), h = d => terrainHeightAtWorld(c + d, z), f = fondo(v); for (let d = -34; d <= 34; d += 4) assert.ok(Math.abs(h(d) - f) < 6, `a ${v} m el fondo está despejado: ${d} ${Math.round(h(d) - f)}`); for (const l of [-1, 1]) assert.ok(Math.max(h(l * 100), h(l * 140)) - f > 60, `a ${v} m hay pared`); }
+for (let i = 0; i < 24; i++) { const x = PASO.x + Math.cos(i * .262) * 245, z = PASO.z + Math.sin(i * .262) * 245; assert.equal(encajona(x, z, 7), 7, 'el recinto del castillo se queda como estaba'); }
 
 console.log('Mundo-terreno: geografía, altura, geometría y streaming correctos.');

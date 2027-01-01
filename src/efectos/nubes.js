@@ -7,7 +7,7 @@ import { segun } from './nivel.js';
 import { MIE } from './aire.js';
 let ruido;
 /** Ruido repetible de 48³: masas (R), jirones (G). Se cuece una vez. */
-function cuece() {
+export function cuece() {
   if (ruido) return ruido; const N = 48, d = new Uint8Array(N ** 3 * 2), h = (x, y, z, s) => { let n = Math.imul(x + s * 57, 374761393) ^ Math.imul(y + 7, 668265263) ^ Math.imul(z + 13, 2147483647 ^ s); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
   const tabla = (p, s) => { const t = new Float32Array(p ** 3); for (let i = 0; i < t.length; i++) t[i] = h(i % p, (i / p | 0) % p, i / p / p | 0, s); return t; };
   const valor = (p, s) => { const t = tabla(p, s), S = f => f * f * (3 - 2 * f); return (x, y, z) => { x *= p / N; y *= p / N; z *= p / N; const a = x | 0, b = y | 0, c = z | 0, u = S(x - a), v = S(y - b), w = S(z - c), g = (i, j, k) => t[(a + i) % p + p * ((b + j) % p + p * ((c + k) % p))]; let r = 0; for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) r += g(i, j, k) * (i ? u : 1 - u) * (j ? v : 1 - v) * (k ? w : 1 - w); return r; }; };

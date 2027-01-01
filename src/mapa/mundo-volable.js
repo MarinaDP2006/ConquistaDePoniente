@@ -52,7 +52,7 @@ export class MundoVolable {
   }
   syncDragon() {
     const { position, heading, bank, pitch } = this.state;
-    this.dragon.raiz.position.set(position.x, position.y, position.z);
+    this.dragon.raiz.position.set(position.x, position.y + (this.flota ?? 0), position.z);
     this.dragon.raiz.rotation.set(-pitch, heading, bank, 'YXZ');
     this.dragon.raiz.updateMatrixWorld(true);
   }
@@ -66,6 +66,8 @@ export class MundoVolable {
     this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, this.state.velocity.y > 5 ? 1.6 : this.state.velocity.y < -10 ? .2 : this.controls.boost > .5 ? 1.3 : Math.hypot(this.state.velocity.x, this.state.velocity.z) < 25 ? 1.5 : .8, 2.2, dt);
     this.dragon.freno = THREE.MathUtils.damp(this.dragon.freno ?? 0, this.controls.brake > .5 ? 1 : 0, 2.4, dt);
     this.dragon.anima(dt);
+    // aleteando sube y planeando se deja caer: la cámara no, y así se le nota el peso
+    this.flota = THREE.MathUtils.damp(this.flota ?? 0, ((this.dragon.amp ?? .5) - .5) * 4.4 * (1 - (this.dragon.pose ?? 0)), .9, dt);
     this.syncDragon();
     return this.telemetry();
   }
