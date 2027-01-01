@@ -157,9 +157,9 @@ export function terrainHeightAtWorld(x, z) {
 
 const REGION_COLORS = Object.freeze({
   norte: new THREE.Color('#7f7b5c'), hierro: new THREE.Color('#65736e'),
-  rios: new THREE.Color('#978743'), valle: new THREE.Color('#958a4a'),
+  rios: new THREE.Color('#808845'), valle: new THREE.Color('#958a4a'),
   occidente: new THREE.Color('#9c8946'), corona: new THREE.Color('#9c8a45'),
-  tormentas: new THREE.Color('#7f7d45'), dominio: new THREE.Color('#a08f45'),
+  tormentas: new THREE.Color('#7f7d45'), dominio: new THREE.Color('#7d8f43'),
   dorne: new THREE.Color('#a58a58'), rocadragon: new THREE.Color('#4b4949'),
   'tierras-sin-region': new THREE.Color('#66766b'),
 });
