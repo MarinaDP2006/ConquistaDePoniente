@@ -80,7 +80,7 @@ let corta = null; const finCharla = () => { corta = null; if (!campo) return; co
 /** En un teléfono, quien está lejos se dibuja de una pieza: el patio de Rocadragón pasa de 524 dibujos por imagen a 287. */
 let dieta = null; import('./vr/dieta.js').then(m => { const c = MOVIL ? 8.5 : motor.cercania; if (c) dieta = new m.Dieta(c, true, c > 12); });
 const lejanos = () => [...campo.npcs, ...(campo.gente?.l ?? []), ...(campo.combate?.enemigos ?? []).map(q => q.p), ...(campo.combate?.amigos ?? []).map(q => q.p)];
-let oidos = new Set(), tc = 0; function tic(dt, cam) { if (dieta && campo && !vuelo && cam) dieta.avanza(dt, motor.vista.escena, lejanos(), cam.position);
+let oidos = new Set(), tc = 0; function tic(dt, cam) { if (dieta && campo && !vuelo && cam) dieta.avanza(dt, campo.escena, lejanos(), cam.position);
   const e = E.estado, j = campo.j; e.tiempo += dt; hud?.tic(campo, cam);
   { const m = j.monta; if (m && !m.trepa && !m.lleva && !previo && !ocupado && !campo.sinMundo) { const id = m.d ? m.d.id : null; if (id || m.tipo === 'barco' || Math.hypot(m.p.x, m.p.z) > 115) preve(id); } }
   // En la silla no hay bordes: al salir del recinto se sigue volando por el mapa entero, con el mismo rumbo.

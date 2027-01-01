@@ -1,5 +1,5 @@
 // Cómo se sienta quien monta y cómo se agacha quien va a pie, medido en los huesos: node pruebas/postura.mjs
-import { createRequire } from 'module'; import { execSync } from 'child_process'; import { createServer } from 'vite'; const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright');
+import { chromium } from './playwright.mjs'; import { createServer } from 'vite';
 const P = 6100 + Math.floor(Math.random() * 500), v = await createServer({ server: { port: P, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' }); await v.listen(); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 200, height: 150 } }), err = []; p.on('pageerror', e => err.push(e.message));
 let mal = 0; const ok = (si, t, d) => { console.log((si ? 'bien  ' : 'MAL   ') + t + (si ? '' : ' ' + JSON.stringify(d))); if (!si) mal++; };
 await p.goto(`http://127.0.0.1:${P}/taller/personas.html?ids=nadie`).catch(() => {});
