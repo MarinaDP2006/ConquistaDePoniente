@@ -348,7 +348,7 @@ export class Persona {
     }
   }
   /** Como recién vestida: sin gesto, sin mirada, sin nada en la mano que no fuera suyo. Lo que se le fue apuntando se borra y lo demás vuelve a su valor. */
-  reposa() { this.haz(null); this.util?.removeFromParent(); this.raiz.removeFromParent(); const n = this.nace; for (const k of Object.keys(this)) if (!(k in n) && k !== 'nace') delete this[k]; for (const k in n) if (n[k] === null || typeof n[k] !== 'object' && typeof n[k] !== 'function') this[k] = n[k]; if (this.f.humor) this.ponHumor(this.f.humor, .6); this.raiz.position.set(0, 0, 0); this.raiz.rotation.set(0, 0, 0); this.raiz.visible = true; this.anima(0); return this; }
+  reposa() { this.trapo?.suelta(); this.haz(null); this.util?.removeFromParent(); this.raiz.removeFromParent(); const n = this.nace; for (const k of Object.keys(this)) if (!(k in n) && k !== 'nace') delete this[k]; for (const k in n) if (n[k] === null || typeof n[k] !== 'object' && typeof n[k] !== 'function') this[k] = n[k]; if (this.f.humor) this.ponHumor(this.f.humor, .6); this.raiz.position.set(0, 0, 0); this.raiz.rotation.set(0, 0, 0); this.raiz.visible = true; this.anima(0); return this; }
   quita() { this.descuelga?.(); this.trapo?.suelta(); this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
 }
 
