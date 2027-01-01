@@ -47,7 +47,7 @@ export class Motor {
   /** Lo mismo, pero a sorbos: se hace mientras se juega, y una escena entera de golpe deja la imagen quieta un par de segundos. `cede` devuelve el turno al juego; con `prisa()` se termina de una vez. */
   async preparaPoco(v, cede, prisa) {
     const r = this.r, l = [], dentro = f => { r.setRenderTarget(this.comp.renderTarget1); try { f(); } finally { r.setRenderTarget(null); } }, sorbe = async f => { for (let i = 0; i < l.length;) { const t = performance.now(); dentro(() => { do f(l[i++]); while (i < l.length && (prisa() || performance.now() - t < 6)); }); await cede(); } };
-    this.sombras(v); respira(v.escena); dentro(() => v.escena.userData.cielo?.nubla(r, this.cam.position, true)); v.escena.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) l.push(o); }); const listos = [];
+    this.sombras(v); respira(v.escena); dentro(() => v.escena.userData.cielo?.nubla(r, this.cam.position, true)); v.escena.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) l.push(o); }); /* también lo que aún no se ve: el suelo de cerca y sus árboles salen ya volando */ const listos = [];
     await sorbe(o => listos.push(r.compileAsync(o, this.cam, v.escena))); await Promise.race([Promise.all(listos), new Promise(q => setTimeout(q, 6000))]);
     const capas = l.map(o => o.layers.mask); for (const o of l) o.layers.mask = 0; try { let i = 0; await sorbe(o => { o.layers.mask = capas[i++]; r.render(v.escena, this.cam); o.layers.mask = 0; }); } finally { l.forEach((o, i) => { o.layers.mask = capas[i]; }); }
   }

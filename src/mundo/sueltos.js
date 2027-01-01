@@ -22,7 +22,7 @@ class Cuerpo {
   constructor(k, x, y, z, ry = 0) {
     const c = CLASE[k]; Object.assign(this, { k, c, m: c.m, vida: c.vida, p: V(x, y + c.h, z), q: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), v: V(), w: V(), duerme: true, quieto: 0, calor: 0, talla: 1, nodo: new THREE.Object3D() }); this.s = new Solido(c.redondo ? ['cilindro', c.h, c.r] : k === 'tabla' ? ['caja', .043, .27, .011] : ['caja', .3, .3, .3], this.p, this.q, c.m, c); this.era = [];
     // inercia de un cilindro o de un bloque, a lo largo y de través
-    const { r, h, m } = c; this.iL = c.redondo ? .5 * m * r * r : m * (2 * r) ** 2 / 6; this.iT = c.redondo ? m * (3 * r * r + 4 * h * h) / 12 : m * ((2 * r) ** 2 + (2 * h) ** 2) / 12;
+    const { r, h, m } = c; const a = (c.redondo ? .25 : 1 / 3) * m * r * r, b = a + m * h * h / 3; this.i = V(b, 2 * a, b);
   }
   /** Lo que le haya hecho el juego desde el último paso se le cuenta al motor; y al revés. */
   get va() { return [...this.p, ...this.q, ...this.v, ...this.w]; }
@@ -31,7 +31,7 @@ class Cuerpo {
   /** Eje largo en el mundo. */
   eje(o = A) { return o.set(0, 1, 0).applyQuaternion(this.q); }
   /** Inversa de la inercia aplicada a un vector del mundo. */
-  inv(o) { QI.copy(this.q).invert(); o.applyQuaternion(QI); o.set(o.x / this.iT, o.y / this.iL, o.z / this.iT); return o.applyQuaternion(this.q); }
+  inv(o) { QI.copy(this.q).invert(); return o.applyQuaternion(QI).divide(this.i).applyQuaternion(this.q); }
   /** Impulso (kg·m/s) en un punto del mundo. */
   impulso(j, en) { this.despierta(); this.v.addScaledVector(j, 1 / this.m); if (en) this.w.add(this.inv(B.copy(en).sub(this.p).cross(j))); const v = this.v.length(), w = this.w.length(); if (v > 13) this.v.multiplyScalar(13 / v); if (w > 16) this.w.multiplyScalar(16 / w); }
   despierta() { this.duerme = false; this.quieto = 0; }

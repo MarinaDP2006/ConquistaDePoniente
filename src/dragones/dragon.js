@@ -294,7 +294,9 @@ export class Dragon {
 }
 /** Lengua de fuego (Dracarys). La de Drogon es negra de verdad: tapa la luz en vez de sumarla. */
 export class Fuego {
-  constructor(escena, f) { this.f = f; this.on = false; this.fuerza = 1; this.debe = 0; this.q = new Particulas(escena, segun({ baja: 420, media: 900, alta: 1500 }), f); this.m = this.q.m; this.luz = new THREE.PointLight(f.medio, 0, 60, 1.5); escena.add(this.luz); }
+  constructor(escena, f) { this.f = f; this.on = false; this.fuerza = 1; this.debe = 0; this.q = new Particulas(escena, segun({ baja: 420, media: 900, alta: 1500 }), f); this.m = this.q.m; this.luz = { color: new THREE.Color(f.medio), intensity: 0, position: new THREE.Vector3() }; this.L = escena.userData.lumbre ??= Array.from({ length: segun({ baja: 1, media: 2 }) }, () => { const l = new THREE.PointLight(f.medio, 0, 60, 1.5); escena.add(l); return l; }); }
+  /** Las luces del fuego son de la escena, siempre las mismas: las usa quien más arde. Una por dragón obligaba a rehacer todos los materiales cada vez que llegaba o se iba alguno, y a calcularlas aunque estuvieran apagadas. */
+  alumbra() { const q = this.luz, L = this.L, l = L.find(l => l.de === this) ?? L.reduce((a, b) => b.intensity < a.intensity ? b : a); if (l.de !== this && q.intensity <= l.intensity + 1) return; l.de = this; l.color.copy(q.color); l.intensity = q.intensity; l.position.copy(q.position); if (q.intensity < .5) l.de = l.intensity = 0; }
   /** Drogon guarda dos llamas: la de la serie y la negra de los libros. */
   tinte(f) { if (this.t_ === f) return; this.t_ = f; const u = this.m.material.uniforms; u.a.value.set(f.claro); u.b.value.set(f.medio); u.co.value.set(f.borde); u.negro.value = f.negro; this.luz.color.set(f.medio); }
   /** La boca solo suelta llama, humo y ascuas; el recorrido lo hace la gráfica. `suelo`: cota donde la llama se aplasta y se abre. */
@@ -302,8 +304,8 @@ export class Fuego {
     const f = this.f, Q = this.q, A = () => Math.random() - .5; if (this.on) for (this.debe += dt * segun({ baja: 230, media: 460, alta: 760 }) * Math.min(1.5, this.fuerza); this.debe >= 1; this.debe--) {
       const k = Math.random(), a = 4 * f.ancho * (k > .94 ? 2.4 : 1), v = (18 + Math.random() * 9) * f.vel * this.fuerza * (k > .84 && k < .94 ? .75 : 1) + mas, s = Math.random() * v * dt, tam = 1 + (f.ancho - 1) * .6;
       Q.nace(k > .94 ? ASCUA : k > .84 ? HUMO : LLAMA, boca.x + dir.x * s, boca.y + dir.y * s, boca.z + dir.z * s, dir.x * v + A() * a, dir.y * v + A() * a, dir.z * v + A() * a, k > .94 ? 1.6 + Math.random() * 1.4 : k > .84 ? 2.6 : 1.15, k > .94 ? .09 : k > .84 ? 3.6 : (2.3 + Math.random() * 1.6) * tam, k > .94 ? this.luz.color : HOLLIN, suelo); }
-    Q.paso(dt); this.luz.intensity = THREE.MathUtils.lerp(this.luz.intensity, this.on ? 420 * this.fuerza : 0, .15); this.luz.position.copy(boca).addScaledVector(dir, 5);
+    Q.paso(dt); this.luz.intensity = THREE.MathUtils.lerp(this.luz.intensity, this.on ? 420 * this.fuerza : 0, .15); this.luz.position.copy(boca).addScaledVector(dir, 5); this.alumbra();
   }
-  quita() { this.q.quita(); this.luz.removeFromParent(); }
+  quita() { this.q.quita(); this.luz.intensity = 0; this.alumbra(); }
 }
 const LENGUA = new THREE.Vector3(), HOLLIN = new THREE.Color('#2a2422');
