@@ -68,7 +68,7 @@ export class Canibal {
   llano(p, tope = 1500) {
     const L = hueco(CANIBAL), { v } = this; let m0 = null, k0 = 1e9; for (let i = 0; i < 1400; i++) { const d = tope * Math.sqrt(i / 1400), a = i * 2.39996, x = p.x + sin(a) * d, z = p.z + cos(a) * d, y = alto(x, z); if (y < .5) continue; let m = 0; for (let k = 0; k < 10 && m < 6; k++) for (const R of [13, 27]) m = max(m, abs(alto(x + sin(k * .628) * R, z + cos(k * .628) * R) - y) * (R < 20 ? 1.5 : 1)); if (m > 6 || m + d * .002 >= k0 || v.tropieza(x, y + 4, z, L.a) || v.arbolado.toca(x, z, 9)) continue; k0 = m + d * .002; m0 = { x, y, z }; if (m < 1.1) break; } return m0 ?? this.nido;
   }
-  cae() { this.vida = 0; this.pelea = false; this.fT = 0; this.modo = 'cae'; this.t = 0; this.meta = this.llano(this.p); Object.assign(this.m, { est: 'vencido', x: this.meta.x, y: this.meta.y, z: this.meta.z, r: this.r }); son.voz('grave', .5); this.d.gritoT = 1.9; this.marca(); this.dice('El Caníbal cae. Está vivo: pósate cerca, baja y acércate andando. Si corres, se acabó la tregua.'); this.v.alVencer?.(); }
+  cae() { this.vida = 0; this.pelea = false; this.fT = 0; this.modo = 'cae'; this.t = 0; this.meta = this.llano(this.p); Object.assign(this.m, { est: 'vencido', x: this.meta.x, y: this.meta.y, z: this.meta.z, r: this.r }); son.voz('grave', .5); this.d.gritoT = 1.9; this.marca(); this.dice('El Caníbal cae. Está vivo: pósate cerca, baja y acércate andando. Si corres, no te dejará llegar.'); this.v.alVencer?.(); }
   marca() { const q = worldToMap(this.p.y > 1e8 ? this.nido : this.meta ?? this.p); this.v.destino = { nombre: 'El Caníbal', x: q.x, y: q.y, zona: null, canibal: true }; }
   /** Pie a tierra: te mide. Las prisas y el otro dragón lo ponen nervioso; la calma, no. */
   espera(dt) {
@@ -81,7 +81,7 @@ export class Canibal {
     }
     if (this.caricia) { sal = this.v.yo.raiz.position.y + 1.5; } D.duerme = am(D.duerme ?? 0, !pie || (this.dp ?? 99) > 90 ? .35 : 0, 1.2, dt); D.amenaza = am(D.amenaza ?? 0, ama, 2.4, dt); D.saluda = sal; D.saludaA = y; p.y += this.ap; this.pinta(dt, 0); D.ladera(dt, alto, p.y - this.ap); D.raiz.updateMatrixWorld(true); p.y -= this.ap;
   }
-  harta() { this.nervio = 0; this.hola = this.baja = false; this.d.saluda = null; this.vida = .3; this.furia = true; this.m.est = 'salvaje'; if (this.v.destino?.canibal) this.v.destino = null; this.desp = 0; this.p.y += this.ap; this.modo = 'ronda'; this.t = 0; this.paz = 14; son.voz('grave', .6); this.dice('Has perdido la calma y él la paciencia. El Caníbal vuelve al aire, herido y de peor humor.'); }
+  harta() { this.nervio = .6; this.baja = false; this.d.saluda = null; this.d.gritoT = 1.4; son.voz('grave', .7); this.v.sacude = 1; /* vencido una vez, vencido para siempre: con prisas se cierra, pero no vuelve a ser salvaje */ this.dice('Te enseña los dientes y no deja que te acerques. Sigue vencido: quédate quieto, respira y vuelve andando.'); }
   /** Lo que se puede hacer junto a él: { txt, usa } o nada. */
   cerca() { const v = this.v; if (this.off || this.modo !== 'rendido' || v.fase !== 'pie' || v.esc || v.aCaballo || this.caricia || !this.d) return null; const y = v.yo.raiz.position, d = H(y.x - this.p.x, y.z - this.p.z); return d < this.d.frente + 9 && this.nervio < .3 && ofrece(this.d, y) ? { txt: 'Tender la mano al Caníbal', usa: () => { this.quiere = 60; return ''; } } : null; }
   toca(dt) {

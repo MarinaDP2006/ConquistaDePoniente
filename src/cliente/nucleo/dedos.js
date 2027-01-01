@@ -22,14 +22,14 @@ const A = {
   mando: [[1, 'Señalar', 'golpe', 'espada', true], [2, 'Bloquear', 'guardia', 'escudo', true], [3, 'Esquivar', 'esquivar', 'esquiva'], [4, 'Saltar', 'saltar', 'salta', true], [5, 'Habilidad', 'habilidad', 'estrella'], [6, 'Agachar', 'agachar', 'baja']],
   aire: [[1, 'Dracarys', 'golpe', 'llama', true], [2, 'Bajar', 'agachar', 'baja', true], [3, 'Quiebro', 'esquivar', 'esquiva'], [4, 'Subir', 'saltar', 'salta', true], [5, 'Habilidad', 'habilidad', 'estrella'], [6, 'Mirar', 'guardia', 'ojo', true]],
   silla: [[1, 'Dracarys', 'golpe', 'llama', true], [4, 'Despegar', 'saltar', 'salta', true]],
-  claro: [], barco: [], caballo: [[4, 'Saltar', 'saltar', 'salta', true]],
+  claro: [], barco: [[1, 'Andanada', 'golpe', 'arco', true]], caballo: [[4, 'Saltar', 'saltar', 'salta', true]],
 };
 const LADO = {
   pie: [['Volar', 'montar', 'dragon', x => !x.dentro && x.jinete], ['Caballo', 'caballo', 'caballo', x => !x.dentro && !x.mima], ['Acariciar', 'acariciar', 'mano', x => x.mima], ['Volar', 'dragon', 'dragon', x => !x.dentro && !x.jinete], ['Órdenes', 'dragon', 'ordenes', x => x.jinete && !x.dentro], ['Escolta', 'tropa', 'bandera', x => x.tropa], ['Arma', 'arma', 'jabalina', x => x.arma], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario'], ['Acciones', 'acciones', 'corona']],
   aire: [['Aterrizar', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa'], ['Acciones', 'acciones', 'corona']],
   silla: [['Bajarse', 'montar', 'dragon'], ['Órdenes', 'dragon', 'ordenes'], ['Mapa', 'mapa', 'mapa'], ['Acciones', 'acciones', 'corona']],
   claro: [['Montar', 'montar', 'dragon', x => x.cerca], ['Acariciar', 'acariciar', 'mano', x => x.cerca], ['Caballo', 'caballo', 'caballo', x => !x.cerca], ['Órdenes', 'dragon', 'ordenes', x => x.jinete], ['Mapa', 'mapa', 'mapa']],
-  barco: [['Bajarse', 'caballo', 'escalon'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos]],
+  barco: [['Bajarse', 'caballo', 'escalon'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos], ['Acciones', 'acciones', 'corona']],
   caballo: [['Bajarse', 'caballo', 'caballo'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos]],
 };
 LADO.mando = LADO.tiro = LADO.pie; A.tirojinete = [[1, 'Disparar', 'golpe', 'arco', true], [2, 'Apuntar', 'guardia', 'ojo', true], [4, 'Saltar', 'saltar', 'salta', true]]; LADO.caballo.push(['Arma', 'arma', 'jabalina', x => x.arma]); LADO.tirojinete = LADO.caballo;

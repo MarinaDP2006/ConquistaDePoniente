@@ -53,9 +53,10 @@ function pielSombreada(sh) {
 const peloSombreado = liso => sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO)
     .replace('#include <map_fragment>', `#include <map_fragment>
-	diffuseColor.rgb = diffuse * max(sampledDiffuseColor.rgb, vec3(.42)); /* entre hebra y hebra la textura es negra, y en un pelo claro eso son tachones */ diffuseColor.rgb *= mix(.72, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
+	diffuseColor.rgb = diffuse * .86 * max(sampledDiffuseColor.rgb, vec3(.42)); /* entre hebra y hebra la textura es negra, y en un pelo claro eso son tachones */ diffuseColor.rgb *= mix(.72, 1.0, smoothstep(0.05, 0.85, diffuseColor.a));
 	${liso ? '' : /* pelo corto: la hebra sale de su propia textura, comparada con ella misma borrosa */ 'float bor=dot(texture2D(map,vMapUv,3.6).rgb,vec3(.333)),raya=smoothstep(.45,1.6,dot(sampledDiffuseColor.rgb,vec3(.333))/max(bor,.02));'} float lejos=1.-smoothstep(.3,1.4,fwidth(vMapUv.x)*330.); float hebra=${liso ? 'mix(.5,rv(vec2(vMapUv.x*330.,vMapUv.y*5.))*.55+rv(vec2(vMapUv.x*140.+3.,vMapUv.y*3.))*.45,max(.35,lejos))' : 'raya'}; float mecha=${liso ? 'rv(vec2(vMapUv.x*38.+7.,vMapUv.y*2.2))' : '.6'};
-	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : 'mix(.7,1.16,raya)'};`)
+	diffuseColor.rgb *= ${liso ? 'mix(.42,1.12,smoothstep(.12,.8,hebra))*mix(.72,1.06,mecha)' : 'mix(.7,1.16,raya)'};
+	${liso ? '{ /* la punta se abre en hebras: sin esto acababa en escalones */ float pa=texture2D(map,vMapUv,-1.).a; float fino=rv(vec2(vMapUv.x*520.,vMapUv.y*3.)); pa=clamp(pa-(1.-smoothstep(.55,.98,pa))*fino*.4,0.,1.); diffuseColor.a=clamp((pa-.45)/max(fwidth(pa)*1.4,.08)+.5,0.,1.); }' : ''}`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.86,roughnessFactor,smoothstep(.35,.95,hebra)); /* brilla la hebra, no el casco entero */')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (liso ? 'normal=relieve(normal,-vViewPosition,(hebra*lejos*.5+mecha),.0022);' : 'normal=relieve(normal,-vViewPosition,raya,.0007);'));
 };
