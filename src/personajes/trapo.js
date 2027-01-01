@@ -33,12 +33,12 @@ export class Trapo {
     for (const l of ['L', 'R']) { const k = l === 'L' ? 1 : -1, b = hueso(l + 'b', l + 'c', .045, 2.4, l + 'c'), m = hueso(l + 'c', l + 'm', .04, 1.9, l + 'm'); bola(C, b, l + 'b', V().copy(cu).multiplyScalar(-.55).addScaledVector(leC, .55 * k).addScaledVector(frC, .6), eje(l + 'b', l + 'c'), 1.5, 1.2, 3); dobla(b, m, l + 'c', eje(l + 'b', l + 'c'), eje(l + 'c', l + 'm'), leC.clone().negate(), 2.5, 1.5); }
     le.y9 = 1; for (const l of ['L', 'R']) { const m = hueso(l + 'p', l + 'r', .07, 9, l + 'r'), e = hueso(l + 'r', l + 't', .055, 5, l + 't'); bola(H, m, l + 'p', V().copy(up).multiplyScalar(-1).addScaledVector(fr, .55), eje(l + 'p', l + 'r'), 1, .5, 6); dobla(m, e, l + 'r', eje(l + 'p', l + 'r'), eje(l + 'r', l + 't'), le, 2.4, 4); }
     for (const [i, l] of ['L', 'R'].entries()) if (P[l + 'x']) { const d = eje(l + 'm', l + 'x'); bola(S[4 + i * 2].s, hueso(l + 'm', l + 'x', .02, 1.3, l + 'x'), l + 'm', d.clone(), d, .9, .5, .6); }
-    if (!this.zona) { const q = P.H.q; this.tierra = suelo(q.x - 3.8, q.z - 3.8, .12, (x, z) => this.suelo(x, z, q.y)); } mundo.cae++;
+    if (!this.zona) { const q = P.H.q; this.tierra = suelo(q.x - 3.8, q.z - 3.8, .12, (x, z) => this.suelo(x, z, q.y)); } mundo.cae++; this.t0 = mundo.t;
   }
   /** Se acabó: el motor se olvida de él y desde aquí no cuesta nada. */
   suelta() { if (!this.s) return; for (const o of this.s.reverse()) o.s.quita(); this.tierra?.quita(); this.s = null; mundo.cae--; this.quieto = -1; }
   paso(dt) {
-    if (!this.s || !dt) return; const P = this.P, r = this.p.raiz.position; this.t += dt; if (this.zona) asienta(this.zona, P.H.q); if (!mundo.lleva) avanza(Math.min(.033, dt)); let viva = false;
+    if (!this.s || !dt) return; const P = this.P, r = this.p.raiz.position; this.t += dt; if (this.zona) asienta(this.zona, P.H.q); for (let i = 4; i-- && this.t - mundo.t + this.t0 > dt * 1.5;) avanza(Math.min(.033, dt)); /* si nadie más mueve el mundo, lo mueve él */ let viva = false;
     for (const { s, ps } of this.s) { if (!s.b) return this.suelta(); viva ||= s.vivo; s.lee(A, Q, B, X); for (const [q, l] of ps) q.copy(l).applyQuaternion(Q).add(A); }
     r.x = P.H.q.x; r.z = P.H.q.z; r.y = this.suelo(r.x, r.z, P.H.q.y); if (!viva || this.t > 4.5) this.suelta();
   }
