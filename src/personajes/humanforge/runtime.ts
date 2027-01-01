@@ -12,7 +12,7 @@ import {
 import { gunzipSync } from 'fflate';
 import { DETAIL_SLIDERS } from './sliders';
 import { GlbPrimitive, readGlb, toFloat } from './glb';
-import { clothingInfo } from './catalog';
+import { clothingSlot } from './catalog';
 import { moodBlendshapes, MoodId } from './mood';
 
 // ---------------------------------------------------------------- config
@@ -516,7 +516,7 @@ export class HumanAvatar {
       if (slot === 'hair') { m.color.set(c.hairColor); (p.soft?.material as MeshStandardMaterial | undefined)?.color.set(c.hairColor); }
       if (slot === 'eyebrows') m.color.set(c.eyebrowColor);
       if (slot === 'eyes' && m.map !== eyeTex) { if (!m.map) m.needsUpdate = true; m.map = eyeTex; }
-      if (p.meta.kind === 'clothes' && p.meta.tintable) m.color.set(c.garmentColors?.[clothingInfo(p.meta.id).slot] ?? p.meta.color ?? '#ffffff');
+      if (p.meta.kind === 'clothes' && p.meta.tintable) m.color.set(c.garmentColors?.[clothingSlot(p.meta.id)] ?? p.meta.color ?? '#ffffff');
     }
     this.reshape();
   }

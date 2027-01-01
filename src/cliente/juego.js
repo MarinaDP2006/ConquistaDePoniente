@@ -11,7 +11,7 @@ export { monturas } from '../mapa/nido.js';
 export { LUGARES } from '../mundo/lugares.js';
 export { Salon } from './escenas/salon.js';
 export { Campo } from './escenas/campo.js';
-export { VistaVuelo } from './escenas/vuelo.js';
+export { VistaVuelo, dispone } from './escenas/vuelo.js';
 export { Hud } from './pantallas/hud.js';
 export { abreDiario } from './pantallas/diario.js';
 export { abreConsejo } from './pantallas/consejo.js'; export { abreAcciones } from './pantallas/acciones.js';

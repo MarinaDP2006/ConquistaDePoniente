@@ -78,7 +78,12 @@ const coastWarp = (x, y) => {
   let k = 1; for (const n of PLAZAS) { const d = Math.hypot(n.x - x, n.y - y); if (d < 9) k = Math.min(k, smooth((d - 5) / 4)); }
   return k ? [x + k * (noise(x, y, 7.3) * 1.5 + noise(x, y, 2.1) * .55), y + k * (noise(y + 61, x, 7.3) * 1.5 + noise(y + 61, x, 2.1) * .55)] : [x, y];
 };
+let ultX = NaN, ultY = NaN, ultR = null; // la cota y el color de un mismo punto preguntan lo mismo seguido
 export function landRegionAtMapPoint(mapX, mapY) {
+  if (mapX === ultX && mapY === ultY) return ultR;
+  ultX = mapX; ultY = mapY; return ultR = regionDe(mapX, mapY);
+}
+function regionDe(mapX, mapY) {
   const [x, y] = coastWarp(mapX, mapY);
   // Las islas tienen prioridad sobre el polígono continental para no absorber Rocadragón ni las islas cercanas a la costa.
   const island = islandAt(x, y);
@@ -320,14 +325,18 @@ export function buildRoadNetwork() {
   return group;
 }
 
-export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
+export function buildTerrainChunk(cx, cz, op) {
+  const o = obraDeTrozo(cx, cz, op); let r; do r = o.next(); while (!r.done); return r.value;
+}
+/** Lo mismo por tandas: cada fila es una parada, para que volar no dé un tirón cada vez que asoma tierra nueva. */
+function* obraDeTrozo(cx, cz, { segments = 64 } = {}) {
   const size = WORLD.chunkSize, step = size / segments;
   const originX = cx * size, originZ = cz * size;
   const positions = [], colors = [], indices = [], colorScratch = new THREE.Color();
   const land = new Uint8Array((segments + 1) * (segments + 1));
   const heights = new Float32Array(land.length);
   const index = (x, z) => z * (segments + 1) + x;
-  for (let z = 0; z <= segments; z++) for (let x = 0; x <= segments; x++) {
+  for (let z = 0; z <= segments; z++) { for (let x = 0; x <= segments; x++) {
     const wx = originX + x * step, wz = originZ + z * step;
     const h = terrainHeightAtWorld(wx, wz), i = index(x, z);
     land[i] = h == null ? 0 : 1; heights[i] = h ?? -4;
@@ -335,7 +344,7 @@ export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
     const m = worldToMap({ x: wx, z: wz });
     const color = terrainColor(landRegionAtMapPoint(m.x, m.y) ?? 'tierras-sin-region', heights[i], m.y, colorScratch);
     colors.push(color.r, color.g, color.b);
-  }
+  } yield; }
   for (let z = 0; z < segments; z++) for (let x = 0; x < segments; x++) {
     const a = index(x, z), b = index(x + 1, z), c = index(x, z + 1), d = index(x + 1, z + 1);
     // Solo se crean triángulos completamente dentro de tierra: el mar queda abierto.
@@ -349,9 +358,11 @@ export function buildTerrainChunk(cx, cz, { segments = 64 } = {}) {
   return geometry;
 }
 
+let bosques = null; // qué árbol cae en qué trozo: es siempre igual, se reparte una vez
+export const repartoBosques = () => bosques ??= buildForestBuckets();
 export class TerrainStreamer {
   constructor({ radius = WORLD.streamRadius, segments = 64 } = {}) {
-    this.radius = radius; this.segments = segments; this.loaded = new Map(); this.forests = new Map(); this.forestBuckets = buildForestBuckets(); this.pending = []; this.queued = new Set(); this.wanted = new Set(); this.landmarks = new Map(); this.landmarkPending = new Map(); this.landmarkBuildActive = false; this.disposed = false;
+    this.radius = radius; this.segments = segments; this.loaded = new Map(); this.forests = new Map(); this.forestBuckets = repartoBosques(); this.pending = []; this.queued = new Set(); this.wanted = new Set(); this.landmarks = new Map(); this.landmarkPending = new Map(); this.landmarkBuildActive = false; this.disposed = false;
     this.root = new THREE.Group(); this.root.name = 'Poniente_Terrain_Streaming';
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.waterMaterial = new THREE.MeshStandardMaterial({ color: '#29434b', roughness: .34, metalness: .08, transparent: true, opacity: .94 });
@@ -362,7 +373,7 @@ export class TerrainStreamer {
     this.roads = buildRoadNetwork(); this.root.add(this.roads);
     this.landmarkRoot = new THREE.Group(); this.landmarkRoot.name = 'Hitos_Poniente'; this.root.add(this.landmarkRoot);
   }
-  update(position, { budget = 2 } = {}) {
+  update(position, { budget = 2, ms = Infinity } = {}) {
     const center = chunkAtWorld(position.x, position.z), wanted = new Set();
     for (let z = center.z - this.radius; z <= center.z + this.radius; z++) {
       for (let x = center.x - this.radius; x <= center.x + this.radius; x++) wanted.add(chunkId(x, z));
@@ -382,13 +393,16 @@ export class TerrainStreamer {
       this.pending.push(id); this.queued.add(id);
     }
     // Limita el trabajo de generación por frame para proteger el presupuesto de 16,67 ms.
-    let built = 0;
-    while (this.pending.length && built < Math.max(0, budget | 0)) {
-      const id = this.pending.shift(); this.queued.delete(id);
-      if (!this.wanted.has(id) || this.loaded.has(id)) continue;
+    let built = 0; const hasta = performance.now() + (this.loaded.has(chunkId(center.x, center.z)) ? ms : Infinity); // el trozo que se pisa no espera
+    while ((this.obra || this.pending.length) && built < Math.max(0, budget | 0) && performance.now() < hasta) {
+      const id = this.obra?.id ?? this.pending.shift(); this.queued.delete(id);
+      if (!this.wanted.has(id) || this.loaded.has(id)) { this.obra = null; continue; }
       const [, sx, sz] = id.split(':');
       const x = Number(sx), z = Number(sz);
-      const geometry = buildTerrainChunk(x, z, { segments: this.segments });
+      const obra = this.obra ??= { id, pasos: obraDeTrozo(x, z, { segments: this.segments }) };
+      let r; do r = obra.pasos.next(); while (!r.done && performance.now() < hasta);
+      if (!r.done) { this.queued.add(id); break; }
+      this.obra = null; const geometry = r.value;
       const mesh = new THREE.Mesh(geometry, this.material);
       mesh.name = id; mesh.receiveShadow = true; mesh.castShadow = false;
       mesh.userData.chunk = { x, z, id };

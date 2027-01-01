@@ -183,6 +183,8 @@ const words = (s: string) => s.replace(/_/g, ' ').replace(/(\d+)$/, ' $1').repla
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function hairInfo(id: string): ItemInfo { return HAIR[id] ?? { label: cap(words(id)), fit: 'unisex' }; }
+/** Just the slot, without the editor labels: it is all the game needs, and the table above stays out of the download. */
+export const clothingSlot = (id: string): ClothingSlot => id.startsWith('shoes') ? 'shoes' : /hijab|amira|shayla|scarf|turban/.test(id) ? 'headwear' : /hat|fedora|cap|helmet/.test(id) ? 'hat' : 'outfit';
 export function clothingInfo(id: string): ItemInfo & { slot: ClothingSlot } {
   if (CLOTHES[id]) return CLOTHES[id];
   const slot: ClothingSlot = id.startsWith('shoes') ? 'shoes' : /hijab|amira|shayla|scarf|turban/.test(id) ? 'headwear' : /hat|fedora|cap|helmet/.test(id) ? 'hat' : 'outfit';

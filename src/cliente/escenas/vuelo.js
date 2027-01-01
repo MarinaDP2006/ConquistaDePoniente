@@ -6,7 +6,7 @@ import { Persona } from '../../personajes/persona.js';
 import { Fuego } from '../../dragones/dragon.js';
 import { ensilla, sienta, trepa, aferra, vistaTrepa } from '../../dragones/companero.js';
 import { MundoVolable } from '../../mapa/mundo-volable.js';
-import { terrainHeightAtWorld } from '../../mapa/mundo-terreno.js';
+import { terrainHeightAtWorld, repartoBosques } from '../../mapa/mundo-terreno.js';
 import { NODOS } from '../../mapa/geografia.js';
 import { LUGARES } from '../../mundo/lugares.js';
 import { materia } from '../nucleo/texturas.js';
@@ -19,9 +19,9 @@ import { Rocas } from '../../mapa/rocas.js';
 import { Cascadas } from '../../mapa/cascadas.js'; import { Desfiladero } from '../../mapa/desfiladero.js'; import { orilla } from '../../mapa/canon.js'; import { MarNubes } from '../../mapa/mar-nubes.js'; import { copos } from '../../mundo/paisaje.js'; import { Pradera } from '../../mapa/pradera.js'; import { viento } from '../../personajes/taller.js'; import { GAFAS } from '../../mundo/recorte.js'; import { Campina, campos, GLSL_CAMPOS } from '../../mapa/campina.js';
 import { VidaMundo, perfil } from '../../mapa/vida-mundo.js';
 import { Frentes } from '../../mapa/frentes.js'; import { Caricia, ofrece } from '../../dragones/caricia.js';
-import { DRAGONES } from '../../dragones/dragon.js';
+import { DRAGONES, CANIBAL, Dragon, talla } from '../../dragones/dragon.js';
 import { mapToWorld } from '../../mapa/mundo-vuelo.js';
-import { Trajin } from '../../mapa/trajin.js'; import { hueco } from '../../dragones/claro.js'; import { Punta } from '../../dragones/punteria.js'; import { Canibal } from '../../mapa/canibal.js'; import { mimado } from '../../mapa/nido.js';
+import { Trajin } from '../../mapa/trajin.js'; import { hueco } from '../../dragones/claro.js'; import { Punta } from '../../dragones/punteria.js'; import { Canibal, nido } from '../../mapa/canibal.js'; import { mimado } from '../../mapa/nido.js';
 import { Escolta } from '../../mundo/acompana.js';
 import { debeLlevarEscolta } from '../../mundo/escolta.js';
 import { FICHAS } from '../../personajes/fichas.js';
@@ -59,9 +59,11 @@ function vistePais(m) {
 }
 /** Inclinación de la vista con la que se vuela nivelado, y a qué parte de su velocidad se deja llevar el dragón cuando nadie manda. */
 const NIVEL = .34, CRUCERO = .22;
+/** Lo gordo del mundo, hecho antes y a ratos: el dragón, el reparto de los bosques y la guarida. Devuelve la montura ya en carne. */
+export async function dispone(id, cede) { await talla(id, .8, cede); repartoBosques(); await cede(); nido(); await cede(); const d = new Dragon(id, { detalle: .8 }); await cede(); return d; }
 export class VistaVuelo {
   /** `desde`: de dónde sale, en metros del mundo ({ x, y, z, rumbo, vel }). El personaje elegido lleva las riendas aunque no sea el jinete canónico del dragón. */
-  constructor({ estado, dragonId, viajeroId = null, riderId = DRAGONES[dragonId].jinete, render, cielo = 'oro', desde = null, jinetea = null }) {
+  constructor({ estado, dragonId, viajeroId = null, riderId = DRAGONES[dragonId].jinete, render, cielo = 'oro', desde = null, jinetea = null, dragon = null }) {
     this.estado = estado;
     this.escena = new THREE.Scene();
     this.escena.name = 'Poniente_Mundo_Global';
@@ -69,7 +71,7 @@ export class VistaVuelo {
     this.cielo = new Cielo(cielo); this.cielo.pon(this.escena, render); this.sol = this.cielo.sol;
     this.escena.fog = new THREE.Fog(new THREE.Color(this.cielo.c.bajo).lerp(new THREE.Color(this.cielo.c.medio), .35), 3500, 30000); this.cielo.respira(this.escena, { alto: 2600, base: -4, fuerza: .2, lejos: 17000 }); this.jornada = new Jornada(this.cielo, this.escena, { bioma: 'volcan' }); this.jornada.avanza(0, horas(estado), true);
     const terrainSegments = ajustes.calidad === 'auto' ? ({ baja: 24, media: 40, alta: 56 }[ajustes.perfilAuto] ?? 32) : ({ baja: 24, media: 40, alta: 56, ultra: 64, personal: 40 })[ajustes.calidad] ?? 40;
-    this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments });
+    this.mundo = new MundoVolable({ scene: this.escena, dragonId, riderId, startLocation: estado.zona, streamRadius: 2, terrainSegments, dragon });
     if (desde) this.coloca(desde);
     vistePais(this.mundo.streamer.material); const st = this.mundo.streamer; this.suelo = new SueloCercano(this.escena, st.material, { fino: { baja: 16, media: 10.6667 }[perfil()] ?? 8, vias: [st.roads.userData.sharedMaterial, st.hydrography.userData.sharedMaterial] });
     { const v = perfil(), q = ajustes.calidad === 'auto' ? v : ajustes.vegetacion; this.arbolado = new Arbolado(this.escena, { baja: { n: 160, radio: 380 }, media: { n: 420, radio: 560 }, alta: { n: 800, radio: 700 } }[q === 'ultra' ? 'alta' : q] ?? {}); }
@@ -87,10 +89,10 @@ export class VistaVuelo {
     this.telemetria = this.mundo.telemetry();
   }
   /** Quien lleva las riendas, en su silla. Se espera antes de abrir el telón para que no aparezca de golpe. */
-  async sube() {
+  async sube(cede = () => new Promise(r => setTimeout(r))) {
     this.escena.add(semilla()); for (const o of [remos(), estela()]) { this.escena.add(o); o.visible = false; }
     if (this.jinetea) for (const o of [this.mundo.dragon.raiz]) o.visible = false;
-    for (const d of this.vida.errantes) { d.carne(); await new Promise(r => setTimeout(r)); } if ((!this.canibal.off || this.canibal.modo === 'ala') && this.canibal.lejos < 7000) { this.canibal.carne(); await new Promise(r => setTimeout(r)); }
+    for (const d of this.vida.errantes) { await talla(d.id, .55, cede); d.carne(); await cede(); } if ((!this.canibal.off || this.canibal.modo === 'ala') && this.canibal.lejos < 7000) { await talla(CANIBAL, .7, cede); this.canibal.carne(); await cede(); }
     const hace = async id => { const y = new Persona(id); await y.montar({ calidad: perfil() === 'baja' ? 'baja' : 'media' }); y.monta = true; y.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.escena.add(y.raiz); return y; };
     this.jinete = await hace(this.riderId); this.asiento = ensilla(this.mundo.dragon, !!this.viajeroId); if (this.viajeroId) this.viajero = await hace(this.viajeroId); this.yo = this.jinete; /* quien juega lleva las riendas; detrás va quien haya aceptado subir */ this.sentados(0); if (this.jinetea?.tipo === 'barco') await this.empiezaEnBarco(); else if (this.jinetea) this.empiezaACaballo();
   }

@@ -14,6 +14,10 @@ vec3 u=clamp((q-probesMin[0])/g,.5/r,1.-.5/r);float P=r.z+2.,z=u.z*r.z+1.,D=3.*P
   C.lights_fragment_begin = C.lights_fragment_begin.slice(0, a) + `#if NUM_LIGHT_PROBE_GRIDS > 0
 	vec4 lzR=luzRayos(((vec4(geometryPosition,1.)-viewMatrix[3])*viewMatrix).xyz,transformNormalByInverseViewMatrix(geometryNormal,viewMatrix));vec3 lzA=irradiance;irradiance=mix(irradiance,lzR.rgb,lzR.a);
 	` + C.lights_fragment_begin.slice(c); }
+// Una llama no es un punto: pegada a la pared, la quemaba hasta dejarla blanca.
+cambia('lights_pars_begin', 'max( pow( lightDistance, decayExponent ), 0.01 )', 'max( pow( lightDistance, decayExponent ), 1.6 )');
+// Una antorcha que no llega hasta aquí no se calcula: eran ocho por píxel, con todo su brillo, aunque ardieran a cien metros.
+cambia('lights_fragment_begin', 'RE_Direct( directLight,', 'if(directLight.visible)RE_Direct( directLight,');
 cambia('lights_fragment_maps', 'irradiance += getIBLIrradiance( geometryNormal );', `
 #if NUM_LIGHT_PROBE_GRIDS > 0
 			vec3 lzI=getIBLIrradiance(geometryNormal);lzA+=lzI;irradiance+=lzI*(1.-lzR.a)+lzA*.28*lzR.a;/* el ojo se hace a la sombra: un resto de la luz de antes */

@@ -9,15 +9,15 @@ let hU = 0; // último avance a lo largo de un hueso, 0..1
 const cana = (x, y, z, a, b, r0, r1) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], h = hU = C((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return H(px - bx * h, py - by * h, pz - bz * h) - L(r0, r1, h); };
 
 /** Malla de la superficie campo = 0 en una rejilla de pasos desiguales («surface nets»). Solo mira los bloques por donde pasa. */
-export function malla(campo, X, Y, Z) {
+function* malla(campo, X, Y, Z) {
   const nx = X.length, ny = Y.length, nz = Z.length, F = new Float32Array(nx * ny * nz).fill(NaN), I = new Int32Array(nx * ny * nz).fill(-1), B = 5, at = (i, j, k) => { const q = (k * ny + j) * nx + i; let v = F[q]; if (v !== v) v = F[q] = campo(X[i], Y[j], Z[k]); return v; }, p = [], ix = [], act = [];
-  for (let k = 0; k < nz - 1; k += B) for (let j = 0; j < ny - 1; j += B) for (let i = 0; i < nx - 1; i += B) { const i1 = Math.min(i + B, nx - 1), j1 = Math.min(j + B, ny - 1), k1 = Math.min(k + B, nz - 1), R = H(X[i1] - X[i], Y[j1] - Y[j], Z[k1] - Z[k]) / 2; if (Math.abs(campo((X[i] + X[i1]) / 2, (Y[j] + Y[j1]) / 2, (Z[k] + Z[k1]) / 2)) < R * 1.35 + .05) act.push([i, j, k, i1, j1, k1]); }
-  const v = new Float32Array(8);
-  for (const [i0, j0, k0, i1, j1, k1] of act) for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+  for (let k = 0; k < nz - 1; k += B) for (let j = 0; j < ny - 1; j += B) for (let i = 0; i < nx - 1; i += B) { const i1 = Math.min(i + B, nx - 1), j1 = Math.min(j + B, ny - 1), k1 = Math.min(k + B, nz - 1), R = H(X[i1] - X[i], Y[j1] - Y[j], Z[k1] - Z[k]) / 2; if (Math.abs(campo((X[i] + X[i1]) / 2, (Y[j] + Y[j1]) / 2, (Z[k] + Z[k1]) / 2)) < R * 1.35 + .05) act.push([i, j, k, i1, j1, k1]); } yield;
+  const v = new Float32Array(8); let n9 = 0;
+  for (const [i0, j0, k0, i1, j1, k1] of act) { if (++n9 % 24 === 0) yield; for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
     let m = 0; for (let c = 0; c < 8; c++) { v[c] = at(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2)); if (v[c] < 0) m |= 1 << c; } if (m === 0 || m === 255) continue;
     let x = 0, y = 0, z = 0, n = 0; for (let a = 0; a < 8; a++) for (let e = 1; e < 8; e <<= 1) { const b = a | e; if (b === a || (m >> a & 1) === (m >> b & 1)) continue; const t = v[a] / (v[a] - v[b]); x += (a & 1) + (e === 1 ? t : 0); y += (a >> 1 & 1) + (e === 2 ? t : 0); z += (a >> 2) + (e === 4 ? t : 0); n++; }
     I[(k * ny + j) * nx + i] = p.length / 3; p.push(L(X[i], X[i + 1], x / n), L(Y[j], Y[j + 1], y / n), L(Z[k], Z[k + 1], z / n));
-  }
+  } }
   const id = (i, j, k) => I[(k * ny + j) * nx + i], cara = (a, b, c, d, s) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (s) ix.push(a, b, c, a, c, d); else ix.push(a, c, b, a, d, c); };
   for (const [i0, j0, k0, i1, j1, k1] of act) for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { if (id(i, j, k) < 0) continue; const f = at(i, j, k) < 0;
     if (j && k && f !== at(i + 1, j, k) < 0) cara(id(i, j - 1, k - 1), id(i, j, k - 1), id(i, j, k), id(i, j - 1, k), f); if (i && k && f !== at(i, j + 1, k) < 0) cara(id(i - 1, j, k - 1), id(i - 1, j, k), id(i, j, k), id(i, j, k - 1), f); if (i && j && f !== at(i, j, k + 1) < 0) cara(id(i - 1, j - 1, k), id(i, j - 1, k), id(i, j, k), id(i - 1, j, k), f); }
@@ -30,7 +30,7 @@ const eje = (a, b, f, g, fin) => { const l = [0]; let x = 0; while (x < b) { x +
  * Cuerpo entero y mandíbula de un dragón en postura de reposo.
  * o: { d, radio(z), alto(z), z0, z1, H (inicio de la cabeza), detalle }
  */
-export function esculpe({ d, radio, alto, z0, z1, H: Hc, detalle }) {
+function* esculpe({ d, radio, alto, z0, z1, H: Hc, detalle }) {
   const g = d.grosor, to = d.torso, W = d.envergadura, pt = d.pata, sg = Math.sqrt(g), nT = 1500, Tr = new Float32Array(nT + 1), Ta = new Float32Array(nT + 1); for (let i = 0; i <= nT; i++) { const z = L(z0, z1, i / nT); Tr[i] = radio(z); Ta[i] = alto(z); }
   const tab = (T, z) => { const q = (z - z0) / (z1 - z0) * nT, i = Math.min(nT - 1, q | 0); return T[i] + (T[i + 1] - T[i]) * (q - i); }, [hx, hyy, hz] = d.cabeza, hy = .1;
   // --- puntos de anclaje, los mismos que los huesos
@@ -61,16 +61,19 @@ export function esculpe({ d, radio, alto, z0, z1, H: Hc, detalle }) {
   const todo = (X, y, z) => { const x = Math.abs(X); let r = z > z1 + .6 ? 9 : torso(x, y, z); if (z > -1.5 && z < 3) r = une(r, brazo(x, y, z), .26); if (z < .8 && z > -4 * to) r = une(r, pata(x, y, z), .24); if (z > Hc - 1.4) r = une(r, craneo(x, y, z), .14); return r; };
   // --- rejilla: fina en la cabeza y alrededor del eje, ancha donde sobra
   const f = 1 / detalle, zs = []; for (let z = z0 - .15; z < Hc + 1.5 * hz;) { zs.push(z); z += f * L(z < zs[0] + 3 ? .07 : 0.09, .027, S(z, Hc - .75, Hc - .3)); }
-  const xm = Math.min(cod[0] + .3, 9), Xs = eje(-xm, xm, .036 * f, .11 * f, .5 * Math.max(1, hx)), Ys = eje(pie[1] - .25, 1.75, .034 * f, .08 * f, .52 * hyy), A = malla(todo, Xs, Ys, zs), zq = []; for (let z = Hc - .35 * hz; z < Hc + 1.4 * hz; z += .026 * f) zq.push(z); const J = malla((X, y, z) => quijada(Math.abs(X), y, z), eje(-.42 * hx, .42 * hx, .024 * f, .024 * f, 9), Array.from({ length: Math.ceil(.42 * hyy / (.022 * f)) + 1 }, (_, i) => hy - .4 * hyy + i * .022 * f), zq);
+  const xm = Math.min(cod[0] + .3, 9), Xs = eje(-xm, xm, .036 * f, .11 * f, .5 * Math.max(1, hx)), Ys = eje(pie[1] - .25, 1.75, .034 * f, .08 * f, .52 * hyy), A = yield* malla(todo, Xs, Ys, zs), zq = []; for (let z = Hc - .35 * hz; z < Hc + 1.4 * hz; z += .026 * f) zq.push(z); const J = yield* malla((X, y, z) => quijada(Math.abs(X), y, z), eje(-.42 * hx, .42 * hx, .024 * f, .024 * f, 9), Array.from({ length: Math.ceil(.42 * hyy / (.022 * f)) + 1 }, (_, i) => hy - .4 * hyy + i * .022 * f), zq);
   // normales y sombra de los pliegues, medidas en la propia escultura
-  const viste = (M, F, e) => { const n = M.p.length / 3, N = M.n = new Float32Array(n * 3), O = M.ao = new Float32Array(n); for (let i = 0; i < n; i++) { const x = M.p[i * 3], y = M.p[i * 3 + 1], z = M.p[i * 3 + 2], h = z > Hc - .6 ? e * .5 : e, a = F(x + h, y, z) - F(x - h, y, z), b = F(x, y + h, z) - F(x, y - h, z), c = F(x, y, z + h) - F(x, y, z - h), l = H(a, b, c) || 1; N[i * 3] = a / l; N[i * 3 + 1] = b / l; N[i * 3 + 2] = c / l; let o = 0, p = z > Hc - .5 ? [.05, .13] : [.12, .34]; for (const q of p) o += C(1 - F(x + a / l * q, y + b / l * q, z + c / l * q) / q, 0, 1) * .5; O[i] = 1 - o * .85; } };
-  viste(A, todo, .04); viste(J, (X, y, z) => quijada(Math.abs(X), y, z), .024);
+  const viste = function* (M, F, e) { const n = M.p.length / 3, N = M.n = new Float32Array(n * 3), O = M.ao = new Float32Array(n); for (let i = 0; i < n; i++) { if (i % 500 === 499) yield; const x = M.p[i * 3], y = M.p[i * 3 + 1], z = M.p[i * 3 + 2], h = z > Hc - .6 ? e * .5 : e, a = F(x + h, y, z) - F(x - h, y, z), b = F(x, y + h, z) - F(x, y - h, z), c = F(x, y, z + h) - F(x, y, z - h), l = H(a, b, c) || 1; N[i * 3] = a / l; N[i * 3 + 1] = b / l; N[i * 3 + 2] = c / l; let o = 0, p = z > Hc - .5 ? [.05, .13] : [.12, .34]; for (const q of p) o += C(1 - F(x + a / l * q, y + b / l * q, z + c / l * q) / q, 0, 1) * .5; O[i] = 1 - o * .85; } };
+  yield* viste(A, todo, .04); yield* viste(J, (X, y, z) => quijada(Math.abs(X), y, z), .024); yield;
   const cimas = Array.from({ length: 241 }, (_, i) => { const z = L(z0, z1, i / 240); let a = 0, b = 2.4; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (torso(0, m, z) < 0) a = m; else b = m; } return a; });
   return { ollar: [...OL, ol], cima: z => { const q = C((z - z0) / (z1 - z0), 0, 1) * 240, i = Math.min(239, q | 0); return L(cimas[i], cimas[i + 1], q - i); }, r: z => tab(Tr, C(z, z0, z1)), cuerpo: A, quijada: J, mide: (X, y, z) => { const x = Math.abs(X), t = torso(x, y, z), b = z > -1.5 && z < 3 ? brazo(x, y, z) : 9, hb = hU, p = z < .8 && z > -4 * to ? pata(x, y, z) : 9; return { t, b, hb, p, hp: hU }; }, ojo };
 }
 const cache = new Map();
 /** La misma escultura sirve a todas las copias del dragón. */
-export const deCache = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+const corre = it => { let r; do r = it.next(); while (!r.done); return r.value; };
+export const deCache = (k, o) => { if (!cache.has(k)) cache.set(k, corre(esculpe(o))); return cache.get(k); };
+/** Lo mismo sin que se note: a ratos de seis milésimas, soltando el hilo entre uno y otro. Quien lo necesite antes, lo termina de golpe. */
+export async function aRatos(k, o, cede) { const it = esculpe(o); for (;;) { if (cache.has(k)) return; const t = performance.now(); let r; do r = it.next(); while (!r.done && performance.now() - t < 6); if (r.done) { if (!cache.has(k)) cache.set(k, r.value); return; } await cede(); } }
 
 /** Piel: escama menuda en los pliegues, escamones con surco en cuello, hombros y lomo, y placas en V por la panza; todo proyectado sobre el cuerpo en reposo, así no hay costuras ni estirones. `mz` = [cuerno (negativo: panza), placa, humedad]. */
 export function visteMaterial(mat, tx, d, tp) {
