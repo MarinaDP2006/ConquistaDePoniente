@@ -23,7 +23,7 @@ export class Materias {
   apunta(k) { this.falta.set(k, (this.falta.get(k) ?? 0) + 1); }
   de(m, o) { let r = this.m.get(m.uuid); if (r) return r.b; const b = this.crea(m, o); this.m.set(m.uuid, { b, m, ver: m.version }); m.addEventListener('dispose', () => { this.m.delete(m.uuid); b.dispose(true, false); }); return b; }
   crea(m, o) {
-    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = new PBRMaterial(m.name || m.type + m.id, this.s); new Retoque(b, m, this);
+    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); new Retoque(b, m, this);
     b.sideOrientation = Material.CounterClockWiseSideOrientation; this.ajusta(b, m); return b;
   }
   ajusta(b, m) {
