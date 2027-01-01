@@ -6,7 +6,7 @@ import { materia } from '../cliente/nucleo/texturas.js';
 import { son } from '../cliente/nucleo/audio.js';
 import { llamas } from '../cliente/escenas/encargo.js';
 import { MOVIL, GAFAS } from './recorte.js';
-import { Solido, suelo, avanza, vacia } from './jolt.js';
+import { Solido, asienta, avanza, vacia, mundo } from './jolt.js';
 const { sin, cos, PI, hypot: H, max, min, abs, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), azar = (a, b) => a + Math.random() * (b - a);
 const caja = (w, h, d, x = 0, y = 0, z = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z).toNonIndexed(), torno = (l, n = 18) => new THREE.LatheGeometry(l.map(a => new THREE.Vector2(...a)), n).toNonIndexed();
 /** m: kilos. r, h: radio y media altura. redondo: rueda. */
@@ -17,7 +17,7 @@ export const CLASE = {
   tabla: { m: 2, r: .05, h: .27, vida: 1e9, hecho: () => ({ m: [caja(.085, .54, .022)] }) },
 };
 let M; const telas = () => M ??= { m: new THREE.MeshStandardMaterial({ ...materia('tablas'), color: '#80603f', roughness: .95, metalness: 0 }), h: new THREE.MeshStandardMaterial({ color: '#3d3f42', roughness: .5, metalness: .8 }), l: new THREE.MeshStandardMaterial({ ...materia('lino'), color: '#a98a52', roughness: 1, metalness: 0 }) };
-const G = 9.81, T = V(), J = V(), C = V(), A = V(), B = V(), QI = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UNO = V(1, 1, 1), NADA = V(0, 0, 0), RECTO = new THREE.Quaternion(), c64 = 31.5;
+const G = 9.81, T = V(), J = V(), C = V(), A = V(), B = V(), QI = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UNO = V(1, 1, 1), NADA = V(0, 0, 0);
 class Cuerpo {
   constructor(k, x, y, z, ry = 0) {
     const c = CLASE[k]; Object.assign(this, { k, c, m: c.m, vida: c.vida, p: V(x, y + c.h, z), q: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), v: V(), w: V(), duerme: true, quieto: 0, calor: 0, talla: 1, nodo: new THREE.Object3D() }); this.s = new Solido(c.redondo ? ['cilindro', c.h, c.r] : k === 'tabla' ? ['caja', .043, .27, .011] : ['caja', .3, .3, .3], this.p, this.q, c.m, c); this.era = [];
@@ -41,7 +41,7 @@ class Cuerpo {
 }
 export class Sueltos {
   constructor(campo) {
-    this.c = campo; this.l = []; this.tablas = []; this.mallas = {}; this.fijos = new Map(); vacia(); const z = campo.z, poco = MOVIL || GAFAS, n = campo.pesa ? poco ? 3 : 6 : 0;
+    this.c = campo; this.l = []; this.tablas = []; this.mallas = {}; vacia(); mundo.lleva = true; const z = campo.z, poco = MOVIL || GAFAS, n = campo.pesa ? poco ? 3 : 6 : 0;
     for (const [k, c] of Object.entries(CLASE)) for (const [mat, l] of Object.entries(c.hecho())) { const g = l.length > 1 ? mergeGeometries(l.map(q => { const o = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) o.setAttribute(a, q.attributes[a]); return o; })) : l[0], m = new THREE.InstancedMesh(g, telas()[mat], k === 'tabla' ? 28 : n * 2 + 2); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.name = 'suelto:' + k; z.escena.add(m); (this.mallas[k] ??= []).push(m); }
     for (const p of this.sitios(n)) for (const [i, k] of (p.i % 2 ? ['barril', 'barril', 'cesto'] : ['caja', 'barril', 'caja']).entries()) { const a = p.a + i * 2.1, x = p.x + sin(a) * (i ? .72 : 0), w = p.z + cos(a) * (i ? .72 : 0), y = z.suelo(x, w, p.y, .2), q = V(x, y, w); z.empuja(q, .4); if (H(q.x - x, q.z - w) > .3 || abs(y - p.y) > .25 || [0, 1, 2, 3, 4, 5].some(i => abs(z.suelo(q.x + sin(i * 1.047) * .42, q.z + cos(i * 1.047) * .42, y, .5) - z.suelo(q.x, q.z, y, .2)) > .07) || this.l.some(o => H(o.p.x - q.x, o.p.z - q.z) < .66)) continue; const s = this.pon(k, q.x, z.suelo(q.x, q.z, y, .2), q.z, a); if (!i && k === 'caja') this.pon(k, q.x + .03, s.p.y + .305, q.z, a + .25); }
     this.pinta();
@@ -52,11 +52,6 @@ export class Sueltos {
     const lejos = (p, q, d) => H(p.x - q.x, p.z - q.z) > d; for (let t = 0; t < 500 && m.length < n; t++) { s = s * 1664525 + 1013904223 >>> 0; const p = R.pos(l[(s >>> 8) % l.length]); if (!lejos(p, { x: ix, z: iz }, 5) || !m.every(q => lejos(p, q, 7)) || !z.puertas.every(q => lejos(p, q, (q.r ?? 2) + 2.6)) || c.npcs.some(k => !lejos(p, k.raiz.position, 2.6)) || (c.enseres?.l ?? []).some(x => !lejos(p, x.p, 2.4)) || z.establo && !lejos(p, z.establo.puerta, 6.5) || z.guaridas?.some(g => g.cartel && !lejos(p, g.cartel, 4))) continue; p.a = (s % 628) / 100; p.i = m.length; m.push(p); } return m;
   }
   pon(k, x, y, z, ry = 0) { const o = new Cuerpo(k, x, y, z, ry); this.c.z.escena.add(o.nodo); o.nodo.position.copy(o.p); o.nodo.quaternion.copy(o.q); (k === 'tabla' ? this.tablas : this.l).push(o); this.sucio = true; return o; }
-  /** Que tenga debajo su trozo de terreno y al lado los muros que le tocan: se le dan al motor cuando hacen falta. */
-  asienta(o) {
-    const z = this.c.z, F = this.fijos; for (const a of [-1, 1]) for (const b of [-1, 1]) { const i = Math.floor((o.p.x + a) / c64), j = Math.floor((o.p.z + b) / c64), k = i + ',' + j; if (!F.has(k)) F.set(k, suelo(i * c64, j * c64, .5, (x, w) => z.terr.y(x, w))); }
-    for (const c of z.obra.cerca(o.p.x, o.p.z)) if (!F.has(c)) { const y0 = max(c.y0, -500), h = (min(c.y1, 1500) - y0) / 2; F.set(c, h < .01 || (c.rad ?? min(c.hx, c.hz)) < .01 ? null : new Solido(c.rad ? ['cilindro', h, c.rad] : ['caja', c.hx, h, c.hz], T.set(c.x, y0 + h, c.z), c.rad ? RECTO : QI.setFromAxisAngle(C.set(0, 1, 0), Math.atan2(c.s, c.c)))); }
-  }
   suena(o, v) { if (o.k === 'tabla' && v < 2) return; const t = performance.now(); if (t < (o.toc ?? 0)) return; o.toc = t + 130; son.leno?.({ k: min(1, v / 6) * (o.k === 'cesto' ? .35 : o.k === 'tabla' ? .4 : 1), hueco: o.k === 'barril', en: this.c.combate.oye(o.p) }); }
   /** Alguien topa con uno. `p`: sus pies; `vx, vz`: a qué va; `kg`: lo que pesa. Devuelve si ha tenido que ceder. */
   topa(p, vx, vz, { kg = 80, r = .3, cede = .55, alto = 1.6 } = {}) {
@@ -85,8 +80,8 @@ export class Sueltos {
     for (const d of c.drs ?? []) { if (d.p.distanceToSquared(j.p) > 6400) continue; if (d.modo === 'posado' || d.modo === 'espera' || d.enTierra) { if (!todos.some(o => H(o.p.x - d.p.x, o.p.z - d.p.z) < 14)) continue; for (const [b, r] of d.d.bultos()) for (const o of this.l) { const x = o.p.x - b.x, y = o.p.y - b.y, w = o.p.z - b.z, L = H(x, y, w), q = r + o.c.r; if (L < q && L > 1e-3) { o.despierta(); const k = H(x, w) || 1; o.p.x += x / k * (q - L); o.p.z += w / k * (q - L); o.v.x += x / k * 1.2; o.v.z += w / k * 1.2; } } continue; } const dy = d.p.y - j.p.y; if (dy > 14 || dy < -4) continue; for (const o of todos) { const x = o.p.x - d.p.x, w = o.p.z - d.p.z, L = H(x, w); if (L > 13 || L < .5) continue; const f = (1 - L / 13) ** 2 * 420 * dt * min(1, 1 - (dy - 6) / 8); if (f > 0) o.impulso(J.set(x / L * f, 0, w / L * f), C.set(o.p.x, o.p.y + o.alto * .6, o.p.z)); } }
     const cerca = this.l.filter(o => !o.duerme || (o.p.x - j.p.x) ** 2 + (o.p.z - j.p.z) ** 2 < 2500); if (cerca.length) for (const k of this.gentio()) { const q = k.p; for (const o of cerca) { const x = o.p.x - q.x, w = o.p.z - q.z; if (abs(x) > .75 || abs(w) > .75 || abs(o.p.y - q.y) > 1.3) continue; const L = H(x, w), n = o.c.r + .22, v = H(o.v.x, o.v.z), va = L ? -(o.v.x * x + o.v.z * w) / L : 0; if (L >= n + .06) continue; if (v > 2.6 && va > 1.8 && o.k !== 'cesto') this.arrolla(o, k, v); if (L < n) { o.despierta(); o.p.x += x / (L || 1) * (n - L); o.p.z += w / (L || 1) * (n - L); if (k.v > .3) { const f = min(1.2, k.v); o.v.x = max(abs(o.v.x), f) * Math.sign(x || 1) * abs(x / (L || 1)); o.v.z = max(abs(o.v.z), f) * Math.sign(w || 1) * abs(w / (L || 1)); } } } }
     let mueve = this.sucio; const agua = z.d.agua ?? -1e9, van = todos.filter(o => { if (o.queda != null && (o.queda -= dt) < 1) { o.talla = max(0, o.queda); mueve = true; if (o.queda <= 0) { this.quita(o); return false; } } if (o.arde) { o.arde -= dt; o.fuego.position.copy(o.p).y -= o.alto * .6; if (o.arde <= 0) { this.rompe(o); mueve = true; return false; } } return !o.duerme; });
-    if (van.length && dt) {
-      mueve = true; for (const o of van) { this.asienta(o); o.manda(); } const n = Math.ceil(dt * 59), h = dt / n;
+    if ((van.length || mundo.cae) && dt) {
+      mueve = true; for (const o of van) { asienta(z, o.p); o.manda(); } const n = Math.ceil(dt * 59), h = dt / n;
       for (let i = 0; i < n; i++) {
         for (const o of van) if (o.p.y < agua + o.alto) { if (!o.moja) { o.moja = true; son.agua(); } o.s.flota(agua, o.k === 'cesto' ? 2.6 : 1.7, h); } avanza(h);
         // un golpe es un cambio brusco de velocidad que no es el peso: así suena lo que choca, y lo que choca de verdad se rompe
