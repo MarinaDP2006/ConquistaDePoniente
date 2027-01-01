@@ -67,7 +67,7 @@ export class Encargo {
     p.forEach((q, i) => {
       const o = pista(f.textos[i]), ya = l.includes(i); let quien = null; if (o) { this.pon(o).position.copy(q); this.estorbo(o); if (ya) { o.updateMatrixWorld(true); revisa(o, 1, q); } } if (ya) return;
       const mira = () => { this.c.yo.haceGesto('explica'); son.pulsa(); this.quita(x); if (quien) this.c.npcs = this.c.npcs.filter(n => n !== quien); if (o) va.add({ g: o, k: 0, mano: V() }); l.push(i); this.ui.dice('', f.textos[i], 7); di(); if (l.length >= N) this.hecho(); }, x = this.cosa(q, 'Revisar', mira);
-      if (claseDe(f.textos[i]) === 'persona') this.actor('aldeano', q, { copia: true }).then(n => { if (!n) return; if (s !== this.serie) { n.raiz.removeFromParent(); return; } quien = n; n.usa = mira; if (l.includes(i)) return; this.c.npcs.push(n); });
+      if (claseDe(f.textos[i]) === 'persona') this.actor('aldeano', q, { copia: true }).then(n => { if (!n) return; if (s !== this.serie) { n.raiz.removeFromParent(); return; } quien = n; n.usa = mira; x.usa = null; /* con una persona se habla: no se la revisa como a un barril */ if (l.includes(i)) return; this.c.npcs.push(n); });
     }); di(); if (l.length >= p.length) this.hecho();
   }
   /** Que no se atraviese: lo que abulta choca mientras dure la misión. */
