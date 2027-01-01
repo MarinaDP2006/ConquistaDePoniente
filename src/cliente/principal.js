@@ -80,6 +80,7 @@ let dieta = null; import('../personajes/lejania.js').then(m => { const c = MOVIL
 const lejanos = () => [...campo.npcs, ...(campo.gente?.l ?? []), ...(campo.combate?.enemigos ?? []).map(q => q.p), ...(campo.combate?.aliados ?? []).map(q => q.p)];
 let oidos = new Set(), tc = 0; function tic(dt, cam) { if (dieta && campo && !vuelo && cam) dieta.avanza(dt, campo.escena, lejanos(), cam.position);
   const e = E.estado, j = campo.j; e.tiempo += dt; hud?.tic(campo, cam);
+  if (j.monta?.tipo === 'barco' && !j.monta.trepa && !ocupado && previo?.hecho && !previo.id && previo.tipo !== 'barco') { /* el mundo se preparó para salir a caballo: el barco se arma ya, con la mano en el timón, y no al cruzar */ const P = previo; P.tipo = 'barco'; P.hecho = false; P.listo = P.v.cambia('barco').then(() => { P.hecho = true; }, x => { console.error(x); P.error = x; if (previo === P) previo = null; }); }
   { const m = j.monta; if (m && !m.trepa && !m.lleva && !previo && !ocupado && !campo.sinMundo) { const id = m.d ? m.d.id : null; if (id || m.tipo === 'barco' || Math.hypot(m.p.x, m.p.z) > 115) preve(id); } }
   // En la silla no hay bordes: al salir del recinto se sigue volando por el mapa entero, con el mismo rumbo.
   { const m = j.monta; if (m && !m.lleva && !m.enTierra && !ocupado && !hayPantalla() && Math.hypot(m.p.x, m.p.z) > 226 && !campo.combate.activo && !(campo.hostil && ['quemar', 'escorpion'].includes(campo.encargo.f?.t))) { const id = m.d.id; if (id) setTimeout(() => alMundo(id)); return; }
