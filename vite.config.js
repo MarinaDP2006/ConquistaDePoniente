@@ -48,10 +48,20 @@ const SOBRAN = /^\t(?:(?:meshtoon|meshmatcap|meshnormal|meshphong|shadow|equirec
 // Y dentro de los que sí se usan, los trozos de lo que ningún material del juego enciende.
 const NUNCA = /^\s*#(ifdef|ifndef)\s+USE_(?:ANISOTROPY|ANISOTROPYMAP|DISPERSION|IRIDESCENCE|IRIDESCENCEMAP|IRIDESCENCE_THICKNESSMAP|TRANSMISSION|TRANSMISSIONMAP|THICKNESSMAP|ALPHAHASH|BATCHING|BATCHING_COLOR|LIGHTMAP|CLEARCOAT_NORMALMAP|CLEARCOATMAP|CLEARCOAT_ROUGHNESSMAP|SHEEN_COLORMAP|SHEEN_ROUGHNESSMAP|SPECULAR_COLORMAP|SPECULAR_INTENSITYMAP|DISPLACEMENTMAP|LOGARITHMIC_DEPTH_BUFFER|REVERSED_DEPTH_BUFFER)\s*$/;
 const poda = s => { const pila = [], sale = []; for (const l of s.split('\n')) { const m = l.match(NUNCA), va = pila.every(x => x.va); if (m) { pila.push({ nunca: true, va: m[1] === 'ifndef' }); continue; } if (/^\s*#if/.test(l)) pila.push({ va: true }); const u = pila.at(-1); if (/^\s*#else/.test(l) && u?.nunca) { u.va = !u.va; continue; } if (/^\s*#endif/.test(l)) { pila.pop(); if (u?.nunca) continue; } if (va) sale.push(l); } return sale.join('\n'); };
-const sinSobrantes = { name: 'sin-sombreadores-sobrantes', apply: 'build', transform: { filter: { id: /[\\/]three[\\/]build[\\/]three\.module\.js$/ }, handler(t) { let n = 0; for (const [, v] of [...t.matchAll(SOBRAN)]) t = t.replace(new RegExp('^((?:const|var) ' + v.replace('$', '\\$') + ' = )"(?:[^"\\\\]|\\\\.)*";$', 'm'), (_, a) => (n++, a + '"";')); if (n < 38) this.error('Three.js ha cambiado: solo se han quitado ' + n + ' sombreadores'); t = t.replace(/^((?:const|var) \w+(?:\$\w+)? = )("(?:[^"\\]|\\.)*#include(?:[^"\\]|\\.)*"|"(?:[^"\\]|\\.)*#if(?:[^"\\]|\\.)*");$/gm, (_, a, s) => a + JSON.stringify(poda(JSON.parse(s))) + ';'); return { code: t, map: null }; } } };
+const sinSobrantes = { name: 'sin-sombreadores-sobrantes', apply: 'build', transform: { filter: { id: /[\\/]three[\\/]build[\\/]three\.module\.js$/ }, handler(t) { let n = 0; for (const [, v] of [...t.matchAll(SOBRAN)]) t = t.replace(new RegExp('^((?:const|var) ' + v.replace('$', '\\$') + ' = )"(?:[^"\\\\]|\\\\.)*";$', 'm'), (_, a) => (n++, a + '"";')); if (n < 38) this.error('Three.js ha cambiado: solo se han quitado ' + n + ' sombreadores'); t = t.replace(/^((?:const|var) \w+(?:\$\w+)? = )("(?:[^"\\]|\\.)*#include(?:[^"\\]|\\.)*"|"(?:[^"\\]|\\.)*#if(?:[^"\\]|\\.)*");$/gm, (_, a, s) => a + JSON.stringify(poda(JSON.parse(s)).replace(/\n\s+/g, '\n') /* y sin sangrías: nadie las busca al injertar */) + ';'); return { code: t, map: null }; } } };
+
+// `J.Clase_metodo_n` pasa a ser el nombre corto que esa función lleva en el binario de Jolt. Se lee de su propio envoltorio, así que al cambiar de versión se vuelve a casar solo; y si una no existe, no se compila.
+const joltDirecto = {
+  name: 'jolt-directo', enforce: 'pre', transform: {
+    filter: { id: /[\\/]mundo[\\/]jolt\.js$/ }, handler(t) {
+      const e = readFileSync(r('./node_modules/jolt-physics/dist/jolt-physics.wasm.js'), 'utf8'), n = new Map([...e.matchAll(/Module\._emscripten_bind_(\w+)=\s*c\.([\w$]+)/g)].map(m => [m[1], m[2]])); n.set('memoria', /(\w+)=c\.(\w+);c=\1\.buffer/.exec(e)?.[2]).set('arranca', /=!0,\w+\(\w+\),\w+\.(\w+)\(\),Module\.onRuntimeInitialized/.exec(e)?.[1]);
+      return { code: t.replace(/\bJ\.(\w+)/g, (_, k) => 'J.' + (n.get(k) ?? this.error('Jolt no tiene ' + k))), map: null };
+    }
+  }
+};
 
 export default defineConfig({
-  plugins: [inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
+  plugins: [joltDirecto, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),

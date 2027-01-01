@@ -28,7 +28,7 @@ export class Cascadas {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vA;varying vec2 vS;uniform float uT;float hq(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+1.),f.x),f.y);}').replace('#include <color_fragment>', `#include <color_fragment>
         if(vA.w>0.){float d=length(vA.xy);diffuseColor.a=smoothstep(1.,.1,d+.55*(nq(vA.xy*2.3+vS+vec2(0.,-uT*.35))-.5))*.34;}else{float v=vA.y-uT*(5.+13.*vA.z),h=nq(vec2(vA.x*7.+vS.x*.2,v*.09))*.6+nq(vec2(vA.x*19.,v*.23))*.4,b=smoothstep(1.,.45,abs(vA.x)+.35*nq(vec2(vA.x*2.,v*.12)));
         diffuseColor.rgb*=mix(vec3(.16,.42,.46),vec3(1.),clamp(vA.z*1.1+h*.75-.2,0.,1.));diffuseColor.a=b*mix(.62,.96,h);}`); };
-    this.m = new THREE.Mesh(new THREE.BufferGeometry(), m); this.m.name = 'cascadas'; this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 2; escena.add(this.m);
+    const o = lote(); o.v(0, 0, 0, 0, 0, 0, 0); this.m = new THREE.Mesh(o.g(), m); this.m.name = 'cascadas'; this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 2; escena.add(this.m);
   }
   avanza(p, ms = .6) {
     if (!this.obra && Math.hypot(p.x - this.c.x, p.z - this.c.y) > 420) { const N = Math.ceil(this.radio / PASO); this.obra = { x: p.x, z: p.z, N, a: Math.round(p.x / PASO), b: Math.round(p.z / PASO), i: -1, l: [], seco: worldToMap(p).y > 1580 }; } const o = this.obra; if (!o) return;

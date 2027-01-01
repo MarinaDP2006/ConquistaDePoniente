@@ -7,7 +7,7 @@ import { FICHAS } from './fichas.js';
 import { CLIPS, util, coloca, A_DOS } from './clips.js';
 import { mechones } from './piezas.js';
 import { volumen } from '../mundo/recorte.js';
-import { Trapo } from './trapo.js';
+import { Trapo } from './trapo.js'; import { mundo } from '../mundo/jolt.js';
 
 const BASE = import.meta.env.BASE_URL + 'humanos';
 let paquete, ropa;
@@ -171,7 +171,7 @@ export class Persona {
   haceGesto(g) { this.gesto = { g, t: 0 }; }
 
   /** Se le va el cuerpo: cae por donde lo empujan, hueso a hueso, y ahí se queda. Ver trapo.js. */
-  desploma(o) { if (!this.h || this.monta) return; this.haz(null); this.trapo = new Trapo(this, o); this.tendido = true; }
+  desploma(o) { if (!this.h || this.monta || !mundo.listo()) return; this.haz(null); this.trapo = new Trapo(this, o); this.tendido = true; }
 
   /** Quien cae queda tendido sobre la ladera que hay, no horizontal y medio enterrado. */
   tumba(ti) {
@@ -335,7 +335,7 @@ export class Persona {
   }
   /** Como recién vestida: sin gesto, sin mirada, sin nada en la mano que no fuera suyo. Lo que se le fue apuntando se borra y lo demás vuelve a su valor. */
   reposa() { this.haz(null); this.util?.removeFromParent(); this.raiz.removeFromParent(); const n = this.nace; for (const k of Object.keys(this)) if (!(k in n) && k !== 'nace') delete this[k]; for (const k in n) if (n[k] === null || typeof n[k] !== 'object' && typeof n[k] !== 'function') this[k] = n[k]; if (this.f.humor) this.ponHumor(this.f.humor, .6); this.raiz.position.set(0, 0, 0); this.raiz.rotation.set(0, 0, 0); this.raiz.visible = true; this.anima(0); return this; }
-  quita() { this.descuelga?.(); this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
+  quita() { this.descuelga?.(); this.trapo?.suelta(); this.raiz.removeFromParent(); for (const r of [this.taller?.grupo, this.raiz /* armas, cinturones y botas van colgados de los huesos */]) r?.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material ?? [])) m.dispose(); }); this.av?.dispose(); this.h = null; }
 }
 
 const LIBRE = [[.16, 0, .46], [-1.02, -.05, 0]]; // sin escudo, el brazo libre equilibra atrás y a un lado: nunca se cruza con el de la espada

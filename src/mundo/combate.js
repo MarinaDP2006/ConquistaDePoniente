@@ -84,7 +84,7 @@ export class Combate {
     s.vida -= n; s.visto = 4; if (s.vida <= 0) { this.derriba(s, de, n); if (tuyo && !this.activo && !ajustes.reducir) this.lenta = .6; }
   }
   derriba(s, de, n = 20) {
-    s.pie = false; s.vida = 0; s.dando = null; s.p.gp = null; s.p.vel = 0; const en = this.oye(s.q); if (s.campeon || s.rinde) { s.p.rinde = true; s.p.enGuardia = false; } else { if (de) { const a = dif(Math.atan2(de.x - s.q.x, de.z - s.q.z) - s.p.raiz.rotation.y); s.p.caida = Math.abs(a) < .8 ? 0 : Math.abs(a) > 2.2 ? 1 : 2; s.p.caidaL = Math.sign(a) || 1; } s.p.tendido = true; if (s.q.distanceTo(this.c.j.p) < 32) s.p.desploma({ x: de ? s.q.x - de.x : Math.sin(s.r + 3), z: de ? s.q.z - de.z : Math.cos(s.r + 3), f: Math.min(3.8, 2.1 + n * .022), sube: n > 40 ? .8 : .4, suelo: (x, z, y) => this.c.z.suelo(x, z, y), empuja: q => this.c.z.empuja(q, .2) }); this.polvo(s.q); }
+    s.pie = false; s.vida = 0; s.dando = null; s.p.gp = null; s.p.vel = 0; const en = this.oye(s.q); if (s.campeon || s.rinde) { s.p.rinde = true; s.p.enGuardia = false; } else { if (de) { const a = dif(Math.atan2(de.x - s.q.x, de.z - s.q.z) - s.p.raiz.rotation.y); s.p.caida = Math.abs(a) < .8 ? 0 : Math.abs(a) > 2.2 ? 1 : 2; s.p.caidaL = Math.sign(a) || 1; } s.p.tendido = true; if (s.q.distanceTo(this.c.j.p) < 32) s.p.desploma({ x: de ? s.q.x - de.x : Math.sin(s.r + 3), z: de ? s.q.z - de.z : Math.cos(s.r + 3), f: Math.min(3.8, 2.1 + n * .022), sube: n > 40 ? .8 : .4, suelo: (x, z, y) => this.c.z.suelo(x, z, y), zona: this.c.z }); this.polvo(s.q); }
     son.cuerpo({ sobre: s.sobre, suelo: this.c.j.terreno(), en }); this.alCaer?.(s); if (!s.campeon && !s.bando) s.cae = 6; if (s.bando) s.cae = this.lucho ? 16 : 11;
   }
   hiereme(n, s) {
