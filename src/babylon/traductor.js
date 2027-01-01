@@ -30,7 +30,7 @@ export function lee(m) {
   const k = JSON.stringify([d.v, d.f, d.def, d.sinMapa]); if (!mezcla.has(k)) mezcla.set(k, ++cuenta); d.n = mezcla.get(k); return d;
 }
 export class Retoque extends MaterialPluginBase {
-  constructor(b, m, mat) { const d = lee(m); super(b, 'Retoque' + d.n, 150, { ['RETOQUE' + d.n]: false, RET_UV: false }, false, false); this.d = d; this.mat = mat; this.m3 = m; this.doNotSerialize = true; this._pluginManager._addPlugin(this); this._enable(true); }
+  constructor(b, m, mat) { const d = lee(m); super(b, 'Retoque' + d.n, 150, { ['RETOQUE' + d.n]: false, RET_UV: false }, false, false); this.d = d; this.mat = mat; this.m3 = m; this.doNotSerialize = true; this.registerForExtraEvents = true; /* sin esto no recibe sus valores */ this._pluginManager._addPlugin(this); this._enable(true); }
   getClassName() { return 'Retoque' + this.d?.n; }
   isCompatible() { return true; }
   prepareDefinesBeforeAttributes(def, s, malla) { def['RETOQUE' + this.d.n] = true; const uv = malla.isVerticesDataPresent('uv'); def.RET_UV = uv; if (uv) { def._needUVs = true; def.MAINUV1 = true; } }
@@ -72,7 +72,7 @@ surfaceAlbedo=diffuseColor.rgb;alpha=diffuseColor.a;normalW=normalize((vec4(norm
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: 'metallicRoughness=vec2(gM,gR);',
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `#ifndef UNLIT\nfinalEmissive=gE*vLightingIntensity.y;\n#endif`,
       CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `if(rNiebla.a>.5){vec3 vA=vPositionW-vEyePosition.xyz;float L=length(vA);vec3 r=vA/max(L,.001);if(uAire.z>0.){float tau;if(rNiebla.a>1.5){tau=rDen.x*L;tau*=tau;}else{float hb=uAire.x*.07,db=clamp(vA.y/hb,-12.,12.);tau=pow(L/uAire.w,1.35)+min(L/uAire.w,1.)*1.5*clamp(exp(-max(vEyePosition.y-uAire.y,0.)/hb)*(abs(db)>.001?(1.-exp(-db))/db:1.),0.,1.);}
-float dy=clamp(vA.y/uAire.x,-12.,12.);tau*=clamp(exp(-max(vEyePosition.y-uAire.y,0.)/uAire.x)*(abs(dy)>.001?(1.-exp(-dy))/dy:1.),0.,1.5);vec3 T=exp(-tau*vec3(.74,1.,1.38));float mu=dot(r,uSolD);finalColor.rgb=finalColor.rgb*T+(rNiebla.rgb*tono(mu)+uSolL*mie(mu)*uAire.z)*(1.-T);}else{float f=rNiebla.a>1.5?1.-exp(-rDen.x*rDen.x*L*L):smoothstep(rDen.y,rDen.z,L);finalColor.rgb=mix(finalColor.rgb,rNiebla.rgb,f);}}`
+float dy=clamp(vA.y/uAire.x,-12.,12.);tau*=clamp(exp(-max(vEyePosition.y-uAire.y,0.)/uAire.x)*(abs(dy)>.001?(1.-exp(-dy))/dy:1.),0.,1.5);vec3 T=exp(-tau*vec3(.74,1.,1.38));float mu=dot(r,uSolD);finalColor.rgb=finalColor.rgb*T+(rNiebla.rgb*tono(mu)+uSolL*mie(mu)*uAire.z)*(1.-T);}else{float f=rNiebla.a>1.5?1.-exp(-rDen.x*rDen.x*L*L):smoothstep(rDen.y,rDen.z,L);finalColor.rgb=mix(finalColor.rgb,rNiebla.rgb,f);}}${globalThis.DEPURA && d.f[1].includes('pN=') ? `finalColor=vec4(${globalThis.DEPURA},1.);` : ''}`
     };
   }
 }
