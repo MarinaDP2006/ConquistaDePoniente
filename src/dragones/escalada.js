@@ -48,6 +48,7 @@ export function trepa(q, y, dt) {
   const ta = q.sube ? q.t : q.T - q.t, m = q.m = THREE.MathUtils.clamp((ta - q.Tp) / MONTA, 0, 1); q.Y = silla; q.G = gs;
   const k = alto / 1.75, c = q.tr = tramo(q, q.s), { cad, av, cuesta, esc } = cuerpo(q, q.s, k);
   cad.y += .025 * Math.sin(q.s / PASO * 4 * Math.PI) * (1 - m); const giro = new THREE.Quaternion().setFromEuler(new THREE.Euler(s(q.s, 0, .8) * L(.24, (Math.PI / 2 - cuesta) * .85, esc), Math.atan2(av.x, av.z), .05 * Math.sin(q.s / PASO * 2 * Math.PI) * esc, 'YXZ'));
+  if (q.red && esc < 1 && m < 1) { /* al coronar el hombro el camino va por dentro del músculo: el cuerpo se levanta lo que la piel de verdad pida */ const a = q.red.busca(cad, UP, .75 * k), falta = a ? q.red.donde(a, V()).y + .5 * k - cad.y : 0; q.alza = L(q.alza ?? 0, Math.max(0, falta), 1 - Math.exp(-14 * dt)); cad.y += q.alza * (1 - esc); }
   if (m > 0) { const e = s(m, .12, .86); cad.lerp(V(0, hl, 0).applyQuaternion(gs).add(silla), e); cad.y += .3 * k * Math.sin(Math.PI * e); giro.slerp(gs, s(m, 0, .62)); }
   q.cad = cad.clone(); y.raiz.quaternion.copy(giro); y.raiz.position.copy(cad).sub(V(0, hl, 0).applyQuaternion(giro)); { const g = q.D.gestoQ; if (g?.n === 'monta' || g?.n === 'desmonta') g.espera = q.sube ? m < .9 : q.s > .5; } y.vel = 0; y.trepando = c.esc * (1 - m); y.monta = m > .6; y.haz?.(y.monta ? null : 'trepa'); return q.t < q.T;
 }
