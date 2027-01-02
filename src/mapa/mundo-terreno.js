@@ -4,7 +4,7 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
-import { tramos } from './suelo-cercano.js';
+import { tramos } from './suelo-cercano.js'; import { cauces } from './cauces.js';
 import { encajona } from './canon.js';
 import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS, NODOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
@@ -243,22 +243,11 @@ export function buildHydrography() {
     transparent: true, opacity: .88, side: THREE.DoubleSide,
   });
   group.userData.sharedMaterial = material;
-  for (const [name, points, width] of RIOS) {
-    if (!points || points.length < 2) continue;
-    const controls = points.map(([x, y]) => {
-      const p = mapToWorld(x, y);
-      p.y = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .42;
-      return new THREE.Vector3(p.x, p.y, p.z);
-    });
-    const curve = new THREE.CatmullRomCurve3(controls);
-    const count = Math.max(18, (points.length - 1) * 12);
-    const halfWidth = Math.max(12, width * WORLD.metersPerMapUnit * .5);
-    const positions = [], indices = [];
+  for (const { nombre: name, r: halfWidth, l } of cauces()) {
+    const count = l.length - 1, positions = [], indices = [];
     for (let i = 0; i <= count; i++) {
-      const t = i / count, p = curve.getPointAt(t), tangent = curve.getTangentAt(t);
-      const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      const p = l[i], a = l[Math.max(0, i - 1)], b = l[Math.min(count, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, side = { x: -(b.z - a.z) / L, z: (b.x - a.x) / L };
       const h = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .42;
-      p.y = h;
       positions.push(p.x + side.x * halfWidth, h, p.z + side.z * halfWidth);
       positions.push(p.x - side.x * halfWidth, h, p.z - side.z * halfWidth);
       if (i < count) {
