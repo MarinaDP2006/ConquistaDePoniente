@@ -10,8 +10,8 @@ const listo = () => p.waitForFunction(() => window.poniente && !poniente.ocupado
 await p.goto('http://127.0.0.1:4191/?prueba'); await listo();
 await p.evaluate(() => poniente.entra(poniente.nueva('targaryen', 'daenerys'))); await listo();
 const antes = await p.evaluate(() => [poniente.motor.cam.near, poniente.motor.cam.far]);
-await p.keyboard.press('KeyV'); await p.waitForFunction(() => poniente.vuelo && !poniente.ocupado, null, { timeout: 30000 }).catch(() => {});
-ok(await p.evaluate(() => !!poniente.vuelo), 'la tecla de montar despega');
+await p.evaluate(() => void poniente.sale()); await p.waitForFunction(() => poniente.vuelo && !poniente.ocupado, null, { timeout: 30000 }).catch(() => {});
+ok(await p.evaluate(() => !!poniente.vuelo), 'se sale a volar por el reino');
 await p.waitForSelector('.en-vuelo', { timeout: 15000 }).catch(() => {});
 await p.setViewportSize({ width: 1280, height: 720 }); // el mapa se comprueba a tamaño de PC
 await p.keyboard.press('KeyM');

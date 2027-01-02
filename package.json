@@ -57,6 +57,7 @@
     "prueba:peso": "node pruebas/peso.mjs",
     "prueba:presenta": "node pruebas/presenta.mjs",
     "prueba:caballos": "node pruebas/caballos.mjs",
+    "prueba:llegada": "node pruebas/llegada.mjs",
     "prueba:abierto": "node pruebas/abierto.mjs",
     "prueba:postura": "node pruebas/postura.mjs",
     "prueba:barcos": "node pruebas/barcos.mjs",
