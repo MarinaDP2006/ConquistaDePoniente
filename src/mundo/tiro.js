@@ -16,7 +16,7 @@ export class Tiro {
   get usa() { return this.m.usa; }
   get cuantas() { return this.usa === 'arco' ? this.m.flechas : this.usa === 'lanza' ? this.m.lanzas : 0; }
   /** Con el arco en la mano y los pies en el suelo, o a caballo. */
-  get listo() { const c = this.c, j = c.j; return this.puede && this.usa !== 'filo' && !c.dentro && !j.muerto && (!j.monta || j.monta.tipo === 'caballo' && !j.monta.trepa); }
+  get listo() { const c = this.c, j = c.j; return this.puede && this.usa !== 'filo' && !c.dentro && !j.muerto && !j.nada && (!j.monta || j.monta.tipo === 'caballo' && !j.monta.trepa); }
   get apunta() { return this.listo && (this.tira || this.mira || this.q > 0); }
   /** La siguiente: hoja, arco, jabalina. */
   cambia(a) {

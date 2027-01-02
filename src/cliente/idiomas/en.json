@@ -1,6 +1,12 @@
 {
 "El juego entero está en tu ordenador: no necesita internet.": "The whole game is on your computer: it needs no internet.",
 "andar": "walk",
+"nadar": "swim",
+"a brazadas": "swim hard",
+"bucear": "dive",
+"salir a flote": "surface",
+"Bucear": "Dive",
+"Aquí no haces pie. Mantén {0} para bucear y {1} para salir a flote o encaramarte al muelle. Bajo el agua el aguante es el aire que te queda.": "You can't touch the bottom here. Hold {0} to dive and {1} to surface or climb onto the pier. Underwater, your stamina is the air you have left.",
 "órdenes": "commands",
 "desmontar": "dismount",
 "Desmontar": "Dismount",

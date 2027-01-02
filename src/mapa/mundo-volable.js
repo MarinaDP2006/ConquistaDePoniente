@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { Dragon, DRAGONES } from '../dragones/dragon.js';
+import { racha } from '../efectos/temporal.js';
 import { locationById, mapToWorld, worldToMap, createFlightState, stepDragonFlight, canLandAt, DRAGON_HANDLING } from './mundo-vuelo.js';
 import { TerrainStreamer, terrainHeightAtWorld, landRegionAtMapPoint, seaNameAtMapPoint } from './mundo-terreno.js';
 
@@ -63,7 +64,11 @@ export class MundoVolable {
     stepDragonFlight(this.state, this.controls, this.dragonId, dt, groundAt);
     // Un chunk por frame mantiene acotado el trabajo de generación del mundo.
     this.streamer.update(this.state.position, { budget: 1, ms: 4 }); // a tandas: entero eran tres cuadros perdidos
-    this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, this.state.velocity.y > 5 ? 1.6 : this.state.velocity.y < -10 ? .2 : this.controls.boost > .5 ? 1.3 : Math.hypot(this.state.velocity.x, this.state.velocity.z) < 25 ? 1.5 : .8, 2.2, dt);
+    // con temporal el aire zarandea: alabea, y a ratos lo levanta o lo hunde
+    { const k = Math.max(0, racha.value - 1.15) * (1 - (this.dragon.pose ?? 0)), t = this.elapsed, s = this.state; if (k > 0) { s.bank += k * dt * (.5 * Math.sin(t * 1.9) + .35 * Math.sin(t * 4.3 + 1)); s.velocity.y += k * dt * (9 * Math.sin(t * 1.3 + 2) + 7 * Math.sin(t * 3.1)); } }
+    // recién salido de un picado, sube con lo que trae puesto: alas tendidas y ni un aletazo hasta que se le acaba
+    const lleva = Math.hypot(this.state.velocity.x, this.state.velocity.z), trae = lleva > 45 && lleva > 1.15 * Math.max(0, this.controls.forward) * (DRAGON_HANDLING[this.dragonId] ?? DRAGON_HANDLING.drogon).maxSpeed * (1 + .3 * (this.controls.boost ?? 0));
+    this.dragon.batir = THREE.MathUtils.damp(this.dragon.batir, trae && this.controls.brake < .5 ? .2 : this.state.velocity.y > 5 ? 1.6 : this.state.velocity.y < -10 ? .2 : this.controls.boost > .5 ? 1.3 : Math.hypot(this.state.velocity.x, this.state.velocity.z) < 25 ? 1.5 : .8, 2.2, dt);
     this.dragon.freno = THREE.MathUtils.damp(this.dragon.freno ?? 0, this.controls.brake > .5 ? 1 : 0, 2.4, dt);
     this.dragon.anima(dt);
     // aleteando sube y planeando se deja caer: la cámara no, y así se le nota el peso

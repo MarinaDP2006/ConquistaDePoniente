@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase.js';
 import { MaterialDefines } from '@babylonjs/core/Materials/materialDefines.js';
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js';
-import { aire, MIE } from '../efectos/aire.js';
+import { aire, MIE, CHARCO } from '../efectos/aire.js';
 const A = n => `#include <${n}>`, AV = ['uv_vertex', 'color_vertex', 'beginnormal_vertex', 'morphnormal_vertex', 'skinbase_vertex', 'skinnormal_vertex', 'defaultnormal_vertex', 'begin_vertex', 'morphtarget_vertex', 'skinning_vertex', 'displacementmap_vertex', 'project_vertex', 'worldpos_vertex', 'shadowmap_vertex', 'fog_vertex'], AF = ['clipping_planes_fragment', 'map_fragment', 'color_fragment', 'alphamap_fragment', 'alphatest_fragment', 'alphahash_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'normal_fragment_begin', 'normal_fragment_maps', 'clearcoat_normal_fragment_begin', 'clearcoat_normal_fragment_maps', 'emissivemap_fragment', 'lights_physical_fragment', 'lights_fragment_begin', 'lights_fragment_maps', 'lights_fragment_end', 'aomap_fragment', 'opaque_fragment', 'fog_fragment', 'dithering_fragment'];
 const PV = A('common') + '\nvoid main() {\n' + AV.map(A).join('\n') + '\n}', PF = A('common') + '\nvoid main() {\n' + AF.map(A).join('\n') + '\n}';
 /** Parte lo escrito en declaraciones y cuerpo, y el cuerpo por donde se pida. */
@@ -57,7 +57,7 @@ export class Retoque extends MaterialPluginBase {
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `${def}\n\n#define NUM_DIR_LIGHTS 1\nuniform vec3 uSolD,uSolL,rDen,rSol,rSolD;uniform vec4 uAire,rNiebla;uniform vec2 uMoja,rRu;uniform highp sampler3D sondas;uniform vec4 sMin;uniform vec3 sMax,sRes,rCielo,rTierra,uDia;
 ${RAYOS}
-float retR,retM;vec3 retE;vec3 inverseTransformDirection(vec3 d,mat4 m){return normalize((vec4(d,0.)*m).xyz);}struct Luces{vec3 directDiffuse,directSpecular,indirectDiffuse,indirectSpecular;};${MIE}\n#define viewMatrix view\n#define cameraPosition vEyePosition.xyz\n#define vViewPosition (-(view*vec4(vPositionW,1.)).xyz)\n${d.f[0].replace(/uniform sampler2D (map|normalMap|roughnessMap);/g, '')}`,
+float retR,retM;vec3 retE;vec3 inverseTransformDirection(vec3 d,mat4 m){return normalize((vec4(d,0.)*m).xyz);}struct Luces{vec3 directDiffuse,directSpecular,indirectDiffuse,indirectSpecular;};${MIE}${CHARCO}\n#define viewMatrix view\n#define cameraPosition vEyePosition.xyz\n#define vViewPosition (-(view*vec4(vPositionW,1.)).xyz)\n${d.f[0].replace(/uniform sampler2D (map|normalMap|roughnessMap);/g, '')}`,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `vec4 diffuseColor=vec4(${d.sinMapa ? 'vAlbedoColor.rgb' : 'surfaceAlbedo'},alpha);float roughnessFactor=rRu.x,metalnessFactor=rRu.y;
 #ifdef REFLECTIVITY
 {vec4 rt=texture2D(reflectivitySampler,vReflectivityUV+uvOffset);
@@ -84,7 +84,12 @@ vec3 clearcoatNormal=nonPerturbedNormal;vec4 sampledDiffuseColor=vec4(1.);
 sampledDiffuseColor=texture2D(albedoSampler,vAlbedoUV+uvOffset);
 #endif
 ${d.f[1]}
-if(uMoja.x>.01&&uAire.z>0.){vec2 q=vPositionW.xz;float ar=smoothstep(.35,.9,(vec4(normal,0.)*view).y)*uMoja.x,ch=sin(q.x*.83+1.7*sin(q.y*.41))*sin(q.y*.71+1.3*sin(q.x*.53))+.35*sin(q.x*2.9+q.y*1.7)*sin(q.y*3.3-q.x),po=smoothstep(.38,.62,ch)*smoothstep(.982,.996,(vec4(nonPerturbedNormal,0.)*view).y)*smoothstep(.45,1.,uMoja.x);diffuseColor.rgb*=1.-(.38+.2*po)*ar;roughnessFactor=mix(roughnessFactor,mix(max(.3,roughnessFactor*.55),.05,po),ar);normal=normalize(mix(normal,nonPerturbedNormal,po*.93));}
+${/define AGUA/.test(def) ? '' /* en el mar no hay charcos */ : `if(uMoja.x>.01&&uAire.z>0.){vec2 q=vPositionW.xz;float ar=smoothstep(.35,.9,(vec4(normal,0.)*view).y)*uMoja.x,ch=charco(q),po=smoothstep(.6,.69,ch)*(1.-smoothstep(28.,90.,distance(vPositionW,vEyePosition.xyz)))*smoothstep(.982,.996,(vec4(nonPerturbedNormal,0.)*view).y)*smoothstep(.45,1.,uMoja.x);diffuseColor.rgb*=1.-(.38+.2*po)*ar;roughnessFactor=mix(roughnessFactor,mix(max(.3,roughnessFactor*.55),.05,po),ar);normal=normalize(mix(normal,nonPerturbedNormal,po*.93));}
+if(uMoja.y>.02&&uAire.z>0.){float nv=smoothstep(.5,.86,(vec4(normal,0.)*view).y)*smoothstep(1.02-uMoja.y,1.3-uMoja.y,charco(vPositionW.xz*.55)*.6+charco(vPositionW.xz*2.7+9.)*.4+.12);
+#if NUM_BONE_INFLUENCERS>0
+nv*=.22;
+#endif
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),nv*.94);roughnessFactor=mix(roughnessFactor,.82,nv);metalnessFactor*=1.-nv;}`}
 surfaceAlbedo=diffuseColor.rgb;alpha=diffuseColor.a;normalW=normalize((vec4(normal,0.)*view).xyz);retR=clamp(roughnessFactor,.045,1.);retM=clamp(metalnessFactor,0.,1.);retE=totalEmissiveRadiance;`,
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: 'metallicRoughness=vec2(retM,retR);',
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `#ifndef UNLIT\nfinalEmissive=retE*vLightingIntensity.y;

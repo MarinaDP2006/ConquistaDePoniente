@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Dibujante } from '../../babylon/dibujante.js';
 import { ajustes, equipo, alCambiar } from './ajustes.js';
 import { viento } from '../../personajes/taller.js';
+import { racha } from '../../efectos/temporal.js';
 import { respira } from '../../efectos/aire.js';
 import { fx } from '../../efectos/nivel.js';
 import { MOVIL } from '../../mundo/recorte.js';
@@ -65,7 +66,7 @@ export class Motor {
   bucle(t) {
     requestAnimationFrame(this.bucle); const lim = +ajustes.fps; if (lim && t - this.ult < 1000 / lim - 1.5) return; const ms = t - this.ult; this.ult = t; if (!this.vista || document.hidden || ms > 1e6) return;
     const dt = Math.min(.05, ms / 1000); if (ms < 250) this.media += (ms - this.media) * .04; /* una carga no es lentitud */ this.fps = Math.round(1000 / this.media);
-    if (!this.congela) { viento.value += dt; this.vista.avanza(dt, this.cam); }
+    if (!this.congela) { viento.value += dt * (.7 + .3 * racha.value); this.vista.avanza(dt, this.cam); }
     if (document.querySelector('.pantalla-mapa')) return; // el mapa lo tapa todo: debajo no se dibuja nada
     const e = this.paso.scene = this.vista.escena; this.r.info.reset(); respira(e); reparte(e, this.cam.position, viento.value); if (fx.nivel !== 'baja' || this.cta % 4 === 0) e.userData.cielo?.nubla(this.r, this.cam.position); if (this.contacto) this.contacto.sigue(ajustes.estela && !ajustes.reducir && !this.congela ? this.vista.estela : null, dt); e.userData.ventanal?.pinta(this.r, this.cam); e.userData.espejo?.pinta(this.r, this.cam); { const c = this.cta = (this.cta ?? 0) + 1, S = this.r.shadowMap, k = fx.nivel === 'alta' ? 1 : (fx.nivel === 'baja' ? 3 : 2) + fx.corto; /* si falta aire, la sombra se repinta menos veces, pero no se va */ S.autoUpdate = k < 2; if (k > 1 && c % k === 0) S.needsUpdate = true; } this.comp.render(dt);
     if (this.frena && !this.congela) { const n = this.ritmo.n; if (this.ritmo.cuadro(ms, lim ? 1000 / lim : 16.7)) this.ritmo.n === n ? this.mide() : this.aplica('pos'), fx.corto && ahorra(e); }
