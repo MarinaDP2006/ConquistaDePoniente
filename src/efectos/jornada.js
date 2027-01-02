@@ -10,7 +10,7 @@ export const HORA = 100;
 /** A las once cada lugar se ve con su luz de siempre: ahí empieza toda partida. */
 export const INICIO = 11;
 const OCASO = { alto: [C('#33426a'), .55], medio: [C('#c17a55'), .62], bajo: [C('#f0a566'), .78], nube: [C('#a86a62'), .6], sol: [C('#ff9a55'), .75] }, BRUMA = C('#a47463');
-const NOCHE = { alto: C('#070c1a'), medio: C('#0f1930'), bajo: C('#1b2840'), nube: C('#161d2c'), sol: C('#9db8e6').multiplyScalar(.06) }, BRUMAN = C('#121a2a'), LUNA = C('#9db8e6'), FULGOR = C('#cfdcf5'), PLOMO = C('#8d989e'), NUBARRON = C('#4d565f');
+const NOCHE = { alto: C('#070c1a'), medio: C('#0f1930'), bajo: C('#1b2840'), nube: C('#161d2c'), sol: C('#9db8e6').multiplyScalar(.06) }, BRUMAN = C('#121a2a'), LUNA = C('#9db8e6'), FULGOR = C('#cfdcf5'), PLOMO = C('#78848c'), NUBARRON = C('#3f4852');
 /** Horas pasadas desde que empezó la partida; con el reloj del jugador, las de verdad. */
 export const horas = estado => ajustes.dia === 'reloj' ? (Date.now() / 60000 - new Date().getTimezoneOffset()) / 60 : ajustes.dia === 'fijo' ? INICIO : INICIO + (estado?.tiempo ?? 0) / HORA;
 /** Qué cae del cielo en cada sitio. En el desierto, nada: por algo están así. */
@@ -41,9 +41,9 @@ export class Jornada {
     this.pinta(this.d.particulas === 'ceniza' ? 0 : this.cae - x);
   }
   pinta(mas) {
-    const { b, c, e, k } = this, u = c.mat.uniforms, h = this.h, y = Math.sin(Math.PI * (h - 6) / 12), oc = (1 - S(y, .08, .5)) * S(y, -.24, 0) * (1 - .55 * Math.max(0, b.cub - .5)), no = this.nocturna = S(-y, -.02, .24), sol = S(y, 0, .24), luna = S(-y, .1, .36), cubre = 1 - .72 * Math.max(0, mas) + .12 * Math.max(0, -mas), gris = .8 * Math.max(0, mas);
+    const { b, c, e, k } = this, u = c.mat.uniforms, h = this.h, y = Math.sin(Math.PI * (h - 6) / 12), oc = (1 - S(y, .08, .5)) * S(y, -.24, 0) * (1 - .55 * Math.max(0, b.cub - .5)), no = this.nocturna = S(-y, -.02, .24), sol = S(y, 0, .24), luna = S(-y, .1, .36), cubre = 1 - .72 * Math.max(0, mas) + .12 * Math.max(0, -mas), gris = .9 * Math.max(0, mas);
     { const dia = y > -.05, el = dia ? Math.max(.035, y * k.alt / .9659) : Math.max(.12, -y * .62), az = k.az + (h - INICIO) / 12 * Math.PI * .85 + (dia ? 0 : 1.1), r = Math.sqrt(1 - el * el); c.dir.set(Math.sin(az) * r, el, Math.cos(az) * r).normalize(); }
-    for (const q of PASO) u[q].value.copy(b[q]).lerp(PLOMO, q === 'sol' ? gris * .8 : q === 'nube' ? 0 : gris).lerp(NUBARRON, q === 'nube' || q === 'alto' ? gris * .75 : 0).lerp(OCASO[q][0], OCASO[q][1] * oc).lerp(NOCHE[q], no);
+    for (const q of PASO) u[q].value.copy(b[q]).lerp(PLOMO, q === 'sol' ? gris * .8 : q === 'nube' ? 0 : gris).lerp(NUBARRON, q === 'nube' || q === 'alto' ? gris : 0).lerp(OCASO[q][0], OCASO[q][1] * oc).lerp(NOCHE[q], no);
     u.cub.value = THREE.MathUtils.clamp(mas > 0 ? L(b.cub, Math.max(b.cub, 1.35), mas) : b.cub + .42 * mas, .06, 1.35); u.est.value = no * (1 - .7 * gris);
     c.sol.intensity = b.luz * (sol * cubre + .42 * luna * (1 - gris)); c.sol.color.copy(k.sol).lerp(OCASO.sol[0], .75 * oc).lerp(PLOMO, gris * .8); if (y <= -.05) c.sol.color.copy(LUNA);
     const amb = this.luz = L(1, .44, no) * L(1, .8, oc) * L(1, .85, Math.max(0, mas)); c.hemi.intensity = b.hemi * amb; c.hemi.color.copy(b.hc).lerp(LUNA, .6 * no); e.environmentIntensity = b.env * L(1, .3, no) * L(1, .85, oc);
