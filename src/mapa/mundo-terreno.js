@@ -192,7 +192,7 @@ const REGION_COLORS = Object.freeze({
   norte: new THREE.Color('#7f7b5c'), hierro: new THREE.Color('#65736e'),
   rios: new THREE.Color('#808845'), valle: new THREE.Color('#958a4a'),
   occidente: new THREE.Color('#9c8946'), corona: new THREE.Color('#9c8a45'),
-  tormentas: new THREE.Color('#7f7d45'), dominio: new THREE.Color('#7d8f43'),
+  tormentas: new THREE.Color('#7f7d45'), dominio: new THREE.Color('#78834c'),
   dorne: new THREE.Color('#a58a58'), rocadragon: new THREE.Color('#4b4949'),
   'tierras-sin-region': new THREE.Color('#66766b'),
 });
@@ -273,7 +273,7 @@ export function buildHydrography() {
   const group = new THREE.Group();
   group.name = 'Hidrografia_Poniente';
   const material = new THREE.MeshStandardMaterial({
-    color: '#3e7180', roughness: .24, metalness: .02,
+    color: '#3f8a94', roughness: .62, metalness: .02,
     transparent: true, opacity: .88, side: THREE.DoubleSide,
   });
   group.userData.sharedMaterial = material;
@@ -297,11 +297,13 @@ export function buildHydrography() {
     mesh.receiveShadow = false; mesh.castShadow = false;
     group.add(mesh);
   }
+  // Los lagos llevan agua propia: la cinta de los ríos se abre alrededor de quien mira, y ellos no tienen el mar debajo.
+  const lago = group.userData.lago = new THREE.MeshStandardMaterial({ color: '#1d5560', roughness: .3, metalness: 0, transparent: true, opacity: .9, side: THREE.DoubleSide });
   for (const [x, y, rx, ry] of LAGOS) {
     const p = mapToWorld(x, y);
     const surface = enLago(p.x, p.z).n;
-    const geometry = new THREE.CircleGeometry(1, 48);
-    const mesh = new THREE.Mesh(geometry, material);
+    const geometry = new THREE.CircleGeometry(1, 96), uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rx * WORLD.metersPerMapUnit / 9, uv.getY(i) * ry * WORLD.metersPerMapUnit / 9);
+    const mesh = new THREE.Mesh(geometry, lago);
     mesh.name = 'Lago_' + x + '_' + y;
     mesh.rotation.x = -Math.PI / 2;
     mesh.scale.set(rx * WORLD.metersPerMapUnit, ry * WORLD.metersPerMapUnit, 1);
@@ -483,7 +485,7 @@ export class TerrainStreamer {
     for (const asset of this.landmarks.values()) asset.suelta(); this.landmarks.clear(); this.landmarkRoot.removeFromParent();
     for (const mesh of this.loaded.values()) { this.root.remove(mesh); mesh.geometry.dispose(); }
     this.loaded.clear(); for (const forest of this.forests.values()) disposeForest(forest); this.forests.clear(); this.pending.length = 0; this.queued.clear(); this.wanted.clear(); this.material.dispose(); this.water.geometry.dispose(); this.waterMaterial.dispose();
-    this.hydrography.traverse(object => object.geometry?.dispose()); this.hydrography.userData.sharedMaterial.dispose(); this.hydrography.removeFromParent();
+    this.hydrography.traverse(object => object.geometry?.dispose()); this.hydrography.userData.sharedMaterial.dispose(); this.hydrography.userData.lago.dispose(); this.hydrography.removeFromParent();
     this.roads.traverse(object => object.geometry?.dispose()); this.roads.userData.sharedMaterial.dispose(); this.roads.removeFromParent();
     this.root.removeFromParent();
   }
