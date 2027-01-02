@@ -19,6 +19,7 @@ jobs:
       matrix:
         include:
           - { sistema: Windows, maquina: windows-latest, archivo: Conquista-de-Poniente-Windows.exe }
+          - { sistema: Linux, maquina: ubuntu-latest, archivo: Conquista-de-Poniente-Linux.AppImage }
           - { sistema: Mac, maquina: macos-15, archivo: Conquista-de-Poniente-Mac.dmg }
     name: ${{ matrix.sistema }}
     runs-on: ${{ matrix.maquina }}
@@ -40,7 +41,7 @@ jobs:
       - name: Empaquetar y hacer el instalador
         working-directory: escritorio
         shell: bash
-        run: npm ci && node prueba-actualiza.mjs && npm run empaqueta && npm run instalador && npm install --no-save --package-lock=false playwright@1.66.1
+        run: npm ci && npm run empaqueta && npm run instalador && npm install --no-save --package-lock=false playwright@1.66.1
       - name: Instalar en Windows y jugar sin red
         if: runner.os == 'Windows'
         working-directory: escritorio
@@ -78,6 +79,14 @@ jobs:
           lipo -archs "/tmp/aplicaciones/Conquista de Poniente.app/Contents/MacOS/Poniente"
           node prueba.mjs /tmp/aplicaciones
           node prueba-mapa.mjs /tmp/aplicaciones
+      - name: Abrir en Linux y jugar sin red
+        if: runner.os == 'Linux'
+        working-directory: escritorio
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libgbm1 libasound2t64
+          mkdir /tmp/imagen && cp "salida/${{ matrix.archivo }}" /tmp/imagen/ && cd /tmp/imagen && chmod +x ./*.AppImage && ./*.AppImage --appimage-extract > /dev/null && cd -
+          xvfb-run -a -s '-screen 0 1280x800x24' node prueba.mjs /tmp/imagen/squashfs-root
+          xvfb-run -a -s '-screen 0 1280x800x24' node prueba-mapa.mjs /tmp/imagen/squashfs-root
       - uses: actions/upload-artifact@v4
         with:
           name: instalador-${{ matrix.sistema }}
@@ -159,11 +168,13 @@ jobs:
         run: |
           ls -la
           cat > notas.md <<'FIN'
-          El juego entero va dentro: mapa, personajes, voces, música y misiones. No necesita internet; si la hay y ha salido una versión nueva, baja solo lo que cambia.
+          El juego entero va dentro: mapa, personajes, voces, música y misiones. No necesita internet. Para estrenar una versión nueva, instálala encima: las partidas se quedan.
 
           **Windows** (`Conquista-de-Poniente-Windows.exe`): ábrelo y pulsa «Siguiente» y «Terminar». No está firmado con un certificado de pago, así que la primera vez Windows puede avisar: «Más información» y «Ejecutar de todas formas».
 
           **Mac** (`Conquista-de-Poniente-Mac.dmg`): arrastra el juego a Aplicaciones. Si el Mac no lo deja abrir la primera vez: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».
+
+          **Linux** (`Conquista-de-Poniente-Linux.AppImage`): en Propiedades, marca que se pueda ejecutar y ábrelo con doble clic.
 
           **Android** (`Conquista-de-Poniente-Android.apk`): ábrelo y permite instalar aplicaciones desde el navegador cuando lo pregunte.
 

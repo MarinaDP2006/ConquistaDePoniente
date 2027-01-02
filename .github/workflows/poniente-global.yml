@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
-      - name: Compilar web
+      - name: Compilar el juego
         run: npm run build
       - name: Validar aterrizaje y desmontaje independiente
         run: npm run prueba:montura
@@ -36,8 +36,5 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
 
-      - name: Probar sincronización remota de partidas
-        run: npm run prueba:guardado-remoto
-
-      - name: Probar persistencia Supabase
-        run: npm run prueba:supabase
+      - name: Probar las partidas, que se guardan en el ordenador
+        run: npm run prueba:partidas
