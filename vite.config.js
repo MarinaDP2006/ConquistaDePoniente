@@ -94,7 +94,7 @@ export default defineConfig({
             { name: 'babylon', test: /[\\/]node_modules[\\/]@babylonjs[\\/]/, priority: 2 },
             { name: 'reino', test: /[\\/](?:datos[\\/]casas|mapa[\\/]geografia)\.js$/, priority: 2 },
             { name: 'historia', test: /[\\/]datos[\\/](?:cronicas|misiones|voces|rivales)\.js$/, priority: 1 },
-            /* oficios y patios: tablas que no dependen de nada más que de three, para que el trozo grande no crezca sin fin */ { name: 'oficios', test: /[\\/](?:personajes[\\/]clips|mundo[\\/]patios)\.js$/, priority: 1 }
+            /* oficios y patios: tablas que no dependen de nada más que de three, para que el trozo grande no crezca sin fin */ { name: 'oficios', test: /[\\/](?:personajes[\\/]clips|dragones[\\/]gestos|mundo[\\/](?:patios|nado|entranas|remates|rejilla|sitio))\.js$/, priority: 1 }
           ]
         }
       }
