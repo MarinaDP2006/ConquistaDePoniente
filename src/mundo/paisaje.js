@@ -22,14 +22,15 @@ export const BIOMAS = {
   volcan: { suelo: ['gravera', '#605f64', 7], roca: ['rocaNegra', '#626167', 16], camino: ['losa', '#5b5658', 4], arboles: null, hierba: null },
   montana: { suelo: ['nieve', '#646c76', 10], roca: ['roca', '#83868c', 16], camino: ['losa', '#b9bec6', 4], arboles: 'pino', hierba: null, copo: .5 },
 };
+/** El sol de la tarde, cálido y a unos 25 grados en todo Poniente; en Dorne, más alto y del otro lado, que sus murallas taparían el patio entero. */
 export const CIELOS = {
   oro: { alto: '#2f5c98', medio: '#a9b6bd', bajo: '#ffd394', sol: '#ffbe74', luz: 5.4, amb: .92, alt: .27, az: .95, nube: '#ffe6c8', cub: .52, niebla: '#bfb09a', den: .0019 },
   ocaso: { alto: '#33426a', medio: '#c17a55', bajo: '#f0a566', sol: '#ffb676', luz: 3.2, amb: .62, alt: .16, az: 2.5, nube: '#7a5563', cub: .5, niebla: '#a47463', den: .0022 },
-  gris: { alto: '#66727f', medio: '#a3adb5', bajo: '#c9ced1', sol: '#f3efe6', luz: 1.9, amb: 1.15, alt: .42, az: 0.75, nube: '#7f8890', cub: .82, niebla: '#aeb7bd', den: .0034 },
-  tormenta: { alto: '#3c4956', medio: '#7a8891', bajo: '#b4bbba', sol: '#f1ead9', luz: 3.3, amb: 1.75, alt: .4, az: 0.95, nube: '#46515c', cub: .8, niebla: '#8d989e', den: .003, lluvia: 1 },
-  claro: { alto: '#2a5a9c', medio: '#93b4cf', bajo: '#f1e2c6', sol: '#ffdca4', luz: 4.1, amb: 0.95, alt: .52, az: 0.85, nube: '#fff4e2', cub: .42, niebla: '#c2c8c6', den: .0016 },
+  gris: { alto: '#66727f', medio: '#a3adb5', bajo: '#dccdb4', sol: '#ffe2b8', luz: 3, amb: 1, alt: .42, az: 0.95, nube: '#8b8f93', cub: .68, niebla: '#aeb7bd', den: .0034 },
+  tormenta: { alto: '#3c4956', medio: '#7a8891', bajo: '#b4bbba', sol: '#ffe0b2', luz: 3.6, amb: 1.45, alt: .4, az: 0.95, nube: '#46515c', cub: .8, niebla: '#8d989e', den: .003, lluvia: 1 },
+  claro: { alto: '#2a5a9c', medio: '#93b4cf', bajo: '#f8d9a6', sol: '#ffcb88', luz: 4.7, amb: 0.9, alt: .42, az: 0.95, nube: '#fff4e2', cub: .42, niebla: '#c2c8c6', den: .0016 },
   dorado: { alto: '#3a66a0', medio: '#a9b9c4', bajo: '#f4d7a2', sol: '#ffcb86', luz: 4.1, amb: 1, alt: .3, az: 0.95, nube: '#ffe9cc', cub: .42, niebla: '#d3c5a8', den: .0019 },
-  desierto: { alto: '#2d6cb8', medio: '#9cc0d8', bajo: '#f3dfb8', sol: '#ffdda2', luz: 4.4, amb: 0.85, alt: .62, az: -0.7, nube: '#ffffff', cub: .16, niebla: '#e3cda6', den: .0017 },
+  desierto: { alto: '#2d6cb8', medio: '#9cc0d8', bajo: '#f3dfb8', sol: '#ffcf8c', luz: 4.8, amb: 0.85, alt: .56, az: -0.7, nube: '#ffffff', cub: .16, niebla: '#e3cda6', den: .0017 },
   volcan: { alto: '#46566a', medio: '#949a9f', bajo: '#d3b49b', sol: '#ffe2c6', luz: 5, amb: 1.25, alt: .34, az: 0.95, nube: '#55565c', cub: .66, niebla: '#94908e', den: .0021 },
 };
 const DL = new THREE.Vector3();

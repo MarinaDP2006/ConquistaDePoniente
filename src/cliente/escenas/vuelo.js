@@ -12,7 +12,7 @@ import { LUGARES } from '../../mundo/lugares.js';
 import { materia } from '../nucleo/texturas.js';
 import { Polvo } from '../../dragones/polvo.js';
 import { situa, son } from '../nucleo/audio.js';
-import { Cielo, mar, fondo } from '../../mundo/paisaje.js'; import { Jornada, horas } from '../../efectos/jornada.js';
+import { Cielo, CIELOS, mar, fondo } from '../../mundo/paisaje.js'; import { Jornada, horas } from '../../efectos/jornada.js';
 import { SueloCercano } from '../../mapa/suelo-cercano.js';
 import { Arbolado } from '../../mapa/arbolado.js';
 import { Rocas } from '../../mapa/rocas.js';
@@ -214,7 +214,7 @@ export class VistaVuelo {
     cam.lookAt(this.foco); if (this.sacude > 0 && !ajustes.reducir) { const k = this.sacude ** 2 * .035; cam.rotateZ(Math.sin(this.mundo.elapsed * 47) * k); cam.rotateX(Math.sin(this.mundo.elapsed * 39) * k * .6); }
     if (mueve) { const D = this.mundo.dragon, g = Math.max(0, Math.cos(D.fase)) * (D.amp ?? 0), T = this.mundo.elapsed; cam.rotateZ((this.mundo.state.bank ?? 0) * .07 + Math.sin(T * 31) * rap * .0016); cam.rotateX(g * .0035 + Math.sin(T * 23) * rap * .0012); }
     { const f = 68 + 15 * rap; if (Math.abs(cam.fov - f) > .01) { cam.fov = damp(cam.fov, f, 2, dt); cam.updateProjectionMatrix(); } }
-    this.jornada.avanza(dt, horas(this.estado)); this.cielo.sigue(p, 120);
+    this.aire(dt, p); this.cielo.sigue(p, 120);
     this.estado.tiempo += dt;
   }
   // ---------- en el aire, en tierra y a pie
@@ -299,7 +299,12 @@ export class VistaVuelo {
   anda(dt, forward, turn) {
     const y = this.yo, p = y.raiz.position, k = this.pie, hay = Math.hypot(forward, turn) > .08, corre = pulsada('correr') && hay, v = hay ? (corre ? 5.6 : 2.05) * Math.min(1, Math.hypot(forward, turn)) : 0; if (hay) { const a = this.yawCam + Math.atan2(turn, forward); k.r += Math.atan2(Math.sin(a - k.r), Math.cos(a - k.r)) * (1 - Math.exp(-10 * dt)); } k.v = damp(k.v, v, 10, dt); const x = p.x + Math.sin(k.r) * k.v * dt, z = p.z + Math.cos(k.r) * k.v * dt, pisa = (a, b) => { const h = terrainHeightAtWorld(a, b); return h != null && h > -3 && h - p.y < .3 + k.v * dt * 1.4 && !this.tropieza(a, h + 1, b, .45, .7) && !this.arbolado.toca(a, b, .6) && !this.bestia(a, b, p); }; const ox = p.x, oz = p.z; if (pisa(x, z)) { p.x = x; p.z = z; } else for (const g of [.4, .8, 1.2, 1.55]) { /* algo delante: se bordea, y por el mismo lado mientras dure */ const da = [k.l ?? 1, -(k.l ?? 1)].find(l => pisa(p.x + Math.sin(k.r + g * l) * k.v * dt, p.z + Math.cos(k.r + g * l) * k.v * dt)); if (da) { const w = k.v * dt * Math.max(.45, Math.cos(g)); k.l = da; p.x += Math.sin(k.r + g * da) * w; p.z += Math.cos(k.r + g * da) * w; break; } } p.y = damp(p.y, this.cota(p.x, p.z), 16, dt); y.vel = Math.min(k.v, Math.hypot(p.x - ox, p.z - oz) / dt * 1.3 + .02); y.raiz.rotation.set(0, k.r, 0); this.arrima(dt); y.anima(dt); this.caricia?.mano(dt); this.escolta?.avanza(dt, p, k.r, y.vel, this.yawCam); const f = Math.floor(y.fase / Math.PI); if (f !== this.pisada && y.vel > .4) { this.pisada = f; son.paso(this.cota(p.x, p.z) > 130 ? 'nieve' : 'tierra', corre); }
   }
-  camaraPie(dt, cam) { const k = this.pie, p = this.yo.raiz.position, c = Math.cos(this.pitchCam), m = this.aCaballo && !this.corcel.trepa ? this.corcel.p : null, t = m ? new THREE.Vector3(m.x, m.y + (this.corcel === this.barco ? 5.5 : 2.25), m.z) : new THREE.Vector3(p.x, p.y + this.yo.yCabeza * .93, p.z); k.foco.lerp(t, 1 - Math.exp(-14 * dt)); if (k.foco.distanceTo(t) > 6) k.foco.copy(t); k.dist = damp(k.dist, m && this.corcel === this.barco ? clamp(this.zoomObjetivo / 6.5, 17, 40) : clamp(this.zoomObjetivo / 14, 2.2, 9), 5, dt); cam.position.set(k.foco.x - Math.sin(this.yawCam) * c * k.dist, k.foco.y + Math.sin(this.pitchCam) * k.dist, k.foco.z - Math.cos(this.yawCam) * c * k.dist); cam.position.y = Math.max(cam.position.y, this.cota(cam.position.x, cam.position.z) + .4); cam.lookAt(k.foco); if (Math.abs(cam.fov - ajustes.fov) > .1) { cam.fov = damp(cam.fov, ajustes.fov, 4, dt); cam.updateProjectionMatrix(); } this.cielo.sigue(p, 40); this.estado.tiempo += dt; }
+  /** El cielo que toca aquí: el del reino, que al acercarse a una fortaleza se vuelve el suyo, y a la hora que es. Andando también. */
+  aire(dt, p) {
+    if ((this.miraCielo = (this.miraCielo ?? 0) - dt) <= 0) { this.miraCielo = .25; const l = this.lugar(), c = l && LUGARES[l.n.id]?.cielo, f = c ? 1 - THREE.MathUtils.smoothstep(Math.hypot(l.d, Math.max(0, p.y - 400)), 260, 1700) : 0, q = c !== this.cieloDe ? 0 : this.cieloK ?? 0, k = this.cieloK == null ? f /* se sale de la plaza con su misma luz */ : q + Math.max(-.12, Math.min(.12, f - q)); if (c && (k !== this.cieloK || c !== this.cieloDe)) this.jornada.tira(CIELOS[c], k); this.cieloDe = c; this.cieloK = k; }
+    this.jornada.avanza(dt, horas(this.estado));
+  }
+  camaraPie(dt, cam) { const k = this.pie, p = this.yo.raiz.position, c = Math.cos(this.pitchCam), m = this.aCaballo && !this.corcel.trepa ? this.corcel.p : null, t = m ? new THREE.Vector3(m.x, m.y + (this.corcel === this.barco ? 5.5 : 2.25), m.z) : new THREE.Vector3(p.x, p.y + this.yo.yCabeza * .93, p.z); k.foco.lerp(t, 1 - Math.exp(-14 * dt)); if (k.foco.distanceTo(t) > 6) k.foco.copy(t); k.dist = damp(k.dist, m && this.corcel === this.barco ? clamp(this.zoomObjetivo / 6.5, 17, 40) : clamp(this.zoomObjetivo / 14, 2.2, 9), 5, dt); cam.position.set(k.foco.x - Math.sin(this.yawCam) * c * k.dist, k.foco.y + Math.sin(this.pitchCam) * k.dist, k.foco.z - Math.cos(this.yawCam) * c * k.dist); cam.position.y = Math.max(cam.position.y, this.cota(cam.position.x, cam.position.z) + .4); cam.lookAt(k.foco); if (Math.abs(cam.fov - ajustes.fov) > .1) { cam.fov = damp(cam.fov, ajustes.fov, 4, dt); cam.updateProjectionMatrix(); } this.aire(dt, p); this.cielo.sigue(p, 40); this.estado.tiempo += dt; }
   /** Dónde queda un lugar, en metros del mundo. */
   sitio(id) { const n = NODOS.find(n => n.id === id); return mapToWorld(n.x, n.y); }
   /** El lugar explorable más cercano, con la distancia en metros. */

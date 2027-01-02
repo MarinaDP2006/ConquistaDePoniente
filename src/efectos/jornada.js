@@ -23,6 +23,12 @@ export class Jornada {
   constructor(cielo, escena, d = {}, { sem = 0, vidrios = null, part = null } = {}) {
     this.c = cielo; this.e = escena; this.d = d; this.sem = sem; this.vidrios = vidrios; this.part = part; this.h = INICIO; this.fija = null; this.luz = this.claro = 1; this.nocturna = 0; this.cae = 1; this.moja = 0;
     const u = cielo.mat.uniforms, f = escena.fog; this.b = { ...Object.fromEntries(PASO.map(k => [k, u[k].value.clone()])), cub: u.cub.value, hemi: cielo.hemi.intensity, hc: cielo.hemi.color.clone(), luz: cielo.sol.intensity, env: escena.environmentIntensity, bruma: f.color.clone(), den: f.userData0 ?? f.density, vela: vidrios?.emissiveIntensity };
+    this.k = { alt: cielo.c.alt, az: cielo.c.az, sol: C(cielo.c.sol) };
+  }
+  /** Lleva el cielo de aquí hacia el de otro sitio (`c`, de CIELOS) según `p` (0..1): al llegar a una fortaleza el aire ya es el suyo y cruzar la muralla no cambia la luz. */
+  tira(c, p) {
+    const o = this.b0 ??= { ...this.b, k: { ...this.k, sol: this.k.sol.clone() } }, b = this.b = { ...this.b }; for (const n of PASO) b[n] = o[n].clone().lerp(C(c[n]), p); const hc = C(c.medio).lerp(C('#c9c4ba'), .55);
+    b.cub = L(o.cub, c.cub, p); b.hemi = L(o.hemi, c.amb * .8, p); b.hc = o.hc.clone().lerp(hc, p); b.luz = L(o.luz, c.luz * 1.3, p); b.env = L(o.env, c.amb * 1.5, p); b.bruma = o.bruma.clone().lerp(C(c.niebla), p); this.k = { alt: L(o.k.alt, c.alt, p), az: L(o.k.az, c.az, p), sol: o.k.sol.clone().lerp(C(c.sol), p) };
   }
   /** Clava una hora (las misiones de noche) o la suelta. El cielo va hasta ella deprisa, pero va. */
   fuerza(h) { this.fija = h; }
@@ -33,11 +39,11 @@ export class Jornada {
     this.pinta(this.d.particulas === 'ceniza' ? 0 : this.cae - x);
   }
   pinta(mas) {
-    const { b, c, e } = this, k = c.c, u = c.mat.uniforms, h = this.h, y = Math.sin(Math.PI * (h - 6) / 12), oc = (1 - S(y, .08, .5)) * S(y, -.24, 0) * (1 - .55 * Math.max(0, b.cub - .5)), no = this.nocturna = S(-y, -.02, .24), sol = S(y, 0, .24), luna = S(-y, .1, .36), cubre = 1 - .5 * Math.max(0, mas) + .12 * Math.max(0, -mas), gris = .8 * Math.max(0, mas);
+    const { b, c, e, k } = this, u = c.mat.uniforms, h = this.h, y = Math.sin(Math.PI * (h - 6) / 12), oc = (1 - S(y, .08, .5)) * S(y, -.24, 0) * (1 - .55 * Math.max(0, b.cub - .5)), no = this.nocturna = S(-y, -.02, .24), sol = S(y, 0, .24), luna = S(-y, .1, .36), cubre = 1 - .5 * Math.max(0, mas) + .12 * Math.max(0, -mas), gris = .8 * Math.max(0, mas);
     { const dia = y > -.05, el = dia ? Math.max(.035, y * k.alt / .9659) : Math.max(.12, -y * .62), az = k.az + (h - INICIO) / 12 * Math.PI * .85 + (dia ? 0 : 1.1), r = Math.sqrt(1 - el * el); c.dir.set(Math.sin(az) * r, el, Math.cos(az) * r).normalize(); }
     for (const q of PASO) u[q].value.copy(b[q]).lerp(PLOMO, q === 'sol' ? 0 : gris).lerp(OCASO[q][0], OCASO[q][1] * oc).lerp(NOCHE[q], no);
     u.cub.value = THREE.MathUtils.clamp(mas > 0 ? L(b.cub, Math.max(b.cub, 1.35), mas) : b.cub + .42 * mas, .06, 1.35); u.est.value = no * (1 - .7 * gris);
-    c.sol.intensity = b.luz * (sol * cubre + .42 * luna * (1 - gris)); c.sol.color.copy(k.sol instanceof THREE.Color ? k.sol : b.sc ??= C(k.sol)).lerp(OCASO.sol[0], .75 * oc); if (y <= -.05) c.sol.color.copy(LUNA);
+    c.sol.intensity = b.luz * (sol * cubre + .42 * luna * (1 - gris)); c.sol.color.copy(k.sol).lerp(OCASO.sol[0], .75 * oc); if (y <= -.05) c.sol.color.copy(LUNA);
     const amb = this.luz = L(1, .44, no) * L(1, .8, oc) * L(1, .85, Math.max(0, mas)); c.hemi.intensity = b.hemi * amb; c.hemi.color.copy(b.hc).lerp(LUNA, .6 * no); e.environmentIntensity = b.env * L(1, .3, no) * L(1, .85, oc);
     e.fog.color.copy(b.bruma).lerp(PLOMO, gris).lerp(BRUMA, .5 * oc).lerp(BRUMAN, no); if (b.den) { /* bruma del alba, que se levanta con el sol, y la que trae el agua */ const al = S(h, 4.5, 6.5) * (1 - S(h, 7.5, 10)); e.fog.userData0 = b.den * (1 + (this.d.bioma === 'desierto' ? .2 : 1.1) * al + .8 * Math.max(0, mas) - .25 * Math.max(0, -mas)); e.fog.density = e.fog.userData0 * (100 / ajustes.distancia) ** .7; }
     this.claro = Math.max(.1, sol) * cubre; const l = L(1, .36, no) * L(1, .82, oc); (e.userData.aire ??= {}).dia = luzDia(l * L(1, 1.12, oc), l * L(1, .9, oc), l * L(L(1, .74, oc), 1.35, no));
