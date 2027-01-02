@@ -78,6 +78,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.40.0",
+    "@babylonjs/loaders": "^9.40.0",
     "@fontsource/alegreya": "^6.0.1",
     "@fontsource/alegreya-sans": "^6.0.1",
     "@fontsource/almendra": "^6.0.0",
