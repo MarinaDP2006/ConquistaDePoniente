@@ -24,13 +24,13 @@ export class Dibujante {
     this.info.render.calls += Math.max(0, (m._drawCalls?.current ?? 0) - n0); this.info.render.frame++;
   }
   /** Deja lista una escena antes de enseñarla: formas, texturas y programas, también de lo que aún no se ve. Va a sorbos y devuelve el turno con `cede`; `prisa()` dice si hay que acabar de una vez. */
-  async alista(esc, cam, cede = () => pausa(0), prisa = () => false, tope = 6000) {
+  async alista(esc, cam, cede = () => pausa(0), prisa = () => false, tope = 15000 /* solo se agota en un equipo muy lento: mejor eso que abrir con cosas sin pintar */) {
     const P = this.P, c = P.casa(esc), l = []; esc.updateMatrixWorld(); esc.traverse(o => { if (o.isLight) { if (o.color && !o.isLightProbe) P.luz(c, o); } else if ((o.isMesh || o.isPoints || o.isLine) && o.geometry?.attributes.position) l.push(o); }); P.bruma(c.s, esc); c.amb.sigue(esc); c.s.activeCamera = c.cam; for (let i = 0; i < 120 && !c.amb.t?.isReady(); i++) await pausa(12); /* sin la luz del cielo saldrían otros programas, y habría que hacerlos dos veces */ let t = performance.now(); const listas = [];
     for (const o of l) { if (c.muerta) return; const r = P.pareja(c, o); r.vez ??= P.vez; listas.push(r); this.encarga(c, r); if (!prisa() && performance.now() - t > 6) { await cede(); t = performance.now(); } }
     const fin = performance.now() + tope; let q = listas; while (!c.muerta && (q = q.filter(r => !r.m.isDisposed() && !this.encarga(c, r))).length && performance.now() < fin) await pausa(16); P.aligera(); await cede();
   }
   /** Pide el programa de un objeto y el de su sombra. ¿Están ya? */
-  encarga(c, r) { const k = r.m.thinInstanceCount, vacia = r.o.isInstancedMesh && !k; if (vacia) r.m.thinInstanceCount = 1; /* que se compile como lo que será */ try { const a = r.m.isReady(true), g = r.cs && c.sombra; let b = true; if (g) for (const sm of r.m.subMeshes) b = g.isReady(sm, r.m.hasThinInstances, false) && b; return a && b; } catch { return true; } finally { if (vacia) r.m.thinInstanceCount = 0; } }
+  encarga(c, r) { const k = r.m.thinInstanceCount, vacia = r.o.isInstancedMesh && !k; if (vacia) r.m.thinInstanceCount = 1; /* que se compile como lo que será */ try { const a = r.m.isReady(true), g = r.cs && c.sombra; let b = true; if (g) { /* se pregunta en el pase de cada tramo: en el de la cámara se harían programas que nadie usa, y los de verdad llegarían tarde */ const M = this.P.motor, pase = M.currentRenderPassId; try { for (const id of g.getShadowMap().renderPassIds) { M.currentRenderPassId = id; for (const sm of r.m.subMeshes) b = g.isReady(sm, r.m.hasThinInstances, false) && b; } } finally { M.currentRenderPassId = pase; } } return a && b; } catch { return true; } finally { if (vacia) r.m.thinInstanceCount = 0; } }
   dispose() { this.P.motor.dispose(); }
 }
 /** El lienzo de Babylon que hace las veces de uno del juego. */

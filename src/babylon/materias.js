@@ -32,7 +32,7 @@ export class Materias {
   /** Una textura vive lo que viva la del juego: si se tira, o si ya nadie la tiene, se borra de la tarjeta. */
   guarda(t, b) { const T = this.t, id = t.uuid; T.set(id, b); SOBRAN.register(t, suelto(T, id, b)); const f = () => { t.removeEventListener('dispose', f); if (T.get(id) === b) { T.delete(id); b.dispose(); } }; t.addEventListener('dispose', f); return b; }
   crea(m, o) {
-    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); b.brdf.baseDiffuseModel = 2 /* Lambert, como estaba pintado el juego, y el más barato */; const q = new Retoque(b, m, this); if (q.mueve) b.shadowDepthWrapper = new ShadowDepthWrapper(b, this.s); /* lo que se mueve en la tarjeta (copas al viento, la multitud) hace sombra donde está, no donde se modeló */ if (o.isLine) b.fillMode = o.isLineSegments ? 4 : 6;
+    if (m.isShaderMaterial) return sombreador(m, o, this.s, this); const b = Object.assign(new PBRMaterial(m.name || m.type + m.id, this.s), { maxSimultaneousLights: 10 }); b.brdf.baseDiffuseModel = 2 /* Lambert, como estaba pintado el juego, y el más barato */; const q = new Retoque(b, m, this); if (q.mueve) { b.shadowDepthWrapper = new ShadowDepthWrapper(b, this.s); b.onEffectCreatedObservable.add(e => { e.effect.conSombra = true; }); /* de su código sale el de la sombra: no se tira */ } /* lo que se mueve en la tarjeta (copas al viento, la multitud) hace sombra donde está, no donde se modeló */ if (o.isLine) b.fillMode = o.isLineSegments ? 4 : 6;
     b.sideOrientation = Material.CounterClockWiseSideOrientation; this.ajusta(b, m); return b;
   }
   ajusta(b, m) {
