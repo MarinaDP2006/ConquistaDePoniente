@@ -6,9 +6,11 @@ import '@babylonjs/core/Animations/animatable.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import * as THREE from 'three';
 const ATR = [['position', 'position', 3], ['normal', 'normal', 3], ['uv', 'uv', 2], ['matricesIndices', 'skinIndex', 4], ['matricesWeights', 'skinWeight', 4]];
+/** Los bytes de un archivo de `public`. Las pruebas que corren sin navegador lo leen del disco. */
+async function lee(f) { if (!import.meta.env) return new Uint8Array(process.getBuiltinModule('node:fs').readFileSync(new URL(`../cliente/public/${f}`, import.meta.url))); const r = await fetch(import.meta.env.BASE_URL + f); if (!r.ok) throw new Error(`No se puede leer ${f} (${r.status})`); return new Uint8Array(await r.arrayBuffer()); }
 /** Devuelve { mallas: { nombre: BufferGeometry }, huesos: [{ k, padre, p }], clips: { nombre: Clip }, foto(nombre, srgb) }. */
-export async function traeModelo(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`No se puede leer ${url} (${r.status})`); const datos = new Uint8Array(await r.arrayBuffer());
+export async function traeModelo(f) {
+  const datos = await lee(f);
   // un motor sin pantalla: aquí solo se lee; quien pinta es el mismo Babylon del resto del juego, con sus luces, su niebla y sus sombras
   const motor = new NullEngine({ renderWidth: 1, renderHeight: 1, textureSize: 1 }), esc = new Scene(motor); esc.useRightHandedSystem = true; let json, bin;
   const c = await LoadAssetContainerAsync(datos, esc, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true, animationStartMode: 0, onParsed: d => { json = d.json; bin = d.bin; } } } });
@@ -18,7 +20,7 @@ export async function traeModelo(url) {
   const clips = Object.fromEntries(c.animationGroups.map(g => [g.name, new Clip(g)]));
   const fotos = {}; for (const i of json.images ?? []) { const v = json.bufferViews[i.bufferView]; fotos[i.name] = new Blob([await bin.readAsync(v.byteOffset ?? 0, v.byteLength)], { type: i.mimeType }); }
   esc.dispose(); motor.dispose();
-  return { mallas, huesos, clips, async foto(k, srgb = false) { const t = new THREE.Texture(await createImageBitmap(fotos[k], { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; } };
+  return { mallas, huesos, clips, async foto(k, srgb = false) { const t = new THREE.Texture(typeof createImageBitmap === 'undefined' ? null : await createImageBitmap(fotos[k], { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (t.image) t.needsUpdate = true; return t; } };
 }
 /** Un grupo de animación de Babylon.js. Se le pregunta por un momento del ciclo y dice cómo está cada hueso: así todos los caballos comparten las mismas pistas y cada uno va a su paso. */
 class Clip {

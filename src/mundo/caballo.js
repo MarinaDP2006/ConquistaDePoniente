@@ -16,7 +16,7 @@ export const PELAJES = {
 /** Qué montan en cada casa, por delante la del señor. */
 export const CUADRA = { stark: ['tordo', 'negro', 'castano'], lannister: ['alazan', 'blanco', 'bayo'], baratheon: ['negro', 'castano', 'bayo'], tyrell: ['blanco', 'castano', 'alazan'], martell: ['bayo', 'alazan', 'castano'], greyjoy: ['negro', 'tordo', 'castano'], arryn: ['blanco', 'tordo', 'bayo'], tully: ['castano', 'bayo', 'tordo'], targaryen: ['negro', 'blanco', 'castano'] };
 // ---------- el modelo, una sola vez para todos
-const MODELO = await traeModelo(`${import.meta.env.BASE_URL}models/caballo.glb`), PELO = await MODELO.foto('pelo', true), RELIEVE = await MODELO.foto('relieve'), HEBRA = await MODELO.foto('hebra', true);
+const MODELO = await traeModelo('models/caballo.glb'), PELO = await MODELO.foto('pelo', true), RELIEVE = await MODELO.foto('relieve'), HEBRA = await MODELO.foto('hebra', true);
 const ORDEN = MODELO.huesos.map(h => h.k), PADRE = {}, R = {}; for (const { k, padre, p } of MODELO.huesos) { PADRE[k] = padre; R[k] = p.map((v, i) => v + (R[padre]?.[i] ?? 0)); }
 const PATAS = ['ti', 'td', 'di', 'dd'].map((n, i) => [n, i % 2 ? -1 : 1, i > 1, [0, 1, 2, 3].map(j => R[n + j])]), NUM = Object.fromEntries(ORDEN.map((k, i) => [k, i]));
 // ---------- pelaje

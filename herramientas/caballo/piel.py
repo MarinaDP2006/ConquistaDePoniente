@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 blend, sale = sys.argv[1], sys.argv[2]; os.makedirs(sale, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=blend, use_scripts=False, load_ui=False); esc = bpy.context.scene
-K, ANCHO, DZ = .193, .85, .04  # de sus unidades a metros (1,62 m a la cruz); algo menos de barriga, para que quien monta cierre las piernas
+K, ANCHO, DZ = .193, .84, .04  # de sus unidades a metros (1,62 m a la cruz); algo menos de barriga, para que quien monta cierre las piernas
 for n, f in (('HorseMain4k00.png', 'piel'), ('HorseMain4k00AO00.png', 'ao'), ('HorseMain4k00Norm00.p', 'nor'), ('Hair12Main2k.png', 'crin'), ('eye_texture.bmp.001', 'ojo')):
     i = bpy.data.images[n]; i.filepath_raw = f'{sale}/{f}.png'; i.file_format = 'PNG'; i.save()
 # ---------- huesos, en metros: x a su izquierda, y arriba, z al frente
@@ -17,7 +17,9 @@ for n, s, J in (('ti', 1, TRA), ('td', -1, TRA), ('di', 1, DEL), ('dd', -1, DEL)
     for i, (y, z, x) in enumerate(J): R[f'{n}{i}'] = (f'{n}{i-1}' if i else 'cuerpo', s * x, y, z)
 ORDEN = list(R); cuerpo = bpy.data.objects['Plane']
 suelo = min((cuerpo.matrix_world @ v.co).z for v in cuerpo.data.vertices)
-def metros(v): return np.array((v.x * K * ANCHO, (v.z - suelo) * K, -v.y * K + DZ))
+def metros(v):
+    x, y, z = v.x * K * ANCHO, (v.z - suelo) * K, -v.y * K + DZ; t = min(1, max(0, (y - .85) / .2))
+    return np.array((x * (1 - .15 * math.exp(-((z - .2) / .3) ** 2) * t * t * (3 - 2 * t)), y, z))  # la cintura de la cincha, detrás del codo: ahí van las rodillas de quien monta
 def malla(o):
     d = bpy.context.evaluated_depsgraph_get(); o.modifiers.clear(); m = o.data; m.calc_loop_triangles(); u = m.uv_layers[0].data if m.uv_layers else None
     P = np.array([metros(o.matrix_world @ v.co) for v in m.vertices]); return P, [(tuple(t.vertices), [tuple(u[l].uv) for l in t.loops] if u else None) for t in m.loop_triangles]
