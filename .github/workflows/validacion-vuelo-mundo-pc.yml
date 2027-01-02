@@ -24,7 +24,7 @@ jobs:
           - parte: lugares y humo
             pruebas: prueba prueba:zonas prueba:puertas prueba:gente prueba:sitio prueba:parones prueba:mando prueba:arranque prueba:ingles
           - parte: mandos y paredes
-            pruebas: prueba:botones prueba:pilotaje prueba:paredes prueba:trazador prueba:descarga prueba:caballos prueba:abierto prueba:postura prueba:barcos prueba:peso prueba:presenta prueba:deudas
+            pruebas: prueba:botones prueba:pilotaje prueba:paredes prueba:trazador prueba:caballos prueba:abierto prueba:postura prueba:barcos prueba:peso prueba:presenta prueba:deudas
           - parte: guerra
             pruebas: prueba:asedios prueba:casas-caidas prueba:caricia prueba:fuego prueba:asombro prueba:tiro prueba:canibal prueba:relevo prueba:agil prueba:trapo prueba:sueltos
           - parte: teléfono

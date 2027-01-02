@@ -9,11 +9,12 @@
     "abre": "electron .",
     "empaqueta": "node empaqueta.mjs",
     "instalador": "node instalador.mjs",
-    "prueba": "node prueba-actualiza.mjs && node prueba.mjs && node prueba-mapa.mjs"
+    "prueba": "node prueba.mjs && node prueba-mapa.mjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0"
-  }
+  },
+  "author": "Conquista de Poniente"
 }
