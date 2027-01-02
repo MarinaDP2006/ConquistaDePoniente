@@ -76,8 +76,11 @@ const sombreadorJusto = { name: 'sombreador-fisico-justo', apply: 'build', enfor
 // El cargador de modelos glTF trae además dos familias de materiales enteras. Aquí los materiales los pone el juego (`skipMaterials` en mundo/modelo.js): se quedan fuera.
 const sinMaterialesDeModelo = { name: 'sin-materiales-de-modelo', apply: 'build', enforce: 'pre', transform: { filter: { id: /[\\/]@babylonjs[\\/]loaders[\\/]glTF[\\/]2\.0[\\/]glTFLoader\.pure\.js$/ }, handler(t) { let n = 0; t = t.replace(/if \(needs(?:Open)?PBR && /g, () => (n++, 'if (false && ')); if (n !== 2) this.error('El cargador glTF de Babylon ha cambiado: se esperaban 2 materiales y hay ' + n); return { code: t, map: null }; } } };
 
+// Sigue los `import` desde quien dibuja (src/babylon): lo que no aparezca por ahí es solo del cargador de modelos.
+const delDibujo = new Set(), repartoDeBabylon = { name: 'reparto-de-babylon', apply: 'build', buildEnd() { delDibujo.clear(); const cola = [...this.getModuleIds()].filter(m => /[\\/]src[\\/]babylon[\\/]/.test(m)); if (!cola.length) this.error('No aparece quien dibuja (src/babylon)'); while (cola.length) { const m = cola.pop(); if (delDibujo.has(m)) continue; delDibujo.add(m); cola.push(...this.getModuleInfo(m)?.importedIds ?? []); } } };
+
 export default defineConfig({
-  plugins: [sinWebGPU, sombreadorJusto, sinMaterialesDeModelo, joltDirecto, sinRotulosDeEditor, sinAvisos, sinQuejas, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
+  plugins: [repartoDeBabylon, sinWebGPU, sombreadorJusto, sinMaterialesDeModelo, joltDirecto, sinRotulosDeEditor, sinAvisos, sinQuejas, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),
@@ -94,8 +97,8 @@ export default defineConfig({
           groups: [
             { name: 'three-vendor', test: /[\\/]node_modules[\\/]three[\\/]/, priority: 3 },
             { name: 'babylon-sombras', test: /[\\/]@babylonjs[\\/]core[\\/]Shaders/, priority: 3 },
-            { name: 'babylon-modelos', test: /[\\/]@babylonjs[\\/](?:loaders|core[\\/](?:Loading|Morph|assetContainer|Engines[\\/]nullEngine))/, priority: 3 },
-            { name: 'babylon', test: /[\\/]node_modules[\\/]@babylonjs[\\/]/, priority: 2 },
+            // Babylon va en dos: lo que alcanza el dibujo, que hace falta en la portada, y lo que solo usa el cargador de modelos, que llega con el mundo y por eso se llama como él: la prueba de arranque lo retiene y el menú tiene que salir igual
+            { name: id => delDibujo.has(id) ? 'babylon' : 'juego-modelos', test: /[\\/]node_modules[\\/]@babylonjs[\\/]/, priority: 2 },
             { name: 'reino', test: /[\\/](?:datos[\\/]casas|mapa[\\/]geografia)\.js$/, priority: 2 },
             { name: 'historia', test: /[\\/]datos[\\/](?:cronicas|misiones|voces|rivales)\.js$/, priority: 1 },
             /* oficios y patios: tablas que no dependen de nada más que de three, para que el trozo grande no crezca sin fin */ { name: 'oficios', test: /[\\/](?:personajes[\\/]clips|dragones[\\/]gestos|mundo[\\/](?:patios|nado|entranas|remates|rejilla|sitio))\.js$/, priority: 1 }
