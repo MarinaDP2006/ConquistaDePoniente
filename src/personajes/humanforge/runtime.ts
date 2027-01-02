@@ -41,6 +41,9 @@ export interface HumanConfig {
   eyelashes: string | null;
   hair: string | null;
   hairColor: string;
+  /** Facial hair meshes (beard, moustache), tinted like the hair. */
+  beard?: string[];
+  beardColor?: string;
   clothes: string[];
   /** Colors of tintable garments by clothing slot ('outfit', 'headwear'...); unset = the garment's default. */
   garmentColors?: Record<string, string>;
@@ -237,6 +240,7 @@ export function humanAssetsFor(pkg: HumanPackage, config: Partial<HumanConfig>, 
   const tier = opts.textureSize ?? '1k';
   const ids = ['eyes-high-poly', 'teeth-teeth_base', 'tongue-tongue01'];
   if (c.eyebrows) ids.push(`eyebrows-${c.eyebrows}`);
+  for (const b of c.beard ?? []) ids.push(`hair-${b}`);
   if (c.eyelashes) ids.push(`eyelashes-${c.eyelashes}`);
   const metaOf = (id: string) => pkg.manifest.proxies.find((p) => `${p.kind}-${p.id}` === id);
   const hidden = c.clothes.some((id) => metaOf(`clothes-${id}`)?.hidesHair);
@@ -480,6 +484,7 @@ export class HumanAvatar {
     const wanted = new Map<string, string>(); // slot -> proxy id
     wanted.set('eyes', 'eyes-high-poly');
     if (c.eyebrows) wanted.set('eyebrows', `eyebrows-${c.eyebrows}`);
+    for (const b of c.beard ?? []) wanted.set(`beard-${b}`, `hair-${b}`);
     if (c.eyelashes) wanted.set('eyelashes', `eyelashes-${c.eyelashes}`);
     wanted.set('teeth', 'teeth-teeth_base');
     wanted.set('tongue', 'tongue-tongue01');
@@ -513,7 +518,7 @@ export class HumanAvatar {
     this.skinMat.color.set(c.skinTint);
     for (const [slot, p] of this.proxies) {
       const m = p.mesh.material as MeshStandardMaterial;
-      if (slot === 'hair') { m.color.set(c.hairColor); (p.soft?.material as MeshStandardMaterial | undefined)?.color.set(c.hairColor); }
+      if (slot === 'hair' || slot.startsWith('beard')) { const q = slot === 'hair' ? c.hairColor : c.beardColor ?? c.hairColor; m.color.set(q); (p.soft?.material as MeshStandardMaterial | undefined)?.color.set(q); }
       if (slot === 'eyebrows') m.color.set(c.eyebrowColor);
       if (slot === 'eyes' && m.map !== eyeTex) { if (!m.map) m.needsUpdate = true; m.map = eyeTex; }
       if (p.meta.kind === 'clothes' && p.meta.tintable) m.color.set(c.garmentColors?.[clothingSlot(p.meta.id)] ?? p.meta.color ?? '#ffffff');
@@ -622,11 +627,12 @@ export class HumanAvatar {
     mesh.name = fullId;
     mesh.frustumCulled = false;
     mesh.renderOrder = meta.transparent ? 2 + meta.zDepth / 100 : 0;
-    if (['eyebrows', 'eyelashes', 'teeth', 'tongue'].includes(meta.kind)) {
+    if (['eyebrows', 'eyelashes', 'teeth', 'tongue'].includes(meta.kind) || /^(barba|bigote|sigmund)$/.test(meta.id)) {
       this.attachMorphs(geo, () => 0, { r: refs, w: refw });
       mesh.updateMorphTargets();
       mesh.morphTargetDictionary = this.body.morphTargetDictionary;
       mesh.morphTargetInfluences = [...(this.body.morphTargetInfluences ?? [])];
+      if (soft) { soft.updateMorphTargets(); soft.morphTargetDictionary = mesh.morphTargetDictionary; soft.morphTargetInfluences = mesh.morphTargetInfluences; } // beard: both passes follow the jaw
     }
     const seams = meta.kind === 'clothes' ? seamPairs(refs, refw, offs) : undefined;
     return { meta, mesh, soft, refs, refw, offs, seams: seams?.length ? seams : undefined };
