@@ -32,5 +32,5 @@ export class Portada {
   }
   /** Dónde cae una sede en pantalla; null si no se ve. */
   punto(casa, cam) { const p = this.sitio(casa).clone(); p.y += .7; const d = p.distanceTo(cam.position); p.project(cam); return p.z > 1 || Math.abs(p.x) > .98 || Math.abs(p.y) > .95 || d > 62 ? null : [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight, d]; }
-  suelta(cam) { cam?.clearViewOffset(); this.escena.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); this.R.tex.dispose(); this.R.ruido.dispose(); }
+  suelta(cam) { cam?.clearViewOffset(); this.escena.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); this.R.tex.dispose(); this.R.ruido.dispose(); this.escena.dispatchEvent({ type: 'dispose' }); }
 }

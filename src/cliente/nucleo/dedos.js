@@ -22,6 +22,7 @@ const A = {
   mando: [[1, 'Señalar', 'golpe', 'espada', true], [2, 'Bloquear', 'guardia', 'escudo', true], [3, 'Esquivar', 'esquivar', 'esquiva'], [4, 'Saltar', 'saltar', 'salta', true], [5, 'Habilidad', 'habilidad', 'estrella'], [6, 'Agachar', 'agachar', 'baja']],
   aire: [[1, 'Dracarys', 'golpe', 'llama', true], [2, 'Bajar', 'agachar', 'baja', true], [3, 'Quiebro', 'esquivar', 'esquiva'], [4, 'Subir', 'saltar', 'salta', true], [5, 'Habilidad', 'habilidad', 'estrella'], [6, 'Mirar', 'guardia', 'ojo', true]],
   silla: [[1, 'Dracarys', 'golpe', 'llama', true], [4, 'Despegar', 'saltar', 'salta', true]],
+  agua: [[2, 'Bucear', 'agachar', 'baja', true], [4, 'Subir', 'saltar', 'salta', true]],
   claro: [], barco: [[1, 'Andanada', 'golpe', 'arco', true]], caballo: [[4, 'Saltar', 'saltar', 'salta', true]],
 };
 const LADO = {
@@ -32,7 +33,7 @@ const LADO = {
   barco: [['Bajarse', 'caballo', 'escalon'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos], ['Acciones', 'acciones', 'corona']],
   caballo: [['Bajarse', 'caballo', 'caballo'], ['Mapa', 'mapa', 'mapa'], ['Diario', 'diario', 'diario', x => !x.lejos]],
 };
-LADO.mando = LADO.tiro = LADO.pie; A.tirojinete = [[1, 'Disparar', 'golpe', 'arco', true], [2, 'Apuntar', 'guardia', 'ojo', true], [4, 'Saltar', 'saltar', 'salta', true]]; LADO.caballo.push(['Arma', 'arma', 'jabalina', x => x.arma]); LADO.tirojinete = LADO.caballo;
+LADO.mando = LADO.tiro = LADO.pie; LADO.agua = [['Mapa', 'mapa', 'mapa'], ['Acciones', 'acciones', 'corona']]; A.tirojinete = [[1, 'Disparar', 'golpe', 'arco', true], [2, 'Apuntar', 'guardia', 'ojo', true], [4, 'Saltar', 'saltar', 'salta', true]]; LADO.caballo.push(['Arma', 'arma', 'jabalina', x => x.arma]); LADO.tirojinete = LADO.caballo;
 const RADIO = 48, FONDO = 1.3, GIRO = 2.3;
 const oye = (n, t, f, o) => n.addEventListener(t, f, o), crea = (t, c, x) => { const n = document.createElement(t); n.className = c; if (x) n.textContent = x; return n; };
 const dibujo = k => { const n = crea('span', 'trazo'); n.setAttribute('aria-hidden', 'true'); n.innerHTML = `<svg viewBox="0 0 24 24"><path d="${T[k]}"/></svg>`; return n; };

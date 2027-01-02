@@ -151,5 +151,5 @@ export class Interior extends Zona {
   empuja(p, r, alto) { super.empuja(p, r, alto); this.limite?.(p); }
   libre(a, b) { const L = super.libre(a, b); if (!this.fuera) return L; const d = b.clone().sub(a).normalize(), p = new THREE.Vector3(); for (let t = .3; t < L; t += .2) if (this.fuera(p.copy(a).addScaledVector(d, t))) return Math.max(.35, t - .25); return L; }
   avanza(dt, foco) { this.luz?.avanza(dt); this.portal?.avanza(dt); this.sol.position.copy(foco).add(new THREE.Vector3(3, 12, 4)); this.sol.target.position.copy(foco); for (const [i, l] of this.focos.entries()) l.intensity = (l.userData.b ?? l.intensity) * (.85 + .15 * sin(viento.value * 11 + i * 2) + .1 * sin(viento.value * 23 + i)); }
-  suelta() { this.luz?.suelta(); this.vistas?.quita(); this.escena.environment = null; this.escena.traverse(o => { o.geometry?.dispose(); if (o.isMesh || o.isPoints) for (const m of [].concat(o.material)) m.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.sol?.shadow.map?.dispose(); }
+  suelta() { this.luz?.suelta(); this.vistas?.quita(); this.escena.environment = null; this.escena.traverse(o => { o.geometry?.dispose(); if (o.isMesh || o.isPoints) for (const m of [].concat(o.material)) m.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.sol?.shadow.map?.dispose(); this.escena.dispatchEvent({ type: 'dispose' }); }
 }

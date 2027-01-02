@@ -31,7 +31,13 @@ jobs:
       - name: Instalar el navegador
         run: |
           npm install --no-save --package-lock=false playwright@1.66.1
-          npx playwright install --with-deps ${{ matrix.navegador }}
+          # Chrome y Edge de verdad ya vienen en la máquina: reinstalarlos dependía de la clave del repositorio de Microsoft, que a veces falla
+          case '${{ matrix.navegador }}' in
+            chrome) ya=/opt/google/chrome/chrome ;;
+            msedge) ya=/opt/microsoft/msedge/msedge ;;
+            *) ya= ;;
+          esac
+          if [ -n "$ya" ] && [ -x "$ya" ]; then "$ya" --version; npx playwright install-deps chromium; else npx playwright install --with-deps ${{ matrix.navegador }}; fi
       - name: Pantalla y gráfica por procesador para Firefox
         if: matrix.navegador == 'firefox'
         run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libegl1 libgl1 mesa-utils && xvfb-run -a glxinfo -B | head -20

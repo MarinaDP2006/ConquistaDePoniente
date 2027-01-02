@@ -4,8 +4,8 @@
  * bordes para que el streaming no produzca saltos de altura.
  */
 import * as THREE from 'three';
-import { tramos } from './suelo-cercano.js';
-import { encajona } from './canon.js';
+import { tramos } from './suelo-cercano.js'; import { cauces } from './cauces.js';
+import { encajona } from './canon.js'; import { enMuro } from './muro.js';
 import { COSTA, ISLAS, MONTES, RIOS, LAGOS, BOSQUES, MARES, CAMINOS, NODOS } from './geografia.js';
 import { WORLD, chunkAtWorld, chunkId, regionAtMapPoint, mapToWorld, worldToMap } from './mundo-vuelo.js';
 import { arboleda } from '../mundo/paisaje.js';
@@ -112,7 +112,7 @@ const lomas = (x, y, region) => {
   if (region === 'rocadragon') { const a = crest(x + noise(x, y, 3) * .9, y, 7.5), b = crest(x - 31, y + noise(y, x, 3) * .8, 2.9); return libre * (a * a * 150 + a * b * 70 - 18); }
   return libre * (Math.max(0, noise(x + 71, y - 23, 19) + .2) * (noise(x, y + 9, 5.2) * .5 + .55) * 34 + noise(x - 5, y, 2.3) * 2.4);
 };
-const LANDMARK_SITES = NODOS.filter(node => node.zona && LUGARES[node.id]).map(node => {
+export const LANDMARK_SITES = NODOS.filter(node => node.zona && LUGARES[node.id]).map(node => {
   const point = mapToWorld(node.x, node.y);
   return { id: node.id, x: point.x, z: point.z, altura: LUGARES[node.id].alt, radio: 200, borde: 90 };
 });
@@ -140,20 +140,48 @@ const baseEn = (mx, my) => Math.max(2, 8 + noise(mx, my, 110) * 22 + noise(mx, m
 /** Lugares que el mapa pone en plena sierra y cuyo recinto es más bajo que ella: sin esto quedan en el fondo de un pozo. Se les abre un valle ancho, y el peñasco del Nido asoma sobre el suyo. */
 const HONDOS = LANDMARK_SITES.map(s => { let n = 0; for (let i = 0; i < 24; i++) n += Math.max(6, s.altura(Math.cos(i * .262) * 200, Math.sin(i * .262) * 200)) / 24; return { x: s.x, z: s.z, n: Math.min(n, s.altura(0, 0) + 15) }; }).filter(s => { const m = worldToMap(s); return s.n < 1e4 && baseEn(m.x, m.y) - s.n > 25; });
 
+/** A cuánto queda el mar, en unidades del mapa, mirando solo los tramos de costa de alrededor; 9 si está lejos. */
+const REJA = 3, LINDE = new Map(); COSTA.forEach((b, i) => {
+  const a = COSTA[(i || COSTA.length) - 1], x0 = Math.floor((Math.min(a[0], b[0]) - 2) / REJA), x1 = Math.floor((Math.max(a[0], b[0]) + 2) / REJA), y0 = Math.floor((Math.min(a[1], b[1]) - 2) / REJA), y1 = Math.floor((Math.max(a[1], b[1]) + 2) / REJA);
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (distanceToSegment([(x + .5) * REJA, (y + .5) * REJA], a, b) < REJA * .71 + 2) { const k = x * 4096 + y, l = LINDE.get(k); if (l) l.push([a, b]); else LINDE.set(k, [[a, b]]); }
+});
+function alMar(mx, my) {
+  const [x, y] = coastWarp(mx, my); let d = 9;
+  for (const [, cx, cy, rx, ry, seed] of ISLAS) { const dx = (x - cx) / rx, dy = (y - cy) / ry, q = Math.hypot(dx, dy); if (q > 1.25) continue; const a = Math.atan2(dy, dx), e = .78 + (noise(seed * 11 + Math.cos(a) * 7, seed * 17 + Math.sin(a) * 7, 1) * .5 + .5) * .42; if (q <= e) return (e - q) * Math.min(rx, ry); }
+  for (const [a, b] of LINDE.get(Math.floor(x / REJA) * 4096 + Math.floor(y / REJA)) ?? []) d = Math.min(d, distanceToSegment([x, y], a, b)); return d;
+}
+/** La orilla baja hasta el agua: playas de hasta ciento y pico metros y, donde la costa es brava, rampa de roca. Antes la tierra acababa a pico y del mar no se salía. */
+const BRAVA = { hierro: .5, tormentas: .6, rocadragon: .7, norte: .8 };
+function playa(mx, my, region, h) { const d = alMar(mx, my); if (d > 1.8) return h; const w = (.3 + 1.3 * smooth(noise(mx, my, 5.1) * .9 + .55)) * (BRAVA[region] ?? 1), t = clamp(d / w, 0, 1), k = t * t * (2.2 - 1.2 * t); return -5.2 + (h + 5.2) * k; }
+/** Plazas que el mapa asoma al mar: sin esto la Fortaleza Roja flotaba sobre el agua y a otras les faltaba un trozo de suelo. */
+const COSTERAS = LANDMARK_SITES.filter(s => { for (let i = 0; i < 72; i++) for (const r of [0, 70, 140, 210, 289]) { const m = worldToMap({ x: s.x + Math.sin(i * .0873) * r, z: s.z + Math.cos(i * .0873) * r }); if (!landRegionAtMapPoint(m.x, m.y)) return true; } return false; });
+function rompeolas(x, z) {
+  for (const s of COSTERAS) { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz); if (d >= s.radio + s.borde) continue; const a = s.altura(dx, dz); if (!Number.isFinite(a)) continue; const k = smooth((d - s.radio) / s.borde), h = a * (1 - k) - 15 * k; return h < -14 ? null : h; }
+  return null;
+}
+/** Los lagos, excavados: una lámina quieta con su cuenca, no un disco clavado en la loma. */
+const CUENCAS = LAGOS.map(([x, y, rx, ry]) => { const s = WORLD.metersPerMapUnit, p = mapToWorld(x, y); return { x: p.x, z: p.z, rx: rx * s, ry: ry * s, n: baseEn(x, y) }; });
+/** Cuánto lago hay aquí: menos de 1, agua. Devuelve también la cota de la lámina. */
+export function enLago(x, z) { for (const l of CUENCAS) { const e = Math.hypot((x - l.x) / l.rx, (z - l.z) / l.ry); if (e < 1.4) return { e, n: l.n }; } return null; }
+/** La cota del agua en la que se nada: la del lago, la del mar donde no hay tierra, o nada si aquí se pisa. */
+export function aguaEnMundo(x, z) { const l = enLago(x, z); if (l) return l.e < 1 ? l.n : null; const h = terrainHeightAtWorld(x, z); return h == null || h < -4 ? -4 : null; }
+
 export function terrainHeightAtWorld(x, z) {
   const { x: mx, y: my } = worldToMap({ x, z });
   const region = landRegionAtMapPoint(mx, my);
-  if (!region) return null;
+  if (!region) return rompeolas(x, z);
   const mountains = mountainInfluence(mx, my), base = baseEn(mx, my);
   let height = base, sierra = ridges(mx, my, mountains) + lomas(mx, my, region);
   if (sierra) { for (const site of LANDMARK_SITES) sierra *= smooth((Math.hypot(x - site.x, z - site.z) - 300) / 900); height = Math.max(2, base + sierra); }
   height = encajona(x, z, height);
+  { const l = enLago(x, z); if (l) { const k = 1 - smooth((l.e - 1) / .4), f = l.e < 1 ? l.n + .5 - 8 * smooth((1 - l.e) / .1) : l.n + .5; height += (f - height) * k; } }
+  height = playa(mx, my, region, height);
   let hondo = 0; for (const s of HONDOS) { const d = Math.hypot(x - s.x, z - s.z), k = 1 - smooth((d - 220) / 2300); if (k > 0) { height += (s.n + noise(mx, my, 2.3) * 5 * (1 - k) - height) * k; if (k > hondo) hondo = k; } }
   for (const b of BAHIAS) { const k = enBahia(b, x, z); if (k) height += (-15 - height) * k; }
   for (let i = 0; i < LANDMARK_SITES.length; i++) {
     const site = LANDMARK_SITES[i], dx = x - site.x, dz = z - site.z, distance = Math.hypot(dx, dz);
     if (distance >= site.radio + site.borde) continue;
-    let local = site.altura(dx, dz); if (!Number.isFinite(local)) continue; if (hondo > .5 && local < 0) local = Math.max(-1.5, local * .05); /* el abismo se queda en vaguada; el patio, a su cota */
+    let local = site.altura(dx, dz); if (!Number.isFinite(local)) continue; if (hondo > .5 && local < 0 && !BAHIAS[i]?.largo /* un puerto entre montañas sigue teniendo mar */) local = Math.max(-1.5, local * .05); /* el abismo se queda en vaguada; el patio, a su cota */
     if (BAHIAS[i] && local < 4) { const seco = (1 - enBahia(BAHIAS[i], x, z)) * smooth((distance - 105) / 70) * smooth((4 - local) / 5); local += (Math.max(4, Math.min(base, 14)) - local) * seco; }
     const blend = smooth((distance - site.radio) / site.borde); height = local * (1 - blend) + height * blend;
   }
@@ -174,7 +202,7 @@ const PEAK_SNOW = new THREE.Color('#e4ebee');
 const MOUNTAIN_TINT = new THREE.Color('#8d9695');
 export function terrainColor(region, height, mapY, out) {
   out.copy(REGION_COLORS[region] ?? REGION_COLORS['tierras-sin-region']);
-  if (mapY < 650) out.lerp(SNOW_TINT, .24);
+  if (mapY < 650) out.lerp(SNOW_TINT, .24 + .5 * smooth((640 - mapY) / 260)); /* del Cuello al Muro, cada legua más blanca */
   if (mapY > 1580) out.lerp(DESERT_TINT, .22);
   if (height > 90) out.lerp(MOUNTAIN_TINT, clamp((height - 90) / 220, 0, .7));
   if (height > 230 && mapY < 1500) out.lerp(PEAK_SNOW, clamp((height - 230) / 90, 0, .85));
@@ -184,7 +212,7 @@ export function terrainColor(region, height, mapY, out) {
 let FOREST_BUCKETS;
 function buildForestBuckets() {
   if (FOREST_BUCKETS) return FOREST_BUCKETS;
-  const buckets = new Map(), rios = tramos().filter(t => t.rio);
+  const buckets = new Map(), rios = tramos();
   BOSQUES.forEach(([cx, cy, rx, ry, count], cluster) => {
     for (let i = 0; i < count * 5; i++) {
       const a = hash(cluster * 101 + i * 17, cluster * 13 + i * 29);
@@ -193,7 +221,8 @@ function buildForestBuckets() {
       const mx = cx + Math.cos(angle) * rx * radius;
       const my = cy + Math.sin(angle) * ry * radius;
       const p = mapToWorld(mx, my), height = terrainHeightAtWorld(p.x, p.z);
-      if (height == null || rios.some(t => { const dx = t.bx - t.ax, dz = t.bz - t.az, u = clamp(((p.x - t.ax) * dx + (p.z - t.az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x - t.ax - dx * u, p.z - t.az - dz * u) < t.r * 1.3; })) continue; // nadie echa raíces en mitad del río
+      // ni en el mar, ni en la arena que moja, ni en un lago, ni dentro de una plaza
+      if (height == null || height < 0 || enLago(p.x, p.z)?.e < 1.08 || enMuro(p.x, p.z, 60) || LANDMARK_SITES.some(s => Math.hypot(s.x - p.x, s.z - p.z) < 285) || rios.some(t => { const dx = t.bx - t.ax, dz = t.bz - t.az, u = clamp(((p.x - t.ax) * dx + (p.z - t.az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x - t.ax - dx * u, p.z - t.az - dz * u) < t.r * 1.3; })) continue; // nadie echa raíces en mitad del río
       const type = my < 650 ? 'pino' : my > 1580 ? 'palmera' : 'roble';
       const cell = chunkAtWorld(p.x, p.z), id = chunkId(cell.x, cell.z);
       let byType = buckets.get(id);
@@ -207,15 +236,20 @@ function buildForestBuckets() {
   FOREST_BUCKETS = buckets;
   return buckets;
 }
-function buildForestChunk(id, buckets) {
+/** ¿Hay suelo dibujado bajo ese árbol? De lejos la costa va a celdas de cientos de metros: lo que la malla deja en agua quedaba con su bosque plantado en el mar. */
+export function pisaMalla({ land, originX, originZ, step, segments }, x, z) {
+  const u = (x - originX) / step, v = (z - originZ) / step, i = Math.min(segments - 1, Math.floor(u)), j = Math.min(segments - 1, Math.floor(v)), L = (a, b) => land[(j + b) * (segments + 1) + i + a];
+  return !!(L(1, 0) && L(0, 1) && (u - i + v - j < 1 ? L(0, 0) : L(1, 1)));
+}
+function buildForestChunk(id, buckets, malla) {
   // El generador de materiales arbóreos usa CanvasTexture; las pruebas Node validan el mapa sin DOM.
   if (typeof document === 'undefined') return null;
   const byType = buckets.get(id);
   if (!byType) return null;
   const group = new THREE.Group();
   group.name = 'Bosque_' + id.replaceAll(':', '_');
-  for (const [type, sites] of byType) {
-    if (!sites.length) continue;
+  for (const [type, todos] of byType) {
+    const sites = malla ? todos.filter(([x, , z]) => pisaMalla(malla, x, z)) : todos; if (!sites.length) continue;
     const trees = arboleda(type, sites);
     trees.name = 'Arboleda_' + type;
     group.add(trees);
@@ -243,22 +277,11 @@ export function buildHydrography() {
     transparent: true, opacity: .88, side: THREE.DoubleSide,
   });
   group.userData.sharedMaterial = material;
-  for (const [name, points, width] of RIOS) {
-    if (!points || points.length < 2) continue;
-    const controls = points.map(([x, y]) => {
-      const p = mapToWorld(x, y);
-      p.y = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .42;
-      return new THREE.Vector3(p.x, p.y, p.z);
-    });
-    const curve = new THREE.CatmullRomCurve3(controls);
-    const count = Math.max(18, (points.length - 1) * 12);
-    const halfWidth = Math.max(12, width * WORLD.metersPerMapUnit * .5);
-    const positions = [], indices = [];
+  for (const { nombre: name, r: halfWidth, l } of cauces()) {
+    const count = l.length - 1, positions = [], indices = [];
     for (let i = 0; i <= count; i++) {
-      const t = i / count, p = curve.getPointAt(t), tangent = curve.getTangentAt(t);
-      const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      const p = l[i], a = l[Math.max(0, i - 1)], b = l[Math.min(count, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, side = { x: -(b.z - a.z) / L, z: (b.x - a.x) / L };
       const h = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .42;
-      p.y = h;
       positions.push(p.x + side.x * halfWidth, h, p.z + side.z * halfWidth);
       positions.push(p.x - side.x * halfWidth, h, p.z - side.z * halfWidth);
       if (i < count) {
@@ -276,7 +299,7 @@ export function buildHydrography() {
   }
   for (const [x, y, rx, ry] of LAGOS) {
     const p = mapToWorld(x, y);
-    const surface = (terrainHeightAtWorld(p.x, p.z) ?? -3.5) + .48;
+    const surface = enLago(p.x, p.z).n;
     const geometry = new THREE.CircleGeometry(1, 48);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'Lago_' + x + '_' + y;
@@ -351,7 +374,7 @@ function* obraDeTrozo(cx, cz, { segments = 64 } = {}) {
     if (land[a] && land[b] && land[c]) indices.push(a, c, b);
     if (land[b] && land[c] && land[d]) indices.push(b, c, d);
   }
-  const geometry = new THREE.BufferGeometry();
+  const geometry = new THREE.BufferGeometry(); geometry.userData.tierra = { land, originX, originZ, step, segments };
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices); geometry.computeVertexNormals(); geometry.computeBoundingSphere();
@@ -407,7 +430,7 @@ export class TerrainStreamer {
       mesh.name = id; mesh.receiveShadow = true; mesh.castShadow = false;
       mesh.userData.chunk = { x, z, id };
       this.root.add(mesh); this.loaded.set(id, mesh);
-      const forest = buildForestChunk(id, this.forestBuckets);
+      const forest = buildForestChunk(id, this.forestBuckets, geometry.userData.tierra);
       if (forest) { this.root.add(forest); this.forests.set(id, forest); }
       built++;
     }
@@ -429,7 +452,7 @@ export class TerrainStreamer {
     const token = { cancelled: false, chunk: next.chunk }; this.landmarkPending.set(next.node.id, token); this.landmarkBuildActive = true;
     const build = () => {
       if (token.cancelled || this.disposed) { this.landmarkPending.delete(next.node.id); this.landmarkBuildActive = false; return; }
-      hito(next.node.id).then(asset => {
+      hito(next.node.id, { agua: (x, z) => aguaEnMundo(next.p.x + x, next.p.z + z) }).then(asset => {
         this.landmarkBuildActive = false; this.landmarkPending.delete(next.node.id);
         if (token.cancelled || this.disposed || !this.wanted.has(token.chunk)) { asset.suelta(); return; }
         const ground = terrainHeightAtWorld(next.p.x, next.p.z) ?? 0, localGround = asset.terreno.altura(0, 0) ?? 0;

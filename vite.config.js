@@ -65,8 +65,16 @@ const joltDirecto = {
   }
 };
 
+// Babylon trae cada sombreador dos veces: para WebGL y para WebGPU. El juego dibuja con WebGL, que es lo que tiene cualquier equipo; los otros se dejan en blanco.
+const sinWebGPU = { name: 'sin-webgpu', apply: 'build', enforce: 'pre', transform: { filter: { id: /[\\/]@babylonjs[\\/]core[\\/]ShadersWGSL[\\/].*\.js$/ }, handler: t => ({ code: t.replace(/^import .*$/gm, '').replace(/^(const shader = )`[\s\S]*?`;$/m, "$1'';").replace(/^\/\/ Sideeffect[\s\S]*?(?=\/\*\*|^export)/m, '').replace(/^.*ShaderStore\..*$/gm, ''), map: null }) } };
+
+// El sombreador físico de Babylon trae trozos para todo lo imaginable: se le quitan los de lo que ningún material del juego enciende. Pesa menos y, sobre todo, cada programa se prepara antes.
+const NUNCA_B = /^\s*#(ifdef|ifndef)\s+(?:DEBUGMODE|CLEARCOAT\w*|ANISOTROPIC\w*|SHEEN\w*|IRIDESCENCE\w*|SS_\w+|SUBSURFACE|DETAIL|BENTNORMAL|BASE_WEIGHT|BASE_DIFFUSE_ROUGHNESS|IBL_CDF_FILTERING|IBL_SHADOW_TEXTURE|USEIRRADIANCEMAP|REALTIME_FILTERING|OPACITY|MICROSURFACEMAP|LIGHTMAP|PREPASS\w*|DECAL|PARALLAX|MORPHTARGETS\w*|BAKED_VERTEX_ANIMATION_TEXTURE|SHADOWCSMDEBUG\{X\}|IESLIGHTTEXTURE\{X\}|PROJECTEDLIGHTTEXTURE\{X\}|AREALIGHT\{X\}|CLUSTLIGHT\{X\}|SHADOWPCSS\{X\}|SHADOWESM\{X\}|SHADOWCLOSEESM\{X\}|SHADOWPOISSON\{X\}|REFLECTIONMAP_(?:SPHERICAL|PLANAR|PROJECTION|EQUIRECTANGULAR\w*|MIRROREDEQUIRECTANGULAR\w*|SKYBOX\w*)|LOGARITHMICDEPTH|ORDER_INDEPENDENT_TRANSPARENCY\w*|CLIPPLANE\d?|USE_REVERSE_DEPTHBUFFER|LEGACY_SPECULAR_ENERGY_CONSERVATION|TWOSIDEDLIGHTING_NO|METALLIC_REFLECTANCE|REFLECTANCE)\s*$/, AVISO_B = /^const shader = `([\s\S]*?)`;$/m;
+const podaB = t => { const s = t.replace(/\/\*[\s\S]*?\*\//g, ''), pila = [], sale = []; for (const l of s.split(/\r?\n/)) { const m = l.match(NUNCA_B), va = pila.every(x => x.va); if (m) { pila.push({ nunca: true, va: m[1] === 'ifndef' }); continue; } const u = pila.at(-1); if (/^\s*#(?:else|elif)/.test(l) && u?.nunca) { if (/elif/.test(l)) return s; u.va = !u.va; continue; } if (/^\s*#endif/.test(l)) { pila.pop(); if (u?.nunca) continue; if (va) sale.push(l); continue; } if (/^\s*#if/.test(l)) pila.push({ va: true }); if (va) sale.push(l); } return pila.length ? s : sale.join('\n'); };
+const sombreadorJusto = { name: 'sombreador-fisico-justo', apply: 'build', enforce: 'pre', transform: { filter: { id: /[\\/]@babylonjs[\\/]core[\\/]Shaders[\\/].*\.js$/ }, handler: t => ({ code: t.replace(AVISO_B, (_, c) => 'const shader = `' + (podaB(c).trim() ? podaB(c) : '//') + '`;' /* vacío, lo iría a buscar fuera */), map: null }) } };
+
 export default defineConfig({
-  plugins: [joltDirecto, sinRotulosDeEditor, sinAvisos, sinQuejas, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
+  plugins: [sinWebGPU, sombreadorJusto, joltDirecto, sinRotulosDeEditor, sinAvisos, sinQuejas, inglesLigero, sombreadoresLigeros, sinPistas, sinSobrantes, listaDeDescarga()],
   root: r('./src/cliente'),
   base: './',
   publicDir: r('./src/cliente/public'),
@@ -82,9 +90,11 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'three-vendor', test: /[\\/]node_modules[\\/]three[\\/]/, priority: 3 },
+            { name: 'babylon-sombras', test: /[\\/]@babylonjs[\\/]core[\\/]Shaders/, priority: 3 },
+            { name: 'babylon', test: /[\\/]node_modules[\\/]@babylonjs[\\/]/, priority: 2 },
             { name: 'reino', test: /[\\/](?:datos[\\/]casas|mapa[\\/]geografia)\.js$/, priority: 2 },
             { name: 'historia', test: /[\\/]datos[\\/](?:cronicas|misiones|voces|rivales)\.js$/, priority: 1 },
-            /* oficios y patios: tablas que no dependen de nada más que de three, para que el trozo grande no crezca sin fin */ { name: 'oficios', test: /[\\/](?:personajes[\\/]clips|mundo[\\/]patios)\.js$/, priority: 1 }
+            /* oficios y patios: tablas que no dependen de nada más que de three, para que el trozo grande no crezca sin fin */ { name: 'oficios', test: /[\\/](?:personajes[\\/]clips|dragones[\\/]gestos|mundo[\\/](?:patios|nado|entranas|remates|rejilla|sitio))\.js$/, priority: 1 }
           ]
         }
       }

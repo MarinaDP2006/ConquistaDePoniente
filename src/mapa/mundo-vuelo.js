@@ -109,7 +109,7 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
     roll: clamp(finite(input?.roll), -1, 1),
   };
   for (let i = 0; i < steps; i++) {
-    state.yawRate = finite(state.yawRate) + (controls.turn * profile.turnRate - finite(state.yawRate)) * (1 - Math.exp(-5.5 * h));
+    state.yawRate = finite(state.yawRate) + (controls.turn * profile.turnRate - finite(state.yawRate)) * (1 - Math.exp(-3.4 * h)); // tarda en entrar en la curva y en salir de ella: pesa toneladas
     state.heading += state.yawRate * h;
     const sin = Math.sin(state.heading), cos = Math.cos(state.heading);
     let along = state.velocity.x * sin + state.velocity.z * cos, side = state.velocity.x * cos - state.velocity.z * sin;
@@ -119,13 +119,15 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
     const grip = side * Math.exp(-2.8 * h);
     along = (along < 0 ? -1 : 1) * Math.sqrt(along * along + side * side - grip * grip);
     side = grip;
-    const response = 1 - Math.exp(-profile.acceleration / Math.max(1, profile.maxSpeed) * 5 * h);
+    // lo ganado en un picado se conserva un buen rato: se sale de él planeando, no frenando en seco
+    const sobra = along > targetSpeed && targetSpeed > 0 && !controls.brake;
+    const response = 1 - Math.exp(-profile.acceleration / Math.max(1, profile.maxSpeed) * (sobra ? 2 : 5) * h);
     along += (targetSpeed - along) * response;
     // cambia altura por velocidad: en picado gana, y al remontar la gasta
-    along += (state.velocity.y < 0 ? -.95 : -.4) * state.velocity.y * h * clamp(along / 40, 0, 1);
+    along += (state.velocity.y < 0 ? -.95 * clamp(2 - along / (profile.maxSpeed * .95), 0, 1) : sobra ? -.8 : -.4) * state.velocity.y * h * clamp(along / 40, 0, 1);
     state.velocity.x = sin * along + cos * side;
     state.velocity.z = cos * along - sin * side;
-    state.velocity.y += (controls.climb * profile.climbRate * (controls.climb > 0 ? clamp(.8 + Math.abs(along) / profile.maxSpeed * .45, .85, 1.25) : 1.15) - state.velocity.y) * (1 - Math.exp(-2.2 * h));
+    state.velocity.y += (controls.climb * profile.climbRate * (controls.climb > 0 ? clamp(.8 + Math.abs(along) / profile.maxSpeed * .45, .85, 1.5) : 1.15) - state.velocity.y) * (1 - Math.exp(-2.2 * h));
     const damping = Math.exp(-profile.drag * h);
     // La resistencia actúa al soltar el avance o frenar; con impulso sostenido
     // el dragón puede alcanzar su velocidad de crucero configurada.
@@ -146,7 +148,7 @@ export function stepDragonFlight(state, input, dragon = 'drogon', deltaSeconds =
       } else state.grounded = false;
     }
     state.position.y = clamp(state.position.y, WORLD.minAltitude, WORLD.maxAltitude);
-    state.bank += (clamp(-state.yawRate / profile.turnRate * profile.bank + controls.roll, -1.3, 1.3) - state.bank) * (1 - Math.exp(-4.5 * h));
+    state.bank += (clamp(-state.yawRate / profile.turnRate * profile.bank * 1.35 + controls.roll, -1.3, 1.3) - state.bank) * (1 - Math.exp(-3.6 * h));
     // Subiendo casi parado no se pone en vertical: levanta el pecho y bate más.
     const lean = Math.atan2(state.velocity.y, Math.max(34, Math.abs(along)));
     state.pitch = finite(state.pitch) + (clamp(lean, -.95, .8) - finite(state.pitch)) * (1 - Math.exp(-4 * h));
