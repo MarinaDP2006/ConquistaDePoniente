@@ -14,7 +14,7 @@ export class Jugador {
   /** El dragón que lleva debajo, si es un dragón. */
   get dragon() { return this.monta?.d ? this.monta : null; }
   terreno() { const z = this.zona, p = this.p; if (p.y > z.terr.y(p.x, p.z) + .15) return 'piedra'; if (z.camino(p.x, p.z) > .5) return 'piedra'; return { nieve: 'nieve', montana: 'nieve', desierto: 'arena' }[z.d.bioma] ?? 'tierra'; }
-  accion(a) { if (a === 'saltar') this.pide.salta = .15; if (a === 'agachar') this.agachadoOn = !this.agachadoOn; if (a === 'recentrar') { this.centra = 1; } if (a === 'correr' && ajustes.correrFijo) this.correOn = !this.correOn; }
+  accion(a) { if (a === 'saltar') { this.pide.salta = .15; const m = this.monta; if (m?.despega && !this.quieto) { /* un toque más corto que un fotograma también cuenta */ if (m.trepa?.sube) m.trepa.vuela = true; else m.despega(); } } if (a === 'agachar') this.agachadoOn = !this.agachadoOn; if (a === 'recentrar') { this.centra = 1; } if (a === 'correr' && ajustes.correrFijo) this.correOn = !this.correOn; }
   habilidad() { if (this.enfria > 0 || this.muerto) return false; this.enfria = 45; this.impulso = 8; this.e.aguante = 100; this.agotado = false; son.habilidad(); this.persona.ponHumor('altivez', .8); return true; }
   hiere(n) { this.e.vida = Math.max(0, this.e.vida - n * DAÑO[ajustes.dificultad]); this.vibra = Math.min(1, n / 40); son.duele(); this.golpeado = 4; if (this.e.vida <= 0) this.muere('Has caído.'); }
   /** Salto corto a un lado: hacia donde vas o, si no te mueves, hacia atrás. */
