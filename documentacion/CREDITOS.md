@@ -10,6 +10,7 @@ Proyecto de aficionados sin ánimo de lucro. *Canción de hielo y fuego*, *Juego
 |---|---|---|
 | Cuerpos, pieles, pelo y ropa base (`src/cliente/public/humanos`) | MakeHuman, preparados por HumanForge | CC0 |
 | Caballo (`src/cliente/public/models/caballo.glb`): malla, piel y crin de [«Horse», del paquete Realtime Ranchers](https://opengameart.org/content/realtime-ranchers-3d-model-pack), a partir del archivo de [«Rigged Horse»](https://opengameart.org/content/rigged-horse). Esqueleto, pesos y animaciones, hechos para este juego (`herramientas/caballo`) | Lyndon Daniels | CC0 |
+| Movimiento de las personas (`src/cliente/public/models/gente.glb`, 34 animaciones): [«Universal Animation Library»](https://opengameart.org/content/universal-animation-library) 1 y 2, edición Standard, pasadas al esqueleto del juego con `herramientas/gente/anima.mjs` | Quaternius | CC0 1.0 |
 | Motor de cuerpos (`src/personajes/humanforge`) | HumanForge | MIT (ver `LICENSE` en su carpeta) |
 | Cargas de dragón, lobo, marta, león, venado, corona, rosa y halcón (`herramientas/cargas`) | Armoria y WappenWiki | CC BY-NC-SA 3.0, **no comercial** |
 | Kraken | Abjiklam, para A Wiki of Ice and Fire | CC BY-SA 3.0 |

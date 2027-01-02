@@ -60,6 +60,7 @@
     "prueba:luz-mundo": "node pruebas/luz-mundo.mjs",
     "prueba:abierto": "node pruebas/abierto.mjs",
     "prueba:postura": "node pruebas/postura.mjs",
+    "prueba:andares": "node pruebas/andares.mjs",
     "prueba:barcos": "node pruebas/barcos.mjs",
     "prueba:asedios": "node pruebas/asedios.mjs",
     "prueba:montura": "node pruebas/montura.mjs",

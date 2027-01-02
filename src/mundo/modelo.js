@@ -14,10 +14,10 @@ export async function traeModelo(f) {
   // un motor sin pantalla: aquí solo se lee; quien pinta es el mismo Babylon del resto del juego, con sus luces, su niebla y sus sombras
   const motor = new NullEngine({ renderWidth: 1, renderHeight: 1, textureSize: 1 }), esc = new Scene(motor); esc.useRightHandedSystem = true; let json, bin;
   const c = await LoadAssetContainerAsync(datos, esc, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true, animationStartMode: 0, onParsed: d => { json = d.json; bin = d.bin; } } } });
-  const mallas = {}, sk = c.skeletons[0], nodos = sk.bones.map(b => b.getTransformNode());
+  const mallas = {}, sk = c.skeletons[0], nodos = sk ? sk.bones.map(b => b.getTransformNode()) : c.transformNodes.filter(n => n.name !== '__root__' && n.parent) /* un archivo solo de animaciones no trae piel: los huesos son los nodos */;
   for (const m of c.meshes) { const P = m.getVerticesData('position'); if (!P) continue; const g = mallas[m.name.replace(/^malla-/, '')] = new THREE.BufferGeometry(); for (const [de, a, n] of ATR) { const v = m.getVerticesData(de); if (v) g.setAttribute(a, new THREE.BufferAttribute(a === 'skinIndex' ? Uint16Array.from(v) : Float32Array.from(v), n)); } g.setIndex([...m.getIndices()]); }
   const huesos = nodos.map(n => ({ k: n.name, padre: nodos.includes(n.parent) ? n.parent.name : null, p: n.position.asArray() }));
-  const clips = Object.fromEntries(c.animationGroups.map(g => [g.name, new Clip(g)]));
+  const clips = Object.fromEntries(c.animationGroups.map(g => [g.name, Object.assign(new Clip(g), { extra: json.animations.find(a => a.name === g.name)?.extras })]));
   const fotos = {}; for (const i of json.images ?? []) { const v = json.bufferViews[i.bufferView]; fotos[i.name] = new Blob([await bin.readAsync(v.byteOffset ?? 0, v.byteLength)], { type: i.mimeType }); }
   esc.dispose(); motor.dispose();
   return { mallas, huesos, clips, async foto(k, srgb = false) { const t = new THREE.Texture(typeof createImageBitmap === 'undefined' ? null : await createImageBitmap(fotos[k], { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (t.image) t.needsUpdate = true; return t; } };

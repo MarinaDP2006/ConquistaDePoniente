@@ -2,6 +2,7 @@
 // Cada clip devuelve una postura en el instante t: brazos L/R [[adelante(-), giro, separa], [codo, giro, lado], [mano]], piernas P.L/P.R [muslo, rodilla, pie],
 // tronco [x, y, z], cabeza [x, y] y `baja` (metros que baja la cadera). `k` es el rasgo de cada persona (0..1): cambia ritmo, amplitud y mano.
 import * as THREE from 'three';
+import { postura } from './grabado.js';
 const s = Math.sin, c = Math.cos, S = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
 const cic = (t, T) => (t / T % 1 + 1) % 1, onda = (t, T, f = 0) => s((t / T + f) * 6.28318);
 /** Interpola claves [momento 0..1, valor]. */
@@ -53,6 +54,8 @@ export const CLIPS = {
   /** Trepando, los brazos arriba; por el lomo, abiertos para no perder pie. Manos y botas las lleva luego a la piel `dragones/escalada.js`. */
   trepa: { f: (t, k, p) => { const u = onda(t, 1.1), e = p?.trepando ?? 1, m = (a, b) => a + (b - a) * e; return { L: [[m(-.45 + .12 * u, -2.1), 0, m(.62, .3)], [m(-.75, -1.0), -.2, 0]], R: [[m(-.45 - .12 * u, -2.1), 0, m(.62, .3)], [m(-.75, -1.0), -.2, 0]], P: { L: [m(-.5, -1.1), m(.8, 1.5), m(.1, .3)], R: [m(-.5, -1.1), m(.8, 1.5), m(-.1, -.3)] }, tronco: [m(.12, .1), .06 * u, 0], cabeza: [m(-.2, -.35), 0] }; } },
 };
+// ---------- lo grabado (Universal Animation Library): toma el sitio de lo escrito a mano donde lo mejora. Cada cual va a su aire: `k` cambia el ritmo y hay quien se coge el codo del otro lado.
+const grabada = (n, c, o) => { const f = postura(n, o), derecho = /quieto|brazos|charla|niega|asiente|sentado|tertulia/.test(n); return { ...c, f: (t, k) => { const p = f(t * (.85 + k * .3)); /* la animación va algo cargada de hombros: aquí se está más derecho */ if (derecho) { p.tronco[0] -= .2; p.cabeza[0] -= .16; } if (n === 'quieto') for (const [L, d] of [['L', 1], ['R', -1]]) { p[L][0][1] = -.55 * d; p[L][2] = [0, 0, 0]; } /* la palma, hacia el muslo */ if (c.sienta) { p.P = SENTADO.P; p.baja = SENTADO.baja; } return p; } }; };
 const SENTADO = { P: { L: [-1.5, 1.5, 0], R: [-1.46, 1.42, .05] }, baja: .385, L: [[-.38, 0, .12], [-.95, -.35, 0]], R: [[-.38, 0, .12], [-.95, -.35, 0]] };
 /** Qué hace cada oficio con las manos. Lo que no está aquí conversa, espera o acarrea. */
 export const DE_OFICIO = [[/herrer|armer|fundid|canter|miner|orfebr|curtid|alfarer/i, 'martillea'], [/leñad|carpint/i, 'hachea'], [/pescad|barquer|cordel|redes|ribera/i, 'cuerda'], [/tejed|hiland|costur/i, 'teje'], [/panad|quese|pastel|ahumad/i, 'amasa'], [/cocin|cervec|tabern|posad|tintor/i, 'remueve'], [/campesin|granj|viñad|vendimi|jardin|florist|salin/i, 'siembra'], [/aguad|lavand/i, 'cubo'], [/moliner|carret|merca|buhon|vended/i, 'acarrea'], [/mozo|./i, 'barre']];
@@ -93,7 +96,7 @@ const COLOCA = {
   hacha(p, u) {
     const R = puno(p, 'Right', new THREE.Vector3()).add(cuerpo(p, .15, .05, .03)), z = new THREE.Vector3(0, 0, 1).applyQuaternion(Q0), k = p.alto / 1.75, C = p.h.Spine.getWorldPosition(new THREE.Vector3());
     for (let i = 0; i < 2; i++) { estira(p, 'Right', R); u.updateWorldMatrix(true, false); P0.setFromMatrixPosition(u.matrixWorld).addScaledVector(D0.set(0, 1, 0).transformDirection(u.matrixWorld), -.17); const d = P0.y > C.y + .4 * k ? 0 : .245 * k - P1.copy(P0).sub(C).dot(z); if (d <= .002) break; R.addScaledVector(z, d); } // el mango no entra en la barriga
-    estira(p, 'Left', P0);
+    for (let i = 0; i < 4; i++) { estira(p, 'Left', P0); const f = puno(p, 'Left', new THREE.Vector3()).sub(P0); if (f.lengthSq() < 4e-4) break; /* la izquierda no llega: se acerca el hacha */ estira(p, 'Right', R.add(f)); u.updateWorldMatrix(true, false); P0.setFromMatrixPosition(u.matrixWorld).addScaledVector(D0.set(0, 1, 0).transformDirection(u.matrixWorld), -.17); }
   },
   escoba(p, u) {
     const ra = p.rasgo ?? 0, v = p.clip ? onda(p.clip.t + ra * 7, 1.5 + ra * .5) : 0 /* al compás del cuerpo */, k = p.alto / 1.75, y = p.raiz.getWorldPosition(P1).y; p.h.Spine2.updateWorldMatrix(true, true);
@@ -109,3 +112,5 @@ const COLOCA = {
 /** Las dos manos en la faena, si la herramienta las pide. */
 export const A_DOS = { escoba: 1, hacha: 1 };
 export function coloca(p) { const f = COLOCA[p.tieneUtil]; if (!f || !p.util?.visible || !p.agarre) return; p.raiz.updateWorldMatrix(true, false); p.raiz.getWorldQuaternion(Q0); f(p, p.util); }
+for (const [k, n, o] of [['espera', 'quieto'], ['cruzado', 'brazos'], ['habla1', 'charla'], ['hachea', 'tala'], ['escudo', 'escudo'], ['sentado', 'sentado', { sin: ['piernas'] }]]) CLIPS[k] = grabada(n, CLIPS[k], o);
+Object.assign(CLIPS, { arregla: grabada('arregla', {}), cosecha: grabada('cosecha', {}), riega: grabada('riega', {}), niega: grabada('niega', {}), asiente: grabada('asiente', {}), baranda: grabada('baranda', {}), tertulia: grabada('tertulia', { sienta: .45 }, { sin: ['piernas'] }), baila: grabada('baila', {}) });
