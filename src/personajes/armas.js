@@ -1,6 +1,10 @@
 // Armas, coronas y objetos personales. Origen en la empuñadura; el filo o el asta suben por +Y.
 import * as THREE from 'three';
 import { materia, imagen, urlEscudo } from '../cliente/nucleo/texturas.js';
+import { traeModelo } from '../mundo/modelo.js';
+// hacha, daga con su vaina y martillo de guerra: modelos CC0 de Poly Haven (herramientas/armas.py)
+const FORJA = await traeModelo('models/armas.glb'), HECHO = Object.fromEntries(await Promise.all(['hacha', 'daga', 'martillo'].map(async k => { const arm = await FORJA.foto(k + '-arm'); return [k, new THREE.MeshStandardMaterial({ map: await FORJA.foto(k + '-color', true), normalMap: await FORJA.foto(k + '-normal'), roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1, envMapIntensity: 1.3 })]; })));
+const forjado = (k, m = k) => new THREE.Mesh(FORJA.mallas[k], HECHO[m]);
 const mt = (tela, color, o = {}) => { const m = ['acero', 'martillado', 'escamas'].includes(tela); return new THREE.MeshStandardMaterial({ ...materia(tela, { tam: 256 }), color, roughness: 1, metalness: m ? 1 : 0, ...o }); };
 const acero = () => mt('acero', '#c9ced4'), oro = () => mt('martillado', '#d9a63e'), cuero = c => mt('cuero', c ?? '#3a2419'), madera = c => mt('cuero', c ?? '#5a3d26', { roughness: .9 });
 const pieza = (g, m, p, r, s) => { const o = new THREE.Mesh(g, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); if (s) o.scale.set(...s); return o; };
@@ -39,13 +43,16 @@ export function espada({ l = .84, w = .05, puno = .13, color = '#b9bfc6', guarda
   if (piedra) g.add(...[-1, 1].map(s => pieza(new THREE.SphereGeometry(.011, 12, 8), new THREE.MeshPhysicalMaterial({ color: piedra, roughness: .1, clearcoat: 1, emissive: piedra, emissiveIntensity: .15 }), [0, y, s * .011])));
   return g;
 }
-export function martillo() {
-  const h = mt('martillado', '#6d7075'), g = grupo(pieza(cil(.017, .019, 1.15, 12), madera('#3a281b'), [0, .3, 0]), pieza(new THREE.BoxGeometry(.24, .115, .115), h, [0, .86, 0]), pieza(new THREE.BoxGeometry(.045, .14, .14), h, [.135, .86, 0]), pieza(new THREE.ConeGeometry(.055, .2, 4), h, [-.21, .86, 0], [0, 0, Math.PI / 2]), pieza(new THREE.ConeGeometry(.024, .16, 6), h, [0, .99, 0]));
-  for (const y of [-.24, -.1, .06, .6]) g.add(pieza(cil(.024, .024, .03, 12), oro(), [0, y, 0])); return g;
-}
+export function martillo() { return grupo(forjado('martillo')); }
 export function lanza({ l = 2.15, punta = '#d8c07a' } = {}) { return di('lanza', grupo(pieza(cil(.0145, .0165, l, 12), madera('#7a5327'), [0, .1, 0]), pieza(hoja(.3, .062, .02, .75), mt('acero', '#cfd3d6'), [0, .1 + l / 2, 0]), pieza(cil(.022, .016, .09, 12), mt('martillado', punta), [0, .08 + l / 2, 0]), pieza(new THREE.ConeGeometry(.018, .1, 8), mt('martillado', punta), [0, .1 - l / 2 - .04, 0], [Math.PI, 0, 0]))); }
-export function hacha() { const s = new THREE.Shape(); s.moveTo(0, .035); s.quadraticCurveTo(.07, .03, .13, .1); s.quadraticCurveTo(.16, 0, .13, -.12); s.quadraticCurveTo(.07, -.035, 0, -.035); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: .008, bevelEnabled: true, bevelSize: .006, bevelThickness: .008, bevelSegments: 1 }); return di('hacha', grupo(pieza(cil(.013, .015, .56, 10), madera('#4a3323'), [0, .1, 0]), pieza(g, acero(), [0, .33, -.004]), pieza(cil(.02, .02, .08, 10), mt('acero', '#8a8f95'), [0, .33, 0]))); }
-export function daga(o = {}) { return espada({ l: .24, w: .032, puno: .095, guardaL: .09, ...o }); }
+export function hacha() { return di('hacha', grupo(forjado('hacha'))); }
+/** La de hoja a medida (la de Ivar) se sigue forjando pieza a pieza. */
+export function daga(o = {}) {
+  if (o.l) return espada({ w: .032, puno: .095, guardaL: .09, ...o }); const g = grupo(forjado('daga'));
+  if (o.vaina) { const v = forjado('vaina', 'daga'); v.position.y = .132; v.scale.set(1.08, 1.05, 1.15); g.add(v); }
+  if (o.piedra) g.add(...[-1, 1].map(s => pieza(new THREE.SphereGeometry(.0075, 12, 8), new THREE.MeshPhysicalMaterial({ color: o.piedra, roughness: .1, clearcoat: 1, emissive: o.piedra, emissiveIntensity: .15 }), [0, -.055, s * .009])));
+  return g;
+}
 export function baston() { const c = new THREE.CatmullRomCurve3([[0, 0, 0], [0, .06, 0], [0, .1, -.02], [0, .11, -.06], [0, .08, -.09]].map(p => new THREE.Vector3(...p))); return grupo(pieza(cil(.012, .015, .92, 10), madera('#4b2d18'), [0, -.45, 0]), pieza(new THREE.TubeGeometry(c, 16, .0145, 8), mt('martillado', '#c99a3d')), pieza(cil(.017, .017, .03, 10), oro(), [0, -.02, 0])); }
 export function arco() { const c = new THREE.CatmullRomCurve3([[0, -.72, .1], [0, -.6, .02], [0, -.3, -.05], [0, 0, -.03], [0, .3, -.05], [0, .6, .02], [0, .72, .1]].map(p => new THREE.Vector3(...p))); return grupo(pieza(new THREE.TubeGeometry(c, 48, .0125, 8), madera('#4a2f1b')), pieza(cil(.0011, .0011, 1.44, 4), new THREE.MeshStandardMaterial({ color: '#d9d2bf' }), [0, 0, .1]), pieza(cil(.018, .018, .12, 10), cuero('#221510'), [0, 0, -.03])); }
 export function carcaj() { const g = grupo(pieza(cil(.052, .042, .5, 14, 1), cuero('#3b281c')), pieza(new THREE.TorusGeometry(.052, .006, 6, 18), oro(), [0, .25, 0], [Math.PI / 2, 0, 0])); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .012 + .026 * Math.sqrt(i / 9), x = Math.cos(a) * r, z = Math.sin(a) * r; g.add(pieza(cil(.0035, .0035, .2, 5), madera('#a58658'), [x, .3, z])); for (const q of [0, 1]) g.add(pieza(new THREE.PlaneGeometry(.022, .065), new THREE.MeshStandardMaterial({ color: '#2a2a2c', side: 2 }), [x, .37, z], [0, q * Math.PI / 2 + a, 0])); } return g; }
