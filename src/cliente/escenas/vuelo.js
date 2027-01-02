@@ -302,7 +302,7 @@ export class VistaVuelo {
   }
   /** El cielo que toca aquí: el del reino, que al acercarse a una fortaleza se vuelve el suyo, y a la hora que es. Andando también. */
   aire(dt, p) {
-    if ((this.miraCielo = (this.miraCielo ?? 0) - dt) <= 0) { this.miraCielo = .25; const l = this.lugar(), c = l && LUGARES[l.n.id]?.cielo, f = c ? 1 - THREE.MathUtils.smoothstep(Math.hypot(l.d, Math.max(0, p.y - 400)), 260, 1700) : 0, q = c !== this.cieloDe ? 0 : this.cieloK ?? 0, k = this.cieloK == null ? f /* se sale de la plaza con su misma luz */ : q + Math.max(-.12, Math.min(.12, f - q)); if (c && (k !== this.cieloK || c !== this.cieloDe)) this.jornada.tira(CIELOS[c], k); this.cieloDe = c; this.cieloK = k; }
+    if ((this.miraCielo = (this.miraCielo ?? 0) - dt) <= 0) { this.miraCielo = .25; const l = this.lugar(), c = l && LUGARES[l.n.id]?.cielo, f = c ? 1 - THREE.MathUtils.smoothstep(Math.hypot(l.d, Math.max(0, p.y - 400)), 260, 1700) : 0, q = c !== this.cieloDe ? 0 : this.cieloK ?? 0, k = this.cieloK == null ? f /* se sale de la plaza con su misma luz */ : q + Math.max(-.12, Math.min(.12, f - q)); if (c && (k !== this.cieloK || c !== this.cieloDe)) this.jornada.tira(CIELOS[c], k, ['lluvia', 'nieve'].includes(LUGARES[l.n.id].particulas)); this.cieloDe = c; this.cieloK = k; }
     this.clima(p); this.jornada.avanza(dt, horas(this.estado)); const cam = this.cam, mar = this.fase === 'pie' && this.pie?.nada && cam ? aguaEnMundo(cam.position.x, cam.position.z) : null; sumerge(this.escena, mar != null && cam.position.y < mar - .05 ? mar - cam.position.y : 0);
   }
   /** Qué cae en este rincón del reino: nieve al norte y en las cumbres, lluvia en lo demás, y en Dorne, polvo y gracias. Por encima de las nubes no llueve. */

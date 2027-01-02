@@ -27,7 +27,8 @@ export class Jornada {
     this.k = { alt: cielo.c.alt, az: cielo.c.az, sol: C(cielo.c.sol) };
   }
   /** Lleva el cielo de aquí hacia el de otro sitio (`c`, de CIELOS) según `p` (0..1): al llegar a una fortaleza el aire ya es el suyo y cruzar la muralla no cambia la luz. */
-  tira(c, p) {
+  tira(c, p, siempre = false) {
+    this.ya = siempre ? p : 0; /* donde siempre nieva o llueve, el cielo de la plaza ya trae el temporal puesto: no se oscurece dos veces */
     const o = this.b0 ??= { ...this.b, k: { ...this.k, sol: this.k.sol.clone() } }, b = this.b = { ...this.b }; for (const n of PASO) b[n] = o[n].clone().lerp(C(c[n]), p); const hc = C(c.medio).lerp(C('#c9c4ba'), .55);
     b.cub = L(o.cub, c.cub, p); b.hemi = L(o.hemi, c.amb * .8, p); b.hc = o.hc.clone().lerp(hc, p); b.luz = L(o.luz, c.luz * 1.3, p); b.env = L(o.env, c.amb * 1.5, p); b.bruma = o.bruma.clone().lerp(C(c.niebla), p); this.k = { alt: L(o.k.alt, c.alt, p), az: L(o.k.az, c.az, p), sol: o.k.sol.clone().lerp(C(c.sol), p) };
   }
@@ -38,7 +39,7 @@ export class Jornada {
     const meta = this.fija ?? t % 24; let a = meta - this.h % 24; if (a < -12) a += 24; if (a > 12) a -= 24; this.h = (this.h + (ya ? a : Math.sign(a) * Math.min(Math.abs(a), 4 * dt)) + 24) % 24;
     const K = this.clima; if (K && this.cae < .03) this.part = K.part; /* se cambia de agua a nieve con el cielo ya seco */ const ll = K ? K.part === this.part ? K.k : 0 : tiempo(t, this.d, this.sem), x = this.d.particulas === 'lluvia' || this.d.particulas === 'nieve' ? 1 : 0; this.cae = this.d.particulas === 'ceniza' ? 1 : ya ? ll : L(this.cae, ll, 1 - Math.exp(-.25 * dt)); { const m = this.part?.userData.tipo === 'lluvia' ? Math.min(1, this.cae * 1.4) : 0; this.moja = ya ? m : L(this.moja, m, 1 - Math.exp(-(m > this.moja ? .12 : .02) * dt)); /* se moja en segundos y tarda en secar */ (this.e.userData.aire ??= {}).moja = this.moja; const nv = this.part?.userData.tipo === 'nieve' ? Math.min(.95, this.cae * 1.05) : 0; this.nevado = ya ? nv : L(this.nevado ?? 0, nv, 1 - Math.exp(-(nv > (this.nevado ?? 0) ? .05 : .01) * dt)); /* cuajar lleva un rato, y derretirse más */ this.e.userData.aire.nevado = this.nevado; }
     { const ag = this.part?.userData.tipo === 'lluvia'; sopla(dt, { bioma: K?.bioma ?? this.d.bioma, cae: this.part ? this.cae : 0, lluvia: ag, negro: this.d.cielo === 'tormenta', t, ya }); this.ciega = this.part?.userData.tipo === 'nieve' ? ventisca(t, this.cae) : 0; }
-    this.pinta(this.d.particulas === 'ceniza' ? 0 : this.cae - x);
+    this.pinta(this.d.particulas === 'ceniza' ? 0 : this.cae - Math.max(x, Math.min(this.ya ?? 0, this.cae)));
   }
   pinta(mas) {
     const { b, c, e, k } = this, u = c.mat.uniforms, h = this.h, y = Math.sin(Math.PI * (h - 6) / 12), oc = (1 - S(y, .08, .5)) * S(y, -.24, 0) * (1 - .55 * Math.max(0, b.cub - .5)), no = this.nocturna = S(-y, -.02, .24), sol = S(y, 0, .24), luna = S(-y, .1, .36), cubre = 1 - .72 * Math.max(0, mas) + .12 * Math.max(0, -mas), gris = .9 * Math.max(0, mas);
